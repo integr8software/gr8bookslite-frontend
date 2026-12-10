@@ -355,10 +355,8 @@ function DrawerPanel({
                     <AnimatedPendingLabel label={savePendingLabel} />
                   ) : isAccountCodeLoading ? (
                     "Generating Code"
-                  ) : account ? (
-                    "Save Changes"
                   ) : (
-                    "Create Account"
+                    "Save"
                   )}
                 </Button>
               </div>

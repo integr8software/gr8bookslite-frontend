@@ -48,7 +48,7 @@ function ItemCategoryDrawerPanel({
 			? page.existingRecord?.name ?? "Item Category"
 			: page.mode === "edit"
 				? `Edit ${page.existingRecord?.name ?? "Item Category"}`
-				: "Add Item Category";
+				: "New Item Category";
 	function handleBeforeSaveConfirm() {
 		if (!page.validateBeforeSubmit()) {
 			return false;

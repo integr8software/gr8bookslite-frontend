@@ -109,15 +109,15 @@ export const BankAccountsBankNamePlaceholder = "Bank name";
 
 export const BankAccountsActionCopy = {
   add: {
-    title: "Add Bank",
+    title: "New Bank Account",
     description: "Create a bank account and select the chart account it posts to.",
   },
   edit: {
-    title: "Edit Bank",
+    title: "Edit Bank Account",
     description: "Update bank details and the chart account it posts to.",
   },
   view: {
-    title: "View Bank",
+    title: "View Bank Account",
     description: "Review the bank account details before making changes.",
   },
 } as const;

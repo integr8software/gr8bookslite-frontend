@@ -20,7 +20,7 @@ export function ChartOfAccountsHeader({ onAddAccount, canCreate }: { onAddAccoun
             data-spotlight-id="chart-of-accounts-add-account"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Account
+            New Account
           </button>
         ) : null
       }

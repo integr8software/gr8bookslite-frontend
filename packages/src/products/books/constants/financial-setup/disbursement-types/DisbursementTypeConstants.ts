@@ -134,15 +134,15 @@ export const DisbursementTypeImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 
 export const DisbursementTypeActionCopy = {
   add: {
-    title: "Add Expense/Disbursement Type",
+    title: "New Disbursement Type",
     description: "Create a reusable template and generate its linked Chart of Accounts records.",
   },
   edit: {
-    title: "Edit Expense/Disbursement Type",
+    title: "Edit Disbursement Type",
     description: "Update the template and keep generated Chart of Accounts titles synchronized.",
   },
   view: {
-    title: "View Expense/Disbursement Type",
+    title: "View Disbursement Type",
     description: "Review the generated accounts linked to this template.",
   },
 } as const;

@@ -48,7 +48,7 @@ export function PaymentTermsTableFilters({
             label="Search terms"
             value={query}
             onChange={onQueryChange}
-            placeholder="Search by name, datemode, or period"
+            placeholder="Search Payment Terms"
           />
         </div>
         <ModuleTableFilterSelect

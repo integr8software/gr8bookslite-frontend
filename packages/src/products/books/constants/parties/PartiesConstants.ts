@@ -23,7 +23,7 @@ export const PartiesApiPath = "/parties";
 
 export const PartiesParentLabel = "Party management";
 
-export const PartyInformationTitle = "Party Information";
+export const PartyInformationTitle = "Parties";
 
 export const PartyInformationDescription = "Maintain people and organizations used across sales, purchasing, payroll, and tax reporting.";
 
@@ -248,15 +248,15 @@ export const BIRAtcSourceUrl = "https://bir-cdn.bir.gov.ph/local/pdf/2307%20Jan%
 
 export const PartiesActionCopy = {
   add: {
-    title: "Add Party Information",
+    title: "New Party",
     description: "Create a party profile for sales, purchasing, payroll, and tax workflows.",
   },
   edit: {
-    title: "Edit Party Information",
+    title: "Edit Party",
     description: "Update party details and compliance information.",
   },
   view: {
-    title: "View Party Information",
+    title: "View Party",
     description: "Review party details and compliance information.",
   },
 } as const;

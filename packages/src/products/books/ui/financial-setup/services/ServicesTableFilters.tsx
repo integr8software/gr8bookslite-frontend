@@ -42,7 +42,7 @@ export function ServicesTableFilters({
             label="Search services"
             value={query}
             onChange={onQueryChange}
-            placeholder="Search by service, account code, or account title"
+            placeholder="Search Services"
           />
         </div>
         <ModuleTableFilterSelect

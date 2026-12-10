@@ -77,7 +77,7 @@ export function DiscountsTableFilters({
               label="Search discounts"
               value={query}
               onChange={onQueryChange}
-              placeholder="Search by name, type, value, account, or status"
+              placeholder="Search Discounts"
             />
           </div>
           <ModuleTableFilterSelect

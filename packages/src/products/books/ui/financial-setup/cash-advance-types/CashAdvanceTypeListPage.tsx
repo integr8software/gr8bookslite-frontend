@@ -180,7 +180,7 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
                 <div className="@min-[28rem]:col-span-2 @min-[44rem]:col-span-1">
                   <ModuleTableSearch
                     label="Search Cash Advance Types"
-                    placeholder="Search code or name"
+                    placeholder="Search Cash Advance Types"
                     value={query}
                     onChange={setQuery}
                   />

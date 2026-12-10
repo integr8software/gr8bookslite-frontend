@@ -30,7 +30,7 @@ export function PriceListsDrawer({ drawer, onClose, onSave }: PriceListsDrawerPr
   const isReadonly = drawer.mode === "view";
   const title =
     drawer.mode === "add"
-      ? "Add Item Price List"
+      ? "New Item Price List"
       : drawer.mode === "edit"
         ? `Edit ${drawer.record?.name ?? "Item Price List"}`
         : (drawer.record?.name ?? "Item Price List");

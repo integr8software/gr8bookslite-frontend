@@ -70,7 +70,7 @@ export function TransactionTypeFilters({
 						label="Search inventory transaction types"
 						value={searchTerm}
 						onChange={onSearchTermChange}
-						placeholder="Search by name, description, module, or account"
+						placeholder="Search Inventory Transaction Types"
 					/>
 					<ModuleTableFilterSelect
 						label="Status"
@@ -101,7 +101,7 @@ export function TransactionTypeFilters({
 						filteredRows={exportFilteredRows}
 						isFiltered={hasActiveFilters}
 						table={table}
-						title="Inventory Transaction Type"
+						title="Inventory Transaction Types"
 					/>
 					<ModuleTableResetButton
 						className="px-2"

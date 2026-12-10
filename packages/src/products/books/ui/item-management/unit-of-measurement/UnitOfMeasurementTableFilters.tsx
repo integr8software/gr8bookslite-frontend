@@ -37,7 +37,7 @@ export function UnitOfMeasurementTableFilters({
 			>
 				<ModuleTableSearch
 					label="Search units"
-					placeholder="Search by unit, symbol, or quantity type"
+					placeholder="Search Units of Measurement"
 					value={query}
 					onChange={onQueryChange}
 				/>
@@ -77,7 +77,7 @@ export function UnitOfMeasurementTableFilters({
 						filteredRows={exportFilteredRows}
 						isFiltered={hasActiveFilters}
 						table={table}
-						title="Unit of Measurement"
+						title="Units of Measurement"
 					/>
 				) : (
 					<span aria-hidden="true" />

@@ -43,7 +43,7 @@ export function PartyInformationTableFilters({
           label="Search parties"
           value={query}
           onChange={onQueryChange}
-          placeholder="Search by name or address"
+          placeholder="Search Parties"
         />
       </div>
       <ModuleTableFilterSelect

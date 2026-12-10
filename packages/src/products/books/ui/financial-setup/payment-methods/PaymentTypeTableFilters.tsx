@@ -46,7 +46,7 @@ export function PaymentTypeTableFilters({
             label="Search payment types"
             value={searchTerm}
             onChange={onSearchTermChange}
-            placeholder="Search by name, category, description, or status"
+            placeholder="Search Payment Methods"
           />
         </div>
         <ModuleTableFilterSelect
@@ -86,7 +86,7 @@ export function PaymentTypeTableFilters({
               filteredRows={exportFilteredRows}
               isFiltered={hasActiveFilters}
               table={table}
-              title="Payment Type"
+              title="Payment Methods"
             />
           ) : (
             <span aria-hidden="true" />

@@ -197,12 +197,12 @@ function ItemCategoryCellContent({
                 onClick={() => onStatusChange(row)}
                 label={
                   isStatusLockedByParent
-                    ? `Reactivate a parent category before reactivating ${record.name}`
+                    ? `Activate a parent category before activating ${record.name}`
                     : record.status === "Active"
-                      ? `Set ${record.name} inactive`
-                      : `Reactivate ${record.name}`
+                      ? `Deactivate ${record.name}`
+                      : `Activate ${record.name}`
                 }
-                title={isStatusLockedByParent ? "Reactivate the parent category first." : undefined}
+                title={isStatusLockedByParent ? "Activate the parent category first." : undefined}
               />
             </>
           ) : null}

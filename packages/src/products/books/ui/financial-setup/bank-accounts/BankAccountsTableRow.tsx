@@ -38,7 +38,7 @@ function BankAccountsCellContent({
   onViewBank,
 }: BankAccountsCellContentProps) {
   const nextStatus = bank.status === "Active" ? "Inactive" : "Active";
-  const statusActionLabel = bank.status === "Active" ? "Inactivate" : "Activate";
+  const statusActionLabel = bank.status === "Active" ? "Deactivate" : "Activate";
   const canActivate = bank.status === "Active" || (Boolean(bank.accountNumber.trim()) && Boolean(bank.accountName.trim()));
 
   switch (columnId) {

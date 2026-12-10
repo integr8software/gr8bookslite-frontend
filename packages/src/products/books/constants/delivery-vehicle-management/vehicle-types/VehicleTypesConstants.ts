@@ -52,7 +52,7 @@ export const VehicleTypesExportColumns: ModuleTableExportColumn<VehicleTypeRecor
 );
 
 export const VehicleTypesActionCopy = {
-  add: { title: "Add Vehicle Type", description: "Create a vehicle type that can be selected on delivery documents." },
+  add: { title: "New Vehicle Type", description: "Create a vehicle type that can be selected on delivery documents." },
   edit: { title: "Edit Vehicle Type", description: "Update the vehicle plate number, type name, description, or status." },
   view: { title: "View Vehicle Type", description: "Review the vehicle type details." },
 } as const;

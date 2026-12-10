@@ -62,7 +62,6 @@ function ProjectMaintenanceDrawerPanel({ initialValues, isOpen, mode, onClose, o
       onCancel={handleCancel}
       onClose={handleClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? "Update Project" : "Save Project"}
       title={copy.title}
     >
       <form id={ProjectMaintenanceDrawerFormId} onSubmit={page.handleSubmit} className="px-6 py-5">

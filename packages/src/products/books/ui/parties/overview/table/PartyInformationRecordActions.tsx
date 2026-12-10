@@ -63,20 +63,20 @@ export function PartyInformationRecordActions({
         </ModuleTooltip>
         ) : null}
         {!canUpdate ? null : record.status === "Active" ? (
-          <ModuleTooltip align="end" position="top" title="Set as Inactive">
+          <ModuleTooltip align="end" position="top" title="Deactivate">
             <ModuleTableActionButton
               disabled={isMutating}
               variant="inactive"
-              label={`Set ${record.name} as inactive`}
+              label={`Deactivate ${record.name}`}
               onClick={() => setStatusToSet("Inactive")}
             />
           </ModuleTooltip>
         ) : (
-          <ModuleTooltip align="end" position="top" title="Set as Active">
+          <ModuleTooltip align="end" position="top" title="Activate">
             <ModuleTableActionButton
               disabled={isMutating}
               variant="active"
-              label={`Set ${record.name} as active`}
+              label={`Activate ${record.name}`}
               onClick={() => setStatusToSet("Active")}
             />
           </ModuleTooltip>
@@ -84,10 +84,10 @@ export function PartyInformationRecordActions({
       </ModuleTableActions>
       <AppDialog
         isOpen={isStatusDialogOpen}
-        title={`Set party as ${statusLabel}?`}
+        title={statusToSet === "Inactive" ? "Deactivate party?" : "Activate party?"}
         description={`This will mark ${record.name} as ${statusLabel}.`}
         confirmLabel={
-          statusToSet === "Inactive" ? "Set as Inactive" : "Set as Active"
+          statusToSet === "Inactive" ? "Deactivate" : "Activate"
         }
         tone={statusToSet === "Inactive" ? "deactivate" : "activate"}
         onCancel={() => setStatusToSet(null)}

@@ -59,7 +59,7 @@ function DisbursementTypeCellContent({
 }) {
   const nextStatus =
     disbursementType.status === DisbursementTypeStatuses.Active ? DisbursementTypeStatuses.Inactive : DisbursementTypeStatuses.Active;
-  const statusActionLabel = disbursementType.status === DisbursementTypeStatuses.Active ? "Inactivate" : "Activate";
+  const statusActionLabel = disbursementType.status === DisbursementTypeStatuses.Active ? "Deactivate" : "Activate";
 
   switch (columnId) {
     case "disbursementTypeName":

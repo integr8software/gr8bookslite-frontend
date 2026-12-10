@@ -159,7 +159,7 @@ export function CashAdvanceTypeDrawer({
                 onClick={requestSave}
                 className={`${moduleHeaderActionClassNames.primary} module-settings-save-button`}
               >
-                {saving ? (isEdit ? "Updating..." : "Saving...") : isEdit ? "Update Cash Advance Type" : "Save Cash Advance Type"}
+                {saving ? (isEdit ? "Updating..." : "Saving...") : "Save"}
               </button>
             )}
           </div>

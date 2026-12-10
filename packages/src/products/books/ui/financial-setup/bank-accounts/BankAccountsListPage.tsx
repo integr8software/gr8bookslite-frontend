@@ -77,13 +77,13 @@ export function BankAccountsListPage() {
       <AppDialog
         isOpen={Boolean(page.pendingStatusBank)}
         isPending={page.isMutating}
-        title={page.pendingStatusBank?.status === "Active" ? "Inactivate bank?" : "Activate bank?"}
+        title={page.pendingStatusBank?.status === "Active" ? "Deactivate bank account?" : "Activate bank account?"}
         description={
           page.pendingStatusBank?.status === "Active"
             ? `${page.pendingStatusBank.bankName} will remain in history, but will no longer be active for new transactions.`
             : `${page.pendingStatusBank?.bankName ?? "This bank"} will be available for transactions again.`
         }
-        confirmLabel={page.pendingStatusBank?.status === "Active" ? "Inactivate" : "Activate"}
+        confirmLabel={page.pendingStatusBank?.status === "Active" ? "Deactivate" : "Activate"}
         tone={page.pendingStatusBank?.status === "Active" ? "deactivate" : "activate"}
         onCancel={() => page.setPendingStatusBank(null)}
         onConfirm={page.confirmBankStatusChange}

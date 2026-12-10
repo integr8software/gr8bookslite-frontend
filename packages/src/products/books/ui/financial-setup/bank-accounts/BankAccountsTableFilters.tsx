@@ -42,7 +42,7 @@ export function BankAccountsTableFilters({
             label="Search banks"
             value={query}
             onChange={onQueryChange}
-            placeholder="Search by bank, account number, account code, or account title"
+            placeholder="Search Bank Accounts"
           />
         </div>
         <ModuleTableFilterSelect

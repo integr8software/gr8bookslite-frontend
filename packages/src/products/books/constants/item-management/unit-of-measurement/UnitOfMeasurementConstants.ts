@@ -12,7 +12,7 @@ import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modul
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 
 export const UnitOfMeasurementHref = MODULE_ROUTE_MAP.UOM;
-export const UnitOfMeasurementTitle = "Unit of Measurement";
+export const UnitOfMeasurementTitle = "Units of Measurement";
 export const UnitOfMeasurementDescription =
 	"Maintain units used by item records, purchasing, sales, and inventory quantities.";
 export const UnitOfMeasurementParentLabel = "Maintenance";
@@ -41,7 +41,7 @@ export const UnitOfMeasurementStatusOptions = [
 
 export const UnitOfMeasurementActionCopy = {
 	add: {
-		title: "Add Unit of Measurement",
+		title: "New Unit of Measurement",
 		description:
 			"Create a new unit used in inventory and transaction quantities.",
 	},

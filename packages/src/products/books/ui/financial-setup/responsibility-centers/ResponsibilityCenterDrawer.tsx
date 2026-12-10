@@ -55,7 +55,6 @@ function ResponsibilityCenterDrawerPanel({ center, initialValues, isOpen, mode, 
       onCancel={handleCancel}
       onClose={handleClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? "Update Responsibility Center" : "Save Responsibility Center"}
       title={copy.title}
     >
       <form id={ResponsibilityCenterDrawerFormId} onSubmit={page.handleSubmit} className="px-6 py-5">

@@ -10,7 +10,7 @@ export function TransactionTypeHeaderActions({ onAdd }: { onAdd: () => void }) {
 			className={moduleHeaderActionClassNames.primary}
 		>
 			<Plus className="h-4 w-4" aria-hidden="true" />
-			Add Inventory Transaction Type
+			New Inventory Transaction Type
 		</button>
 	);
 }

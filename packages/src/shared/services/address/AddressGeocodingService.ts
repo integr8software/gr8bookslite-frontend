@@ -196,6 +196,16 @@ function normalizeAddressTerm(str?: string): string {
     .trim();
 }
 
+function isSameAddressTerm(name: string | undefined, normalizedTarget: string): boolean {
+  const normalizedName = normalizeAddressTerm(name);
+  if (!normalizedName || !normalizedTarget) return false;
+  return (
+    normalizedName === normalizedTarget ||
+    normalizedName.includes(normalizedTarget) ||
+    normalizedTarget.includes(normalizedName)
+  );
+}
+
 export async function matchWithPsgcAddress(extracted: {
   barangay?: string;
   cityMunicipality?: string;
@@ -212,21 +222,15 @@ export async function matchWithPsgcAddress(extracted: {
         limit: 10,
       });
 
-      const matched = candidates.find((item) => {
-        const itemBarangay = normalizeAddressTerm(item.barangay.name);
-        const itemCity = normalizeAddressTerm(item.cityMunicipality.name);
-        return (
-          (itemBarangay === normBarangay ||
-            itemBarangay.includes(normBarangay) ||
-            normBarangay.includes(itemBarangay)) &&
-          (itemCity === normCity ||
-            itemCity.includes(normCity) ||
-            normCity.includes(itemCity))
-        );
-      });
+      const matched = candidates.find(
+        (item) =>
+          isSameAddressTerm(item.barangay.name, normBarangay) &&
+          isSameAddressTerm(item.cityMunicipality.name, normCity),
+      );
 
+      // Only accept a real barangay + city match. Falling back to the first
+      // candidate filled in unrelated barangays when the pin was imprecise.
       if (matched) return matched;
-      if (candidates.length > 0) return candidates[0];
     } catch {
       // ignore
     }
@@ -240,20 +244,19 @@ export async function matchWithPsgcAddress(extracted: {
         limit: 10,
       });
 
-      if (candidates.length > 0) {
-        if (normCity) {
-          const matched = candidates.find((item) => {
-            const itemCity = normalizeAddressTerm(item.cityMunicipality.name);
-            return (
-              itemCity === normCity ||
-              itemCity.includes(normCity) ||
-              normCity.includes(itemCity)
-            );
-          });
-          if (matched) return matched;
-        }
-        return candidates[0];
-      }
+      // A barangay name alone is ambiguous across provinces; require the city
+      // to match too, or a single unambiguous candidate when no city is known.
+      const matched = normCity
+        ? candidates.find(
+            (item) =>
+              isSameAddressTerm(item.barangay.name, normBarangay) &&
+              isSameAddressTerm(item.cityMunicipality.name, normCity),
+          )
+        : candidates.length === 1 &&
+            isSameAddressTerm(candidates[0].barangay.name, normBarangay)
+          ? candidates[0]
+          : undefined;
+      if (matched) return matched;
     } catch {
       // ignore
     }
@@ -267,7 +270,10 @@ export async function matchWithPsgcAddress(extracted: {
         limit: 10,
       });
 
-      if (candidates.length > 0) return candidates[0];
+      const matched = candidates.find((item) =>
+        isSameAddressTerm(item.cityMunicipality.name, normCity),
+      );
+      if (matched) return matched;
     } catch {
       // ignore
     }

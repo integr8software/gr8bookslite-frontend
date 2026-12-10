@@ -3,6 +3,11 @@ import {
   BankAccountsAccountTypeOptions,
   BankAccountsStatusOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
+import { BankOtherMaxDigits } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountFormatConstants";
+import {
+  findBankAccountFormat,
+  getBankAccountDigits,
+} from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankAccountFormatData";
 import type {
   BankImportCellErrors,
   BankImportColumnId,
@@ -120,7 +125,8 @@ export function isBlankBankImportRow(row: BankImportPreviewRow) {
 }
 
 function getBankKey(bank: Pick<BankAccountsFormValues, "bankName" | "branch" | "accountNumber">) {
-  return [bank.bankName, bank.branch, bank.accountNumber].map((value) => value.trim().toLowerCase()).join("|");
+  // Dashes are display-only, so "1234-5678" and "12345678" are the same account.
+  return [bank.bankName, bank.branch, getBankAccountDigits(bank.accountNumber)].map((value) => value.trim().toLowerCase()).join("|");
 }
 
 function addBankAccountsIssues(
@@ -132,6 +138,20 @@ function addBankAccountsIssues(
 ) {
   if (values.status === "Active" && !values.accountNumber.trim()) {
     addIssue(ctx, "accountNumber", messages.accountNumberRequiredMessage);
+  }
+
+  const accountNumber = values.accountNumber.trim();
+  if (accountNumber) {
+    const bankFormat = findBankAccountFormat(values.bankName);
+    const digitCount = getBankAccountDigits(accountNumber).length;
+
+    if (!/^[\d-]+$/.test(accountNumber)) {
+      addIssue(ctx, "accountNumber", "Account number can only contain digits and dashes.");
+    } else if (bankFormat && digitCount !== bankFormat.digits) {
+      addIssue(ctx, "accountNumber", `${bankFormat.name} account numbers must have ${bankFormat.digits} digits.`);
+    } else if (!bankFormat && digitCount > BankOtherMaxDigits) {
+      addIssue(ctx, "accountNumber", `Account number must have ${BankOtherMaxDigits} digits or fewer.`);
+    }
   }
 
   if (values.seriesDigits.trim() && !isPositiveInteger(values.seriesDigits)) {

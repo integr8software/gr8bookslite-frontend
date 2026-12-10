@@ -148,6 +148,7 @@ export type BankAccountsFieldsProps = {
   onExchangeRateChange: (value: string) => void;
   onDefaultChange: (value: boolean) => void;
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLSelectElement>;
+  onTextFieldChange: (field: "accountNumber" | "bankName", value: string) => void;
   onStatusChange: (value: BankAccountsFormValues["status"]) => void;
 };
 

@@ -375,6 +375,10 @@ function AddressFields({
   ) => void;
 }) {
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
+  // Bumped on every map Apply to remount the Full Address autocomplete. It
+  // keeps its own typed text while editing, so without a remount a manually
+  // typed address hides the values applied from the map.
+  const [mapApplyVersion, setMapApplyVersion] = useState(0);
 
   return (
     <div className="grid gap-4">
@@ -393,6 +397,7 @@ function AddressFields({
         />
       ) : (
         <AppAddressAutocomplete
+          key={`party-address-autocomplete-${address.id}-${mapApplyVersion}`}
           label="Full Address"
           disabled={disabled}
           id={`party-address-autocomplete-${sectionKey}-${address.id}`}
@@ -426,10 +431,14 @@ function AddressFields({
           initialCity={address.cityMunicipality}
           initialBarangay={address.barangay}
           onApplyAddress={({ addressLine1, psgcItem, rawOsm, details }) => {
+            // The map address replaces any manually typed street details, so
+            // clear addressLine2 instead of keeping the old typed text.
+            const appliedAddressLine1 = addressLine1 || details?.addressLine1 || "";
+            setMapApplyVersion((current) => current + 1);
             if (psgcItem) {
               onSelectAutocompleteAddress(
                 psgcItem,
-                { addressLine1: addressLine1 || details?.addressLine1 },
+                { addressLine1: appliedAddressLine1, addressLine2: "" },
                 address.id,
               );
             } else {
@@ -441,9 +450,12 @@ function AddressFields({
               if (matchedProv) {
                 onSelectProvince(matchedProv.value, address.id, matchedProv);
               }
-              if (addressLine1) {
+              for (const [name, value] of [
+                ["addressLine1", appliedAddressLine1],
+                ["addressLine2", ""],
+              ] as const) {
                 const fakeEvent = {
-                  target: { name: "addressLine1", value: addressLine1 },
+                  target: { name, value },
                   currentTarget: { dataset: { addressId: address.id } },
                 } as unknown as React.ChangeEvent<HTMLInputElement>;
                 onAddressInputChange(fakeEvent);

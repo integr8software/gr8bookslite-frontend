@@ -144,7 +144,13 @@ export function DeliveryReceiptLogisticsFields({
 					placeholder="--Select Vehicle Type--"
 					searchPlaceholder="Search vehicle type"
 					addAction={!isReadonly && canCreateVehicleType ? { label: "Add Vehicle Type", onClick: () => setIsVehicleTypeDrawerOpen(true) } : undefined}
-					onChange={(value) => onUpdateField("vehicleType", Array.isArray(value) ? String(value[0] ?? "") : String(value ?? ""))}
+					onChange={(value) => {
+						const vehicleType = Array.isArray(value) ? String(value[0] ?? "") : String(value ?? "");
+						onUpdateField("vehicleType", vehicleType);
+						// The vehicle type's code is its plate number (option label); clearing the type keeps the typed plate.
+						const plateNo = vehicleTypeOptions.find((option) => option.value === vehicleType)?.label;
+						if (vehicleType && plateNo) onUpdateField("plateNo", plateNo);
+					}}
 				/>
 			</FieldShell>
 			<TextField
@@ -196,7 +202,10 @@ export function DeliveryReceiptLogisticsFields({
 					isOpen={isVehicleTypeDrawerOpen}
 					mode="add"
 					onClose={() => setIsVehicleTypeDrawerOpen(false)}
-					onSaved={(vehicleType) => onUpdateField("vehicleType", vehicleType.name)}
+					onSaved={(vehicleType) => {
+						onUpdateField("vehicleType", vehicleType.name);
+						onUpdateField("plateNo", vehicleType.code);
+					}}
 				/>
 			) : null}
 		</div>

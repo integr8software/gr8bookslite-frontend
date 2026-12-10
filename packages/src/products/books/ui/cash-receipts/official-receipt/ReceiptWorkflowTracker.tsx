@@ -24,13 +24,15 @@ import { toDeliveryReceiptTrackerTransactions } from "@gr8books/frontend/product
 import { splitDeliveryReceiptSalesOrderNos } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptSalesOrderData";
 import { ReceiptModuleWorkflowTracker } from "@gr8books/frontend/products/books/ui/cash-receipts/official-receipt/ReceiptModuleWorkflowTracker";
 
-export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseHref, referenceNo }: {
+export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseHref, referenceNo, sourceSalesInvoiceId }: {
   code: "CR" | "OR" | "AR" | "PVR";
   label: string;
   receiptNo: string;
   recordId?: string;
   baseHref: string;
   referenceNo: string;
+  /** The Sales Invoice an add-mode receipt was opened from (URL source): shows SQ > SO > DR > SI before Copy From fills referenceNo. */
+  sourceSalesInvoiceId?: string | null;
 }) {
   const invoices = useServiceInvoiceStore((state) => state.invoices);
   const salesInvoices = useSalesInvoiceStore((state) => state.invoices);
@@ -43,7 +45,9 @@ export function ReceiptWorkflowTracker({ code, label, receiptNo, recordId, baseH
   const referenceNumbers = referenceNo.split(/[,;]/).map((no) => no.trim().toLowerCase()).filter(Boolean);
   const matchesReference = (value?: string | null) => Boolean(value && referenceNumbers.includes(value.trim().toLowerCase()));
   const invoice = invoices.find((candidate) => matchesReference(candidate.transactionNo));
-  const salesInvoice = salesInvoices.find((candidate) => matchesReference(candidate.invoiceNo));
+  const salesInvoice =
+    salesInvoices.find((candidate) => matchesReference(candidate.invoiceNo)) ??
+    (sourceSalesInvoiceId ? salesInvoices.find((candidate) => candidate.id === sourceSalesInvoiceId) : undefined);
   const billing = billings.find((candidate) => matchesReference(candidate.transactionNo) || matchesReference(candidate.invoiceNo));
   const billingInvoice = billingInvoices.find((candidate) => matchesReference(candidate.transactionNo) || matchesReference(candidate.invoiceNo));
   const billingStatement = billingStatements.find((candidate) => matchesReference(candidate.transNo));

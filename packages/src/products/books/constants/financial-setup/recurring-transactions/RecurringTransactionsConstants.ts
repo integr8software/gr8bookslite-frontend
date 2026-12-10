@@ -1,6 +1,7 @@
 import type {
   RecurringFrequency,
   RecurringGenerationMode,
+  RecurringTransactionStatus,
   RecurringTransactionType,
   RecurringTransactionTypeCode,
 } from "@gr8books/frontend/products/books/types/financial-setup/recurring-transactions/RecurringTransactionsTypes";
@@ -16,6 +17,13 @@ export const RecurringTransactionsTitle = "Recurring Transactions";
 export const RecurringTransactionsDescription =
   "Automate recurring accounting, billing, and payables transactions.";
 export const RecurringTransactionsParentLabel = "Financial Management";
+
+export const RecurringTransactionStatuses = {
+  Active: "Active",
+  Paused: "Paused",
+  Completed: "Completed",
+  Draft: "Draft",
+} as const satisfies Record<string, RecurringTransactionStatus>;
 
 export const RecurringTransactionsTablePaginationStorageKey =
   "gr8booksneo.financial-setup.recurring-transactions.pagination";

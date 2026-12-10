@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Edit2, MoreVertical, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { RecurringTransactionsEditHref, RecurringTransactionsViewHref } from "@gr8books/frontend/products/books/constants/financial-setup/recurring-transactions/RecurringTransactionsConstants";
+import { RecurringTransactionStatuses, RecurringTransactionsEditHref, RecurringTransactionsViewHref } from "@gr8books/frontend/products/books/constants/financial-setup/recurring-transactions/RecurringTransactionsConstants";
 import type { RecurringTransactionTemplate } from "@gr8books/frontend/products/books/types/financial-setup/recurring-transactions/RecurringTransactionsTypes";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
 
@@ -187,18 +187,18 @@ export function RecurringTransactionsTable({
                     <td className="px-2 py-2">
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          item.status === "Active"
+                          item.status === RecurringTransactionStatuses.Active
                             ? "bg-[#dcfce7] text-[#16a34a]"
-                            : item.status === "Paused"
+                            : item.status === RecurringTransactionStatuses.Paused
                               ? "bg-[#ffe4e6] text-[#e11d48]"
                               : "bg-slate-100 text-slate-700"
                         }`}
                       >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            item.status === "Active"
+                            item.status === RecurringTransactionStatuses.Active
                               ? "bg-emerald-500"
-                              : item.status === "Paused"
+                              : item.status === RecurringTransactionStatuses.Paused
                                 ? "bg-rose-500"
                                 : "bg-slate-400"
                           }`}
@@ -253,7 +253,7 @@ export function RecurringTransactionsTable({
                         {/* Dropdown menu */}
                         {activeMenuId === item.id ? (
                           <div className="absolute right-0 top-8 z-20 w-44 rounded-md border border-darknavy/10 bg-white py-1 shadow-lg">
-                            {(item.status === "Active" || item.status === "Paused") && <button
+                            {(item.status === RecurringTransactionStatuses.Active || item.status === RecurringTransactionStatuses.Paused) && <button
                               type="button"
                               onClick={() => {
                                 onToggleStatus(item.id);
@@ -261,7 +261,7 @@ export function RecurringTransactionsTable({
                               }}
                               className="flex w-full items-center px-3 py-1.5 text-xs text-darknavy hover:bg-darknavy/5"
                             >
-                              {item.status === "Active" ? "Pause Template" : "Resume Template"}
+                              {item.status === RecurringTransactionStatuses.Active ? "Pause Template" : "Resume Template"}
                             </button>
                             }
                             <button

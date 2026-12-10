@@ -6,6 +6,7 @@ import {
   createResponsibilityCenterFromForm,
   updateResponsibilityCenterFromForm,
 } from "@gr8books/frontend/products/books/data/financial-setup/responsibility-centers/ResponsibilityCenterData";
+import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/responsibility-centers/ResponsibilityCenterConstants";
 import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-setup/responsibility-centers/useResponsibilityCenter";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
@@ -55,15 +56,15 @@ export function useResponsibilityCenterFormPage({
   const parentOptions = useMemo(
     () =>
       store.centers.filter(
-        ({ id, status }) => id !== center?.id && !descendantIds.has(id) && (mode === "edit" || status === "Active"),
+        ({ id, status }) => id !== center?.id && !descendantIds.has(id) && (mode === "edit" || status === ResponsibilityCenterStatuses.Active),
       ),
     [store.centers, center?.id, descendantIds, mode],
   );
   const inactiveParentWarning = useMemo(() => {
     const parent = store.centers.find(({ id }) => id === values.parentId);
-    if (mode !== "edit" || !center || center.status !== "Active" || !parent || parent.status === "Active") return null;
+    if (mode !== "edit" || !center || center.status !== ResponsibilityCenterStatuses.Active || !parent || parent.status === ResponsibilityCenterStatuses.Active) return null;
     if (values.parentId === (center.parentId ?? "")) return null;
-    const activeChildren = store.centers.filter(({ id, status }) => descendantIds.has(id) && status === "Active").length;
+    const activeChildren = store.centers.filter(({ id, status }) => descendantIds.has(id) && status === ResponsibilityCenterStatuses.Active).length;
     const children = activeChildren ? ` and its ${activeChildren} active sub-center${activeChildren === 1 ? "" : "s"}` : "";
     return `Moving ${center.name} under the inactive ${parent.name} will set ${center.name}${children} to Inactive.`;
   }, [store.centers, values.parentId, mode, center, descendantIds]);

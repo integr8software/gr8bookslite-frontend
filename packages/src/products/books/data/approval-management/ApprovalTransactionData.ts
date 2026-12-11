@@ -29,6 +29,7 @@ const ApprovalTransactionSourceRoutes: Record<string, string> = {
   JV: MODULE_ROUTE_MAP.JV,
   OR: MODULE_ROUTE_MAP.OR,
   CR: MODULE_ROUTE_MAP.CR,
+  BD: MODULE_ROUTE_MAP.BD,
   AR: MODULE_ROUTE_MAP.AR,
   PVR: MODULE_ROUTE_MAP.PVR,
   DR: MODULE_ROUTE_MAP.DR,

@@ -1,13 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { Ban, Edit3, Trash2, Undo2 } from "lucide-react";
 import {
   PettyCashReplenishmentStatuses,
-  canApprovePettyCashReplenishment,
   canCancelPettyCashReplenishment,
   canDeleteDraftPettyCashReplenishment,
-  canDisapprovePettyCashReplenishment,
   canEditPettyCashReplenishment,
   canReturnToDraftPettyCashReplenishment,
   canUncancelPettyCashReplenishment,
@@ -22,7 +20,6 @@ import type {
   PettyCashReplenishmentUpdateStatusHandler,
 } from "@gr8books/frontend/products/books/types/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
-import { usePettyCashReplenishmentOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursements/petty-cash-replenishment/usePettyCashReplenishmentOverviewApproval";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import Link from "next/link";
 import { ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
@@ -39,15 +36,9 @@ export function PettyCashReplenishmentRecordActions({
   record: PettyCashReplenishmentRecord;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "uncancel" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
+    "returnDraft" | "uncancel" | "undoApproval" | "undoDisapproval" | "cancel" | "deleteDraft" | null
   >(null);
-  const [reason, setReason] = useState("");
   const canEdit = canEditPettyCashReplenishment(record.status);
-  const approval = usePettyCashReplenishmentOverviewApproval({
-    enabled: hasApprovalSetup,
-    referenceId: record.id,
-    referenceNo: record.transactionNo,
-  });
 
   const statusDialogCopy = dialogAction
     ? getPettyCashReplenishmentStatusDialogCopy(dialogAction, record.transactionNo, record.status)
@@ -57,28 +48,7 @@ export function PettyCashReplenishmentRecordActions({
     ? [{ type: "link", icon: Edit3, label: "Edit", href: getPettyCashReplenishmentEditLink(record.id) }]
     : [];
 
-  if (canApprovePettyCashReplenishment(record.status) && approval.canDecide) {
-    items.push({
-      type: "button",
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => setDialogAction("approve"),
-    });
-  }
-
-  if (canDisapprovePettyCashReplenishment(record.status) && approval.canDecide) {
-    items.push({
-      type: "button",
-      icon: ThumbsDown,
-      label: "Disapprove",
-      tone: "danger",
-      onSelect: () => {
-        setReason("");
-        setDialogAction("disapprove");
-      },
-    });
-  }
-
+  // Approve and Disapprove are decided in Approval Transactions, not from this list.
   if (canReturnToDraftPettyCashReplenishment(record.status, hasApprovalSetup)) {
     items.push({
       type: "button",
@@ -151,52 +121,17 @@ export function PettyCashReplenishmentRecordActions({
       {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
-          title={dialogAction === "approve" ? record.transactionNo : statusDialogCopy.title}
-          description={dialogAction === "approve" ? "Are you sure you want to approve this transaction?" : statusDialogCopy.description}
-          iconTone={dialogAction === "approve" ? "approve" : undefined}
+          title={statusDialogCopy.title}
+          description={statusDialogCopy.description}
           cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           confirmLabel={statusDialogCopy.confirmLabel}
           tone={statusDialogCopy.tone}
-          isConfirmDisabled={dialogAction === "disapprove" && !reason.trim()}
-          isPending={approval.isPending}
-          content={
-            dialogAction === "disapprove" ? (
-              <label className="block text-left">
-                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
-                  Reason for Disapproval <span className="text-rose-500">*</span>
-                </span>
-                <textarea
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Enter reason for disapproval..."
-                  rows={3}
-                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
-                />
-              </label>
-            ) : dialogAction === "approve" ? (
-              <label className="block text-left">
-                <span className="text-sm font-semibold text-darknavy">Remarks</span>
-                <textarea
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                  placeholder="Add remarks for this action"
-                  rows={3}
-                  className="mt-2 min-h-24 w-full rounded-md border border-darknavy/15 p-3 text-sm text-darknavy outline-none shadow-sm placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
-                />
-              </label>
-            ) : undefined
-          }
           onCancel={() => {
             setDialogAction(null);
-            setReason("");
           }}
           onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
               onDeleteRecord?.(record);
-            } else if (dialogAction === "approve") {
-              if (!(await approval.decide("approve", reason))) return;
-            } else if (dialogAction === "disapprove") {
-              if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, PettyCashReplenishmentStatuses.Draft);
             } else if (dialogAction === "uncancel") {
@@ -209,7 +144,6 @@ export function PettyCashReplenishmentRecordActions({
               onUpdateStatus(record, PettyCashReplenishmentStatuses.Cancelled);
             }
             setDialogAction(null);
-            setReason("");
           }}
         />
       ) : null}

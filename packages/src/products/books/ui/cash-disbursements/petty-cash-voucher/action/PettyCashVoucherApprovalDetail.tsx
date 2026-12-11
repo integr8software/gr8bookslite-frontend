@@ -6,18 +6,15 @@ import type {
   PettyCashVoucherStatus,
 } from "@gr8books/frontend/products/books/types/cash-disbursements/petty-cash-voucher/PettyCashVoucherTypes";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
-import { ThumbsDown, ThumbsUp } from "lucide-react";
 
 export function PettyCashVoucherApprovalDetail({
   hasApprovalSetup,
-  onRequestConfirmation,
   isActionPending,
   status,
   transaction,
 }: {
   hasApprovalSetup: boolean;
   isActionPending: boolean;
-  onRequestConfirmation: (action: PettyCashVoucherConfirmationAction, remarks?: string) => void;
   status: PettyCashVoucherStatus;
   transaction?: ApprovalTransactionApiRecord;
 }) {
@@ -29,7 +26,6 @@ export function PettyCashVoucherApprovalDetail({
     transaction?.blockerName ??
     (transaction ? "Approval completed" : hasApprovalSetup ? "No pending approval" : "No approval workflow configured");
   const approvalLevel = currentApprover ? `Level ${currentApprover.sequence} - ${currentApprover.name}` : transaction ? "Completed" : "—";
-  const canAct = Boolean(hasApprovalSetup && status === PettyCashVoucherStatuses.ForApproval && transaction?.canUpdateStatus);
   const [remarks, setRemarks] = useState(currentApprover?.remarks ?? "");
   useEffect(() => setRemarks(currentApprover?.remarks ?? ""), [currentApprover?.remarks, transaction?.id]);
 
@@ -53,35 +49,13 @@ export function PettyCashVoucherApprovalDetail({
           id="approval-remarks"
           value={remarks}
           onChange={(event) => setRemarks(event.target.value)}
-          readOnly={!canAct}
+          readOnly
           disabled={isActionPending}
           maxLength={500}
-          placeholder={!canAct ? "" : "No remarks yet."}
+          placeholder=""
           className="min-h-20 resize-y rounded-md border-darknavy/10 px-3 py-2 read-only:bg-offwhite"
         />
       </div>
-      {hasApprovalSetup && status === PettyCashVoucherStatuses.ForApproval ? (
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
-            disabled={!canAct || isActionPending}
-            onClick={() => onRequestConfirmation("disapprove", remarks)}
-            className="inline-flex h-9 min-w-40 items-center justify-center gap-2 rounded-md border border-coralpink/25 px-3 text-sm font-semibold text-coralpink transition hover:bg-coralpink/10 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <ThumbsDown className="h-4 w-4" aria-hidden="true" />
-            Disapprove
-          </button>
-          <button
-            type="button"
-            disabled={!canAct || isActionPending}
-            onClick={() => onRequestConfirmation("approve", remarks)}
-            className="inline-flex h-9 min-w-40 items-center justify-center gap-2 rounded-md bg-skyblue px-3 text-sm font-semibold text-white transition hover:bg-skyblue/90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <ThumbsUp className="h-4 w-4" aria-hidden="true" />
-            Approve
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

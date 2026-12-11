@@ -37,6 +37,7 @@ import { useBankAccountsStore } from "@gr8books/frontend/products/books/hooks/fi
 import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-methods/usePaymentType";
 import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
 import { CashAdvanceTypeResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { DisbursementAccountNumberMaxLength } from "@gr8books/frontend/shared/constants/accounts/AccountNumberLimits";
 
 const DefaultTermUnit = "DAY";
 const EmptyCashAdvanceTypes: CashAdvanceType[] = [];
@@ -513,6 +514,7 @@ export function CashAdvanceDetailsFields({
                   readOnly={isReadonly}
                   className={TransactionFieldClassName}
                   placeholder={isReadonly ? "" : "Enter To Account No. (optional)"}
+                  maxLength={DisbursementAccountNumberMaxLength}
                   onChange={(event) => onUpdateField("toAccountNo", event.target.value)}
                 />
               </TransactionField>

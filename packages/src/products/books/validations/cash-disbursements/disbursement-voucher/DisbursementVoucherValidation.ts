@@ -6,7 +6,8 @@ import type {
   DisbursementVoucherFormErrors,
   DisbursementVoucherFormValues,
 } from "@gr8books/frontend/products/books/types/cash-disbursements/disbursement-voucher/DisbursementVoucherTypes";
-import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-setup/payment-methods/PaymentTypeTypes";
+import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-setup/payment-methods/PaymentTypeTypes";
+import { DisbursementAccountNumberMaxLength } from "@gr8books/frontend/shared/constants/accounts/AccountNumberLimits";
 
 export const DisbursementVoucherDetailsValidationSchema = z.object({
   paymentMethod: z.string().trim().min(1, "Payment Method is required."),
@@ -157,6 +158,9 @@ export function validateDisbursementVoucherDetails(
     if (!values.paymentDetails.bankAccountNo.trim()) errors.bankAccountNo = "From Account No. is required.";
     if (!(values.paymentDetails.transferToBank ?? "").trim()) errors.transferToBank = "To Bank is required.";
     if (!(values.paymentDetails.transferAccountNo ?? "").trim()) errors.transferAccountNo = "To Account No. is required.";
+    else if ((values.paymentDetails.transferAccountNo ?? "").trim().length > DisbursementAccountNumberMaxLength) {
+      errors.transferAccountNo = `To Account No. must be ${DisbursementAccountNumberMaxLength} characters or fewer.`;
+    }
 
   }
 

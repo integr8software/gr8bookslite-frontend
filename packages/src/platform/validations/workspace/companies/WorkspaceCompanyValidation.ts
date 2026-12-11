@@ -440,6 +440,11 @@ export function validateWorkspaceCompanyUserForm(
 	for (const issue of parsed.error.issues) {
 		const field = issue.path[issue.path.length - 1];
 
+		// An existing account keeps its own name, so the form does not ask for one.
+		if (field === "name" && values.accountType === "existing") {
+			continue;
+		}
+
 		if (
 			(field === "companyAssignments" ||
 				field === "branchIds" ||

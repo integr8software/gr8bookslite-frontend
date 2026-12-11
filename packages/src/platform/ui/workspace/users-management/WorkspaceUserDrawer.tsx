@@ -159,7 +159,10 @@ function WorkspaceUserDrawerPanel({
 							errors={form.errors}
 							isEmailReadonly={!form.canEditEmail}
 							isReadonly={form.isReadonly}
+							isSharedAccount={form.isSharedAccount}
+							showAccountType={form.mode === "add"}
 							values={form.values}
+							onAccountTypeChange={form.setAccountType}
 							onUpdateField={form.updateField}
 						/>
 					</div>
@@ -212,7 +215,7 @@ function WorkspaceUserDrawerPanel({
 				isOpen={isSaveUserConfirmOpen}
 				isPending={form.isSaving}
 				targetType="user"
-				targetName={form.values.name}
+				targetName={form.values.name || form.values.email}
 				confirmLabel={form.addOnQuotes.length > 0 ? "Proceed to Payment" : undefined}
 				pendingLabel={form.addOnQuotes.length > 0 ? "Processing payment..." : undefined}
 				content={form.addOnQuotes.length > 0 ? <AddOnPaymentNotice quotes={form.addOnQuotes} /> : undefined}

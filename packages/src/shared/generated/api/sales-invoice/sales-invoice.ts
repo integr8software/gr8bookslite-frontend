@@ -463,6 +463,98 @@ export const useSalesInvoiceControllerUpdateV1 = <TError = unknown,
       return useMutation(getSalesInvoiceControllerUpdateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Get the unpaid balance Official, Acknowledgement and Provisional Receipts can still collect on a sales invoice
+ */
+export const salesInvoiceControllerGetReceiptBalanceV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/sales/sales-invoice/${id}/receipt-balance`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getSalesInvoiceControllerGetReceiptBalanceV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/sales/sales-invoice/${id}/receipt-balance`
+    ] as const;
+    }
+
+
+export const getSalesInvoiceControllerGetReceiptBalanceV1QueryOptions = <TData = Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSalesInvoiceControllerGetReceiptBalanceV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>> = ({ signal }) => salesInvoiceControllerGetReceiptBalanceV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SalesInvoiceControllerGetReceiptBalanceV1QueryResult = NonNullable<Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>>
+export type SalesInvoiceControllerGetReceiptBalanceV1QueryError = unknown
+
+
+export function useSalesInvoiceControllerGetReceiptBalanceV1<TData = Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>,
+          TError,
+          Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesInvoiceControllerGetReceiptBalanceV1<TData = Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>,
+          TError,
+          Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesInvoiceControllerGetReceiptBalanceV1<TData = Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the unpaid balance Official, Acknowledgement and Provisional Receipts can still collect on a sales invoice
+ */
+
+export function useSalesInvoiceControllerGetReceiptBalanceV1<TData = Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesInvoiceControllerGetReceiptBalanceV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSalesInvoiceControllerGetReceiptBalanceV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Get sales invoice approval history
  */
 export const salesInvoiceControllerGetApprovalHistoryV1 = (

@@ -1,4 +1,4 @@
-import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Undo2 } from "lucide-react";
 import {
   canCancelRequestForPayment,
   RequestForPaymentStatuses,
@@ -11,13 +11,11 @@ import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/
 import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 export function RequestForPaymentStatusActions({
-  canDecideApproval,
   hasApprovalSetup,
   isBusy,
   onRequestConfirmation,
   record,
 }: {
-  canDecideApproval?: boolean;
   hasApprovalSetup?: boolean;
   /** A save, status change or approval decision is running. */
   isBusy?: boolean;
@@ -25,7 +23,6 @@ export function RequestForPaymentStatusActions({
   record?: RequestForPaymentRecord | null;
 }) {
   const actions = createRequestForPaymentStatusActionItems({
-    canDecideApproval,
     hasApprovalSetup,
     onRequestConfirmation,
     record,
@@ -50,12 +47,10 @@ export function RequestForPaymentStatusActions({
 }
 
 function createRequestForPaymentStatusActionItems({
-  canDecideApproval,
   hasApprovalSetup,
   onRequestConfirmation,
   record,
 }: {
-  canDecideApproval?: boolean;
   hasApprovalSetup?: boolean;
   onRequestConfirmation: (action: RequestForPaymentConfirmationAction) => void;
   record?: RequestForPaymentRecord | null;
@@ -64,12 +59,7 @@ function createRequestForPaymentStatusActionItems({
   const actions: ModuleActionMenuItem[] = [];
 
   if (hasApprovalSetup) {
-    if (status === RequestForPaymentStatuses.forApproval && canDecideApproval) {
-      actions.push(
-        { icon: ThumbsUp, label: "Approve", onSelect: () => onRequestConfirmation("approve"), type: "button" },
-        { icon: ThumbsDown, label: "Disapprove", onSelect: () => onRequestConfirmation("disapprove"), tone: "danger", type: "button" },
-      );
-    }
+    // Approve and Disapprove are decided in Approval Transactions.
     if (status === RequestForPaymentStatuses.forApproval || status === RequestForPaymentStatuses.disapproved) {
       actions.push({ icon: Undo2, label: "Return to Draft", onSelect: () => onRequestConfirmation("returnDraft"), type: "button" });
     }

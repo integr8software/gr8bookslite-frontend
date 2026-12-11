@@ -125,9 +125,9 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
   };
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-5">
       {canUpdate && fund.status !== "CLOSED" && fund.status !== "PENDING" && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           {isOperating && (
             <>
               <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => open("turnover")}>
@@ -168,7 +168,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
       )}
 
       {tab === "balance" && (
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-darknavy/10 p-3 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border border-darknavy/10 p-4 text-sm sm:grid-cols-2">
           {[
             ["Authorized Fund", balance?.authorizedAmount],
             ["Expected Cash Balance", balance?.expectedCashAmount],
@@ -190,7 +190,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
       )}
 
       {tab === "history" && (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
         <DateRangePicker label="Movement Date Range" value={historyRange} onChange={(range) => { setHistoryRange(range); setHistoryPage(1); }} />
         {history.data && <p className="text-sm text-darknavy">Opening cash balance: {money(history.data.openingBalance)}</p>}
         <HistoryTable
@@ -209,7 +209,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
           ])}
           numericFrom={4}
         />
-        <div className="flex items-center justify-between gap-2 text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
           <button type="button" disabled={historyPage <= 1 || history.isFetching} className={moduleHeaderActionClassNames.secondary} onClick={() => setHistoryPage((page) => page - 1)}>Previous</button>
           <span>Page {historyPage} of {history.data?.pagination.totalPages ?? 1}</span>
           <button type="button" disabled={!history.data || historyPage >= history.data.pagination.totalPages || history.isFetching} className={moduleHeaderActionClassNames.secondary} onClick={() => setHistoryPage((page) => page + 1)}>Next</button>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { ArrowLeft, Ban, FileText, Pencil, Printer, RotateCcw, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, FileText, Pencil, Printer, RotateCcw, Undo2 } from "lucide-react";
 import {
   PcfRfCountSheetActionCopy,
   PcfRfCountSheetFundTypeLabels,
@@ -191,28 +191,6 @@ export function PcfRfCountSheetViewPage() {
             recordId={record.id}
             approvalHistory={approvalHistory}
             attachments={record.attachments.length ? <PcfRfCountSheetFileAttachmentFields attachments={record.attachments} isReadonly /> : undefined}
-            approvalDetails={
-              page.canDecideApproval ? (
-                <div className="grid gap-2 text-sm text-darknavy">
-                  <label htmlFor="pcf-rf-approval-remarks" className="font-semibold">
-                    Approval remarks
-                  </label>
-                  <AppLimitedTextarea
-                    id="pcf-rf-approval-remarks"
-                    value={page.approvalRemarks}
-                    onChange={(event) => page.setApprovalRemarks(event.target.value)}
-                    disabled={page.isActionPending}
-                    maxLength={500}
-                    className="min-h-16 resize-y rounded-md border-darknavy/10 px-3 py-2"
-                  />
-                  {/* Same Approve / Disapprove buttons as the other cash disbursement documents. */}
-                  <div className="flex flex-wrap justify-end gap-2">
-                    <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isActionPending} onAction={() => page.requestAction("approve")} />
-                    <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isActionPending} onAction={() => page.requestAction("disapprove")} />
-                  </div>
-                </div>
-              ) : undefined
-            }
           />
         </TransactionSection>
       ) : null}

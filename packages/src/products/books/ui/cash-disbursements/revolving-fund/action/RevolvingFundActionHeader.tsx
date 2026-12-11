@@ -2,17 +2,13 @@
 
 import { FundVoucherReleaseButtons } from "@gr8books/frontend/products/books/ui/financial-setup/funds/FundVoucherReleaseButtons";
 import Link from "next/link";
-import { ArrowLeft, Ban, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, FileText, Undo2 } from "lucide-react";
 import {
   RevolvingFundConfirmationDialogConfirmLabels,
   RevolvingFundConfirmationDialogTitles,
   RevolvingFundFormPageCopy,
   RevolvingFundLink,
-  RevolvingFundStatuses,
-  canApproveRevolvingFund,
-  canCancelRevolvingFund,
-  canDisapproveRevolvingFund,
-  canEditRevolvingFund,
+  RevolvingFundStatuses,  canCancelRevolvingFund,  canEditRevolvingFund,
   canReturnToDraftRevolvingFund,
   canUncancelRevolvingFund,
   canUndoApprovalRevolvingFund,
@@ -163,12 +159,6 @@ export function RevolvingFundActionHeader({
                 onApply={onCopyFrom}
                 onRefresh={onCopyFromRefresh}
               />
-            ) : null}
-            {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canApproveRevolvingFund(page.record.status) ? (
-              <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
-            ) : null}
-            {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canDisapproveRevolvingFund(page.record.status) ? (
-              <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("disapprove")} />
             ) : null}
             {page.mode === "view" && page.record ? (
               <FundVoucherReleaseButtons

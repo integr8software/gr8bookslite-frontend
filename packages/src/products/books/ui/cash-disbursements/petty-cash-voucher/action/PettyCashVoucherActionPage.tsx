@@ -259,10 +259,6 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
               <PettyCashVoucherApprovalDetail
                 hasApprovalSetup={hasApprovalSetup}
                 isActionPending={approvalActions.isPending}
-                onRequestConfirmation={(action, remarks) => {
-                  if (remarks !== undefined) setApprovalRemarks(remarks);
-                  setConfirmation(action);
-                }}
                 status={page.values.status as PettyCashVoucherStatus}
                 transaction={approvalTransaction}
               /> : undefined

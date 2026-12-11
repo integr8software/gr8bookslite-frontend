@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
-import type { OfficialReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipts/official-receipt/OfficialReceiptTypes";
+import type { OfficialReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipts/official-receipt/OfficialReceiptTypes";
+import { ReceiptAccountNumberMaxLength } from "@gr8books/frontend/shared/constants/accounts/AccountNumberLimits";
 
 export type OfficialReceiptValidationResult = { isValid: boolean; message?: string };
 
@@ -24,6 +25,9 @@ export function validateOfficialReceiptForm(values: OfficialReceiptFormValues, s
     if (!values.fromAccountNo?.trim()) return { isValid: false, message: "Select a From Account No." };
     if (!values.toBank?.trim()) return { isValid: false, message: "Enter a To Bank." };
     if (!values.toAccountNo?.trim()) return { isValid: false, message: "Enter a To Account No." };
+    if (values.toAccountNo.trim().length > ReceiptAccountNumberMaxLength) {
+      return { isValid: false, message: `To Account No. must be ${ReceiptAccountNumberMaxLength} characters or fewer.` };
+    }
   }
   if (!values.customerName.trim()) return { isValid: false, message: "Select a party name." };
   if (!values.receiptNo.trim()) return { isValid: false, message: "Enter the transaction number." };

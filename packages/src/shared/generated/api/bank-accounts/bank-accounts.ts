@@ -30,6 +30,8 @@ import type {
   BankAccountOptionsResponseDto,
   BankAccountsControllerFindAllV1Params,
   BankAccountsControllerFindOptionsV1Params,
+  BankAccountsControllerFindUsedCheckNumbersV1Params,
+  BankUsedCheckNumbersListResponseDto,
   CreateBankAccountDto,
   ImportBankAccountsDto,
   ImportBankAccountsResponseDto,
@@ -298,6 +300,99 @@ export function useBankAccountsControllerFindOptionsV1<TData = Awaited<ReturnTyp
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBankAccountsControllerFindOptionsV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get used check numbers per bank account, for suggesting the next free check number
+ */
+export const bankAccountsControllerFindUsedCheckNumbersV1 = (
+    params: BankAccountsControllerFindUsedCheckNumbersV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<BankUsedCheckNumbersListResponseDto>(
+      {url: `/api/v1/financial-setup/bank-accounts/used-check-numbers`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getBankAccountsControllerFindUsedCheckNumbersV1QueryKey = (params?: BankAccountsControllerFindUsedCheckNumbersV1Params,) => {
+    return [
+    `/api/v1/financial-setup/bank-accounts/used-check-numbers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBankAccountsControllerFindUsedCheckNumbersV1QueryOptions = <TData = Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError = unknown>(params: BankAccountsControllerFindUsedCheckNumbersV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBankAccountsControllerFindUsedCheckNumbersV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>> = ({ signal }) => bankAccountsControllerFindUsedCheckNumbersV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BankAccountsControllerFindUsedCheckNumbersV1QueryResult = NonNullable<Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>>
+export type BankAccountsControllerFindUsedCheckNumbersV1QueryError = unknown
+
+
+export function useBankAccountsControllerFindUsedCheckNumbersV1<TData = Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError = unknown>(
+ params: BankAccountsControllerFindUsedCheckNumbersV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>,
+          TError,
+          Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBankAccountsControllerFindUsedCheckNumbersV1<TData = Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError = unknown>(
+ params: BankAccountsControllerFindUsedCheckNumbersV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>,
+          TError,
+          Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBankAccountsControllerFindUsedCheckNumbersV1<TData = Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError = unknown>(
+ params: BankAccountsControllerFindUsedCheckNumbersV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get used check numbers per bank account, for suggesting the next free check number
+ */
+
+export function useBankAccountsControllerFindUsedCheckNumbersV1<TData = Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError = unknown>(
+ params: BankAccountsControllerFindUsedCheckNumbersV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankAccountsControllerFindUsedCheckNumbersV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBankAccountsControllerFindUsedCheckNumbersV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

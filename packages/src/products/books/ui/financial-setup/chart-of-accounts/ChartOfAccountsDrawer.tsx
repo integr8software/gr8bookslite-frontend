@@ -8,6 +8,7 @@ import {
   getInitialFormValues,
   getStandardNormalBalance,
   getStandardStatementSection,
+  restoreChildAccountDraft,
 } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsFormHelpers";
 import {
   AccountLevelLabels,
@@ -102,6 +103,7 @@ function DrawerPanel({
       moduleId: "financial-setup:chart-of-accounts",
       recordId: account?.id ?? (parentAccount ? `child-of-${parentAccount.id}` : undefined),
     }),
+    restoreValues: parentAccount && !account ? restoreChildAccountDraft : undefined,
     setValues,
     values,
   });
@@ -166,6 +168,8 @@ function DrawerPanel({
 
     return () => {
       isCurrent = false;
+      // A superseded request (parent or level changed) must not leave the code stuck on "Generating".
+      setIsAccountCodeLoading(false);
     };
   }, [account, availableAccountLevels, isOpen, values.accountLevel, values.parentId]);
 
@@ -223,6 +227,8 @@ function DrawerPanel({
             statementSection: getStandardStatementSection(value as AccountType | ""),
             parentId: null,
             accountNumber: "",
+            // Posting follows the level, not the type: reset to the level default so it cannot stick.
+            isPostingAccount: current.accountLevel === SpecificAccountLevel,
           }
         : {}),
       ...(key === "accountLevel" ? { accountNumber: "" } : {}),

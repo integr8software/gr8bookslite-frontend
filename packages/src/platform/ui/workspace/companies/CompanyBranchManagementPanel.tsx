@@ -129,6 +129,8 @@ export function CompanyBranchManagementPanel({
 				pendingLabel={
 					branchManagement.addOnQuote ? "Processing payment..." : undefined
 				}
+				contentPosition="beforeConfirmation"
+				maxWidthClassName={branchManagement.addOnQuote ? "max-w-lg" : undefined}
 				content={
 					branchManagement.addOnQuote ? (
 						<AddOnPaymentNotice

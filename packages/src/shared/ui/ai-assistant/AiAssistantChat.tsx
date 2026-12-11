@@ -7,6 +7,7 @@ import { ArrowLeft, Check, CircleCheck, Loader2, Menu, RotateCcw, SendHorizontal
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
+import { CashAdvanceTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-type/CashAdvanceTypeDrawer";
 import {
   AiAssistantInputPlaceholder,
   AiAssistantLauncherDragClickThresholdPx,
@@ -109,6 +110,10 @@ export function AiAssistantChat() {
     missingPartyClassification,
     setMissingPartyClassification,
     missingPartyType,
+    missingPartyEmployeePayableAccount,
+    setMissingPartyEmployeePayableAccount,
+    partyEmployeePayableAccountOptions,
+    partyEmployeePayableAccountsLoading,
     setMissingPartyType,
     missingPartyFirstName,
     setMissingPartyFirstName,
@@ -123,6 +128,11 @@ export function AiAssistantChat() {
     partyRegistrationCodeRequired,
     partyRegistrationCodePreview,
     partyCreateOptionVisible,
+    cashAdvanceTypeCreateOptionVisible,
+    isCashAdvanceTypeDrawerOpen,
+    openCashAdvanceTypeDrawer,
+    closeCashAdvanceTypeDrawer,
+    handleCashAdvanceTypeSaved,
     projectCreateOptionVisible,
     accountCreateOptionVisible,
     chartOfAccountsHref,
@@ -222,6 +232,8 @@ export function AiAssistantChat() {
   );
   const guidedLookupLabels = {
     party: { singular: "Party", plural: "Parties", group: "Party choices", search: "name or code" },
+    employee: { singular: "Employee", plural: "employees", group: "Employee choices", search: "name or code" },
+    cash_advance_type: { singular: "Cash Advance Type", plural: "Cash Advance Types", group: "Cash Advance Type choices", search: "type name" },
     vendor: { singular: "Vendor", plural: "Vendors", group: "Vendor choices", search: "name or code" },
     project: { singular: "Project", plural: "Projects", group: "Project choices", search: "name or code" },
     responsibility_center: {
@@ -268,6 +280,10 @@ export function AiAssistantChat() {
           onClose={closeDisbursementTypeDrawer}
           onSaved={(savedRecord) => void handleDisbursementTypeSaved(savedRecord)}
         />
+      ) : null}
+      {/* Same drawer as the CA form's "Add Cash Advance Type"; mounted only while open. */}
+      {isCashAdvanceTypeDrawerOpen ? (
+        <CashAdvanceTypeDrawer mode="add" onClose={closeCashAdvanceTypeDrawer} onSaved={handleCashAdvanceTypeSaved} />
       ) : null}
       <section aria-label="AI assistant" className={GetAiAssistantPanelClassName(launcher.launcherCorner)}>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg">
@@ -429,6 +445,16 @@ export function AiAssistantChat() {
                     </button>
                   ))}
                 </div>
+                {cashAdvanceTypeCreateOptionVisible ? (
+                  <button
+                    type="button"
+                    onClick={openCashAdvanceTypeDrawer}
+                    disabled={isSending}
+                    className="rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Add Cash Advance Type
+                  </button>
+                ) : null}
                 {partyCreateOptionVisible && !isMissingPartyFormActive ? (
                   <button
                     type="button"
@@ -523,7 +549,7 @@ export function AiAssistantChat() {
               </div>
             ) : suggestedChoices.length > 0 ? (
               <div className="flex flex-wrap gap-2 pl-1" role="group" aria-label="Suggested replies">
-                {suggestedChoices.slice(0, 6).map((choice) => (
+                {suggestedChoices.slice(0, 8).map((choice) => (
                   <button
                     key={`${choice.value}-${choice.label}`}
                     type="button"
@@ -1137,8 +1163,27 @@ export function AiAssistantChat() {
                       onChange={(event) => setMissingPartyType(event.target.value as typeof missingPartyType)}
                       className="app-theme-field min-h-9 w-full rounded-md border px-2 text-xs outline-none focus:border-skyblue"
                     >
+                      {missingPartyClassification === "Individual" ? <option value="Employee">Employee</option> : null}
                       <option value="Vendor">Vendor</option>
                       <option value="Customer">Customer</option>
+                    </select>
+                  </label>
+                ) : null}
+                {missingPartyType === "Employee" ? (
+                  <label className="block space-y-1 text-xs font-medium">
+                    <span>Default Employee Payable Account *</span>
+                    <select
+                      value={missingPartyEmployeePayableAccount}
+                      onChange={(event) => setMissingPartyEmployeePayableAccount(event.target.value)}
+                      disabled={partyEmployeePayableAccountsLoading}
+                      className="app-theme-field min-h-9 w-full rounded-md border px-2 text-xs outline-none focus:border-skyblue"
+                    >
+                      <option value="">{partyEmployeePayableAccountsLoading ? "Loading accounts…" : "Select an account"}</option>
+                      {partyEmployeePayableAccountOptions.map((account) => (
+                        <option key={account.id} value={account.id}>
+                          {account.accountNumber} – {account.accountName}
+                        </option>
+                      ))}
                     </select>
                   </label>
                 ) : null}

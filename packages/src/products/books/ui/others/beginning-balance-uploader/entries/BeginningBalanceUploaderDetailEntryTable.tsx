@@ -29,6 +29,7 @@ import {
   updateVisibleColumnIds,
 } from "@gr8books/frontend/products/books/ui/others/beginning-balance-uploader/entries/BeginningBalanceUploaderDataEntryTableHelpers";
 import { BeginningBalanceUploaderPasteProgressModal } from "@gr8books/frontend/products/books/ui/others/beginning-balance-uploader/entries/BeginningBalanceUploaderPasteProgressModal";
+import { BeginningBalanceUploaderImportPanel } from "@gr8books/frontend/products/books/ui/others/beginning-balance-uploader/entries/BeginningBalanceUploaderImportPanel";
 import {
   AppAdvancedDropdown,
   type AppAdvancedDropdownOption,
@@ -172,6 +173,7 @@ export function BeginningBalanceUploaderDetailEntryTable({
       <ModuleDataEntry
         sectionNumber={3}
         columns={columns}
+        headerActions={<BeginningBalanceUploaderImportPanel isReadonly={isReadonly} postingAccounts={postingAccounts} onImport={page.importRows} />}
         columnResetLabel="Default"
         columnOptions={columnOptions}
         description={BeginningBalanceUploaderPageCopy.entriesDescription}

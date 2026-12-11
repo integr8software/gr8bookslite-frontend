@@ -5,6 +5,7 @@ import type { ChartAccount } from "@gr8books/frontend/products/books/types/finan
 import { ChartsOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsDrawer";
 import { ChartsOfAccountsFilters } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsFilters";
 import { ChartsOfAccountsHeader } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsHeader";
+import { ChartsOfAccountsImportDialog } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsImportDialog";
 import { ChartsOfAccountsStatisticCards } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsStatisticCards";
 import { ChartsOfAccountsTable } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsTable";
 import { ChartsOfAccountsSpotlightTutorial } from "@gr8books/frontend/products/books/ui/financial-maintenance/charts-of-accounts/ChartsOfAccountsSpotlightTutorial";
@@ -17,6 +18,7 @@ export function ChartsOfAccountsListPage() {
   const accountOptions = useMemo(() => coa.flatAccounts.map((item) => item.account), [coa.flatAccounts]);
   const canDragRows = coa.structureFilter !== "Without Submodules" && !coa.searchQuery.trim();
   const [pendingStatusAccount, setPendingStatusAccount] = useState<ChartAccount | null>(null);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   useMaintenanceAddDrawerSpotlight(coa.openAddDrawer, coa.closeDrawer);
 
   function handleConfirmStatusChange() {
@@ -31,7 +33,8 @@ export function ChartsOfAccountsListPage() {
   return (
     <section className="grid gap-3">
       <ChartsOfAccountsSpotlightTutorial />
-      <ChartsOfAccountsHeader canCreate={coa.permissions.canCreate} onAddAccount={() => coa.openAddDrawer()} />
+      <ChartsOfAccountsHeader canCreate={coa.permissions.canCreate} onAddAccount={() => coa.openAddDrawer()} onImport={() => setIsImportOpen(true)} />
+      {isImportOpen && <ChartsOfAccountsImportDialog isOpen onClose={() => setIsImportOpen(false)} accounts={accountOptions} />}
 
       <ChartsOfAccountsStatisticCards flatAccounts={coa.flatAccounts} isLoading={coa.isLoading} />
 

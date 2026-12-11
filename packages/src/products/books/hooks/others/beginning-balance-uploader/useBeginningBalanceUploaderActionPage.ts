@@ -18,6 +18,7 @@ import {
   normalizeBeginningBalancePastedCell,
   resolvePastedColumnFields,
 } from "@gr8books/frontend/products/books/data/others/beginning-balance-uploader/BeginningBalanceUploaderData";
+import { mergeBeginningBalanceImportRows } from "@gr8books/frontend/products/books/data/others/beginning-balance-uploader/BeginningBalanceUploaderImportData";
 import {
   createBeginningBalanceUploaderApi,
   fetchBeginningBalanceUploaderById,
@@ -126,6 +127,12 @@ export function useBeginningBalanceUploaderActionPage(
       );
       return { ...prev, rows: [...prev.rows, ...rowsToAdd] };
     });
+  }
+
+  function importRows(rows: BeginningBalanceUploaderRow[]) {
+    if (isReadonly || !rows.length) return;
+    setValues((prev) => ({ ...prev, rows: mergeBeginningBalanceImportRows(prev.rows, rows) }));
+    setErrors((prev) => ({ ...prev, rows: undefined }));
   }
 
   function deleteRow(rowId: string) {
@@ -434,6 +441,7 @@ export function useBeginningBalanceUploaderActionPage(
     handleSaveClick,
     hasDiscardableChanges: isDirty,
     insertRow,
+    importRows,
     isCancelDialogOpen,
     isLoading: detailQuery.isLoading,
     isMutating: saveMutation.isPending || updateStatusMutation.isPending,

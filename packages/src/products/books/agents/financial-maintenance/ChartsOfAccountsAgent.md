@@ -136,6 +136,14 @@ Use constants for values React renders or JavaScript reads at runtime.
 
 Use types to describe what values are allowed. Types do not exist at runtime after TypeScript compiles.
 
+## Spreadsheet import
+
+`ChartsOfAccountsImportDialog` follows the Disbursement Voucher detail workflow: paste or upload `.xlsx`, `.csv`, `.tsv`, or `.txt`; select an uploaded column for each account field, starting from rule-suggested matches; optionally press AI mapping assistant; save or apply a named mapping and uploaded rows; press Validate and preview; review row status and edit cells or Remove/Restore rows; then import. AI analysis through `POST /maintenance/chart-of-accounts/import/analyze` sends proposed headers only. Required columns are Account Name, Account Level, Account Type, Account Nature, and Statement Section. Parent Account is required for non-major rows and can refer to an existing account code or a unique earlier file row by title or Source Account Code. Source codes only identify hierarchy references; the create API generates new codes. Client validation checks required fields, enum values, lengths, duplicate titles, hierarchy (including removed parent rows), posting flags, and conditional bank fields. The normal create API remains the final authority. Rows save sequentially, so a server failure can leave earlier rows created; the UI reports partial progress.
+
+The mapping panel shows required fields, Parent Account, and mapped optional fields. Hide field clears and removes an optional mapping; Add optional field restores it. Unmapped Currency defaults to `PHP`; Exchange Rate remains an optional numeric field. Unmapped Show in Reports defaults to Yes. Unmapped Posting Account defaults to Yes for `SPECIFIC` and No for other levels. The explicit values in a mapped column take precedence over these defaults.
+
+After Validate and preview, the dialog switches to a full-height Chart of Accounts data grid. The upload and mapping controls are hidden until Back to mapping is chosen. The grid shows visible mapped fields and any hidden field that has a validation error. No. and Validation remain at the left, Action is the final sticky column, and compact cells use smaller text and 50-row pages. Invalid account levels show a short field error without a premature parent error.
+
 ## Simple Rule
 
 - Data: records, defaults, and pure data helpers.

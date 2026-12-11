@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Upload } from "lucide-react";
-import { createBlankDisbursementLineEntry, syncTaxDetailsAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import { createVoucherImportedDetail } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportedDetailData";
 import { accountVoucherImportFields, suggestVoucherImportMapping, voucherImportFields, type VoucherImportField } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportHeaderMappingData";
 import { chooseVoucherImportParty, getVoucherImportPartyCandidates, getVoucherImportPartyIssue, resolveVoucherImportFormParty } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportPartyData";
 import { matchVoucherImportType } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportTypeMatchData";
@@ -11,8 +11,6 @@ import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
 import { ModuleResizableDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleResizableDialog";
 import { ModuleDataEntryToolbarButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryActions";
-import { getPartyDefaultEwtCode, getPartyDefaultVatCode, getPartyDefaultVatTaxId } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
-import { findEwtTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode, parsePercentage } from "@gr8books/frontend/shared/data/tax/TaxData";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
 
 type ImportField = VoucherImportField;
@@ -243,47 +241,7 @@ export function VoucherDetailImportPanel({ isReadonly, partyOptions, taxCodes, d
       const rowErrors = nextErrors.filter((error) => error.startsWith(`Row ${index + (includesHeader ? 2 : 1)}:`));
       preview.push({ row: rowNumber, type: typeText, matchedAccount: type?.disbursementTypeName, accountSuggestions, party: partyText, resolvedParty: party?.name ?? "", partySuggestions, particulars, amount: get("amount"), reference: get("reference"), status: rowErrors.length ? rowErrors.join(" ") : "Ready" });
       if (!type || (accountMode && !party) || partyIssue || !Number.isFinite(amount) || amount <= 0) return;
-      const entry = createBlankDisbursementLineEntry({
-        accountName: type.disbursementTypeName,
-        disbursementType: type.disbursementTypeName,
-        disbursementTypeId: type.id,
-        partyName: party?.name ?? "",
-        partyCode: party?.value ?? "",
-        particulars,
-        remarks: particulars,
-        refId: get("reference"),
-        debit: amount,
-        status: "Pending",
-      });
-      if (!party) {
-        entry.taxDetails = syncTaxDetailsAmount(entry.taxDetails, amount, "0%");
-        imported.push(entry);
-        return;
-      }
-      const vatCode = getPartyDefaultVatCode(party, taxCodes);
-      const atcCode = getPartyDefaultEwtCode(party, taxCodes);
-      const taxRate = vatCode ? getVatRateFromCode(vatCode, taxCodes) : "0%";
-      const atcId = findEwtTaxId(taxCodes, atcCode, party.defaultPurchaseEwtTaxSourceKey);
-      const atcTax = taxCodes.find((tax) => tax.id === atcId);
-      const atcTreatment = atcCode
-        ? party.defaultTaxTreatment && party.defaultTaxTreatment !== "None" ? party.defaultTaxTreatment : "Inclusive"
-        : party.defaultTaxTreatment ?? "None";
-      const taxDetails = syncTaxDetailsAmount({
-        ...entry.taxDetails,
-        vatCode,
-        vatType: vatCode,
-        vatPercent: vatCode ? getVatPercentFromRate(taxRate) : 0,
-        atcCode,
-        atcPercent: atcTax ? parsePercentage(atcTax.taxRate) : atcCode ? getEwtPercentFromCode(atcCode, taxCodes) : 0,
-        atcTreatment,
-      }, amount, taxRate);
-      entry.vatType = vatCode;
-      entry.vatTypeId = getPartyDefaultVatTaxId(party, taxCodes);
-      entry.atcCode = atcCode;
-      entry.atcId = atcId || undefined;
-      entry.taxRate = taxRate;
-      entry.taxDetails = taxDetails;
-      imported.push(entry);
+      imported.push(createVoucherImportedDetail({ amount, disbursementType: type, party, particulars, reference: get("reference"), taxCodes }));
     });
     return { entries: imported, errors: nextErrors, previewRows: preview };
   };

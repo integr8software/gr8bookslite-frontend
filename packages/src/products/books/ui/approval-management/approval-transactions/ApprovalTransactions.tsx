@@ -1,7 +1,7 @@
 "use client";
 
 import { ClipboardCheck } from "lucide-react";
-import { CashAdvanceApprovalTable } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceApprovalTable";
+import { CashAdvanceApprovalTable } from "@gr8books/frontend/products/books/ui/cash-disbursements/cash-advance/action/CashAdvanceApprovalTable";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";

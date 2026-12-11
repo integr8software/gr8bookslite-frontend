@@ -1,6 +1,6 @@
 "use client";
-import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDocumentCopyFrom";
-import { getCountSettlementAmounts, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
+import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundDocumentCopyFrom";
+import { getCountSettlementAmounts, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundDocumentCopyFromData";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -55,8 +55,8 @@ import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/servi
 import { PcfRfCountSheetResponseDtoCountResult } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
-import { fetchCashVoucherById, fetchCashVoucherList, isGeneratedCashVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
-import { fetchDisbursementVoucherById, fetchDisbursementVoucherList, isGeneratedDisbursementVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+import { fetchCashVoucherById, fetchCashVoucherList, isGeneratedCashVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
+import { fetchDisbursementVoucherById, fetchDisbursementVoucherList, isGeneratedDisbursementVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherApi";
 import { fetchJournalVoucher, fetchJournalVoucherMaintenanceTypes, fetchJournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { ApproveOwnApprovalStep } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
@@ -78,8 +78,8 @@ import { validateJournalVoucherForm } from "@gr8books/frontend/products/books/va
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { JournalVoucherEmployeePayableLineId, reconcileJournalVoucherAdvance } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { applyJournalVoucherOcr } from "@gr8books/frontend/products/books/services/ocr/mappers/JournalVoucherOcrMapper";
 
@@ -119,7 +119,7 @@ export function useJournalVoucherFormPage() {
   const fundCopyFrom = useFundDocumentCopyFrom();
   const detailQuery = useJournalVoucherDetail(params.recordId);
   const lookupsQuery = useJournalVoucherLookups();
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const journalVoucherNumberSetup = useMemo(
     () => getModuleTransactionNumberSetup(transactionNumberSetup.setups, "JV", activeBranchId),

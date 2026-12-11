@@ -2,8 +2,8 @@ import {
   createBlankPurchaseOrderItem,
   recalculatePurchaseOrderItem,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type { PurchaseOrderFormValues, PurchaseOrderItem } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import {

@@ -14,7 +14,7 @@ import {
   AiAssistantPurchaseRequestPrefillStorageKey,
   AiAssistantRequestForPaymentPrefillStorageKey,
   AiAssistantTransactionPrefillStorageKey,
-  AiAssistantTermsMaintenancePendingActionStorageKey,
+  AiAssistantPaymentTermsPendingActionStorageKey,
   AiAssistantWelcomeMessage,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import type {
@@ -28,7 +28,7 @@ import type {
   AiAssistantPurchaseRequestPrefill,
   AiAssistantRequestForPaymentPrefill,
   AiAssistantTransactionPrefill,
-  AiAssistantTermsMaintenanceAction,
+  AiAssistantPaymentTermsAction,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 
 export const AiAssistantInitialMessages: AiAssistantChatMessage[] = [
@@ -211,40 +211,40 @@ function takeStoredPrefill<T>(storageKey: string): T | null {
   }
 }
 
-export function SaveAiAssistantTermsMaintenancePendingAction(action: AiAssistantTermsMaintenanceAction) {
+export function SaveAiAssistantPaymentTermsPendingAction(action: AiAssistantPaymentTermsAction) {
   if (typeof window === "undefined") {
     return;
   }
 
-  window.localStorage.setItem(AiAssistantTermsMaintenancePendingActionStorageKey, JSON.stringify(action));
+  window.localStorage.setItem(AiAssistantPaymentTermsPendingActionStorageKey, JSON.stringify(action));
 }
 
-export function LoadAiAssistantTermsMaintenancePendingAction() {
+export function LoadAiAssistantPaymentTermsPendingAction() {
   if (typeof window === "undefined") {
     return null;
   }
 
   try {
-    const stored = window.localStorage.getItem(AiAssistantTermsMaintenancePendingActionStorageKey);
+    const stored = window.localStorage.getItem(AiAssistantPaymentTermsPendingActionStorageKey);
 
     if (!stored) {
       return null;
     }
 
-    const parsed = JSON.parse(stored) as AiAssistantTermsMaintenanceAction;
+    const parsed = JSON.parse(stored) as AiAssistantPaymentTermsAction;
 
-    return IsTermsMaintenanceAssistantAction(parsed) ? parsed : null;
+    return IsPaymentTermsAssistantAction(parsed) ? parsed : null;
   } catch {
     return null;
   }
 }
 
-export function ClearAiAssistantTermsMaintenancePendingAction() {
+export function ClearAiAssistantPaymentTermsPendingAction() {
   if (typeof window === "undefined") {
     return;
   }
 
-  window.localStorage.removeItem(AiAssistantTermsMaintenancePendingActionStorageKey);
+  window.localStorage.removeItem(AiAssistantPaymentTermsPendingActionStorageKey);
 }
 
 export function ClearAiAssistantStorage() {
@@ -263,7 +263,7 @@ export function ClearAiAssistantStorage() {
   window.localStorage.removeItem(AiAssistantPurchaseJournalPrefillStorageKey);
   window.localStorage.removeItem(AiAssistantCashAdvancePrefillStorageKey);
   window.localStorage.removeItem(AiAssistantRequestForPaymentPrefillStorageKey);
-  window.localStorage.removeItem(AiAssistantTermsMaintenancePendingActionStorageKey);
+  window.localStorage.removeItem(AiAssistantPaymentTermsPendingActionStorageKey);
 }
 
 function IsValidAiAssistantMessage(message: AiAssistantChatMessage): message is AiAssistantChatMessage {
@@ -276,9 +276,9 @@ function IsAiAssistantStorageCurrent() {
   return window.localStorage.getItem(AiAssistantChatStorageVersionKey) === AiAssistantChatStorageVersion;
 }
 
-function IsTermsMaintenanceAssistantAction(action: AiAssistantTermsMaintenanceAction): action is AiAssistantTermsMaintenanceAction {
+function IsPaymentTermsAssistantAction(action: AiAssistantPaymentTermsAction): action is AiAssistantPaymentTermsAction {
   return (
-    action?.type === "terms_maintenance" &&
+    action?.type === "payment_terms" &&
     action.moduleCode === "TM" &&
     ["open", "search", "filter_status", "prepare_add", "preview_edit"].includes(action.command)
   );

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { createBlankSalesInvoiceAccountEntry } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
-import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import type { SalesInvoiceAccountEntry } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import {
   ModuleDataEntry,

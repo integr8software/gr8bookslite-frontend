@@ -16,11 +16,11 @@ import { formatSalesInvoiceCurrency } from "@gr8books/frontend/products/books/da
 import { SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
 import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import { useSalesQuotationStore } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation/useSalesQuotation";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
 import { useBillingMaintenanceOptions } from "@gr8books/frontend/products/books/hooks/sales/shared/useBillingMaintenanceOptions";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type {
   SalesInvoiceAccountEntry,
@@ -45,18 +45,18 @@ import { SalesInvoiceAdjustmentsPanel } from "@gr8books/frontend/products/books/
 import { findSalesInvoiceMemoAdjustments } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import { useCreditMemoStore } from "@gr8books/frontend/products/books/hooks/general-journal/credit-memo/useCreditMemo";
 import { useDebitMemoStore } from "@gr8books/frontend/products/books/hooks/general-journal/debit-memo/useDebitMemo";
-import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
-import { fetchCollectionReceipt, updateCollectionReceipt } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
-import type { CollectionReceiptRecord } from "@gr8books/frontend/products/books/types/cash-receipt/collection-receipt/CollectionReceiptTypes";
+import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipts/collection-receipt/useCollectionReceipt";
+import { fetchCollectionReceipt, updateCollectionReceipt } from "@gr8books/frontend/products/books/services/cash-receipts/collection-receipt/CollectionReceiptApi";
+import type { CollectionReceiptRecord } from "@gr8books/frontend/products/books/types/cash-receipts/collection-receipt/CollectionReceiptTypes";
 import type { SalesInvoiceRecord } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { ReceiptText } from "lucide-react";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
-import { SalesInvoiceReceiptSource } from "@gr8books/frontend/products/books/hooks/cash-receipt/official-receipt/useSalesInvoiceReceiptCopy";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/provisional-receipt/ProvisionalReceiptConstants";
+import { SalesInvoiceReceiptSource } from "@gr8books/frontend/products/books/hooks/cash-receipts/official-receipt/useSalesInvoiceReceiptCopy";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function SalesInvoiceFormPage() {
@@ -122,7 +122,7 @@ export function SalesInvoiceFormPage() {
   });
   const sourceDeliveryReceiptId = searchParams.get("sourceDeliveryReceiptId");
   const appliedSourceDeliveryReceiptRef = useRef<string | null>(null);
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const partyRecords = partyStore.records;
   const { projects } = useProjectMaintenanceStore();
   const { responsibilityCenterOptions, termOptions } = useBillingMaintenanceOptions({
@@ -627,7 +627,7 @@ export function SalesInvoiceFormPage() {
         onClose={() => setIsReportPreviewOpen(false)}
         onPrint={() => window.print()}
       />
-      <PartyManagementDrawer
+      <PartiesDrawer
         isOpen={!isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}

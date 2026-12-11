@@ -69,7 +69,7 @@ export const acknowledgementReceiptControllerFindAllV1 = (
 
 
       return OrvalApiClient<AcknowledgementReceiptListResponseDto>(
-      {url: `/api/v1/cash-receipt/acknowledgement-receipt`, method: 'GET',
+      {url: `/api/v1/cash-receipts/acknowledgement-receipt`, method: 'GET',
         params, signal
     },
       options);
@@ -80,7 +80,7 @@ export const acknowledgementReceiptControllerFindAllV1 = (
 
 export const getAcknowledgementReceiptControllerFindAllV1QueryKey = (params?: AcknowledgementReceiptControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-receipt/acknowledgement-receipt`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/acknowledgement-receipt`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -162,7 +162,7 @@ export const acknowledgementReceiptControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveAcknowledgementReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/acknowledgement-receipt`, method: 'POST',
+      {url: `/api/v1/cash-receipts/acknowledgement-receipt`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createAcknowledgementReceiptDto, signal
     },
@@ -226,7 +226,7 @@ export const acknowledgementReceiptControllerFindOneV1 = (
 
 
       return OrvalApiClient<AcknowledgementReceiptContainerResponseDto>(
-      {url: `/api/v1/cash-receipt/acknowledgement-receipt/${id}`, method: 'GET',
+      {url: `/api/v1/cash-receipts/acknowledgement-receipt/${id}`, method: 'GET',
         params, signal
     },
       options);
@@ -238,7 +238,7 @@ export const acknowledgementReceiptControllerFindOneV1 = (
 export const getAcknowledgementReceiptControllerFindOneV1QueryKey = (id: string,
     params?: AcknowledgementReceiptControllerFindOneV1Params,) => {
     return [
-    `/api/v1/cash-receipt/acknowledgement-receipt/${id}`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/acknowledgement-receipt/${id}`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -326,7 +326,7 @@ export const acknowledgementReceiptControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveAcknowledgementReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/acknowledgement-receipt/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-receipts/acknowledgement-receipt/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateAcknowledgementReceiptDto, signal
     },
@@ -389,7 +389,7 @@ export const acknowledgementReceiptControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<SalesApprovalHistoryResponseDto>(
-      {url: `/api/v1/cash-receipt/acknowledgement-receipt/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/acknowledgement-receipt/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -399,7 +399,7 @@ export const acknowledgementReceiptControllerGetApprovalHistoryV1 = (
 
 export const getAcknowledgementReceiptControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/acknowledgement-receipt/${id}/approval-history`
+    `/api/v1/cash-receipts/acknowledgement-receipt/${id}/approval-history`
     ] as const;
     }
 
@@ -481,7 +481,7 @@ export const acknowledgementReceiptControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<SalesAuditTrailResponseDto>(
-      {url: `/api/v1/cash-receipt/acknowledgement-receipt/${id}/audit-trail`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/acknowledgement-receipt/${id}/audit-trail`, method: 'GET', signal
     },
       options);
     }
@@ -491,7 +491,7 @@ export const acknowledgementReceiptControllerGetAuditTrailV1 = (
 
 export const getAcknowledgementReceiptControllerGetAuditTrailV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/acknowledgement-receipt/${id}/audit-trail`
+    `/api/v1/cash-receipts/acknowledgement-receipt/${id}/audit-trail`
     ] as const;
     }
 
@@ -574,7 +574,7 @@ export const acknowledgementReceiptControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<SaveAcknowledgementReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/acknowledgement-receipt/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-receipts/acknowledgement-receipt/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateAcknowledgementReceiptStatusDto, signal
     },

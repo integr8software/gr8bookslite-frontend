@@ -70,7 +70,7 @@ export const requestForPaymentControllerFindAllV1 = (
 
 
       return OrvalApiClient<RequestForPaymentListResponseDto>(
-      {url: `/api/v1/cash-disbursement/request-for-payment`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/request-for-payment`, method: 'GET',
         params, signal
     },
       options);
@@ -81,7 +81,7 @@ export const requestForPaymentControllerFindAllV1 = (
 
 export const getRequestForPaymentControllerFindAllV1QueryKey = (params?: RequestForPaymentControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/request-for-payment`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/request-for-payment`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -163,7 +163,7 @@ export const requestForPaymentControllerCreateV1 = (
 
 
       return OrvalApiClient<RequestForPaymentResponseDto>(
-      {url: `/api/v1/cash-disbursement/request-for-payment`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/request-for-payment`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createRequestForPaymentDto, signal
     },
@@ -226,7 +226,7 @@ export const requestForPaymentControllerFindCopyFromCandidatesV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/copy-from/candidates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/request-for-payment/copy-from/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -237,7 +237,7 @@ export const requestForPaymentControllerFindCopyFromCandidatesV1 = (
 
 export const getRequestForPaymentControllerFindCopyFromCandidatesV1QueryKey = (params?: RequestForPaymentControllerFindCopyFromCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/request-for-payment/copy-from/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/request-for-payment/copy-from/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -319,7 +319,7 @@ export const requestForPaymentControllerFindVoucherSourceCandidatesV1 = (
 
 
       return OrvalApiClient<RequestForPaymentVoucherCandidatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/voucher-sources/candidates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/request-for-payment/voucher-sources/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -330,7 +330,7 @@ export const requestForPaymentControllerFindVoucherSourceCandidatesV1 = (
 
 export const getRequestForPaymentControllerFindVoucherSourceCandidatesV1QueryKey = (params?: RequestForPaymentControllerFindVoucherSourceCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/request-for-payment/voucher-sources/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/request-for-payment/voucher-sources/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -412,7 +412,7 @@ export const requestForPaymentControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/request-for-payment/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -422,7 +422,7 @@ export const requestForPaymentControllerGetApprovalHistoryV1 = (
 
 export const getRequestForPaymentControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/request-for-payment/${id}/approval-history`
+    `/api/v1/cash-disbursements/request-for-payment/${id}/approval-history`
     ] as const;
     }
 
@@ -505,7 +505,7 @@ export const requestForPaymentControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/${id}/audit-trail`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/request-for-payment/${id}/audit-trail`, method: 'GET',
         params, signal
     },
       options);
@@ -517,7 +517,7 @@ export const requestForPaymentControllerGetAuditTrailV1 = (
 export const getRequestForPaymentControllerGetAuditTrailV1QueryKey = (id: string,
     params?: RequestForPaymentControllerGetAuditTrailV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/request-for-payment/${id}/audit-trail`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/request-for-payment/${id}/audit-trail`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -605,7 +605,7 @@ export const requestForPaymentControllerRecordViewV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/${id}/view`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/request-for-payment/${id}/view`, method: 'POST',
         params, signal
     },
       options);
@@ -667,7 +667,7 @@ export const requestForPaymentControllerFindOneV1 = (
 
 
       return OrvalApiClient<RequestForPaymentResponseDto>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/${id}`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/request-for-payment/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -677,7 +677,7 @@ export const requestForPaymentControllerFindOneV1 = (
 
 export const getRequestForPaymentControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/request-for-payment/${id}`
+    `/api/v1/cash-disbursements/request-for-payment/${id}`
     ] as const;
     }
 
@@ -760,7 +760,7 @@ export const requestForPaymentControllerUpdatePutV1 = (
 
 
       return OrvalApiClient<RequestForPaymentResponseDto>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/${id}`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/request-for-payment/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateRequestForPaymentDto, signal
     },
@@ -824,7 +824,7 @@ export const requestForPaymentControllerUpdateV1 = (
 
 
       return OrvalApiClient<RequestForPaymentResponseDto>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/request-for-payment/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateRequestForPaymentDto, signal
     },
@@ -887,7 +887,7 @@ export const requestForPaymentControllerRemoveV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/cash-disbursements/request-for-payment/${id}`, method: 'DELETE', signal
     },
       options);
     }
@@ -949,7 +949,7 @@ export const requestForPaymentControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<RequestForPaymentResponseDto>(
-      {url: `/api/v1/cash-disbursement/request-for-payment/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/request-for-payment/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateRequestForPaymentStatusDto, signal
     },

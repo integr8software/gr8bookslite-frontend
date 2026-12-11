@@ -2,10 +2,10 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchResponsibilityCenters } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterApi";
-import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterQueryKeys";
-import { fetchTermOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/terms-maintenance/TermsMaintenanceApi";
-import { TermsMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/terms-maintenance/TermsMaintenanceQueryKeys";
+import { fetchResponsibilityCenters } from "@gr8books/frontend/products/books/services/financial-setup/responsibility-centers/ResponsibilityCenterApi";
+import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/responsibility-centers/ResponsibilityCenterQueryKeys";
+import { fetchTermOptions } from "@gr8books/frontend/products/books/services/financial-setup/payment-terms/PaymentTermsApi";
+import { PaymentTermsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/payment-terms/PaymentTermsQueryKeys";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export function useBillingMaintenanceOptions({
@@ -17,7 +17,7 @@ export function useBillingMaintenanceOptions({
 }) {
   const termsQuery = useQuery({
     queryFn: () => fetchTermOptions(),
-    queryKey: TermsMaintenanceQueryKeys.options(),
+    queryKey: PaymentTermsQueryKeys.options(),
     retry: false,
     staleTime: 5 * 60 * 1000,
   });

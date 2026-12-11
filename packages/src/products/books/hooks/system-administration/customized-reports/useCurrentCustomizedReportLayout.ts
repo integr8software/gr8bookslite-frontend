@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { getDefaultCustomizeReportLayout } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
-import { normalizeCashAdvanceLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
-import { normalizePettyCashReplenishmentLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
-import { normalizePettyCashVoucherLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+import { normalizeCashAdvanceLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceStandardDocumentPreset";
+import { normalizePettyCashReplenishmentLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
+import { normalizePettyCashVoucherLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
 import { GetCustomizedReportLayout } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportApi";
 import type { CustomizeReportLayout } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 import { getReportStorageKey, isSavedLayout } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
@@ -25,12 +25,12 @@ function getDesignerLayout(reportId: string): CustomizeReportLayout {
 }
 
 function getCurrentReportLayout(reportId: string, layout: CustomizeReportLayout): CustomizeReportLayout {
-  if (reportId === "cash-disbursement-cash-advance") return normalizeCashAdvanceLayout(layout);
-  if (reportId === "cash-disbursement-petty-cash-voucher") return normalizePettyCashVoucherLayout(layout);
-  if (reportId === "cash-disbursement-petty-cash-replenishment" || reportId === "cash-disbursement-revolving-fund-replenishment") {
+  if (reportId === "cash-disbursements-cash-advance") return normalizeCashAdvanceLayout(layout);
+  if (reportId === "cash-disbursements-petty-cash-voucher") return normalizePettyCashVoucherLayout(layout);
+  if (reportId === "cash-disbursements-petty-cash-replenishment" || reportId === "cash-disbursements-revolving-fund-replenishment") {
     return normalizePettyCashReplenishmentLayout(layout);
   }
-  if (reportId === "cash-disbursement-revolving-fund") return normalizePettyCashVoucherLayout(layout, false);
+  if (reportId === "cash-disbursements-revolving-fund") return normalizePettyCashVoucherLayout(layout, false);
   return layout;
 }
 

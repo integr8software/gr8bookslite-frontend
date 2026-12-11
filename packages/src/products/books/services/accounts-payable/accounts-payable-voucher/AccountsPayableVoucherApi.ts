@@ -325,8 +325,8 @@ export async function fetchAccountsPayableVoucherCopyFromCandidates(query: {
 async function fetchAccountsPayableVoucherSharedPartyOptions() {
   const partiesById = new Map<string, AccountsPayableVoucherLookupParty>();
   const lookupResults = await Promise.allSettled([
-    ApiClient.get<AccountsPayableVoucherPartyLookupResponse>("/maintenance/party-maintenance/options/VENDOR"),
-    ApiClient.get<AccountsPayableVoucherPartyLookupResponse>("/maintenance/party-maintenance/options/EMPLOYEE"),
+    ApiClient.get<AccountsPayableVoucherPartyLookupResponse>("/parties/options/VENDOR"),
+    ApiClient.get<AccountsPayableVoucherPartyLookupResponse>("/parties/options/EMPLOYEE"),
   ]);
 
   lookupResults.forEach((result) => {
@@ -363,7 +363,7 @@ async function fetchAccountsPayableVoucherFullPartyFallback() {
           suffixName?: string | null;
         }
       >;
-    }>("/maintenance/party-maintenance", {
+    }>("/parties", {
       params: {
         page: 1,
         pageSize: 500,

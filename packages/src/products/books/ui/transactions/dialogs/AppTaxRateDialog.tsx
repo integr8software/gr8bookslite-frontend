@@ -4,9 +4,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import {
   syncTaxDetailsAmount,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+} from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherData";
 import { useAlphanumericTaxCodes } from "@gr8books/frontend/shared/hooks/tax/useAlphanumericTaxCodeOptions";
-import type { DisbursementTaxDetails } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { DisbursementTaxDetails } from "@gr8books/frontend/products/books/types/cash-disbursements/disbursement-voucher/DisbursementVoucherTypes";
 import { createEwtOptions, createVatOptions, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode, normalizeVatDropdownValue } from "@gr8books/frontend/shared/data/tax/TaxRateDialogData";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import {

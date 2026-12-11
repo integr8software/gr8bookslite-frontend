@@ -408,7 +408,7 @@ export function getReportStorageKey(reportId: string, branchUnitId?: number | nu
 }
 
 export function getReportData(data: CustomizeReportSampleDataType, report: CustomizeReportModuleOption) {
-  const isDisbursementVoucher = report.id === "cash-disbursement-disbursement-voucher";
+  const isDisbursementVoucher = report.id === "cash-disbursements-disbursement-voucher";
   const isReceiptReport = ReceiptCustomizeReportModuleIds.includes(report.id as (typeof ReceiptCustomizeReportModuleIds)[number]);
   const isPettyCash = ["PCV", "PCR", "RF", "RFR"].includes(report.moduleCode);
   const isPettyCashVoucher = report.moduleCode === "PCV";

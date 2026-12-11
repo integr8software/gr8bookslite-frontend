@@ -261,7 +261,7 @@ Implemented with Zod in `OcrMaintenanceValidation.ts`:
 
 ## 12. Shared Components Reused & UI/UX Standards
 
-The OCR Maintenance table and toolbar strictly adhere to Gr8Books Neo shared UI/UX patterns, directly matching the **Responsibility Center** module (`app/src/products/books/ui/financial-maintenance/responsibility-center/`):
+The OCR Maintenance table and toolbar strictly adhere to Gr8Books Neo shared UI/UX patterns, directly matching the **Responsibility Center** module (`app/src/products/books/ui/financial-setup/responsibility-centers/`):
 
 - **3-Dot Action Dropdown (`ModuleActionMenu`)**:
   - Replaced small inline action icon buttons with the standard `ModuleActionMenu` (`app/src/shared/ui/modules/action-controls/ModuleActionMenu.tsx`).

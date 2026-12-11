@@ -57,7 +57,7 @@ export const currencyDenominationControllerListV1 = (
 
 
       return OrvalApiClient<CurrencyDenominationListDto>(
-      {url: `/api/v1/maintenance/currency-denominations`, method: 'GET',
+      {url: `/api/v1/financial-setup/currency-denominations`, method: 'GET',
         params, signal
     },
       options);
@@ -68,7 +68,7 @@ export const currencyDenominationControllerListV1 = (
 
 export const getCurrencyDenominationControllerListV1QueryKey = (params?: CurrencyDenominationControllerListV1Params,) => {
     return [
-    `/api/v1/maintenance/currency-denominations`, ...(params ? [params] : [])
+    `/api/v1/financial-setup/currency-denominations`, ...(params ? [params] : [])
     ] as const;
     }
 

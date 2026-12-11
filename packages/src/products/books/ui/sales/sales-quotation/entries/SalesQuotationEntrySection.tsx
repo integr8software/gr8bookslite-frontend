@@ -12,7 +12,7 @@ import {
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import {
   ModuleDataEntry,
   type ModuleDataEntryClearAction,
@@ -31,7 +31,7 @@ type SalesQuotationEntrySectionProps = {
   discountOptions: Discount[];
   title?: string;
   requiredItemType?: ItemType;
-  /** Master record the line "Add" action creates: Item Master (goods, default) or Services Maintenance. */
+  /** Master record the line "Add" action creates: Item Master (goods, default) or Services. */
   itemSource?: SalesEntryItemSource;
   /** Show amount columns in the SQ totals order (DISCT AMT, LESS DISCR, NET AMT, VAT, TOTAL AMT). */
   useSummaryColumnOrder?: boolean;
@@ -80,7 +80,7 @@ const DefaultSalesQuotationColumnWidths: Record<string, number> = {
 /** Discount columns stay hidden until a line has a discount (or the user shows them from Column). */
 const SalesQuotationDiscountColumnIds = ["discountMaintenanceId", "discountValue", "discountAmount"];
 
-/** Services Maintenance records have no item code, barcode, or category, so those inventory columns are dropped. */
+/** Services records have no item code, barcode, or category, so those inventory columns are dropped. */
 const ServiceSourceHiddenColumnIds = ["itemCode", "barcode", "itemCategory"];
 
 const ServiceSourceColumnHeaders: Record<string, string> = {
@@ -108,7 +108,7 @@ export function SalesQuotationEntrySection({
   const defaultVisibleColumnIds = useSummaryColumnOrder ? SummaryVisibleSalesQuotationColumnIds : DefaultVisibleSalesQuotationColumnIds;
   const maintenance = useSalesEntryMaintenance();
   const { canCreateDiscount, setDrawer } = maintenance;
-  const isServiceSource = itemSource === "services-maintenance";
+  const isServiceSource = itemSource === "services";
   const canCreateItem = isServiceSource ? maintenance.canCreateService : maintenance.canCreateItem;
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(defaultVisibleColumnIds);
   useEffect(() => {

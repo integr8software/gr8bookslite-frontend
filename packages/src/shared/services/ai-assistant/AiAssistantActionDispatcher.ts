@@ -1,11 +1,11 @@
 import {
   AiAssistantNavigationStartEvent,
-  AiAssistantTermsMaintenanceActionEvent,
+  AiAssistantPaymentTermsActionEvent,
 } from "@gr8books/frontend/shared/constants/ai-assistant/AiAssistantConstants";
 import {
   SaveAiAssistantPurchaseRequestPrefill,
   SaveAiAssistantTransactionPrefill,
-  SaveAiAssistantTermsMaintenancePendingAction,
+  SaveAiAssistantPaymentTermsPendingAction,
 } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
@@ -68,11 +68,11 @@ export function DispatchAiAssistantAction({
 
   const route = getModuleRoute(action.moduleCode);
 
-  SaveAiAssistantTermsMaintenancePendingAction(action);
+  SaveAiAssistantPaymentTermsPendingAction(action);
 
   if (currentPath === route) {
     window.dispatchEvent(
-      new CustomEvent(AiAssistantTermsMaintenanceActionEvent, {
+      new CustomEvent(AiAssistantPaymentTermsActionEvent, {
         detail: action,
       }),
     );

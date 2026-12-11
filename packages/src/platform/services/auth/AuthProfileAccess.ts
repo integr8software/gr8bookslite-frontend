@@ -32,6 +32,28 @@ export function GetAuthProfileMembershipRole(profile: AuthProfile | undefined): 
   return activeCompanyMembership?.role ?? null;
 }
 
+/** Admin and Super Admin hold every module action; other users need `${moduleCode}:${action}` in their active access permissions. */
+export function HasAuthProfileModulePermission(profile: AuthProfile | undefined, moduleCode: string, action: string) {
+  const effectiveRole = ResolveAuthProfileEffectiveRole(profile);
+  if (effectiveRole === AuthEffectiveRoleCodes.Admin || effectiveRole === AuthEffectiveRoleCodes.SuperAdmin) {
+    return true;
+  }
+
+  const permissionKey = `${moduleCode}:${action}`;
+  return (GetAuthProfileAccess(profile)?.permissions ?? []).some((permission) => {
+    if (typeof permission === "string") {
+      return permission === permissionKey;
+    }
+
+    if (!permission || typeof permission !== "object") {
+      return false;
+    }
+
+    const record = permission as { action?: unknown; code?: unknown; permissionCode?: unknown };
+    return (record.code ?? record.permissionCode) === moduleCode && record.action === action;
+  });
+}
+
 export function ResolveAuthProfileEffectiveRole(profile: AuthProfile | undefined): AuthEffectiveRole {
   if (profile?.user.systemRole === AuthEffectiveRoleCodes.SuperAdmin) {
     return AuthEffectiveRoleCodes.SuperAdmin;

@@ -4,7 +4,7 @@ import type {
   AccountsPayableVoucherFormValues,
   AccountsPayableVoucherRecord,
 } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
-import type { TermsMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import type { PaymentTerms } from "@gr8books/frontend/products/books/types/financial-setup/payment-terms/PaymentTermsTypes";
 import { parseFlexibleDate, toIsoDate } from "@gr8books/frontend/shared/utils/date.util";
 import { calculateAtcTreatmentAmounts } from "@gr8books/frontend/shared/data/tax/TaxData";
 
@@ -356,7 +356,7 @@ export function normalizeAccountsPayableVoucherFormValues(values: AccountsPayabl
 
 export function calculateAccountsPayableVoucherDueDate(
   documentDate: string,
-  term?: Partial<Pick<TermsMaintenance, "termType" | "datemode" | "period">> | null,
+  term?: Partial<Pick<PaymentTerms, "termType" | "datemode" | "period">> | null,
 ) {
   if (!documentDate) {
     return "";

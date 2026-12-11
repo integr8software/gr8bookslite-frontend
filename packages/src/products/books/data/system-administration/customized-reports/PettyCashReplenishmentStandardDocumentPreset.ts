@@ -3,8 +3,8 @@ import {
   calculatePettyCashReplenishmentReportTotals,
   getPettyCashReplenishmentParticularsWithRemarksFallback,
   getPettyCashReplenishmentReportEntries,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
-import type { PettyCashReplenishmentFormValues } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentTypes";
+} from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentData";
+import type { PettyCashReplenishmentFormValues } from "@gr8books/frontend/products/books/types/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentTypes";
 import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";

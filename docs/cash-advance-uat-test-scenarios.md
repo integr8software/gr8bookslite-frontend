@@ -214,7 +214,7 @@ Capture the approved CA, posted release journal, posted JV details and accountin
 
 Source paths are relative to each repository. This guide uses the current source rather than treating the older process-workflow proposal as evidence of the current UI.
 
-- Frontend: `packages/src/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceActionPage.tsx`, `CashAdvanceActionHeader.tsx`, `CashAdvanceDetailsFields.tsx`, and `CashAdvanceReleaseSection.tsx`.
+- Frontend: `packages/src/products/books/ui/cash-disbursements/cash-advance/action/CashAdvanceActionPage.tsx`, `CashAdvanceActionHeader.tsx`, `CashAdvanceDetailsFields.tsx`, and `CashAdvanceReleaseSection.tsx`.
 - Frontend: `packages/src/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage.ts`, `data/general-journal/journal-voucher/JournalVoucherData.ts`, and `ui/general-journal/journal-voucher/entries/JournalVoucherDetailEntryTable.tsx` under the same Books source root.
 - Frontend: Cash Voucher Copy From constants and Acknowledgement Receipt form/copy-source handling under the corresponding Books module folders.
-- Backend: `src/books/cash-disbursement/cash-advance/cash-advance-settlement.service.ts`, `cash-advance-settlement.util.ts`, and `cash-advance.controller.ts`; JV source reservation in `src/books/general-journal/journal-voucher/journal-voucher.service.ts`.
+- Backend: `src/books/cash-disbursements/cash-advance/cash-advance-settlement.service.ts`, `cash-advance-settlement.util.ts`, and `cash-advance.controller.ts`; JV source reservation in `src/books/general-journal/journal-voucher/journal-voucher.service.ts`.

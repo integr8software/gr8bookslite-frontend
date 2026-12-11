@@ -44,8 +44,8 @@ import {
 } from "@gr8books/frontend/products/books/services/sales/billing-invoice/BillingInvoiceApi";
 import { useBillingInvoiceAccountContext } from "@gr8books/frontend/products/books/hooks/sales/billing-invoice/useBillingInvoiceAccountContext";
 import { BillingInvoiceQueryKeys } from "@gr8books/frontend/products/books/services/sales/billing-invoice/BillingInvoiceQueryKeys";
-import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -126,7 +126,7 @@ export function useBillingInvoiceActionForm(
   });
   const customerPartyOptionsQuery = useQuery({
     queryFn: () => fetchPartyOptions("Customer"),
-    queryKey: PartyManagementQueryKeys.customerOptions("sales-billing-invoice"),
+    queryKey: PartiesQueryKeys.customerOptions("sales-billing-invoice"),
     retry: false,
   });
   const customerPartyOptions = useMemo(

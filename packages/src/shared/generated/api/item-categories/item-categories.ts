@@ -64,7 +64,7 @@ export const itemCategoryControllerFindAllV1 = (
 
 
       return OrvalApiClient<ItemCategoryListResponseDto>(
-      {url: `/api/v1/maintenance/item-categories`, method: 'GET', signal
+      {url: `/api/v1/item-management/item-category`, method: 'GET', signal
     },
       options);
     }
@@ -74,7 +74,7 @@ export const itemCategoryControllerFindAllV1 = (
 
 export const getItemCategoryControllerFindAllV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/item-categories`
+    `/api/v1/item-management/item-category`
     ] as const;
     }
 
@@ -156,7 +156,7 @@ export const itemCategoryControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveItemCategoryResponseDto>(
-      {url: `/api/v1/maintenance/item-categories`, method: 'POST',
+      {url: `/api/v1/item-management/item-category`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createItemCategoryDto, signal
     },
@@ -219,7 +219,7 @@ export const itemCategoryControllerFindOptionsV1 = (
 
 
       return OrvalApiClient<ItemCategoryOptionsResponseDto>(
-      {url: `/api/v1/maintenance/item-categories/options`, method: 'GET', signal
+      {url: `/api/v1/item-management/item-category/options`, method: 'GET', signal
     },
       options);
     }
@@ -229,7 +229,7 @@ export const itemCategoryControllerFindOptionsV1 = (
 
 export const getItemCategoryControllerFindOptionsV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/item-categories/options`
+    `/api/v1/item-management/item-category/options`
     ] as const;
     }
 
@@ -312,7 +312,7 @@ export const itemCategoryControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveItemCategoryResponseDto>(
-      {url: `/api/v1/maintenance/item-categories/${id}`, method: 'PATCH',
+      {url: `/api/v1/item-management/item-category/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateItemCategoryDto, signal
     },

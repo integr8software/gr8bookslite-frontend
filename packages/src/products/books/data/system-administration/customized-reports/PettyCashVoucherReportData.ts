@@ -1,6 +1,6 @@
 import { formatAccountsPayableVoucherAmountInWords } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherReportData";
-import { calculatePettyCashVoucherTotals, getPettyCashVoucherParticularsWithRemarksFallback } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherData";
-import type { PettyCashVoucherFormValues, PettyCashVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/petty-cash-voucher/PettyCashVoucherTypes";
+import { calculatePettyCashVoucherTotals, getPettyCashVoucherParticularsWithRemarksFallback } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashVoucherData";
+import type { PettyCashVoucherFormValues, PettyCashVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursements/petty-cash-voucher/PettyCashVoucherTypes";
 import type { FormSignatoryRow } from "@gr8books/frontend/products/books/types/system-administration/form-signatory/FormSignatoryTypes";
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";

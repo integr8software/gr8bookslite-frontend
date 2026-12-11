@@ -60,7 +60,7 @@ There is no separate chat history yet, so the previous conversation is discarded
 
 Implemented on 2026-11-20. Choosing "Start blank APV" runs the same chat steps as a Purchase Order:
 
-1. **Vendor picker** (`PurchaseOrderSupplier`). It includes search, "Type my own", and "Add … to Party Management". An APV, like a PO, needs an active Vendor.
+1. **Vendor picker** (`PurchaseOrderSupplier`). It includes search, "Type my own", and "Add … to Parties". An APV, like a PO, needs an active Vendor.
 2. **Project picker** (`Project`). It includes search, "Type my own", "Skip project", and "Add … to Project Maintenance".
 3. **APV expense lines form** (`ApvLines`).
 
@@ -227,7 +227,7 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 **Tests**
 
 - `packages/src/products/books/data/purchasing/purchase-journal/PurchaseJournalAssistantPrefill.test.ts`
-- `packages/src/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefill.test.ts`
+- `packages/src/products/books/data/cash-disbursements/cash-voucher/CashVoucherAssistantPrefill.test.ts`
 - The tracker cases in `AiAssistantGuidedProgressData.test.ts`.
 
 ## Cash Advance chain: CA → DV/CV → JV

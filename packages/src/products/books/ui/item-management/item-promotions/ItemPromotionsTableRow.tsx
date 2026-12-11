@@ -48,8 +48,8 @@ function ItemPromotionCellContent({
       return <span className="block truncate text-darknavy/70" title={record.item}>{record.item}</span>;
     case "valueLabel":
       return <span className="block truncate font-semibold" title={record.valueLabel}>{record.valueLabel}</span>;
-    case "discountMaintenanceRule":
-      return <span className="block truncate text-darknavy/70" title={record.discountMaintenanceRule}>{record.discountMaintenanceRule}</span>;
+    case "discountsRule":
+      return <span className="block truncate text-darknavy/70" title={record.discountsRule}>{record.discountsRule}</span>;
     case "validity":
       return <span className="block truncate text-darknavy/70" title={record.validity}>{record.validity}</span>;
     case "status":

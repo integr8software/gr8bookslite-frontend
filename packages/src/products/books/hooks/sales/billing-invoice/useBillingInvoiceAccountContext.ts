@@ -5,8 +5,8 @@ import {
 	resolveSalesInvoiceReceivableAccount,
 } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import type { BillingInvoiceAccountContext } from "@gr8books/frontend/products/books/data/sales/billing-invoice/BillingInvoiceData";
-import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { useServiceInvoiceServices } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoiceServiceOptions";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 
@@ -18,7 +18,7 @@ import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hook
 export function useBillingInvoiceAccountContext(partyCode: string): BillingInvoiceAccountContext {
 	const postingAccountsQuery = usePostingAccountLookup();
 	const outputVatAccountGroups = useTaxDefaultAccountOptionGroups("output-sales");
-	const partyRecords = usePartyManagementStore((state) => state.records);
+	const partyRecords = usePartiesStore((state) => state.records);
 	const services = useServiceInvoiceServices();
 
 	return useMemo(() => {

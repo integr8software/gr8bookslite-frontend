@@ -71,7 +71,7 @@ export const collectionReceiptControllerFindAllV1 = (
 
 
       return OrvalApiClient<CollectionReceiptListResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt`, method: 'GET',
+      {url: `/api/v1/cash-receipts/collection-receipt`, method: 'GET',
         params, signal
     },
       options);
@@ -82,7 +82,7 @@ export const collectionReceiptControllerFindAllV1 = (
 
 export const getCollectionReceiptControllerFindAllV1QueryKey = (params?: CollectionReceiptControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-receipt/collection-receipt`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/collection-receipt`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -164,7 +164,7 @@ export const collectionReceiptControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveCollectionReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt`, method: 'POST',
+      {url: `/api/v1/cash-receipts/collection-receipt`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createCollectionReceiptDto, signal
     },
@@ -227,7 +227,7 @@ export const collectionReceiptControllerFindCopyFromCandidatesV1 = (
 
 
       return OrvalApiClient<CollectionReceiptCopyFromCandidatesResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt/copy-from/candidates`, method: 'GET',
+      {url: `/api/v1/cash-receipts/collection-receipt/copy-from/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -238,7 +238,7 @@ export const collectionReceiptControllerFindCopyFromCandidatesV1 = (
 
 export const getCollectionReceiptControllerFindCopyFromCandidatesV1QueryKey = (params?: CollectionReceiptControllerFindCopyFromCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-receipt/collection-receipt/copy-from/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/collection-receipt/copy-from/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -321,7 +321,7 @@ export const collectionReceiptControllerFindOneV1 = (
 
 
       return OrvalApiClient<CollectionReceiptContainerResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt/${id}`, method: 'GET',
+      {url: `/api/v1/cash-receipts/collection-receipt/${id}`, method: 'GET',
         params, signal
     },
       options);
@@ -333,7 +333,7 @@ export const collectionReceiptControllerFindOneV1 = (
 export const getCollectionReceiptControllerFindOneV1QueryKey = (id: string,
     params?: CollectionReceiptControllerFindOneV1Params,) => {
     return [
-    `/api/v1/cash-receipt/collection-receipt/${id}`, ...(params ? [params] : [])
+    `/api/v1/cash-receipts/collection-receipt/${id}`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -421,7 +421,7 @@ export const collectionReceiptControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveCollectionReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-receipts/collection-receipt/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateCollectionReceiptDto, signal
     },
@@ -484,7 +484,7 @@ export const collectionReceiptControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<SalesApprovalHistoryResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/collection-receipt/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -494,7 +494,7 @@ export const collectionReceiptControllerGetApprovalHistoryV1 = (
 
 export const getCollectionReceiptControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/collection-receipt/${id}/approval-history`
+    `/api/v1/cash-receipts/collection-receipt/${id}/approval-history`
     ] as const;
     }
 
@@ -576,7 +576,7 @@ export const collectionReceiptControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<SalesAuditTrailResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt/${id}/audit-trail`, method: 'GET', signal
+      {url: `/api/v1/cash-receipts/collection-receipt/${id}/audit-trail`, method: 'GET', signal
     },
       options);
     }
@@ -586,7 +586,7 @@ export const collectionReceiptControllerGetAuditTrailV1 = (
 
 export const getCollectionReceiptControllerGetAuditTrailV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-receipt/collection-receipt/${id}/audit-trail`
+    `/api/v1/cash-receipts/collection-receipt/${id}/audit-trail`
     ] as const;
     }
 
@@ -669,7 +669,7 @@ export const collectionReceiptControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<SaveCollectionReceiptResponseDto>(
-      {url: `/api/v1/cash-receipt/collection-receipt/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-receipts/collection-receipt/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateCollectionReceiptStatusDto, signal
     },

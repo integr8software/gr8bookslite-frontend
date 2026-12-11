@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
-import { Ban, Clock3, FileText, Landmark, Plus, Search, CheckCircle2 } from "lucide-react";
+import { Ban, Clock3, FileText, Landmark, Plus, Search, CheckCircle2, Hourglass, CircleX } from "lucide-react";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { BankDepositHref } from "@gr8books/frontend/products/books/constants/cash-receipts/bank-deposit/BankDepositConstants";
 import { BankDepositApi } from "@gr8books/frontend/products/books/services/cash-receipts/bank-deposit/BankDepositApi";
@@ -73,6 +73,8 @@ export function BankDepositListPage() {
     <ModuleStatisticCards compact isLoading={loading} items={[
       { label: "Total Deposits", value: records.length, summary: "All time", icon: FileText, tone: "violet", isActive: status === "all", onClick: () => setStatus("all") },
       { label: "Draft", value: records.filter((row) => row.status === "DRAFT").length, icon: Clock3, tone: "blue", isActive: status === "DRAFT", onClick: () => setStatus("DRAFT") },
+      { label: "For Approval", value: records.filter((row) => row.status === "FOR_APPROVAL").length, icon: Hourglass, tone: "amber", isActive: status === "FOR_APPROVAL", onClick: () => setStatus("FOR_APPROVAL") },
+      { label: "Disapproved", value: records.filter((row) => row.status === "DISAPPROVED").length, icon: CircleX, tone: "red", isActive: status === "DISAPPROVED", onClick: () => setStatus("DISAPPROVED") },
       { label: "Posted", value: records.filter((row) => row.status === "POSTED").length, icon: CheckCircle2, tone: "emerald", isActive: status === "POSTED", onClick: () => setStatus("POSTED") },
       { label: "Cancelled", value: records.filter((row) => row.status === "CANCELLED").length, icon: Ban, tone: "slate", isActive: status === "CANCELLED", onClick: () => setStatus("CANCELLED") },
     ]} />
@@ -83,7 +85,7 @@ export function BankDepositListPage() {
           <ModuleTableSearch label="Search bank deposits" value={search} onChange={setSearch} placeholder="Search by deposit no., bank, account, or slip no." />
           <DateRangePicker label="Deposit Date Range" value={dateRange} onChange={setDateRange} />
           <AmountRangePicker label="Total Amount" value={amountRange} onChange={setAmountRange} />
-          <ModuleTableFilterSelect label="Status" value={status} options={[{ label: "All statuses", value: "all" }, { label: "Draft", value: "DRAFT" }, { label: "Posted", value: "POSTED" }, { label: "Cancelled", value: "CANCELLED" }]} onChange={(value) => setStatus(value as BankDepositStatus | "all")} />
+          <ModuleTableFilterSelect label="Status" value={status} options={[{ label: "All statuses", value: "all" }, { label: "Draft", value: "DRAFT" }, { label: "For Approval", value: "FOR_APPROVAL" }, { label: "Disapproved", value: "DISAPPROVED" }, { label: "Posted", value: "POSTED" }, { label: "Cancelled", value: "CANCELLED" }]} onChange={(value) => setStatus(value as BankDepositStatus | "all")} />
         </div>
         <div className="grid grid-cols-2 gap-2 xl:w-[7rem]"><ModuleTableColumnVisibilityButton table={table} /><ModuleTableResetButton className="px-2" isRefreshing={loading} onClick={() => { setSearch(""); setStatus("all"); setDateRange({ from: "", to: "" }); setAmountRange(EmptyAmountRange); setSorting([]); setRefreshKey((key) => key + 1); }} /></div>
       </ModuleTableToolbar>}
@@ -93,7 +95,7 @@ export function BankDepositListPage() {
             : cell.column.id === "bank" ? `${row.original.bankName} · ${row.original.bankAccountNo}`
             : cell.column.id === "receiptCount" ? row.original.items.length
             : cell.column.id === "totalAmount" ? <span className="font-semibold">{money(row.original.totalAmount, row.original.currencyCode)}</span>
-            : cell.column.id === "status" ? <ModuleStatusBadge status={row.original.status === "POSTED" ? "Posted" : row.original.status === "CANCELLED" ? "Cancelled" : "Draft"} />
+            : cell.column.id === "status" ? <ModuleStatusBadge status={row.original.status === "POSTED" ? "Posted" : row.original.status === "FOR_APPROVAL" ? "For Approval" : row.original.status === "DISAPPROVED" ? "Disapproved" : row.original.status === "CANCELLED" ? "Cancelled" : "Draft"} />
             : cell.column.id === "actions" ? <ModuleTableActions className="justify-center"><ModuleTableActionLink href={`${BankDepositHref}/view/${row.original.id}`} label={`View bank deposit ${row.original.depositNo}`} title="View" variant="view" /></ModuleTableActions>
             : String(row.original[cell.column.id as keyof BankDepositRecord] ?? "")}
         </td>)}

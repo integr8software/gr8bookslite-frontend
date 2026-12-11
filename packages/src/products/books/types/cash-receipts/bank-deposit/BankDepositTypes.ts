@@ -1,4 +1,6 @@
-export type BankDepositStatus = "DRAFT" | "POSTED" | "CANCELLED";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
+
+export type BankDepositStatus = "DRAFT" | "FOR_APPROVAL" | "DISAPPROVED" | "POSTED" | "CANCELLED";
 
 export type BankDepositSource = {
   sourceType: "OR" | "CR";
@@ -7,8 +9,11 @@ export type BankDepositSource = {
   date: string;
   party: string;
   currencyCode: string;
+  exchangeRate: number;
   amount: number;
   sourceAccountId: string;
+  sourceAccountCode: string;
+  sourceAccountTitle: string;
 };
 
 export type BankDepositRecord = {
@@ -24,6 +29,7 @@ export type BankDepositRecord = {
   currencyCode: string;
   totalAmount: number;
   remarks: string | null;
+  attachments: TransactionAttachment[];
   status: BankDepositStatus;
   branchUnitId: number;
   createdAt: string;
@@ -33,4 +39,4 @@ export type BankDepositRecord = {
   }>;
 };
 
-export type BankDepositBank = { id: string; bankName: string; accountNumber: string; currencyCode: string | null };
+export type BankDepositBank = { id: string; bankName: string; accountNumber: string; currencyCode: string | null; accountCode: string; accountTitle: string };

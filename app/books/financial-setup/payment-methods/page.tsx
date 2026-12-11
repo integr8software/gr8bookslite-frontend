@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { PaymentTypeListPage } from "@gr8books/frontend/products/books/ui/financial-setup/payment-methods/PaymentTypeListPage";
 
-const PageTitle = "Payment Type";
+const PageTitle = "Payment Methods";
 
 export const metadata: Metadata = {
   title: `${PageTitle} | ${AppName}`,

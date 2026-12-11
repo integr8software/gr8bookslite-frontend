@@ -135,7 +135,7 @@ export const DiscountsStatusOptions = [
 
 export const DiscountsActionCopy = {
   add: {
-    title: "Add Discount",
+    title: "New Discount",
     description: "Create a purchase or sales discount with its chart account.",
   },
   edit: {

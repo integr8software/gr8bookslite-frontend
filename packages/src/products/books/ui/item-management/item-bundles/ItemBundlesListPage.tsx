@@ -34,7 +34,7 @@ export function ItemBundlesListPage() {
 						className={moduleHeaderActionClassNames.primary}
 					>
 						<Plus className="h-4 w-4" aria-hidden="true" />
-						Add Bundle
+						New Item Bundle
 					</Link>
 				}
 			/>
@@ -46,13 +46,13 @@ export function ItemBundlesListPage() {
 			<AppDialog
 				isOpen={Boolean(page.pendingStatusRow)}
 				isPending={page.isMutating}
-				title={`Set bundle ${page.nextPendingStatus.toLowerCase()}?`}
+				title={page.nextPendingStatus === "Inactive" ? "Deactivate item bundle?" : "Activate item bundle?"}
 				description={
 					page.pendingStatusRow
 						? `${page.pendingStatusRow.bundleItem} will be marked as ${page.nextPendingStatus}.`
 						: ""
 				}
-				confirmLabel={`Set ${page.nextPendingStatus}`}
+				confirmLabel={page.nextPendingStatus === "Inactive" ? "Deactivate" : "Activate"}
 				tone={
 					page.nextPendingStatus === "Inactive" ? "deactivate" : "activate"
 				}

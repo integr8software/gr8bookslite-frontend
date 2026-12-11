@@ -184,22 +184,22 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   ),
   article(
     "help-transaction-type",
-    "Inventory Transaction Type",
+    "Inventory Transaction Types",
     "/books/item-management/inventory-transaction-type",
     "Classify goods receipt and goods issue inventory movements.",
     [
-      "Inventory Transaction Type stores reusable movement reasons such as sales return, transfer, purchase return, spoilage, damaged item, freebies, and gifts.",
+      "Inventory Transaction Types stores reusable movement reasons such as sales return, transfer, purchase return, spoilage, damaged item, freebies, and gifts.",
       "Use clear inventory transaction type names so goods receipt and goods issue lists can be filtered without ambiguity.",
     ],
     ["help-items", "help-inventory"],
   ),
   article(
     "help-payment-type",
-    "Payment Type",
+    "Payment Methods",
     "/books/financial-setup/payment-methods",
     "Classify payment methods used by cash disbursement vouchers.",
     [
-      "Payment Type stores the payment method name, payment classification, and active status.",
+      "Payment Methods stores the payment method name, payment classification, and active status.",
       "The payment classification controls whether vouchers ask for no extra fields, bank/check details, bank transfer details, or debit memo details.",
     ],
     ["help-cash-disbursement", "help-transaction-type"],

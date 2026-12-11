@@ -64,7 +64,7 @@ export function CashAdvanceEmployeeLimitDrawer({
           </button>
           {!isReadonly && (
             <button type="button" className={moduleHeaderActionClassNames.primary} disabled={saving} onClick={() => void save()}>
-              {saving ? "Saving..." : "Save Limit"}
+              {saving ? "Saving..." : "Save"}
             </button>
           )}
         </div>

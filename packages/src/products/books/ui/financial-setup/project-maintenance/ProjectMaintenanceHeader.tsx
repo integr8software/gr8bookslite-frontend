@@ -45,7 +45,7 @@ export function ProjectMaintenanceHeader({
               className={moduleHeaderActionClassNames.primary}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Project
+              New Project
             </button>
           ) : null}
         </>

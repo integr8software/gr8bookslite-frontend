@@ -50,7 +50,7 @@ export function PaymentTermsHeader({
               className={`${moduleHeaderActionClassNames.primary} order-1 lg:order-2`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Term
+              New Payment Term
             </button>
           ) : null}
         </>

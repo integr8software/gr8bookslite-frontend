@@ -68,7 +68,7 @@ function UserRolePageInner() {
               className={`${moduleHeaderActionClassNames.primary} max-sm:w-full`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add User Role
+              New User Role
             </Link>
           </>
         }
@@ -111,8 +111,8 @@ function UserRolePageInner() {
         isPending={isMutating}
         title={
           pendingNextStatus === "Inactive"
-            ? "Set user role as inactive?"
-            : "Set user role as active?"
+            ? "Deactivate user role?"
+            : "Activate user role?"
         }
         description={`This will mark ${
           pendingStatusRole?.name ?? "the selected role"

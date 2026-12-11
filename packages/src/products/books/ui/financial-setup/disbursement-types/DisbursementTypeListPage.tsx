@@ -69,13 +69,13 @@ export function DisbursementTypeListPage() {
       <AppDialog
         isOpen={Boolean(page.pendingStatusDisbursementType)}
         isPending={page.isMutating}
-        title={page.pendingStatusDisbursementType?.status === "Active" ? "Set disbursement type inactive?" : "Reactivate disbursement type?"}
+        title={page.pendingStatusDisbursementType?.status === "Active" ? "Deactivate disbursement type?" : "Activate disbursement type?"}
         description={
           page.pendingStatusDisbursementType?.status === "Active"
             ? `${page.pendingStatusDisbursementType.disbursementTypeName} will remain in history and references, but will no longer be active for normal selection.`
             : `${page.pendingStatusDisbursementType?.disbursementTypeName ?? "This disbursement type"} will be available for selection again.`
         }
-        confirmLabel={page.pendingStatusDisbursementType?.status === "Active" ? "Set Inactive" : "Reactivate"}
+        confirmLabel={page.pendingStatusDisbursementType?.status === "Active" ? "Deactivate" : "Activate"}
         tone={page.pendingStatusDisbursementType?.status === "Active" ? "deactivate" : "activate"}
         onCancel={() => page.setPendingStatusDisbursementType(null)}
         onConfirm={page.confirmDisbursementTypeStatusChange}

@@ -42,7 +42,7 @@ export function ProjectMaintenanceTableFilters({
             label="Search projects"
             value={query}
             onChange={onQueryChange}
-            placeholder="Search by project name, description, or status"
+            placeholder="Search Projects"
           />
         </div>
         <ModuleTableFilterSelect
@@ -70,7 +70,7 @@ export function ProjectMaintenanceTableFilters({
               filteredRows={exportFilteredRows}
               isFiltered={hasActiveFilters}
               table={table}
-              title="Project Maintenance"
+              title="Projects"
             />
           ) : (
             <span aria-hidden="true" />

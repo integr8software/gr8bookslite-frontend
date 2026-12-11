@@ -12,7 +12,7 @@ export const ProjectMaintenanceApiPath = "/financial-setup/project-maintenance";
 
 export const ProjectMaintenanceParentLabel = "Project master data";
 
-export const ProjectMaintenanceTitle = "Project Maintenance";
+export const ProjectMaintenanceTitle = "Projects";
 
 export const ProjectMaintenanceDescription = "Maintain project records used across company transactions and reports.";
 
@@ -117,15 +117,15 @@ export const ProjectMaintenanceStatusOptions = [
 
 export const ProjectMaintenanceActionCopy = {
   add: {
-    title: "Add Project Maintenance",
+    title: "New Project",
     description: "Create a project record for company transactions and reporting.",
   },
   edit: {
-    title: "Edit Project Maintenance",
+    title: "Edit Project",
     description: "Update the project details used across company operations.",
   },
   view: {
-    title: "View Project Maintenance",
+    title: "View Project",
     description: "Review the configured project details before making changes.",
   },
 } as const;

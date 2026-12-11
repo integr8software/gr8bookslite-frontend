@@ -66,7 +66,6 @@ function BankAccountsDrawerPanel({
       onCancel={handleCancel}
       onClose={handleClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? "Update Bank" : "Save Bank"}
       title={copy.title}
     >
       <form id={BankAccountsDrawerFormId} onSubmit={page.handleSubmit} className="px-6 py-5">

@@ -36,7 +36,7 @@ export function PartyInformationActionHeader({
 	const copy = PartiesActionCopy[mode];
 	const StatusIcon = nextStatus === "Inactive" ? CircleOff : CheckCircle2;
 	const statusLabel =
-		nextStatus === "Inactive" ? "Set as Inactive" : "Set as Active";
+		nextStatus === "Inactive" ? "Deactivate" : "Activate";
 
 	return (
 		<ModuleHeader
@@ -103,7 +103,7 @@ export function PartyInformationActionHeader({
 							className={`${moduleHeaderActionClassNames.primary} disabled:cursor-not-allowed disabled:opacity-45`}
 						>
 							<Save className="h-4 w-4" aria-hidden="true" />
-							Save Party
+							Save
 						</button>
 					) : null}
 				</>

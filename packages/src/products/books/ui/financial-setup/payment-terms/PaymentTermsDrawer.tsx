@@ -58,7 +58,6 @@ function PaymentTermsDrawerPanel({ initialValues, isOpen, mode, onClose, onSaved
       onCancel={handleCancel}
       onClose={handleClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? "Update Term" : "Save Term"}
       title={copy.title}
     >
       <form id={PaymentTermsDrawerFormId} onSubmit={page.handleSubmit} className="px-6 py-5">

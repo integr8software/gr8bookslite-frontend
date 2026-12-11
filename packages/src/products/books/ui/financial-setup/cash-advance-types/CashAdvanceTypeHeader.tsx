@@ -25,7 +25,7 @@ export function CashAdvanceTypeHeader({
       </button>
       <button type="button" className={moduleHeaderActionClassNames.primary} onClick={onAdd}>
         <Plus className="h-4 w-4" aria-hidden="true" />
-        {embedded ? "Add CA Type" : "Add Cash Advance Type"}
+        {embedded ? "New CA Type" : "New Cash Advance Type"}
       </button>
     </>
   ) : undefined;

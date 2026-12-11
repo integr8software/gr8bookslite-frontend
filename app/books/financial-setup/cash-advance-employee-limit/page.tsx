@@ -3,7 +3,7 @@ import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { CashAdvanceEmployeeLimitListPage } from "@gr8books/frontend/products/books/ui/financial-setup/cash-advance-employee-limit/CashAdvanceEmployeeLimitListPage";
 
 export const metadata: Metadata = {
-  title: `Employee Cash Advance Limit | ${AppName}`,
+  title: `Employee Cash Advance Limits | ${AppName}`,
   description: `Employee Cash Advance Limit maintenance for ${AppName}.`,
 };
 

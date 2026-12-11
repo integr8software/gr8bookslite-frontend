@@ -50,7 +50,7 @@ export function DisbursementTypeTableFilters({
               label="Search disbursement types"
               value={searchTerm}
               onChange={handleSearchTermChange}
-              placeholder="Search by name, description, status, or account"
+              placeholder="Search Disbursement Types"
             />
           </div>
           <ModuleTableFilterSelect

@@ -45,7 +45,7 @@ function UserListFormPageInner() {
             ? "View User"
             : page.mode === "edit"
               ? "Edit User"
-              : "Add User"
+              : "New User"
         }
       />
       <UserListForm
@@ -91,10 +91,10 @@ function StatusConfirmDialog({
     <AppDialog
       isOpen={isOpen}
       isPending={isPending}
-      title={`Set ${noun} as ${nextStatus.toLowerCase()}?`}
+      title={`${nextStatus === "Inactive" ? "Deactivate" : "Activate"} ${noun}?`}
       description={`This will mark ${entityName ?? `the selected ${noun}`} as ${nextStatus.toLowerCase()}.`}
       confirmLabel={
-        nextStatus === "Inactive" ? "Set as Inactive" : "Set as Active"
+        nextStatus === "Inactive" ? "Deactivate" : "Activate"
       }
       tone={nextStatus === "Inactive" ? "danger" : "success"}
       onCancel={onCancel}

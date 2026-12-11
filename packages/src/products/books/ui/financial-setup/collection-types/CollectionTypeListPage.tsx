@@ -69,13 +69,13 @@ export function CollectionTypeListPage() {
       <AppDialog
         isOpen={Boolean(page.pendingStatusCollectionType)}
         isPending={page.isMutating}
-        title={page.pendingStatusCollectionType?.status === "Active" ? "Set collection type inactive?" : "Reactivate collection type?"}
+        title={page.pendingStatusCollectionType?.status === "Active" ? "Deactivate collection type?" : "Activate collection type?"}
         description={
           page.pendingStatusCollectionType?.status === "Active"
             ? `${page.pendingStatusCollectionType.collectionTypeName} will remain in history and references, but will no longer be active for normal selection.`
             : `${page.pendingStatusCollectionType?.collectionTypeName ?? "This collection type"} will be available for selection again.`
         }
-        confirmLabel={page.pendingStatusCollectionType?.status === "Active" ? "Set Inactive" : "Reactivate"}
+        confirmLabel={page.pendingStatusCollectionType?.status === "Active" ? "Deactivate" : "Activate"}
         tone={page.pendingStatusCollectionType?.status === "Active" ? "deactivate" : "activate"}
         onCancel={() => page.setPendingStatusCollectionType(null)}
         onConfirm={page.confirmCollectionTypeStatusChange}

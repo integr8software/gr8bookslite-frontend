@@ -30,7 +30,7 @@ export function ItemActionButtons({
   onStatusChange,
 }: ItemActionButtonsProps) {
   const StatusIcon = nextStatus === ItemInactiveStatus ? CircleOff : CheckCircle2;
-  const statusLabel = nextStatus === ItemInactiveStatus ? "Set Inactive" : "Reactivate";
+  const statusLabel = nextStatus === ItemInactiveStatus ? "Deactivate" : "Activate";
 
   return (
     <>
@@ -80,7 +80,7 @@ export function ItemActionButtons({
           className={joinClasses(responsiveActionClassName, moduleHeaderActionClassNames.primary)}
         >
           <Save className="h-4 w-4" aria-hidden="true" />
-          Save Item
+          Save
         </button>
       ) : null}
     </>

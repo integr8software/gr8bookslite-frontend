@@ -103,7 +103,7 @@ export function EmployeeCashAdvanceLimitsTable({
               <div className="@min-[28rem]:col-span-2 @min-[48rem]:col-span-1">
                 <ModuleTableSearch
                   label="Search employees"
-                  placeholder="Search employee name or code"
+                  placeholder="Search Employee Cash Advance Limits"
                   value={page.query}
                   onChange={page.setQuery}
                 />

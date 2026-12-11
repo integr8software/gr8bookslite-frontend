@@ -30,7 +30,7 @@ export function ResponsibilityCenterHeader({ onAdd, permissions }: { onAdd: () =
             className={moduleHeaderActionClassNames.primary}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Responsibility Center
+            New Responsibility Center
           </button>
         ) : null
       }

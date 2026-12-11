@@ -97,7 +97,7 @@ export function getWarehouseTableMinWidthClassName(visibleColumnCount: number) {
 
 export const WarehouseFormPageCopy = {
   add: {
-    title: "Add Warehouse",
+    title: "New Warehouse",
     description: "Create a warehouse location and assign its available branches and manager.",
   },
   edit: {

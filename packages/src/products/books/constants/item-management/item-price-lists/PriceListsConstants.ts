@@ -3,7 +3,7 @@ import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigat
 
 export const PriceListsHref = MODULE_ROUTE_MAP.PLS;
 
-export const PriceListsTitle = "Item Price List";
+export const PriceListsTitle = "Item Price Lists";
 
 export const PriceListsDescription =
   "Maintain pricing structures used on item records for different customer groups.";

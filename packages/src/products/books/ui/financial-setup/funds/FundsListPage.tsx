@@ -92,7 +92,7 @@ export function FundsListPage() {
           permissions?.canCreate ? (
             <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => setDrawer({ mode: "add" })}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Fund
+              New Fund
             </button>
           ) : undefined
         }
@@ -132,7 +132,7 @@ export function FundsListPage() {
             <ModuleTableToolbar className="@container min-w-0 !grid-cols-1 !gap-2 !p-3 sm:!gap-2 sm:!p-3">
               <div className="grid min-w-0 grid-cols-1 gap-2 @min-[28rem]:grid-cols-2 @min-[44rem]:grid-cols-[minmax(14rem,1.4fr)_minmax(9rem,0.8fr)_minmax(9rem,0.8fr)_auto]">
                 <div className="@min-[28rem]:col-span-2 @min-[44rem]:col-span-1">
-                  <ModuleTableSearch label="Search Funds" placeholder="Search fund code, name or custodian" value={query} onChange={setQuery} />
+                  <ModuleTableSearch label="Search Funds" placeholder="Search Funds" value={query} onChange={setQuery} />
                 </div>
                 <ModuleTableFilterSelect label="Fund Type" value={classification} onChange={setClassification} options={FundClassificationFilterOptions} />
                 <ModuleTableFilterSelect label="Status" value={status} onChange={setStatus} options={FundStatusFilterOptions} />

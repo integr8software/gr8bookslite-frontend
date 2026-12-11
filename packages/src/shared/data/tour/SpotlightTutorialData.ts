@@ -39,12 +39,12 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
   {
     href: "/books/item-management/inventory-transaction-type",
     addMode: "drawer",
-    label: "Inventory Transaction Type",
+    label: "Inventory Transaction Types",
   },
   {
     href: "/books/financial-setup/payment-methods",
     addMode: "drawer",
-    label: "Payment Type",
+    label: "Payment Methods",
   },
   {
     href: "/books/item-management/items",
@@ -59,7 +59,7 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
   {
     href: "/books/item-management/item-category",
     addMode: "drawer",
-    label: "Item Category",
+    label: "Item Categories",
   },
   {
     href: "/books/parties",
@@ -69,7 +69,7 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
   {
     href: "/books/warehouse-management/warehouses",
     addMode: "drawer",
-    label: "Warehouse Management",
+    label: "Warehouses",
   },
   {
     href: "/books/item-management/item-variations",
@@ -79,7 +79,7 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
   {
     href: "/books/item-management/unit-of-measurement",
     addMode: "none",
-    label: "Unit of Measurement",
+    label: "Units of Measurement",
   },
   {
     href: "/books/item-management/item-promotions",
@@ -89,7 +89,7 @@ export const MaintenanceSpotlightTutorialConfigs: readonly MaintenanceSpotlightT
   {
     href: "/books/item-management/item-price-lists",
     addMode: "none",
-    label: "Item Price List",
+    label: "Item Price Lists",
   },
   {
     href: "/books/warehouse-management/warehouse-access",

@@ -35,7 +35,7 @@ export function VehicleTypesTableFilters({
         className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(14rem,1.6fr)_minmax(8rem,0.8fr)_auto]"
       >
         <div className="col-span-1 sm:col-span-2 lg:col-span-1">
-          <ModuleTableSearch label="Search vehicle types" value={query} onChange={onQueryChange} placeholder="Search by code, name, or description" />
+          <ModuleTableSearch label="Search vehicle types" value={query} onChange={onQueryChange} placeholder="Search Vehicle Types" />
         </div>
         <ModuleTableFilterSelect
           label="Status"

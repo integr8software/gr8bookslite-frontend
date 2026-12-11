@@ -57,7 +57,7 @@ function CollectionTypeCellContent({
 }) {
   const nextStatus =
     collectionType.status === CollectionTypeStatuses.Active ? CollectionTypeStatuses.Inactive : CollectionTypeStatuses.Active;
-  const statusActionLabel = collectionType.status === CollectionTypeStatuses.Active ? "Inactivate" : "Activate";
+  const statusActionLabel = collectionType.status === CollectionTypeStatuses.Active ? "Deactivate" : "Activate";
 
   switch (columnId) {
     case "collectionTypeName":

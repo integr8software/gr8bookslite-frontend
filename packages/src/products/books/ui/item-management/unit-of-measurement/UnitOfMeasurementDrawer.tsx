@@ -72,7 +72,6 @@ function UnitOfMeasurementDrawerPanel({
 			onBeforeSaveConfirm={page.validateBeforeSubmit}
 			onClose={onClose}
 			savingLabel={getModuleSavePendingLabel(mode)}
-			submitLabel={mode === "edit" ? "Update Unit" : "Save Unit"}
 			title={copy.title}
 		>
 			<form

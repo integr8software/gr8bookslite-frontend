@@ -35,7 +35,7 @@ export function UserListHeader({
               className={`${moduleHeaderActionClassNames.primary} max-sm:w-full`}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add User
+              New User
             </Link>
         ) : null
       }

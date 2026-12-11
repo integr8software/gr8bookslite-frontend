@@ -11,7 +11,7 @@ import {
 } from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanyManagementData";
 import type { WorkspaceCompanyManagementStoreState } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyManagementTypes";
 import { AuthQueryKeys } from "@gr8books/frontend/platform/services/auth/AuthQueryKeys";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import { BillingQueryKeys } from "@gr8books/frontend/platform/services/billing/BillingQueryKeys";
 import { CreateSessionQueryOptions } from "@gr8books/frontend/shared/services/query/QueryProfiles";
 import {
@@ -223,7 +223,7 @@ export function useWorkspaceCompanyManagementStore<
       void queryClient.invalidateQueries({
         queryKey: WorkspaceCompanyQueryKeys.companies(),
       });
-      void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
+      void queryClient.invalidateQueries({ queryKey: PartiesQueryKeys.all() });
       invalidateManagementSummary();
       toast.success("Workspace user created.");
     },
@@ -254,7 +254,7 @@ export function useWorkspaceCompanyManagementStore<
       void queryClient.invalidateQueries({
         queryKey: WorkspaceCompanyQueryKeys.companies(),
       });
-      void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
+      void queryClient.invalidateQueries({ queryKey: PartiesQueryKeys.all() });
       invalidateManagementSummary();
       toast.success("Workspace user updated.");
     },
@@ -299,7 +299,7 @@ export function useWorkspaceCompanyManagementStore<
       void queryClient.invalidateQueries({
         queryKey: WorkspaceCompanyQueryKeys.companies(),
       });
-      void queryClient.invalidateQueries({ queryKey: PartyManagementQueryKeys.all() });
+      void queryClient.invalidateQueries({ queryKey: PartiesQueryKeys.all() });
       invalidateManagementSummary();
       toast.success(response.message || "Invitation cancelled.");
     },

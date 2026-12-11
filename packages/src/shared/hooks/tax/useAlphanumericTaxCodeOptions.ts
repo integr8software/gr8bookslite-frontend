@@ -17,7 +17,7 @@ import {
 import type {
 	PartyAtcCodeOption,
 	PartyClassification,
-} from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+} from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import { formatPercentage } from "@gr8books/frontend/shared/utils/percentage.util";
 
 const AtcDropdownLimit = 1000;

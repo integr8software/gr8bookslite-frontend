@@ -13,7 +13,7 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
 
 export function SalesInvoiceActionHeader({
   copyFromRecords,

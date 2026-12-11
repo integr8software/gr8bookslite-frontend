@@ -1,12 +1,13 @@
 import type { JournalVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
-import type { CashVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
-import type { DisbursementVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { CashVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-voucher/CashVoucherTypes";
+import type { DisbursementVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursements/disbursement-voucher/DisbursementVoucherTypes";
 import type { JournalVoucherCashAdvanceCopyFromRecord, JournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { getJournalVoucherPaymentSourceBalance } from "./JournalVoucherData";
 
 export const JournalVoucherCopyFromSource = "Journal Voucher";
-const CashAdvanceDisbursementSource = "Cash Advance Disbursement";
+// The Cash Advance liquidation copy: posted CV/DV releases grouped by Cash Advance.
+export const CashAdvanceDisbursementSource = "Cash Advance Liquidation";
 export const JournalVoucherCopySources = [CashAdvanceDisbursementSource];
 
 type CashAdvanceReleaseVoucher = Pick<CashVoucherRecord | DisbursementVoucherRecord,
@@ -91,7 +92,7 @@ export function buildCashAdvanceDisbursementCopyFromRecords(
 }
 
 export function getJournalVoucherNotReleasedMessage(voucherNos: string[]) {
-  return `Cannot liquidate yet: ${voucherNos.join(", ")} is not released. Release its checks in Payment / Check Release first.`;
+  return `Cannot liquidate yet: ${voucherNos.join(", ")} is not released. Release its cash or checks in Cash and Check Release first.`;
 }
 
 export function allocateCashAdvanceReleaseAmounts(

@@ -1,6 +1,6 @@
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import { createSalesQuotationId, emptySalesQuotationItem, getSalesQuotationItemUpdates, recalculateSalesQuotationItem } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 
 export type SalesQuotationImportField = "itemName" | "quantity" | "uom" | "unitPrice" | "discountType";

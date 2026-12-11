@@ -67,7 +67,7 @@ export function useUserRoleListPage() {
     lastSyncedAt: userRolesQuery.dataUpdatedAt,
     isMutating: statusMutation.isPending,
     pendingNextStatus,
-    pendingStatusLabel: pendingNextStatus === "Inactive" ? "Set as Inactive" : "Set as Active",
+    pendingStatusLabel: pendingNextStatus === "Inactive" ? "Deactivate" : "Activate",
     pendingStatusRole,
     retryLoad: () => userRolesQuery.refetch(),
     query,

@@ -69,7 +69,7 @@ export const advancesToSuppliersControllerFindAllV1 = (
 
 
       return OrvalApiClient<AdvanceToSupplierListResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers`, method: 'GET',
         params, signal
     },
       options);
@@ -80,7 +80,7 @@ export const advancesToSuppliersControllerFindAllV1 = (
 
 export const getAdvancesToSuppliersControllerFindAllV1QueryKey = (params?: AdvancesToSuppliersControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/advances-to-suppliers`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/advances-to-suppliers`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -162,7 +162,7 @@ export const advancesToSuppliersControllerCreateV1 = (
 
 
       return OrvalApiClient<AdvanceToSupplierResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createAdvanceToSupplierDto, signal
     },
@@ -225,7 +225,7 @@ export const advancesToSuppliersControllerFindCopyFromCandidatesV1 = (
 
 
       return OrvalApiClient<AdvanceToSupplierCopyFromCandidatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/copy-from/candidates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/copy-from/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -236,7 +236,7 @@ export const advancesToSuppliersControllerFindCopyFromCandidatesV1 = (
 
 export const getAdvancesToSuppliersControllerFindCopyFromCandidatesV1QueryKey = (params?: AdvancesToSuppliersControllerFindCopyFromCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/advances-to-suppliers/copy-from/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/advances-to-suppliers/copy-from/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -318,7 +318,7 @@ export const advancesToSuppliersControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -328,7 +328,7 @@ export const advancesToSuppliersControllerGetApprovalHistoryV1 = (
 
 export const getAdvancesToSuppliersControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/advances-to-suppliers/${id}/approval-history`
+    `/api/v1/cash-disbursements/advances-to-suppliers/${id}/approval-history`
     ] as const;
     }
 
@@ -411,7 +411,7 @@ export const advancesToSuppliersControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/audit-trail`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/${id}/audit-trail`, method: 'GET',
         params, signal
     },
       options);
@@ -423,7 +423,7 @@ export const advancesToSuppliersControllerGetAuditTrailV1 = (
 export const getAdvancesToSuppliersControllerGetAuditTrailV1QueryKey = (id: string,
     params?: AdvancesToSuppliersControllerGetAuditTrailV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/advances-to-suppliers/${id}/audit-trail`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/advances-to-suppliers/${id}/audit-trail`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -511,7 +511,7 @@ export const advancesToSuppliersControllerRecordViewV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/view`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/${id}/view`, method: 'POST',
         params, signal
     },
       options);
@@ -573,7 +573,7 @@ export const advancesToSuppliersControllerFindOneV1 = (
 
 
       return OrvalApiClient<AdvanceToSupplierResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -583,7 +583,7 @@ export const advancesToSuppliersControllerFindOneV1 = (
 
 export const getAdvancesToSuppliersControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/advances-to-suppliers/${id}`
+    `/api/v1/cash-disbursements/advances-to-suppliers/${id}`
     ] as const;
     }
 
@@ -666,7 +666,7 @@ export const advancesToSuppliersControllerUpdatePutV1 = (
 
 
       return OrvalApiClient<AdvanceToSupplierResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateAdvanceToSupplierDto, signal
     },
@@ -730,7 +730,7 @@ export const advancesToSuppliersControllerUpdateV1 = (
 
 
       return OrvalApiClient<AdvanceToSupplierResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateAdvanceToSupplierDto, signal
     },
@@ -793,7 +793,7 @@ export const advancesToSuppliersControllerRemoveV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/${id}`, method: 'DELETE', signal
     },
       options);
     }
@@ -855,7 +855,7 @@ export const advancesToSuppliersControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<AdvanceToSupplierResponseDto>(
-      {url: `/api/v1/cash-disbursement/advances-to-suppliers/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/advances-to-suppliers/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateAdvanceToSupplierStatusDto, signal
     },

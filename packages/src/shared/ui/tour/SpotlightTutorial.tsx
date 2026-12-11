@@ -175,9 +175,9 @@ export function MaintenanceSpotlightTutorial() {
 }
 
 const MaintenanceModuleRoutePrefixes = [
-  "/books/financial-maintenance/",
+  "/books/financial-setup/",
   "/books/item-management/",
-  "/books/party-management",
+  "/books/parties",
   "/books/warehouse-management/",
   "/books/delivery-vehicle-management/",
 ] as const;

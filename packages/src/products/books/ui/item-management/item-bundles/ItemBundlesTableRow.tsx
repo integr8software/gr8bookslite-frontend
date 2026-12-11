@@ -67,8 +67,8 @@ function ItemBundleCellContent({ columnId, record, onStatusChange }: {
 						variant={record.status === "Active" ? "inactive" : "active"}
 						label={
 							record.status === "Active"
-								? `Set ${record.bundleItem} inactive`
-								: `Set ${record.bundleItem} active`
+								? `Deactivate ${record.bundleItem}`
+								: `Activate ${record.bundleItem}`
 						}
 						onClick={() => onStatusChange(record)}
 					/>

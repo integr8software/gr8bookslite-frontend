@@ -1,7 +1,7 @@
-import { createBlankDisbursementLineEntry, syncTaxDetailsAmount } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import { createBlankDisbursementLineEntry, syncTaxDetailsAmount } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherData";
 import { getPartyDefaultEwtCode, getPartyDefaultVatCode, getPartyDefaultVatTaxId } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
 import { findEwtTaxId, getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode, parsePercentage } from "@gr8books/frontend/shared/data/tax/TaxData";
-import type { DisbursementVoucherPartyDropdownOption } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { DisbursementVoucherPartyDropdownOption } from "@gr8books/frontend/products/books/types/cash-disbursements/disbursement-voucher/DisbursementVoucherTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
 
 export function createVoucherImportedDetail(input: {

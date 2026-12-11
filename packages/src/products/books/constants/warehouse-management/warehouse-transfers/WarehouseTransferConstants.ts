@@ -5,7 +5,7 @@ import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modul
 
 export const WarehouseTransfersHref = MODULE_ROUTE_MAP.WT;
 
-export const WarehouseTransfersApiPath = "/maintenance/warehouse-transfers";
+export const WarehouseTransfersApiPath = "/warehouse-management/warehouse-transfers";
 
 export const WarehouseTransfersTitle = "Warehouse Transfers";
 

@@ -17,7 +17,7 @@ Use this file as the first stop before changing the frontend. It is a compact gr
 
 ## Project Maintenance
 
-- Frontend route: `/books/financial-maintenance/project-maintenance`. Feature files live under `products/books/<concern>/financial-maintenance/project-maintenance/`.
+- Frontend route: `/books/financial-setup/project-maintenance`. Feature files live under `products/books/<concern>/financial-setup/project-maintenance/`.
 - Backend API: `/api/v1/maintenance/project-maintenance`; module code `PJM` and access key `maintenance.project` are unchanged.
 - Previous `/books/project-maintenance` and `/project-maintenance` URLs temporarily redirect to the new route.
 
@@ -77,23 +77,23 @@ Maintenance features are grouped by their business module instead of a generic `
 
 ```txt
 app/books/
-  financial-maintenance/
+  financial-setup/
   item-management/
-  party-management/
+  parties/
   warehouse-management/
   delivery-vehicle-management/
 
 packages/src/products/books/{ui,hooks,services,data,types,constants,validations}/
-  financial-maintenance/
+  financial-setup/
   item-management/
-  party-management/
+  parties/
   warehouse-management/
   delivery-vehicle-management/
 ```
 
-Party Management, Warehouse Management, and Delivery Vehicle Management are independent module roots. Warehouse storage, inventory, and operation features live directly under `warehouse-management`; delivery vehicle operation features live directly under `delivery-vehicle-management`. New feature paths must use the same business-module root across routes and every source concern.
+Parties, Warehouse Management, and Delivery Vehicle Management are independent module roots. Warehouse storage, inventory, and operation features live directly under `warehouse-management`; delivery vehicle operation features live directly under `delivery-vehicle-management`. New feature paths must use the same business-module root across routes and every source concern.
 
-Financial Maintenance includes `services-maintenance` at `/books/financial-maintenance/services-maintenance`; it follows the drawer/list maintenance pattern and appears after Bank Masterfile in catalogs/navigation.
+Financial Setup includes `services` at `/books/financial-setup/services`; it follows the drawer/list maintenance pattern and appears after Bank Accounts in catalogs/navigation.
 
 Legacy browser paths under `/maintenance/...` redirect temporarily to the corresponding business-module route. Backend API endpoints containing `/maintenance/` are unchanged.
 
@@ -194,6 +194,17 @@ system. The list's "Branch, Satellite & User Add-Ons" cards edit the per-unit mo
 (`usageMetric` records); when active, that price drives the prorated add-branch/satellite/user charge and
 the renewal extras, otherwise the plan's unit price applies. Granted module add-ons and extra units appear as
 lines in the company Billing page total.
+
+Workspace Return & Refund is available at `/workspace/return-and-refund` (company admins only). It is API-backed through
+`GET|POST /workspace/return-and-refund` and `POST /workspace/return-and-refund/:requestId/cancel`
+(`packages/src/platform/services/workspace/return-and-refund/`), with Zod validation in
+`validations/workspace/return-and-refund/`. Amounts arrive in centavos and are mapped to pesos in the module's `data/`.
+
+Master Refund Requests are available at `/master/refund-requests` (INTEGR8 super admins; sidebar entry after Revenue & Transactions). They are API-backed through
+`GET /master/refund-requests` and `POST /master/refund-requests/:requestId/approve|reject`
+(`packages/src/platform/services/master/refund-requests/`), with Zod validation in
+`validations/master/refund-requests/`. Approving sends the refund through PayMongo and removes the returned item; refunds and add-on cancellation
+are no longer available from Workspace Billing & Subscription.
 
 Platform BIR Reports are available at `/master/bir-reports`. The route renders
 `packages/src/platform/ui/master/bir-reports/MasterBirReportsPage.tsx`; mock records and report

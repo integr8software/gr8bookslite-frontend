@@ -84,7 +84,7 @@ How to qualify:
 
 - Move repeated feature literals into `app/src/products/books/constants/<domain>/<feature>/...Constants.ts`.
 - Use named constants for repeated account titles, statuses, module labels, table labels, placeholders, and action descriptions.
-- Use shared constants for repeated cross-file cash-disbursement concepts such as query segments, all-status filters, active status, add action mode, tax types like `VAT` and `EWT`, summary labels, and draft labels.
+- Use shared constants for repeated cross-file cash-disbursements concepts such as query segments, all-status filters, active status, add action mode, tax types like `VAT` and `EWT`, summary labels, and draft labels.
 - Use generated runtime enum objects for permission values when Orval exposes them. Do not repeat permission strings such as `VIEW_*` or `MANAGE_*` directly in UI code.
 - Use query-key factories or centralized query-key constants instead of inline arrays like `["domain", "feature", "parties"]` in UI components.
 - Keep one-off UI-only text local if it is truly component-specific.
@@ -101,7 +101,7 @@ Specific error examples:
   Fix: do NOT extract the import path into a constant (do not overengineer). Avoid inline `import("...").Type` and import the type at the top of the file: `import type { AppAdvancedDropdownOption } from "@/app/src/types/...";`.
 - Error: `The literals "VAT" and "EWT" appear repeatedly across entry mapping code.`
   Fix: export tax-type constants from the shared feature constants file or define module-local constants when the values are only reused in one file.
-- Error: `The query key "cash-disbursement" is declared directly in a UI file.`
+- Error: `The query key "cash-disbursements" is declared directly in a UI file.`
   Fix: move the segment to a constants file and expose it through a feature query-key factory.
 - Error: `The permission string "VIEW_STOCK" is repeated directly.`
   Fix: import the generated permission enum object from `app/src/generated/...schemas` and reference the enum member.

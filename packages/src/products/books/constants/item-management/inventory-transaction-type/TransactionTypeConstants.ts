@@ -7,11 +7,11 @@ import type {
 import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 
 export const TransactionTypeHref =
-	"/maintenance/inventory-transaction-type";
+	"/item-management/inventory-transaction-type";
 
 export const TransactionTypeParentLabel = "Maintenance";
 
-export const TransactionTypeTitle = "Inventory Transaction Type";
+export const TransactionTypeTitle = "Inventory Transaction Types";
 
 export const TransactionTypeDescription =
 	"Maintain inventory transaction types used to classify goods receipt and goods issue movements.";
@@ -139,7 +139,7 @@ export const TransactionTypeExportColumns: ModuleTableExportColumn<TransactionTy
 
 export const TransactionTypeActionCopy = {
 	add: {
-		title: "Add Inventory Transaction Type",
+		title: "New Inventory Transaction Type",
 		description:
 			"Create an inventory movement classification and map it to goods receipt or goods issue.",
 	},

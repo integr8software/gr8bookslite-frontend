@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createBlankSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import { recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
-import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { useDiscountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscounts";
 import { mergeSalesInvoiceImportedItems } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceImportData";
 import { SalesQuotationImportPanel } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationImportPanel";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
@@ -43,8 +43,20 @@ export function SalesInvoiceItemEntryTable({
   vatContext,
 }: SalesInvoiceItemEntryTableProps) {
   const sellableItems = useItemManagementStore(selectSellableItems);
-  const discountOptions = useDiscountMaintenanceStore((state) => state.discounts);
+  const discountOptions = useDiscountsStore((state) => state.discounts);
   const [visibleColumnIds, setVisibleColumnIds] = useState(() => new Set(SalesInvoiceDefaultItemColumnIds));
+  // Column groups stay hidden while every line is empty for them, and show once a line has a value.
+  const hasDiscount = rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discount) > 0);
+  const hasCwt = rows.some((row) => Number(row.ewtType) > 0 || Number(row.ewtAmount) > 0);
+  const hasDeliveryReceipt = rows.some((row) => Boolean(row.sourceDeliveryReceiptLineId));
+  useEffect(() => {
+    const groups = [
+      ...(hasDiscount ? SalesInvoiceDiscountColumnIds : []),
+      ...(hasCwt ? SalesInvoiceCwtColumnIds : []),
+      ...(hasDeliveryReceipt ? SalesInvoiceDeliveryReceiptColumnIds : []),
+    ];
+    if (groups.length) setVisibleColumnIds((current) => (groups.every((id) => current.has(id)) ? current : new Set([...current, ...groups])));
+  }, [hasCwt, hasDeliveryReceipt, hasDiscount]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesInvoiceLineItem>) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? recalculateSalesInvoiceLineItem({ ...row, ...updates }) : row)));
@@ -68,6 +80,7 @@ export function SalesInvoiceItemEntryTable({
         headerActions={<SalesQuotationImportPanel documentName="Sales Invoice" isReadonly={isReadonly} discountReadonly={false} itemOptions={sellableItems} discountOptions={discountOptions} onImport={(imported) => onRowsChange(mergeSalesInvoiceImportedItems(rows, imported, sellableItems))} />}
         emptyRowLabel="item"
         exportOptions={EntryExportOptions}
+        fitColumnsToContainer
         isDraggable
         isReadonly={isReadonly}
         rows={rows}
@@ -173,4 +186,7 @@ const EntryExportOptions = [
   { id: "pdf", label: "PDF", onSelect: () => undefined },
 ] satisfies ModuleDataEntryExportOption[];
 
-const SalesInvoiceDefaultItemColumnIds = ["itemCode", "name", "uom", "quantity", "drQty", "unservedDrQty", "price", "discountMaintenanceId", "discountValueType", "discountRate", "discount", "vatRate", "vatAmount", "ewtType", "ewtAmount", "lineTotal", "netAmount"];
+const SalesInvoiceDefaultItemColumnIds = ["itemCode", "name", "uom", "quantity", "price", "vatRate", "vatAmount", "lineTotal", "netAmount"];
+const SalesInvoiceDiscountColumnIds = ["discountMaintenanceId", "discountValueType", "discountRate", "discount"];
+const SalesInvoiceCwtColumnIds = ["ewtType", "ewtAmount"];
+const SalesInvoiceDeliveryReceiptColumnIds = ["drQty", "unservedDrQty"];

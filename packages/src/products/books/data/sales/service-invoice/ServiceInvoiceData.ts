@@ -320,7 +320,7 @@ export type ServiceInvoiceAccount = { accountCode: string; accountTitle: string 
  * - accountsReceivable: customer's Default Receivable Account, else posting "Accounts Receivable - Trade".
  * - outputVat: Tax Maintenance `output-sales` default, else posting "Output VAT".
  * - salesDiscount: posting "Sales Discount - Trade" / "Sales Discount".
- * - revenueAccountFor: the line service's Services Maintenance revenue account, else posting "Service Revenue".
+ * - revenueAccountFor: the line service's Services revenue account, else posting "Service Revenue".
  */
 export type ServiceInvoiceAccountContext = {
 	accountsReceivable?: ServiceInvoiceAccount;
@@ -371,7 +371,7 @@ export function createServiceInvoiceAccountingEntries(
 	const vatAmount = roundServiceInvoiceMoney(Math.max(0, totals.vatAmount));
 	const revenueAmount = roundServiceInvoiceMoney(Math.max(0, receivableAmount + discountAmount - vatAmount));
 
-	// Revenue is split per Services Maintenance revenue account; rounding remainder goes to the largest group.
+	// Revenue is split per Services revenue account; rounding remainder goes to the largest group.
 	const revenueGroups = new Map<string, ServiceInvoiceAccount & { amount: number }>();
 	for (const line of lineEntries) {
 		const amount = getServiceInvoiceLineRevenue(line);

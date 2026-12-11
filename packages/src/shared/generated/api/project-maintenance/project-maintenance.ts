@@ -68,7 +68,7 @@ export const projectMaintenanceControllerFindAllV1 = (
 
 
       return OrvalApiClient<ProjectMaintenanceListResponseDto>(
-      {url: `/api/v1/maintenance/project-maintenance`, method: 'GET',
+      {url: `/api/v1/financial-setup/project-maintenance`, method: 'GET',
         params, signal
     },
       options);
@@ -79,7 +79,7 @@ export const projectMaintenanceControllerFindAllV1 = (
 
 export const getProjectMaintenanceControllerFindAllV1QueryKey = (params?: ProjectMaintenanceControllerFindAllV1Params,) => {
     return [
-    `/api/v1/maintenance/project-maintenance`, ...(params ? [params] : [])
+    `/api/v1/financial-setup/project-maintenance`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -161,7 +161,7 @@ export const projectMaintenanceControllerCreateV1 = (
 
 
       return OrvalApiClient<SaveProjectMaintenanceResponseDto>(
-      {url: `/api/v1/maintenance/project-maintenance`, method: 'POST',
+      {url: `/api/v1/financial-setup/project-maintenance`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createProjectMaintenanceDto, signal
     },
@@ -224,7 +224,7 @@ export const projectMaintenanceControllerFindOptionsV1 = (
 
 
       return OrvalApiClient<ProjectMaintenanceOptionsResponseDto>(
-      {url: `/api/v1/maintenance/project-maintenance/options`, method: 'GET',
+      {url: `/api/v1/financial-setup/project-maintenance/options`, method: 'GET',
         params, signal
     },
       options);
@@ -235,7 +235,7 @@ export const projectMaintenanceControllerFindOptionsV1 = (
 
 export const getProjectMaintenanceControllerFindOptionsV1QueryKey = (params?: ProjectMaintenanceControllerFindOptionsV1Params,) => {
     return [
-    `/api/v1/maintenance/project-maintenance/options`, ...(params ? [params] : [])
+    `/api/v1/financial-setup/project-maintenance/options`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -317,7 +317,7 @@ export const projectMaintenanceControllerGetNextCodeV1 = (
 
 
       return OrvalApiClient<ProjectMaintenanceNextCodeResponseDto>(
-      {url: `/api/v1/maintenance/project-maintenance/next-code`, method: 'GET', signal
+      {url: `/api/v1/financial-setup/project-maintenance/next-code`, method: 'GET', signal
     },
       options);
     }
@@ -327,7 +327,7 @@ export const projectMaintenanceControllerGetNextCodeV1 = (
 
 export const getProjectMaintenanceControllerGetNextCodeV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/project-maintenance/next-code`
+    `/api/v1/financial-setup/project-maintenance/next-code`
     ] as const;
     }
 
@@ -409,7 +409,7 @@ export const projectMaintenanceControllerFindOneV1 = (
 
 
       return OrvalApiClient<ProjectMaintenanceContainerResponseDto>(
-      {url: `/api/v1/maintenance/project-maintenance/${id}`, method: 'GET', signal
+      {url: `/api/v1/financial-setup/project-maintenance/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -419,7 +419,7 @@ export const projectMaintenanceControllerFindOneV1 = (
 
 export const getProjectMaintenanceControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/maintenance/project-maintenance/${id}`
+    `/api/v1/financial-setup/project-maintenance/${id}`
     ] as const;
     }
 
@@ -502,7 +502,7 @@ export const projectMaintenanceControllerUpdateV1 = (
 
 
       return OrvalApiClient<SaveProjectMaintenanceResponseDto>(
-      {url: `/api/v1/maintenance/project-maintenance/${id}`, method: 'PATCH',
+      {url: `/api/v1/financial-setup/project-maintenance/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateProjectMaintenanceDto, signal
     },

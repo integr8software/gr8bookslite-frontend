@@ -8,8 +8,8 @@ import { SalesQuotationHref } from "@gr8books/frontend/products/books/constants/
 import { DeliveryReceiptHref } from "@gr8books/frontend/products/books/constants/inventory/delivery-receipt/DeliveryReceiptConstants";
 import { SalesOrderApprovedStatus, SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
 import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
-import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { DiscountMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { DiscountsStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -22,13 +22,13 @@ import { SalesOrderActionHeader } from "@gr8books/frontend/products/books/ui/sal
 import { SalesOrderNotFound } from "@gr8books/frontend/products/books/ui/sales/sales-order/action/SalesOrderNotFound";
 import { SalesOrderFileAttachmentFields } from "@gr8books/frontend/products/books/ui/sales/sales-order/action/SalesOrderFileAttachmentFields";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
-import { useDiscountMaintenanceControllerFindOptionsByTypeV1 } from "@gr8books/frontend/shared/generated/api/discount-maintenance/discount-maintenance";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import { useDiscountsControllerFindOptionsByTypeV1 } from "@gr8books/frontend/shared/generated/api/discounts/discounts";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import {
   formatSalesQuotationMoney,
@@ -36,20 +36,22 @@ import {
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { ReceiptText } from "lucide-react";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/provisional-receipt/ProvisionalReceiptConstants";
+import { toDeliveryReceiptTrackerTransactions } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptTrackerData";
+import { splitDeliveryReceiptSalesOrderNos } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptSalesOrderData";
 
 export function SalesOrderActionPage() {
   const page = useSalesOrderActionPage();
   const { isFetching: receiptsAreFetching, isLoading: receiptsAreLoading, receipts } = useDeliveryReceiptStore();
   const router = useRouter();
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const parties = partyStore.records;
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
   const sellableItems = useItemManagementStore(selectSellableItems);
-  const { data: salesDiscountLookup } = useDiscountMaintenanceControllerFindOptionsByTypeV1("SALES");
+  const { data: salesDiscountLookup } = useDiscountsControllerFindOptionsByTypeV1("SALES");
   const salesDiscountOptions = useMemo<Discount[]>(
     () => (salesDiscountLookup?.discounts ?? []).map((discount) => ({
       id: discount.id,
@@ -58,7 +60,7 @@ export function SalesOrderActionPage() {
       type: "Sales",
       discountType: discount.valueType === "FIXED" ? "Fixed" : "Percentage",
       amount: Number(discount.value),
-      status: DiscountMaintenanceStatuses.Active,
+      status: DiscountsStatuses.Active,
     })),
     [salesDiscountLookup?.discounts],
   );
@@ -69,7 +71,12 @@ export function SalesOrderActionPage() {
       ? quotation.id === page.values.sourceQuotationId
       : quotation.transNo === page.values.referenceNo && quotation.branchUnitId === page.existingOrder?.branchUnitId,
   );
-  const linkedReceipt = receipts.find((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === page.values.transNo);
+  // A DR can list many SOs ("SO-1, SO-2") and one SO can have many DRs.
+  const orderReceipts = receipts.filter((receipt) =>
+    Boolean(page.values.transNo) && splitDeliveryReceiptSalesOrderNos(receipt.formValues?.soNo || receipt.referenceNo).includes(page.values.transNo),
+  );
+  const orderReceiptTransactions = toDeliveryReceiptTrackerTransactions(orderReceipts);
+  const linkedReceipt = orderReceipts.find((receipt) => receipt.transactionNo === orderReceiptTransactions.at(-1)?.documentNo);
   const quantityLimits = new Map((page.existingOrder?.items ?? page.copiedItems).map((item) => [item.id, Number(item.quantity)]));
   const quotedQuantities = new Map(
     page.values.items.flatMap((item) => {
@@ -165,7 +172,7 @@ export function SalesOrderActionPage() {
     }
     const order = page.isReadonly ? page.existingOrder : await page.save(false);
     if (!order) return;
-    const linkedReceipt = receipts.find((receipt) => (receipt.formValues?.soNo || receipt.referenceNo) === order.transNo);
+    const linkedReceipt = receipts.find((receipt) => splitDeliveryReceiptSalesOrderNos(receipt.formValues?.soNo || receipt.referenceNo).includes(order.transNo));
     const hasRemainingDelivery = order.items.some((item) => Number(item.quantity) > (item.deliveredQuantity ?? 0));
     const nextStepHref = hasRemainingDelivery || !linkedReceipt
       ? `${DeliveryReceiptHref}/add?sourceSalesOrderId=${encodeURIComponent(order.id)}`
@@ -216,6 +223,7 @@ export function SalesOrderActionPage() {
             label: "Delivery Receipt",
             documentNo: linkedReceipt?.transactionNo,
             href: linkedReceipt ? `${DeliveryReceiptHref}/view/${linkedReceipt.id}` : DeliveryReceiptHref,
+            transactions: orderReceiptTransactions,
           },
           { code: "SI", label: "Sales Invoice" },
           {
@@ -298,7 +306,7 @@ export function SalesOrderActionPage() {
         title="Sales Order Totals"
         rowOptions={["Gross Amount", "Discount", "Net of VAT", "VAT"]}
         summaryAside={
-          <dl className="grid w-fit content-start grid-cols-[auto_auto] gap-x-8 gap-y-2 text-sm tabular-nums text-darknavy">
+          <dl className="grid w-fit content-start justify-self-end grid-cols-[auto_auto] gap-x-8 gap-y-2 text-sm tabular-nums text-darknavy">
             {totalQuotationQuantity === undefined ? null : (
               <>
                 <dt>SQ Quantity</dt>
@@ -342,7 +350,7 @@ export function SalesOrderActionPage() {
       />
       <SalesOrderReportPreview isOpen={showPreview} onClose={() => setShowPreview(false)} record={page.previewRecord} />
       {isPartyDrawerOpen ? (
-        <PartyManagementDrawer
+        <PartiesDrawer
           isOpen
           isPending={partyStore.isMutating}
           records={parties}

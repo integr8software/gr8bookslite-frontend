@@ -1,5 +1,5 @@
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import type { PurchaseRequestItem } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
 import type { ServiceMaintenanceOptionResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { createPurchaseRequestId, emptyPurchaseRequestItem } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";

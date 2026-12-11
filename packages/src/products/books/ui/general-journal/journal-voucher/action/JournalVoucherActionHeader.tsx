@@ -7,6 +7,7 @@ import {
   canEditJournalVoucherStatus,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { JournalVoucherCopySources, formatCopyFromAmount } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
+import { FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundDocumentCopyFromData";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
 import {
   ModuleHeader,
@@ -94,16 +95,26 @@ export function JournalVoucherActionHeader({
           )}
           {!page.isReadonly && page.mode !== "view" ? (
             <>
+              {/* One Copy From menu: Cash Advance Liquidation and Count Sheet Settlement display differently per source. */}
               <TransactionCopyFromDropdown
-                columnLabels={{ sourceNo: "Cash Advance No.", documentDate: "Release Date", amount: "Total Released Amount" }}
                 density="compact"
-                displayMode="cash-advance-disbursement"
-                isLoading={page.isCopyFromLoading}
-                records={page.copyFromRecords}
+                isLoading={page.isCopyFromLoading || page.fundCopyFrom.isLoading}
+                records={[...page.copyFromRecords, ...page.countSheetCopyRecords]}
                 selectionMode="single"
-                sources={JournalVoucherCopySources}
+                sources={[...JournalVoucherCopySources, FundSettlementCopySource]}
+                sourceDisplay={{
+                  [JournalVoucherCopySources[0]]: {
+                    columnLabels: { sourceNo: "Cash Advance No.", documentDate: "Release Date", amount: "Total Released Amount" },
+                    displayMode: "cash-advance-disbursement",
+                  },
+                }}
                 targetLabel="Journal Voucher"
-                onApply={async (recordIds) => {
+                onSourceOpen={(source) => (source === FundSettlementCopySource ? page.fundCopyFrom.open(source) : page.refreshCopyFromRecords())}
+                onApply={async (recordIds, source) => {
+                  if (source === FundSettlementCopySource) {
+                    page.copyFromCountSheet(recordIds);
+                    return;
+                  }
                   const mode = await page.getCopyFromReleaseMode();
                   if (!mode) return;
                   if (mode === "COMBINED") {
@@ -119,12 +130,6 @@ export function JournalVoucherActionHeader({
                     setSelectedReleaseKey(`${releases[0].source}:${releases[0].voucherId}`);
                   }
                 }}
-                onRefresh={page.refreshCopyFromRecords}
-              />
-              <TransactionCopyFromDropdown
-                records={page.countSheetCopyRecords} sources={["Count Sheet Settlement"]} selectionMode="single"
-                isLoading={page.fundCopyFrom.isLoading} onSourceOpen={page.fundCopyFrom.open}
-                onApply={page.copyFromCountSheet} targetLabel="Journal Voucher"
               />
               {page.mode === "edit" ? (
                 <button

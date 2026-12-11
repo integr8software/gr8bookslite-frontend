@@ -87,13 +87,13 @@ export function DeliveryVehicleModuleListView({ page, paginationKey }: DeliveryV
       />
       <AppDialog
         isOpen={Boolean(page.pendingStatusRecord)}
-        title={isPendingRecordActive ? `Disable ${page.config.noun}?` : `Enable ${page.config.noun}?`}
+        title={isPendingRecordActive ? `Deactivate ${page.config.noun}?` : `Activate ${page.config.noun}?`}
         description={
           isPendingRecordActive
             ? `${page.pendingStatusRecord?.name ?? `This ${page.config.noun}`} will remain in history and references, but will no longer be active for normal selection.`
             : `${page.pendingStatusRecord?.name ?? `This ${page.config.noun}`} will be available for normal selection again.`
         }
-        confirmLabel={isPendingRecordActive ? "Disable" : "Enable"}
+        confirmLabel={isPendingRecordActive ? "Deactivate" : "Activate"}
         tone={isPendingRecordActive ? "deactivate" : "activate"}
         onCancel={() => page.setPendingStatusRecord(null)}
         onConfirm={page.confirmStatusChange}

@@ -1,5 +1,5 @@
 import { ApproverSetupImportColumns, ApproverSetupImportFields, type ApproverSetupImportField } from "@gr8books/frontend/products/books/constants/approval-management/ApproverSetupImportConstants";
-import { parseResponsibilityCenterImportCells } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterImportData";
+import { parseResponsibilityCenterImportCells } from "@gr8books/frontend/products/books/data/financial-setup/responsibility-centers/ResponsibilityCenterImportData";
 import type { ApproverSetupModuleOption, ApproverSetupUser } from "@gr8books/frontend/products/books/types/system-administration/user-management/approver-setup/ApproverSetupTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 

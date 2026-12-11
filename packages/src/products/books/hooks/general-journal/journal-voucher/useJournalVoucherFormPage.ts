@@ -1,6 +1,6 @@
 "use client";
-import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-maintenance/fund-maintenance/useFundDocumentCopyFrom";
-import { getCountSettlementAmounts, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
+import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundDocumentCopyFrom";
+import { getCountSettlementAmounts, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundDocumentCopyFromData";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -55,8 +55,8 @@ import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/servi
 import { PcfRfCountSheetResponseDtoCountResult } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { fetchModuleSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
-import { fetchCashVoucherById, fetchCashVoucherList, isGeneratedCashVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
-import { fetchDisbursementVoucherById, fetchDisbursementVoucherList, isGeneratedDisbursementVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+import { fetchCashVoucherById, fetchCashVoucherList, isGeneratedCashVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
+import { fetchDisbursementVoucherById, fetchDisbursementVoucherList, isGeneratedDisbursementVoucherApiLine } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherApi";
 import { fetchJournalVoucher, fetchJournalVoucherMaintenanceTypes, fetchJournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { ApproveOwnApprovalStep } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
@@ -73,14 +73,14 @@ import type {
   JournalVoucherSourceDetail,
 } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
-import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
+import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/parties/PartyLookupTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 import { validateJournalVoucherForm } from "@gr8books/frontend/products/books/validations/general-journal/journal-voucher/JournalVoucherValidation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { JournalVoucherEmployeePayableLineId, reconcileJournalVoucherAdvance } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { applyJournalVoucherOcr } from "@gr8books/frontend/products/books/services/ocr/mappers/JournalVoucherOcrMapper";
 
@@ -91,6 +91,7 @@ import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books
 const JournalVoucherAddMode = "add";
 const EmployeeAdvanceSourceModule = "EMPLOYEE_ADVANCE";
 const CollectionMaintenanceTypeSource = "COLLECTION";
+const DisbursementMaintenanceTypeSource = "DISBURSEMENT";
 
 export function useJournalVoucherFormPage() {
   const hasApprovalSetup = useHasActiveApprovalWorkflow("JV");
@@ -119,7 +120,7 @@ export function useJournalVoucherFormPage() {
   const fundCopyFrom = useFundDocumentCopyFrom();
   const detailQuery = useJournalVoucherDetail(params.recordId);
   const lookupsQuery = useJournalVoucherLookups();
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const journalVoucherNumberSetup = useMemo(
     () => getModuleTransactionNumberSetup(transactionNumberSetup.setups, "JV", activeBranchId),
@@ -1186,11 +1187,11 @@ export function useJournalVoucherFormPage() {
     fundCopyFrom,
     countSheetCopyRecords: fundCopyFrom.settlements.map(({ sheet, fund }) => {
       const amount = getCountSettlementAmounts(sheet).unresolved;
-      // An overage is recognized against the fund's Cash Over and Short account (decision 2026-12-02).
-      const missingOverShort = sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE && !fund.cashOverShortAccount;
-      return { id: sheet.id, source: FundSettlementCopySource, sourceNo: sheet.sheetNo, partyName: fund.custodian.name,
+      // An overage is recognized against the fund's Cash Over account (decision 2026-12-02).
+      const missingOverShort = sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE && !fund.cashOverAccount;
+      return { id: sheet.id, source: FundSettlementCopySource, sourceNo: sheet.sheetNo, documentDate: sheet.countDate, partyName: fund.custodian.name,
         currency: fund.currencyCode, amount: amount.toFixed(2), disabled: amount <= 0 || missingOverShort,
-        disabledReason: missingOverShort ? `Set the Cash Over and Short account of fund ${fund.fundCode} first.` : "The variance is already allocated to settlement documents." };
+        disabledReason: missingOverShort ? `Set the Cash Over account of fund ${fund.fundCode} first.` : "The variance is already allocated to settlement documents." };
     }),
     // The fund line of a count sheet settlement is system-made: editing its account would drop the fund side of the entry.
     isCountSheetFundDetail: (detail: { accountCode?: string | null }) => {
@@ -1204,9 +1205,9 @@ export function useJournalVoucherFormPage() {
       const { sheet, fund } = candidate;
       const amount = getCountSettlementAmounts(sheet).unresolved;
       if (amount <= 0) return;
-      const overShort = sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? fund.cashOverShortAccount : null;
-      if (sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE && !overShort) {
-        toast.error(`Set the Cash Over and Short account of fund ${fund.fundCode} first.`);
+      const varianceAccount = sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? fund.cashOverAccount : fund.cashShortAccount;
+      if (sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE && !varianceAccount) {
+        toast.error(`Set the Cash Over account of fund ${fund.fundCode} first.`);
         return;
       }
       if (mode === "add") draft.suspend();
@@ -1214,16 +1215,16 @@ export function useJournalVoucherFormPage() {
         pcfRfCountSheetId: sheet.id, cvId: null, dvId: null, currencyType: fund.currencyCode,
         remarks: `Settlement of ${sheet.sheetNo}`,
         sourceDetails: [createJournalVoucherDetail({ accountCode: fund.fundAccount.code, accountTitle: fund.fundAccount.title,
-          maintenanceTypeSource: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? CollectionMaintenanceTypeSource : "DISBURSEMENT", atcTreatment: "None",
+          maintenanceTypeSource: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? CollectionMaintenanceTypeSource : DisbursementMaintenanceTypeSource, atcTreatment: "None",
           particulars: `Settlement of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo,
           partyCode: fund.custodian.code, partyName: fund.custodian.name, responsibilityCenter: fund.responsibilityCenter.name,
           debit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? amount : 0, credit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? amount : 0,
           grossAmount: amount, netPayableAmount: amount, vatType: "", atc: "", vatPercent: 0, atcPercent: 0 }),
-          // Overage: Cr Cash Over and Short is prefilled; a shortage write-off account is the user's choice.
-          overShort
-            ? createJournalVoucherDetail({ accountCode: overShort.code, accountTitle: overShort.title, maintenanceTypeSource: CollectionMaintenanceTypeSource, atcTreatment: "None",
-                particulars: `Overage of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo, partyCode: fund.custodian.code, partyName: fund.custodian.name,
-                responsibilityCenter: fund.responsibilityCenter.name, debit: 0, credit: amount, grossAmount: amount, netPayableAmount: amount,
+          // Prefill the separate variance account; existing funds without Cash Short keep manual selection.
+          varianceAccount
+            ? createJournalVoucherDetail({ accountCode: varianceAccount.code, accountTitle: varianceAccount.title, maintenanceTypeSource: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? CollectionMaintenanceTypeSource : DisbursementMaintenanceTypeSource, atcTreatment: "None",
+                particulars: `${sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? "Overage" : "Shortage"} of ${sheet.sheetNo}`, referenceNo: sheet.sheetNo, partyCode: fund.custodian.code, partyName: fund.custodian.name,
+                responsibilityCenter: fund.responsibilityCenter.name, debit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.SHORTAGE ? amount : 0, credit: sheet.countResult === PcfRfCountSheetResponseDtoCountResult.OVERAGE ? amount : 0, grossAmount: amount, netPayableAmount: amount,
                 vatType: "", atc: "", vatPercent: 0, atcPercent: 0 })
             : createJournalVoucherDetail()],
         lines: [],
@@ -1333,7 +1334,7 @@ function syncJournalVoucherWithGeneratedTaxLines(
   const advanceLines = getJournalVoucherAdvanceClearingLines(detailValues, sourceLines);
   const getPayableAccount = (partyCode: string) => {
     const employee = taxAccountingContext.parties.find((party) => party.partyCodeNo === partyCode);
-    const payableType = taxAccountingContext.maintenanceTypes.find((type) => type.source === "DISBURSEMENT" && type.id === employee?.employeePayableAccount);
+    const payableType = taxAccountingContext.maintenanceTypes.find((type) => type.source === DisbursementMaintenanceTypeSource && type.id === employee?.employeePayableAccount);
     // Same order as the backend settlement: the employee's payable type, then the Cash Advance settings account.
     const payableAccountId = payableType?.accountId ?? taxAccountingContext.employeePayableFallbackAccountId ?? undefined;
     return taxAccountingContext.accounts.find((account) => account.id === payableAccountId);

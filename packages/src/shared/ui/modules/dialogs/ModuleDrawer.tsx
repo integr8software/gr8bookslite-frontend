@@ -41,6 +41,8 @@ type ModuleDrawerProps = {
 	isSaving?: boolean;
 	maxWidthClassName?: string;
 	onBeforeSaveConfirm?: () => boolean;
+	/** Replaces the default save confirmation text, e.g. to warn about a side effect of this save. */
+	saveConfirmDescription?: ReactNode;
 	onCancel?: () => void;
 	onClose: () => void;
 	/** Backdrop click and Escape: hide without discarding the form. Defaults to `onClose`. */
@@ -106,6 +108,7 @@ export function ModuleDrawer({
 	onDismiss,
 	position = "right",
 	savingLabel = ModuleSavingLabel,
+	saveConfirmDescription,
 	showCloseButton = true,
 	spotlightId,
 	spotlightFieldsId,
@@ -284,7 +287,7 @@ export function ModuleDrawer({
 			{formId ? (
 				<AppDialog
 					confirmLabel="Confirm"
-					description="This will save the details entered in this module form."
+					description={saveConfirmDescription ?? "This will save the details entered in this module form."}
 					iconTone="save"
 					isOpen={isSaveDialogOpen}
 					isPending={isConfirmSubmitPending}

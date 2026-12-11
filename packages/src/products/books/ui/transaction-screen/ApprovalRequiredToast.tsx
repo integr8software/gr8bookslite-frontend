@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { ApprovalManagementHref } from "@gr8books/frontend/products/books/constants/approval-management/ApprovalManagementConstants";
 
 type ApprovalRequiredToastOptions = {
-  moduleCode: "PR" | "PO" | "APV" | "CA" | "CV" | "DV" | "PCV" | "PCR" | "RF" | "RFR" | "RFP" | "CR" | "AR" | "OR" | "B" | "SQ" | "SQS" | "SO" | "DR" | "SI" | "SVI" | "JV";
+  moduleCode: "PR" | "PO" | "APV" | "CA" | "CV" | "DV" | "PCV" | "PCR" | "RF" | "RFR" | "RFP" | "CR" | "AR" | "OR" | "B" | "BI" | "SQ" | "SQS" | "SO" | "DR" | "SI" | "SVI" | "JV";
   moduleLabel: string;
   documentNo: string;
   referenceId: string;

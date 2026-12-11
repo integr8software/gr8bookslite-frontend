@@ -65,8 +65,8 @@ function PriceListCellContent({ columnId, record, onEdit, onToggleStatus, onView
             variant={record.status === "Active" ? "inactive" : "active"}
             label={
               record.status === "Active"
-                ? `Set ${record.name} inactive`
-                : `Set ${record.name} active`
+                ? `Deactivate ${record.name}`
+                : `Activate ${record.name}`
             }
             onClick={() => onToggleStatus(record)}
           />

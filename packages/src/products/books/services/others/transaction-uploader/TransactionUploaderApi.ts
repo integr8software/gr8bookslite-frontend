@@ -1,7 +1,7 @@
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { completeCashVoucherUpload, completeDisbursementVoucherUpload, type DisbursementVoucherUploadLookups } from "@gr8books/frontend/products/books/data/others/transaction-uploader/DisbursementVoucherUploadData";
-import { fetchDisbursementTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeApi";
-import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
+import { fetchDisbursementTypes } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeApi";
+import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/parties/PartyLookupApi";
 import { fetchAlphanumericTaxCodes } from "@gr8books/frontend/shared/services/tax/AlphanumericTaxCodeApi";
 import {
   TransactionUploadTargetByCode,

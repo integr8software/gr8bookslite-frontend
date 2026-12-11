@@ -6,7 +6,7 @@ import { AppMaxFileUploadSizeBytes } from "@gr8books/frontend/shared/constants/a
 import { ModuleImportDefaultPreviewPageSize, ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { ApproverSetupImportColumns, ApproverSetupImportFields, type ApproverSetupImportField } from "@gr8books/frontend/products/books/constants/approval-management/ApproverSetupImportConstants";
 import { blankApproverSetupImportValues, emptyApproverSetupImportMapping, parseApproverSetupImportRows, readApproverSetupImportFile, suggestApproverSetupImportMapping, type ApproverSetupImportMapping, type ApproverSetupImportRow } from "@gr8books/frontend/products/books/data/approval-management/ApproverSetupImportData";
-import { parseResponsibilityCenterImportCells } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterImportData";
+import { parseResponsibilityCenterImportCells } from "@gr8books/frontend/products/books/data/financial-setup/responsibility-centers/ResponsibilityCenterImportData";
 import type { ApproverSetupModuleOption, ApproverSetupRecord, ApproverSetupUser } from "@gr8books/frontend/products/books/types/system-administration/user-management/approver-setup/ApproverSetupTypes";
 import { validateApproverSetupImportRows } from "@gr8books/frontend/products/books/validations/system-administration/approval-management/ApproverSetupImportValidation";
 import type { CreateApproverSetupDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";

@@ -38,12 +38,14 @@ import { validateBillingInvoiceForm } from "@gr8books/frontend/products/books/va
 import {
   createBillingInvoice,
   fetchBillingInvoice,
+  fetchBillingInvoiceNumberSuggestion,
   fetchBillingInvoices,
   updateBillingInvoice,
 } from "@gr8books/frontend/products/books/services/sales/billing-invoice/BillingInvoiceApi";
+import { useBillingInvoiceAccountContext } from "@gr8books/frontend/products/books/hooks/sales/billing-invoice/useBillingInvoiceAccountContext";
 import { BillingInvoiceQueryKeys } from "@gr8books/frontend/products/books/services/sales/billing-invoice/BillingInvoiceQueryKeys";
-import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import type { AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import type { DateRangeValue } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -91,7 +93,7 @@ export function useBillingInvoiceStore<TSelected = BillingInvoiceStoreState>(sel
           : currentInvoice,
       ),
     );
-    toast.success(`Billing invoice marked as ${status}.`);
+    toast.success(`Billing Invoice marked as ${status}.`);
   }, []);
   const state = useMemo<BillingInvoiceStoreState>(
     () => ({
@@ -124,7 +126,7 @@ export function useBillingInvoiceActionForm(
   });
   const customerPartyOptionsQuery = useQuery({
     queryFn: () => fetchPartyOptions("Customer"),
-    queryKey: PartyManagementQueryKeys.customerOptions("sales-billing-invoice"),
+    queryKey: PartiesQueryKeys.customerOptions("sales-billing-invoice"),
     retry: false,
   });
   const customerPartyOptions = useMemo(
@@ -138,6 +140,14 @@ export function useBillingInvoiceActionForm(
 
   const [loadedRecord, setLoadedRecord] = useState<BillingInvoiceRecord | null>(null);
   const [values, setValues] = useState<BillingInvoiceFormValues>(() => createBillingInvoiceFormValues());
+  // A new invoice shows the next number from the BI transaction number setup.
+  const numberSuggestionQuery = useQuery({
+    queryKey: BillingInvoiceQueryKeys.numberSuggestion(),
+    queryFn: () => fetchBillingInvoiceNumberSuggestion(),
+    enabled: mode === "add",
+    retry: false,
+  });
+  const isTransactionNoManual = mode === "add" && numberSuggestionQuery.data?.inputMode.toUpperCase() === "MANUAL";
 
   useEffect(() => {
     if (recordQuery.data) {
@@ -146,14 +156,33 @@ export function useBillingInvoiceActionForm(
     }
   }, [recordQuery.data]);
 
+  useEffect(() => {
+    const suggestedNo = numberSuggestionQuery.data?.transactionNo;
+    if (mode !== "add" || !suggestedNo) return;
+    setValues((current) => (current.transactionNo ? current : { ...current, transactionNo: suggestedNo }));
+  }, [mode, numberSuggestionQuery.data?.transactionNo]);
+
+  // Journal accounts come from master data (customer AR, Tax Maintenance VAT, Sales Discount, revenue).
+  // Re-resolve when they load or the customer changes; view mode keeps the saved journal.
+  const accountContext = useBillingInvoiceAccountContext(values.code);
+  useEffect(() => {
+    if (mode === "view") return;
+    setValues((current) => {
+      const hasAmounts = current.lineEntries.some((line) => parseMoneyNumberInput(line.grossAmount) > 0);
+      // A saved invoice keeps its journal until its lines change.
+      if (!hasAmounts) return current;
+      return { ...current, accountEntries: createBillingInvoiceAccountingEntries(current, accountContext, current.accountEntries) };
+    });
+  }, [accountContext, mode, values.code]);
+
   function updateField<Key extends keyof BillingInvoiceFormValues>(key: Key, value: BillingInvoiceFormValues[Key]) {
     setValues((current) => {
       const nextValues = { ...current, [key]: value };
 
-      if (key === "code" || key === "name" || key === "transactionNo" || key === "defaultAccount") {
+      if (key === "code" || key === "name" || key === "transactionNo") {
         return {
           ...nextValues,
-          accountEntries: createBillingInvoiceAccountingEntries(nextValues),
+          accountEntries: createBillingInvoiceAccountingEntries(nextValues, accountContext, current.accountEntries),
         };
       }
 
@@ -165,13 +194,7 @@ export function useBillingInvoiceActionForm(
     setValues((current) => ({
       ...current,
       ...calculateHeaderAmounts(lineEntries),
-      accountEntries: createBillingInvoiceAccountingEntries({
-        code: current.code,
-        defaultAccount: current.defaultAccount,
-        lineEntries,
-        name: current.name,
-        transactionNo: current.transactionNo,
-      }),
+      accountEntries: createBillingInvoiceAccountingEntries({ ...current, lineEntries }, accountContext, current.accountEntries),
       lineEntries,
     }));
   }
@@ -195,11 +218,11 @@ export function useBillingInvoiceActionForm(
     try {
       const nextRecord =
         mode === "edit" && recordId
-          ? await updateBillingInvoice(recordId, valuesWithDefaultAccount)
-          : await createBillingInvoice(valuesWithDefaultAccount);
+          ? await updateBillingInvoice(recordId, valuesWithDefaultAccount, !asDraft)
+          : await createBillingInvoice(valuesWithDefaultAccount, !asDraft);
       setLoadedRecord(nextRecord);
       void queryClient.invalidateQueries({ queryKey: BillingInvoiceQueryKeys.all() });
-      toast.success(asDraft ? "Billing invoice draft saved." : mode === "edit" ? "Billing invoice updated successfully." : "Billing invoice saved to the database.");
+      toast.success(asDraft ? "Billing invoice draft saved." : `Billing invoice ${nextRecord.transactionNo} submitted for approval.`);
       onSaved?.(nextRecord);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Unable to save billing invoice."));
@@ -215,6 +238,7 @@ export function useBillingInvoiceActionForm(
   return {
     isLoading,
     isRecordMissing,
+    isTransactionNoManual,
     customerPartyOptions,
     responsibilityCenterOptions,
     termOptions,

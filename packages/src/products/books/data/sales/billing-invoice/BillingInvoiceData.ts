@@ -1,4 +1,6 @@
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { resolveDeliveryReceiptPartyAddresses } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type {
   BillingInvoiceAccountEntry,
   BillingInvoiceFormValues,
@@ -8,45 +10,9 @@ import type {
   BillingInvoiceTotals,
 } from "@gr8books/frontend/products/books/types/sales/billing-invoice/BillingInvoiceTypes";
 
-export const BillingInvoiceStorageKey = "gr8books.billing-invoice.records";
-
 export const BillingInvoiceCurrencyOptions = [
   { name: "PHP", value: "PHP" },
   { name: "USD", value: "USD" },
-];
-
-export const BillingInvoicePartyOptions = [
-  {
-    label: "CUST-001",
-    name: "North Harbor Office Depot",
-    selectedDetails: "CUST-001",
-    value: "North Harbor Office Depot",
-  },
-  {
-    label: "CUST-002",
-    name: "Aster Foods Corporation",
-    selectedDetails: "CUST-002",
-    value: "Aster Foods Corporation",
-  },
-  {
-    label: "CUST-003",
-    name: "Bluecrest Trading",
-    selectedDetails: "CUST-003",
-    value: "Bluecrest Trading",
-  },
-  {
-    label: "CUST-004",
-    name: "Harborview Logistics",
-    selectedDetails: "CUST-004",
-    value: "Harborview Logistics",
-  },
-];
-
-export const BillingInvoiceTermOptions = [
-  { name: "--Select Terms--", value: "" },
-  { name: "Due on receipt", value: "Due on receipt" },
-  { name: "Net 15", value: "Net 15" },
-  { name: "Net 30", value: "Net 30" },
 ];
 
 export const BillingInvoiceStatusOptions = [
@@ -57,27 +23,6 @@ export const BillingInvoiceStatusOptions = [
   { name: "Disapproved", value: "Disapproved" },
   { name: "Closed", value: "Closed" },
   { name: "Cancelled", value: "Cancelled" },
-];
-
-export const BillingInvoiceDescriptionOptions = [
-  { name: "--Select Description--", value: "" },
-  { name: "Professional services", value: "Professional services" },
-  { name: "Consulting services", value: "Consulting services" },
-  { name: "Maintenance services", value: "Maintenance services" },
-];
-
-export const BillingInvoiceDefaultAccountOptions = [
-  { name: "--Select Debit Account--", value: "" },
-  { name: "Accounts Receivable - Trade", value: "Accounts Receivable - Trade" },
-  { name: "Service Revenue", value: "Service Revenue" },
-  { name: "Unearned Revenue", value: "Unearned Revenue" },
-];
-
-export const BillingInvoiceTeamOptions = [
-  { name: "--Select Team--", value: "" },
-  { name: "Operations", value: "Operations" },
-  { name: "Sales", value: "Sales" },
-  { name: "Admin", value: "Admin" },
 ];
 
 export const BillingInvoiceVatTypeOptions = [
@@ -96,12 +41,6 @@ export const BillingInvoiceTaxTypeOptions = [
   { name: "1.00", value: "1.00" },
   { name: "2.00", value: "2.00" },
   { name: "5.00", value: "5.00" },
-];
-
-export const BillingInvoiceResponsibilityCenterOptions = [
-  { name: "CC-ADM-001", value: "CC-ADM-001" },
-  { name: "CC-SLS-001", value: "CC-SLS-001" },
-  { name: "CC-OPS-001", value: "CC-OPS-001" },
 ];
 
 export function createBlankBillingInvoiceLineEntry(overrides: Partial<BillingInvoiceLineEntry> = {}): BillingInvoiceLineEntry {
@@ -124,7 +63,7 @@ export function createBlankBillingInvoiceLineEntry(overrides: Partial<BillingInv
     grossAmount: "0.00",
     vatType: "VAT (12%)",
     vatable: "True",
-    vatInclusive: "False",
+    vatInclusive: "True",
     withWvat: "False",
     wvatType: "0.00",
     withEwt: "False",
@@ -197,7 +136,7 @@ export function createBillingInvoiceFormValues(): BillingInvoiceFormValues {
     donation: "0.00",
     partnersClientCode: "",
     partnersClientName: "",
-    transactionNo: "BI-2026-0004",
+    transactionNo: "",
     documentDate: today,
     sjNo: "",
     soNo: "",
@@ -307,93 +246,108 @@ export function calculateBillingInvoiceTotals(entries: BillingInvoiceLineEntry[]
   );
 }
 
-export function createBillingInvoiceAccountingEntries({
-  code,
-  defaultAccount,
-  lineEntries,
-  name,
-  transactionNo,
-}: Pick<BillingInvoiceFormValues, "code" | "defaultAccount" | "lineEntries" | "name" | "transactionNo">): BillingInvoiceAccountEntry[] {
+export type BillingInvoiceAccount = { accountCode: string; accountTitle: string };
+
+/** Chart accounts for the Billing Invoice journal, resolved from master data. */
+export type BillingInvoiceAccountContext = {
+  accountsReceivable?: BillingInvoiceAccount;
+  outputVat?: BillingInvoiceAccount;
+  salesDiscount?: BillingInvoiceAccount;
+  revenueAccountFor?: (line: BillingInvoiceLineEntry) => BillingInvoiceAccount | undefined;
+};
+
+const BillingInvoiceRevenueEntryId = "service-revenue";
+
+function roundBillingInvoiceMoney(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function getBillingInvoiceLineRevenue(line: BillingInvoiceLineEntry) {
+  return Math.max(
+    0,
+    parseMoneyNumberInput(line.grossAmount) + parseMoneyNumberInput(line.discountAmount) - parseMoneyNumberInput(line.vatAmount),
+  );
+}
+
+/**
+ * Journal rows built from the invoice lines: Dr receivable, Dr sales discount, Cr output VAT, Cr revenue per revenue account.
+ * Rows with no amount are left out. A row keeps an account the user picked when master data resolves none.
+ */
+export function createBillingInvoiceAccountingEntries(
+  { code, lineEntries, name, transactionNo }: Pick<BillingInvoiceFormValues, "code" | "lineEntries" | "name" | "transactionNo">,
+  context: BillingInvoiceAccountContext = {},
+  existingEntries: BillingInvoiceAccountEntry[] = [],
+): BillingInvoiceAccountEntry[] {
   const totals = calculateBillingInvoiceTotals(lineEntries);
-  const receivableAmount = Math.max(0, totals.grossAmount);
-  const discountAmount = Math.max(0, totals.discountAmount);
-  const vatAmount = Math.max(0, totals.vatAmount);
-  const serviceAmount = Math.max(0, receivableAmount + discountAmount - vatAmount);
+  const receivableAmount = roundBillingInvoiceMoney(Math.max(0, totals.grossAmount));
+  const discountAmount = roundBillingInvoiceMoney(Math.max(0, totals.discountAmount));
+  const vatAmount = roundBillingInvoiceMoney(Math.max(0, totals.vatAmount));
+  const revenueAmount = roundBillingInvoiceMoney(Math.max(0, receivableAmount + discountAmount - vatAmount));
 
-  return [
-    createBlankBillingInvoiceAccountEntry({
+  // Revenue is split per revenue account; the rounding remainder goes to the largest group.
+  const revenueGroups = new Map<string, BillingInvoiceAccount & { amount: number }>();
+  for (const line of lineEntries) {
+    const amount = getBillingInvoiceLineRevenue(line);
+    if (amount <= 0) continue;
+    const account = context.revenueAccountFor?.(line);
+    const key = account?.accountCode ?? "";
+    const group = revenueGroups.get(key) ?? { accountCode: account?.accountCode ?? "", accountTitle: account?.accountTitle ?? "Service Revenue", amount: 0 };
+    group.amount += amount;
+    revenueGroups.set(key, group);
+  }
+  const revenueEntries = [...revenueGroups.values()].map((group) => ({ ...group, amount: roundBillingInvoiceMoney(group.amount) }));
+  if (revenueEntries.length > 0) {
+    const remainder = roundBillingInvoiceMoney(revenueAmount - revenueEntries.reduce((sum, group) => sum + group.amount, 0));
+    const largest = revenueEntries.reduce((max, group) => (group.amount > max.amount ? group : max), revenueEntries[0]);
+    largest.amount = roundBillingInvoiceMoney(largest.amount + remainder);
+  }
+
+  const standardEntries = [
+    {
       id: "accounts-receivable",
-      accountCode: "AR-TRADE",
-      accountTitle: defaultAccount || "Accounts Receivable - Trade",
-      debit: receivableAmount.toFixed(2),
-      credit: "0.00",
-      partyCode: code,
-      partyName: name,
-      refNo: transactionNo,
-    }),
-    createBlankBillingInvoiceAccountEntry({
+      accountCode: context.accountsReceivable?.accountCode ?? "",
+      accountTitle: context.accountsReceivable?.accountTitle ?? "Accounts Receivable - Trade",
+      debit: receivableAmount,
+      credit: 0,
+    },
+    {
       id: "sales-discount",
-      accountCode: "SALES-DISC",
-      accountTitle: "Sales Discount",
-      debit: discountAmount.toFixed(2),
-      credit: "0.00",
-      partyCode: code,
-      partyName: name,
-      refNo: transactionNo,
-    }),
-    createBlankBillingInvoiceAccountEntry({
+      accountCode: context.salesDiscount?.accountCode ?? "",
+      accountTitle: context.salesDiscount?.accountTitle ?? "Sales Discount",
+      debit: discountAmount,
+      credit: 0,
+    },
+    {
       id: "output-tax",
-      accountCode: "VAT-OUT",
-      accountTitle: "Output Tax",
-      debit: "0.00",
-      credit: vatAmount.toFixed(2),
+      accountCode: context.outputVat?.accountCode ?? "",
+      accountTitle: context.outputVat?.accountTitle ?? "Output VAT",
+      debit: 0,
+      credit: vatAmount,
+    },
+    ...revenueEntries.map((group, index) => ({
+      id: index === 0 ? BillingInvoiceRevenueEntryId : `${BillingInvoiceRevenueEntryId}:${group.accountCode || index}`,
+      accountCode: group.accountCode,
+      accountTitle: group.accountTitle,
+      debit: 0,
+      credit: group.amount,
+    })),
+  ].filter((entry) => entry.debit > 0 || entry.credit > 0);
+
+  return standardEntries.map((entry) => {
+    const previous = existingEntries.find((candidate) => candidate.id === entry.id);
+    const keepsPrevious = !entry.accountCode && Boolean(previous?.accountCode.trim());
+    return createBlankBillingInvoiceAccountEntry({
+      ...previous,
+      id: entry.id,
+      accountCode: keepsPrevious ? previous!.accountCode : entry.accountCode,
+      accountTitle: keepsPrevious ? previous!.accountTitle : entry.accountTitle,
+      debit: entry.debit.toFixed(2),
+      credit: entry.credit.toFixed(2),
       partyCode: code,
       partyName: name,
       refNo: transactionNo,
-    }),
-    createBlankBillingInvoiceAccountEntry({
-      id: "service-fees",
-      accountCode: "SRV-FEE",
-      accountTitle: "Service Fees",
-      debit: "0.00",
-      credit: serviceAmount.toFixed(2),
-      partyCode: code,
-      partyName: name,
-      refNo: transactionNo,
-    }),
-  ];
-}
-
-export function getInitialBillingInvoices() {
-  return readStoredBillingInvoices() ?? [];
-}
-
-export function readStoredBillingInvoices() {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  const storedRecords = window.localStorage.getItem(BillingInvoiceStorageKey);
-
-  if (!storedRecords) {
-    return null;
-  }
-
-  try {
-    const parsedRecords = JSON.parse(storedRecords) as BillingInvoiceRecord[];
-
-    return Array.isArray(parsedRecords) ? parsedRecords : null;
-  } catch {
-    return null;
-  }
-}
-
-export function writeStoredBillingInvoices(records: BillingInvoiceRecord[]) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.localStorage.setItem(BillingInvoiceStorageKey, JSON.stringify(records));
+    });
+  });
 }
 
 export function formatBillingInvoiceAmount(amount: number) {
@@ -453,4 +407,15 @@ function normalizeBillingInvoiceStatus(value: string): BillingInvoiceStatus {
   const statuses: BillingInvoiceStatus[] = ["Active", "Posted", "Cancelled", "Closed", "Disapproved", "Draft", "Pending"];
 
   return statuses.includes(value as BillingInvoiceStatus) ? (value as BillingInvoiceStatus) : "Draft";
+}
+
+/** Address and contact fields a Billing Invoice takes from the selected customer (billing address first, then default). */
+export function createBillingInvoicePartyDetails(
+  party?: Pick<PartyInformationRecord, "address" | "addresses" | "contactNo" | "contactPerson"> | null,
+): Pick<BillingInvoiceFormValues, "address" | "contactNo" | "contactPerson"> {
+  return {
+    address: resolveDeliveryReceiptPartyAddresses(party).billingAddress,
+    contactPerson: party?.contactPerson.trim() ?? "",
+    contactNo: party?.contactNo.trim() ?? "",
+  };
 }

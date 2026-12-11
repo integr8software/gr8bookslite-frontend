@@ -74,7 +74,7 @@ export const pcfRfCountSheetControllerSuggestSheetNumberV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetSuggestionResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/sheet-number`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/sheet-number`, method: 'GET',
         params, signal
     },
       options);
@@ -85,7 +85,7 @@ export const pcfRfCountSheetControllerSuggestSheetNumberV1 = (
 
 export const getPcfRfCountSheetControllerSuggestSheetNumberV1QueryKey = (params?: PcfRfCountSheetControllerSuggestSheetNumberV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/pcf-rf-count-sheet/sheet-number`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/pcf-rf-count-sheet/sheet-number`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -167,7 +167,7 @@ export const pcfRfCountSheetControllerGetCustodianDefaultV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetCustodianDefaultResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/custodian-default`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/custodian-default`, method: 'GET', signal
     },
       options);
     }
@@ -177,7 +177,7 @@ export const pcfRfCountSheetControllerGetCustodianDefaultV1 = (
 
 export const getPcfRfCountSheetControllerGetCustodianDefaultV1QueryKey = () => {
     return [
-    `/api/v1/cash-disbursement/pcf-rf-count-sheet/custodian-default`
+    `/api/v1/cash-disbursements/pcf-rf-count-sheet/custodian-default`
     ] as const;
     }
 
@@ -259,7 +259,7 @@ export const pcfRfCountSheetControllerFindSourcesV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetSourcesResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/sources`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/sources`, method: 'GET',
         params, signal
     },
       options);
@@ -270,7 +270,7 @@ export const pcfRfCountSheetControllerFindSourcesV1 = (
 
 export const getPcfRfCountSheetControllerFindSourcesV1QueryKey = (params?: PcfRfCountSheetControllerFindSourcesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/pcf-rf-count-sheet/sources`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/pcf-rf-count-sheet/sources`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -352,7 +352,7 @@ export const pcfRfCountSheetControllerFindDuplicatesV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetDuplicatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/duplicates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/duplicates`, method: 'GET',
         params, signal
     },
       options);
@@ -363,7 +363,7 @@ export const pcfRfCountSheetControllerFindDuplicatesV1 = (
 
 export const getPcfRfCountSheetControllerFindDuplicatesV1QueryKey = (params?: PcfRfCountSheetControllerFindDuplicatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/pcf-rf-count-sheet/duplicates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/pcf-rf-count-sheet/duplicates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -445,7 +445,7 @@ export const pcfRfCountSheetControllerFindAllV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetListResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet`, method: 'GET',
         params, signal
     },
       options);
@@ -456,7 +456,7 @@ export const pcfRfCountSheetControllerFindAllV1 = (
 
 export const getPcfRfCountSheetControllerFindAllV1QueryKey = (params?: PcfRfCountSheetControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/pcf-rf-count-sheet`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/pcf-rf-count-sheet`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -538,7 +538,7 @@ export const pcfRfCountSheetControllerCreateV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createPcfRfCountSheetDto, signal
     },
@@ -601,7 +601,7 @@ export const pcfRfCountSheetControllerFindOneV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/${id}`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -611,7 +611,7 @@ export const pcfRfCountSheetControllerFindOneV1 = (
 
 export const getPcfRfCountSheetControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/pcf-rf-count-sheet/${id}`
+    `/api/v1/cash-disbursements/pcf-rf-count-sheet/${id}`
     ] as const;
     }
 
@@ -694,7 +694,7 @@ export const pcfRfCountSheetControllerUpdateV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/${id}`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updatePcfRfCountSheetDto, signal
     },
@@ -757,7 +757,7 @@ export const pcfRfCountSheetControllerDeleteV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetDeleteResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/${id}`, method: 'DELETE', signal
     },
       options);
     }
@@ -819,7 +819,7 @@ export const pcfRfCountSheetControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updatePcfRfCountSheetStatusDto, signal
     },
@@ -873,7 +873,7 @@ export const usePcfRfCountSheetControllerUpdateStatusV1 = <TError = unknown,
       return useMutation(getPcfRfCountSheetControllerUpdateStatusV1MutationOptions(options), queryClient);
     }
     /**
- * @summary Keep recognized overage in the fund by an authorized funding adjustment (needs Fund Maintenance update permission)
+ * @summary Keep recognized overage in the fund by an authorized funding adjustment (needs Funds update permission)
  */
 export const pcfRfCountSheetControllerRetainExcessV1 = (
     id: string,
@@ -883,7 +883,7 @@ export const pcfRfCountSheetControllerRetainExcessV1 = (
 
 
       return OrvalApiClient<PcfRfCountSheetResponseDto>(
-      {url: `/api/v1/cash-disbursement/pcf-rf-count-sheet/${id}/retain-excess`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/pcf-rf-count-sheet/${id}/retain-excess`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: retainPcfRfCountSheetExcessDto, signal
     },
@@ -924,7 +924,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PcfRfCountSheetControllerRetainExcessV1MutationError = unknown
 
     /**
- * @summary Keep recognized overage in the fund by an authorized funding adjustment (needs Fund Maintenance update permission)
+ * @summary Keep recognized overage in the fund by an authorized funding adjustment (needs Funds update permission)
  */
 export const usePcfRfCountSheetControllerRetainExcessV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pcfRfCountSheetControllerRetainExcessV1>>, TError,{id: string;data: RetainPcfRfCountSheetExcessDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}

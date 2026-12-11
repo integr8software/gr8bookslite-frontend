@@ -6,9 +6,9 @@ import { createVoucherImportedDetail } from "@gr8books/frontend/products/books/d
 import { accountVoucherImportFields, suggestVoucherImportMapping, voucherImportFields, type VoucherImportField } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportHeaderMappingData";
 import { chooseVoucherImportParty, getVoucherImportPartyCandidates, getVoucherImportPartyIssue, resolveVoucherImportFormParty } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportPartyData";
 import { matchVoucherImportType } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportTypeMatchData";
-import type { DisbursementLineEntry, DisbursementVoucherPartyDropdownOption } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { DisbursementLineEntry, DisbursementVoucherPartyDropdownOption } from "@gr8books/frontend/products/books/types/cash-disbursements/disbursement-voucher/DisbursementVoucherTypes";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
-import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
+import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/parties/PartyLookupApi";
 import { ModuleResizableDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleResizableDialog";
 import { ModuleDataEntryToolbarButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryActions";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
@@ -253,7 +253,7 @@ export function VoucherDetailImportPanel({ isReadonly, partyOptions, taxCodes, d
     setIsSuggesting(true);
     try {
       const response = await ApiClient.post<{ assistance: "ai" | "rules"; mapping: Array<ImportField | null> }>(
-        "/cash-disbursement/disbursement-voucher/import/analyze",
+        "/cash-disbursements/disbursement-voucher/import/analyze",
         { headers, moduleCode: moduleCode ?? (accountMode ? "APV" : "DV") },
       );
       const next = { ...suggested };

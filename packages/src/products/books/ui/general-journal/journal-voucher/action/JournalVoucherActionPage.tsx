@@ -1,10 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { getCashAdvanceSettlementActionState } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceSettlementActionData";
+import { getCashAdvanceSettlementActionState } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceSettlementActionData";
 import {
   JournalVoucherTotalsPreferencesStorageKey,
   JournalVoucherTotalsRowOptions,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
+import { FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundDocumentCopyFromData";
+import { PcfRfCountSheetHref } from "@gr8books/frontend/products/books/constants/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { buildJournalVoucherApprovalTimeline, buildJournalVoucherAuditTimeline, createJournalVoucherPaymentReferenceRows, getJournalVoucherDetailTotals, getJournalVoucherLiquidationPreview } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import { createJournalVoucherLiquidationSummary } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData";
 import { JournalVoucherLiquidationSummarySection } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/action/JournalVoucherLiquidationSummarySection";
@@ -16,22 +18,22 @@ import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 
-import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceSettlementApi";
 import { JournalVoucherProcessTracker } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/action/JournalVoucherProcessTracker";
-import type { CashAdvanceSettlementOption } from "@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceProcessTracker";
-import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
+import type { CashAdvanceSettlementOption } from "@gr8books/frontend/products/books/ui/cash-disbursements/cash-advance/action/CashAdvanceProcessTracker";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceQueryKeys";
 import { MultiCurrencyCatalog } from "@gr8books/frontend/products/books/data/system-administration/multi-currency-setup/MultiCurrencySetupData";
 import { WorkspaceAuditLogsHref } from "@gr8books/frontend/platform/constants/workspace/audit-logs/WorkspaceAuditLogConstants";
 import { useJournalVoucherLookups } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucher";
 import { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
 import { GetApprovalTransactionHistory } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import { ApprovalManagementQueryKeys } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementQueryKeys";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenter";
-import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/disbursement-type/useDisbursementType";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { useResponsibilityCenterStore } from "@gr8books/frontend/products/books/hooks/financial-setup/responsibility-centers/useResponsibilityCenter";
+import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-setup/disbursement-types/useDisbursementType";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
-import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import {
   applyJournalVoucherLinePartyTaxDefaults,
   JournalVoucherAccountingEntryTable,
@@ -41,18 +43,18 @@ import { JournalVoucherActionHeader } from "@gr8books/frontend/products/books/ui
 import { JournalVoucherNotFound } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/action/JournalVoucherNotFound";
 import { openJournalVoucherPdf } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/reports/JournalVoucherPdf";
 import { JournalVoucherReportPreview } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/reports/JournalVoucherReportPreview";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { useModuleFieldVisibility } from "@gr8books/frontend/shared/hooks/field-management/useCurrentModuleFieldManagement";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
-import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/project-maintenance/ProjectMaintenanceDrawer";
-import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/project-maintenance/ProjectMaintenanceDrawer";
+import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
-import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/responsibility-center/ResponsibilityCenterDrawer";
-import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
+import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterDrawer";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/disbursement-types/DisbursementTypeDrawer";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
@@ -78,16 +80,16 @@ import type {
 
 import {
   CashVoucherAddLink,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
 
 import {
   DisbursementVoucherAddLink,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
 
-import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { CashAdvanceRefundDocumentOptions } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-advance/CashAdvanceConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
 
 
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
@@ -107,14 +109,19 @@ function JournalVoucherActionInner() {
   const { paymentSource } = page;
   const cashAdvanceSource = useCashAdvanceWorkflowSource(paymentSource.data?.referenceNo ?? "", "", page.existingRecord ? { type: "JV", id: page.existingRecord.id } : paymentSource.data ? { type: paymentSource.data.kind, id: paymentSource.data.id } : undefined);
   const cashAdvanceId = cashAdvanceSource.data?.id;
-  const referenceRows = createJournalVoucherPaymentReferenceRows(page.values.sourceDetails, paymentSource.data);
+  const countSheetNo = page.values.pcfRfCountSheetId ? page.values.sourceDetails.find((detail) => detail.referenceNo)?.referenceNo ?? "" : "";
+  // A count sheet settlement links by pcfRfCountSheetId; its sheet number is the copied lines' reference.
+  const referenceRows = [
+    ...createJournalVoucherPaymentReferenceRows(page.values.sourceDetails, paymentSource.data),
+    ...(countSheetNo ? [{ moduleRefNo: countSheetNo, sourceModule: FundSettlementCopySource, href: `${PcfRfCountSheetHref}/view/${page.values.pcfRfCountSheetId}` }] : []),
+  ];
   const cashAdvanceSettlement = useQuery({
     queryKey: CashAdvanceQueryKeys.settlement(cashAdvanceId ?? ""),
     queryFn: cashAdvanceId ? () => fetchCashAdvanceSettlement(cashAdvanceId) : skipToken,
     enabled: Boolean(cashAdvanceId),
     refetchOnMount: "always",
   });
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const responsibilityCenterStore = useResponsibilityCenterStore();
   const disbursementTypeStore = useDisbursementTypeStore(undefined, { kind: "disbursement" });
   const journalVoucherLookups = useJournalVoucherLookups();
@@ -548,7 +555,7 @@ function JournalVoucherActionInner() {
         onConfirm={page.handleConfirmCancelVoucher}
       />
 
-      <PartyManagementDrawer
+      <PartiesDrawer
         isOpen={!page.isReadonly && partyAddTarget !== null}
         isPending={partyStore.isMutating}
         records={partyStore.records}

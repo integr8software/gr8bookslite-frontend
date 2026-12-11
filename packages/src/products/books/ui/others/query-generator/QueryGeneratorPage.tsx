@@ -77,7 +77,7 @@ export function QueryGeneratorPage() {
 
   useEffect(() => {
     let active = true;
-    ApiClient.get<Options>("/api/v1/others/query-generator/options")
+    ApiClient.get<Options>("/api/v1/other-transactions/query-generator/options")
       .then(({ data }) => {
         if (active) setOptions(data);
       })
@@ -124,7 +124,7 @@ export function QueryGeneratorPage() {
     }
     setLoading(true);
     try {
-      const { data } = await ApiClient.post<Result>("/api/v1/others/query-generator/generate", filters);
+      const { data } = await ApiClient.post<Result>("/api/v1/other-transactions/query-generator/generate", filters);
       setResult(data);
       setAppliedFilters({ ...filters });
     } catch (cause) {

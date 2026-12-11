@@ -452,3 +452,375 @@ export const useWorkspaceBillingSubscriptionsControllerReactivateSubscriptionV1 
       > => {
       return useMutation(getWorkspaceBillingSubscriptionsControllerReactivateSubscriptionV1MutationOptions(options), queryClient);
     }
+    /**
+ * @summary Schedule a user seat add-on to end with the current billing cycle
+ */
+export const workspaceBillingSubscriptionsControllerCancelUserAddOnV1 = (
+    companyId: number,
+    userId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/add-ons/users/${userId}/cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerCancelUserAddOnV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUserAddOnV1>>, TError,{companyId: number;userId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUserAddOnV1>>, TError,{companyId: number;userId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerCancelUserAddOnV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUserAddOnV1>>, {companyId: number;userId: number}> = (props) => {
+          const {companyId,userId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerCancelUserAddOnV1(companyId,userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerCancelUserAddOnV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUserAddOnV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerCancelUserAddOnV1MutationError = unknown
+
+    /**
+ * @summary Schedule a user seat add-on to end with the current billing cycle
+ */
+export const useWorkspaceBillingSubscriptionsControllerCancelUserAddOnV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUserAddOnV1>>, TError,{companyId: number;userId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUserAddOnV1>>,
+        TError,
+        {companyId: number;userId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerCancelUserAddOnV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Undo a scheduled user seat add-on cancellation
+ */
+export const workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1 = (
+    companyId: number,
+    userId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/add-ons/users/${userId}/undo-cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1>>, TError,{companyId: number;userId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1>>, TError,{companyId: number;userId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1>>, {companyId: number;userId: number}> = (props) => {
+          const {companyId,userId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1(companyId,userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1MutationError = unknown
+
+    /**
+ * @summary Undo a scheduled user seat add-on cancellation
+ */
+export const useWorkspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1>>, TError,{companyId: number;userId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1>>,
+        TError,
+        {companyId: number;userId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerUndoCancelUserAddOnV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Schedule a branch or satellite add-on to end with the current billing cycle
+ */
+export const workspaceBillingSubscriptionsControllerCancelUnitAddOnV1 = (
+    companyId: number,
+    unitId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/add-ons/units/${unitId}/cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerCancelUnitAddOnV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUnitAddOnV1>>, TError,{companyId: number;unitId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUnitAddOnV1>>, TError,{companyId: number;unitId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerCancelUnitAddOnV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUnitAddOnV1>>, {companyId: number;unitId: number}> = (props) => {
+          const {companyId,unitId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerCancelUnitAddOnV1(companyId,unitId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerCancelUnitAddOnV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUnitAddOnV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerCancelUnitAddOnV1MutationError = unknown
+
+    /**
+ * @summary Schedule a branch or satellite add-on to end with the current billing cycle
+ */
+export const useWorkspaceBillingSubscriptionsControllerCancelUnitAddOnV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUnitAddOnV1>>, TError,{companyId: number;unitId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelUnitAddOnV1>>,
+        TError,
+        {companyId: number;unitId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerCancelUnitAddOnV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Undo a scheduled branch or satellite add-on cancellation
+ */
+export const workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1 = (
+    companyId: number,
+    unitId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/add-ons/units/${unitId}/undo-cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1>>, TError,{companyId: number;unitId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1>>, TError,{companyId: number;unitId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1>>, {companyId: number;unitId: number}> = (props) => {
+          const {companyId,unitId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1(companyId,unitId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1MutationError = unknown
+
+    /**
+ * @summary Undo a scheduled branch or satellite add-on cancellation
+ */
+export const useWorkspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1>>, TError,{companyId: number;unitId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1>>,
+        TError,
+        {companyId: number;unitId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerUndoCancelUnitAddOnV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Schedule a module add-on to end with the current billing cycle
+ */
+export const workspaceBillingSubscriptionsControllerCancelModuleAddOnV1 = (
+    companyId: number,
+    grantId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/add-ons/modules/${grantId}/cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerCancelModuleAddOnV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelModuleAddOnV1>>, TError,{companyId: number;grantId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelModuleAddOnV1>>, TError,{companyId: number;grantId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerCancelModuleAddOnV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelModuleAddOnV1>>, {companyId: number;grantId: number}> = (props) => {
+          const {companyId,grantId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerCancelModuleAddOnV1(companyId,grantId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerCancelModuleAddOnV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelModuleAddOnV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerCancelModuleAddOnV1MutationError = unknown
+
+    /**
+ * @summary Schedule a module add-on to end with the current billing cycle
+ */
+export const useWorkspaceBillingSubscriptionsControllerCancelModuleAddOnV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelModuleAddOnV1>>, TError,{companyId: number;grantId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerCancelModuleAddOnV1>>,
+        TError,
+        {companyId: number;grantId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerCancelModuleAddOnV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Undo a scheduled module add-on cancellation
+ */
+export const workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1 = (
+    companyId: number,
+    grantId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceBillingCompanySubscriptionItemResponseDto>(
+      {url: `/api/v1/workspace/billing-subscriptions/${companyId}/add-ons/modules/${grantId}/undo-cancel`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1>>, TError,{companyId: number;grantId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1>>, TError,{companyId: number;grantId: number}, TContext> => {
+
+const mutationKey = ['workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1>>, {companyId: number;grantId: number}> = (props) => {
+          const {companyId,grantId} = props ?? {};
+
+          return  workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1(companyId,grantId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1>>>
+
+    export type WorkspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1MutationError = unknown
+
+    /**
+ * @summary Undo a scheduled module add-on cancellation
+ */
+export const useWorkspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1>>, TError,{companyId: number;grantId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1>>,
+        TError,
+        {companyId: number;grantId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceBillingSubscriptionsControllerUndoCancelModuleAddOnV1MutationOptions(options), queryClient);
+    }

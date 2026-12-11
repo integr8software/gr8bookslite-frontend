@@ -7,10 +7,10 @@ import { ModuleResizableDialog } from "@gr8books/frontend/shared/ui/modules/dial
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type { JournalVoucherMaintenanceType, JournalVoucherSourceDetail } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import { JournalVoucherImportFields, isExactJournalVoucherPartyMatch, journalVoucherImportKey, matchJournalVoucherImportAccount, matchJournalVoucherImportParty, mergeJournalVoucherImportPartyOptions, parseJournalVoucherDelimitedRows, parseJournalVoucherImportAmount, suggestJournalVoucherImportMapping, type JournalVoucherImportField } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherImportData";
-import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
+import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/parties/PartyLookupApi";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { getVoucherImportPartyIssue } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportPartyData";
-import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
+import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/parties/PartyLookupTypes";
 
 type ImportedDetail = Pick<JournalVoucherSourceDetail, "maintenanceTypeId" | "maintenanceTypeSource" | "maintenanceTypeName" | "accountCode" | "accountTitle" | "partyName" | "grossAmount" | "particulars"> & { partyRecord?: PartyLookupOption };
 type Preview = { row: number; accountText: string; partyText: string; amountText: string; particulars: string; accounts: JournalVoucherMaintenanceType[]; parties: AppAdvancedDropdownOption[]; account?: JournalVoucherMaintenanceType; party?: AppAdvancedDropdownOption; error: string };

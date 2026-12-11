@@ -641,6 +641,55 @@ export interface WorkspaceBillingModuleAddOnResponseDto {
   billingAmountInCents: number;
 }
 
+export type WorkspaceBillingCancellableUserResponseDtoRole = typeof WorkspaceBillingCancellableUserResponseDtoRole[keyof typeof WorkspaceBillingCancellableUserResponseDtoRole];
+
+
+export const WorkspaceBillingCancellableUserResponseDtoRole = {
+  ADMIN: 'ADMIN',
+  USER: 'USER',
+} as const;
+
+export interface WorkspaceBillingCancellableUserResponseDto {
+  userId: number;
+  name: string;
+  email: string;
+  role: WorkspaceBillingCancellableUserResponseDtoRole;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export type WorkspaceBillingCancellableUnitResponseDtoType = typeof WorkspaceBillingCancellableUnitResponseDtoType[keyof typeof WorkspaceBillingCancellableUnitResponseDtoType];
+
+
+export const WorkspaceBillingCancellableUnitResponseDtoType = {
+  HEAD_OFFICE: 'HEAD_OFFICE',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+} as const;
+
+export interface WorkspaceBillingCancellableUnitResponseDto {
+  unitId: number;
+  name: string;
+  type: WorkspaceBillingCancellableUnitResponseDtoType;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface WorkspaceBillingCancellableModuleResponseDto {
+  /** CompanySubscriptionAddOn id. */
+  grantId: number;
+  name: string;
+  billingAmountInCents: number;
+  /** Ends when the current billing cycle ends; not billed at renewal. */
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface WorkspaceBillingCancellableAddOnsResponseDto {
+  users: WorkspaceBillingCancellableUserResponseDto[];
+  units: WorkspaceBillingCancellableUnitResponseDto[];
+  modules: WorkspaceBillingCancellableModuleResponseDto[];
+}
+
 export type WorkspaceBillingCompanyRenewalResponseDtoState = typeof WorkspaceBillingCompanyRenewalResponseDtoState[keyof typeof WorkspaceBillingCompanyRenewalResponseDtoState];
 
 
@@ -740,6 +789,10 @@ export interface WorkspaceBillingPaymentItemResponseDto {
   provider: string | null;
   /** @nullable */
   providerReference: string | null;
+  /** Sum of SUCCEEDED and PENDING refunds on this payment. */
+  refundedInCents: number;
+  /** Amount still refundable. Always 0 for paid-invoice fallback rows (their id is an invoice id). */
+  refundableInCents: number;
 }
 
 export type WorkspaceBillingCompanySubscriptionItemResponseDtoStatus = typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus[keyof typeof WorkspaceBillingCompanySubscriptionItemResponseDtoStatus];
@@ -793,7 +846,14 @@ export interface WorkspaceBillingCompanySubscriptionItemResponseDto {
   plan: WorkspaceBillingCompanyPlanResponseDto;
   pricing: WorkspaceBillingCompanyPricingResponseDto;
   addOns: WorkspaceBillingAddOnQuoteResponseDto[];
+  /** Module add-ons billed at the next renewal (scheduled cancellations excluded). */
   moduleAddOns: WorkspaceBillingModuleAddOnResponseDto[];
+  cancellableAddOns: WorkspaceBillingCancellableAddOnsResponseDto;
+  /**
+     * Date scheduled add-on cancellations take effect (the subscription next billing date).
+     * @nullable
+     */
+  addOnsEndAt: string | null;
   renewal: WorkspaceBillingCompanyRenewalResponseDto;
   /** @nullable */
   paymentMethod: WorkspaceBillingPaymentMethodItemResponseDto | null;
@@ -832,6 +892,145 @@ export interface UpdateWorkspaceBillingPaymentMethodDto {
   expMonth?: number;
   /** @minimum 2000 */
   expYear?: number;
+}
+
+export type WorkspaceReturnRequestItemResponseDtoTargetType = typeof WorkspaceReturnRequestItemResponseDtoTargetType[keyof typeof WorkspaceReturnRequestItemResponseDtoTargetType];
+
+
+export const WorkspaceReturnRequestItemResponseDtoTargetType = {
+  USER: 'USER',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  SUBSCRIPTION: 'SUBSCRIPTION',
+} as const;
+
+export type WorkspaceReturnRequestItemResponseDtoReason = typeof WorkspaceReturnRequestItemResponseDtoReason[keyof typeof WorkspaceReturnRequestItemResponseDtoReason];
+
+
+export const WorkspaceReturnRequestItemResponseDtoReason = {
+  DUPLICATE: 'DUPLICATE',
+  FRAUDULENT: 'FRAUDULENT',
+  REQUESTED_BY_CUSTOMER: 'REQUESTED_BY_CUSTOMER',
+  OTHERS: 'OTHERS',
+} as const;
+
+export type WorkspaceReturnRequestItemResponseDtoStatus = typeof WorkspaceReturnRequestItemResponseDtoStatus[keyof typeof WorkspaceReturnRequestItemResponseDtoStatus];
+
+
+export const WorkspaceReturnRequestItemResponseDtoStatus = {
+  PENDING_REVIEW: 'PENDING_REVIEW',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELED: 'CANCELED',
+} as const;
+
+/**
+ * @nullable
+ */
+export type WorkspaceReturnRequestItemResponseDtoRefundStatus = typeof WorkspaceReturnRequestItemResponseDtoRefundStatus[keyof typeof WorkspaceReturnRequestItemResponseDtoRefundStatus] | null;
+
+
+export const WorkspaceReturnRequestItemResponseDtoRefundStatus = {
+  PENDING: 'PENDING',
+  SUCCEEDED: 'SUCCEEDED',
+  FAILED: 'FAILED',
+} as const;
+
+export interface WorkspaceReturnRequestItemResponseDto {
+  id: number;
+  companyId: number;
+  companyName: string;
+  targetType: WorkspaceReturnRequestItemResponseDtoTargetType;
+  targetLabel: string;
+  invoiceNo: string;
+  reason: WorkspaceReturnRequestItemResponseDtoReason;
+  /** @nullable */
+  notes: string | null;
+  suggestedAmountInCents: number;
+  /** @nullable */
+  approvedAmountInCents: number | null;
+  status: WorkspaceReturnRequestItemResponseDtoStatus;
+  /** @nullable */
+  reviewNotes: string | null;
+  /** @nullable */
+  refundStatus: WorkspaceReturnRequestItemResponseDtoRefundStatus;
+  /** ISO date-time */
+  createdAt: string;
+  /**
+     * ISO date-time
+     * @nullable
+     */
+  reviewedAt: string | null;
+}
+
+export interface WorkspaceReturnTargetResponseDto {
+  id: number;
+  label: string;
+}
+
+export type WorkspaceReturnableItemResponseDtoTargetType = typeof WorkspaceReturnableItemResponseDtoTargetType[keyof typeof WorkspaceReturnableItemResponseDtoTargetType];
+
+
+export const WorkspaceReturnableItemResponseDtoTargetType = {
+  USER: 'USER',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  SUBSCRIPTION: 'SUBSCRIPTION',
+} as const;
+
+export interface WorkspaceReturnableItemResponseDto {
+  companyId: number;
+  companyName: string;
+  paymentAttemptId: number;
+  invoiceNo: string;
+  /** ISO date-time */
+  paidAt: string;
+  amountInCents: number;
+  refundableInCents: number;
+  suggestedAmountInCents: number;
+  targetType: WorkspaceReturnableItemResponseDtoTargetType;
+  targets: WorkspaceReturnTargetResponseDto[];
+}
+
+export interface WorkspaceReturnAndRefundResponseDto {
+  requests: WorkspaceReturnRequestItemResponseDto[];
+  returnableItems: WorkspaceReturnableItemResponseDto[];
+}
+
+export type CreateBillingReturnRequestDtoTargetType = typeof CreateBillingReturnRequestDtoTargetType[keyof typeof CreateBillingReturnRequestDtoTargetType];
+
+
+export const CreateBillingReturnRequestDtoTargetType = {
+  USER: 'USER',
+  BRANCH: 'BRANCH',
+  SATELLITE: 'SATELLITE',
+  ADDITIONAL_COMPANY: 'ADDITIONAL_COMPANY',
+  SUBSCRIPTION: 'SUBSCRIPTION',
+} as const;
+
+export type CreateBillingReturnRequestDtoReason = typeof CreateBillingReturnRequestDtoReason[keyof typeof CreateBillingReturnRequestDtoReason];
+
+
+export const CreateBillingReturnRequestDtoReason = {
+  DUPLICATE: 'DUPLICATE',
+  FRAUDULENT: 'FRAUDULENT',
+  REQUESTED_BY_CUSTOMER: 'REQUESTED_BY_CUSTOMER',
+  OTHERS: 'OTHERS',
+} as const;
+
+export interface CreateBillingReturnRequestDto {
+  /** @minimum 1 */
+  paymentAttemptId: number;
+  targetType: CreateBillingReturnRequestDtoTargetType;
+  /** @minimum 1 */
+  targetUserId?: number;
+  /** @minimum 1 */
+  targetUnitId?: number;
+  reason: CreateBillingReturnRequestDtoReason;
+  /** @maxLength 255 */
+  notes?: string;
 }
 
 export interface WorkspaceAvailableEmployeePartyResponseDto {
@@ -2763,6 +2962,21 @@ export interface MasterAddOnCompanyGrantResponseDto {
   addOnId: number;
 }
 
+export interface ApproveBillingReturnRequestDto {
+  /**
+     * Amount to refund, in centavos.
+     * @minimum 1
+     */
+  amountInCents: number;
+  /** @maxLength 255 */
+  reviewNotes?: string;
+}
+
+export interface RejectBillingReturnRequestDto {
+  /** @maxLength 255 */
+  reviewNotes: string;
+}
+
 export type AnnouncementDerivedState = typeof AnnouncementDerivedState[keyof typeof AnnouncementDerivedState];
 
 
@@ -3708,6 +3922,20 @@ export interface SaveFormSignatoryResponseDto {
   setup: FormSignatorySetupResponseDto;
 }
 
+/**
+ * @nullable
+ */
+export type ChartAccountBankAccountResponseDtoAccountType = typeof ChartAccountBankAccountResponseDtoAccountType[keyof typeof ChartAccountBankAccountResponseDtoAccountType] | null;
+
+
+export const ChartAccountBankAccountResponseDtoAccountType = {
+  CHECKING: 'CHECKING',
+  SAVINGS: 'SAVINGS',
+  CURRENT: 'CURRENT',
+  TIME_DEPOSIT: 'TIME_DEPOSIT',
+  CREDIT_CARD: 'CREDIT_CARD',
+} as const;
+
 export type ChartAccountBankAccountResponseDtoStatus = typeof ChartAccountBankAccountResponseDtoStatus[keyof typeof ChartAccountBankAccountResponseDtoStatus];
 
 
@@ -3726,7 +3954,11 @@ export interface ChartAccountBankAccountResponseDto {
   accountNumber: string;
   accountName: string;
   /** @nullable */
+  accountType: ChartAccountBankAccountResponseDtoAccountType;
+  /** @nullable */
   currencyCode: string | null;
+  /** @nullable */
+  currencyExchangeRate: number | null;
   isDefault: boolean;
   status: ChartAccountBankAccountResponseDtoStatus;
 }
@@ -3972,45 +4204,6 @@ export interface ChartAccountContainerResponseDto {
   account: ChartAccountResponseDto;
 }
 
-export type ChartAccountBankDetailsDtoKind = typeof ChartAccountBankDetailsDtoKind[keyof typeof ChartAccountBankDetailsDtoKind];
-
-
-export const ChartAccountBankDetailsDtoKind = {
-  BANK: 'BANK',
-} as const;
-
-export type ChartAccountBankDetailsDtoAccountType = typeof ChartAccountBankDetailsDtoAccountType[keyof typeof ChartAccountBankDetailsDtoAccountType];
-
-
-export const ChartAccountBankDetailsDtoAccountType = {
-  CHECKING: 'CHECKING',
-  SAVINGS: 'SAVINGS',
-  CURRENT: 'CURRENT',
-  TIME_DEPOSIT: 'TIME_DEPOSIT',
-  CREDIT_CARD: 'CREDIT_CARD',
-} as const;
-
-export interface ChartAccountBankDetailsDto {
-  kind?: ChartAccountBankDetailsDtoKind;
-  /** @maxLength 100 */
-  bankName?: string;
-  /** @maxLength 100 */
-  branch?: string;
-  /** @maxLength 100 */
-  accountNumber?: string;
-  accountType?: ChartAccountBankDetailsDtoAccountType;
-  /** @maxLength 10 */
-  currencyCode?: string;
-  /** @minimum 0 */
-  currencyExchangeRate?: number;
-  /** @maxLength 50 */
-  seriesStart?: string;
-  /** @maxLength 50 */
-  seriesEnd?: string;
-  /** @minimum 1 */
-  seriesDigits?: number;
-}
-
 export type CreateChartAccountDtoAccountLevel = typeof CreateChartAccountDtoAccountLevel[keyof typeof CreateChartAccountDtoAccountLevel];
 
 
@@ -4072,7 +4265,6 @@ export interface CreateChartAccountDto {
   /** @maxLength 10 */
   currencyCode?: string;
   status?: CreateChartAccountDtoStatus;
-  linkedDetails?: ChartAccountBankDetailsDto;
 }
 
 export interface ChartAccountSaveResponseDto {
@@ -4141,7 +4333,6 @@ export interface UpdateChartAccountDto {
   /** @maxLength 10 */
   currencyCode?: string;
   status?: UpdateChartAccountDtoStatus;
-  linkedDetails?: ChartAccountBankDetailsDto;
 }
 
 export type UpdateChartAccountStatusDtoStatus = typeof UpdateChartAccountStatusDtoStatus[keyof typeof UpdateChartAccountStatusDtoStatus];
@@ -4208,7 +4399,7 @@ export interface TermResponseDto {
   updatedAt: string;
 }
 
-export interface TermsMaintenanceStatisticsResponseDto {
+export interface PaymentTermsStatisticsResponseDto {
   totalTerms: number;
   activeTerms: number;
   inactiveTerms: number;
@@ -4221,14 +4412,14 @@ export interface TermsMaintenanceStatisticsResponseDto {
   yearTerms: number;
 }
 
-export interface TermsMaintenancePaginationResponseDto {
+export interface PaymentTermsPaginationResponseDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface TermsMaintenancePermissionsResponseDto {
+export interface PaymentTermsPermissionsResponseDto {
   canView: boolean;
   canCreate: boolean;
   canUpdate: boolean;
@@ -4238,9 +4429,9 @@ export interface TermsMaintenancePermissionsResponseDto {
 
 export interface TermListResponseDto {
   terms: TermResponseDto[];
-  statistics: TermsMaintenanceStatisticsResponseDto;
-  pagination: TermsMaintenancePaginationResponseDto;
-  permissions: TermsMaintenancePermissionsResponseDto;
+  statistics: PaymentTermsStatisticsResponseDto;
+  pagination: PaymentTermsPaginationResponseDto;
+  permissions: PaymentTermsPermissionsResponseDto;
 }
 
 export type TermLookupOptionResponseDtoTermType = typeof TermLookupOptionResponseDtoTermType[keyof typeof TermLookupOptionResponseDtoTermType];
@@ -4293,7 +4484,7 @@ export interface TermLookupResponseDto {
 
 export interface TermContainerResponseDto {
   term: TermResponseDto;
-  permissions: TermsMaintenancePermissionsResponseDto;
+  permissions: PaymentTermsPermissionsResponseDto;
 }
 
 export type CreateTermDtoTermType = typeof CreateTermDtoTermType[keyof typeof CreateTermDtoTermType];
@@ -5511,7 +5702,7 @@ export interface DiscountResponseDto {
   updatedAt: string;
 }
 
-export interface DiscountMaintenanceStatisticsResponseDto {
+export interface DiscountsStatisticsResponseDto {
   totalDiscounts: number;
   activeDiscounts: number;
   inactiveDiscounts: number;
@@ -5520,14 +5711,14 @@ export interface DiscountMaintenanceStatisticsResponseDto {
   percentageDiscounts: number;
 }
 
-export interface DiscountMaintenancePaginationResponseDto {
+export interface DiscountsPaginationResponseDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface DiscountMaintenancePermissionsResponseDto {
+export interface DiscountsPermissionsResponseDto {
   canView: boolean;
   canCreate: boolean;
   canUpdate: boolean;
@@ -5537,9 +5728,9 @@ export interface DiscountMaintenancePermissionsResponseDto {
 
 export interface DiscountListResponseDto {
   discounts: DiscountResponseDto[];
-  statistics: DiscountMaintenanceStatisticsResponseDto;
-  pagination: DiscountMaintenancePaginationResponseDto;
-  permissions: DiscountMaintenancePermissionsResponseDto;
+  statistics: DiscountsStatisticsResponseDto;
+  pagination: DiscountsPaginationResponseDto;
+  permissions: DiscountsPermissionsResponseDto;
 }
 
 export type DiscountOptionResponseDtoType = typeof DiscountOptionResponseDtoType[keyof typeof DiscountOptionResponseDtoType];
@@ -5581,7 +5772,7 @@ export interface DiscountOptionsResponseDto {
 
 export interface DiscountContainerResponseDto {
   discount: DiscountResponseDto;
-  permissions: DiscountMaintenancePermissionsResponseDto;
+  permissions: DiscountsPermissionsResponseDto;
 }
 
 export type CreateDiscountDtoType = typeof CreateDiscountDtoType[keyof typeof CreateDiscountDtoType];
@@ -6714,6 +6905,8 @@ export interface BankAccountResponseDto {
   seriesDigits: number | null;
   /** @nullable */
   currencyCode: string | null;
+  /** @nullable */
+  currencyExchangeRate: number | null;
   isDefault: boolean;
   status: BankAccountResponseDtoStatus;
   chartAccount: BankChartAccountResponseDto;
@@ -6726,21 +6919,21 @@ export interface BankAccountResponseDto {
   updatedAt: string | null;
 }
 
-export interface BankMasterfileStatisticsResponseDto {
+export interface BankAccountsStatisticsResponseDto {
   totalBanks: number;
   activeBanks: number;
   inactiveBanks: number;
   defaultBanks: number;
 }
 
-export interface BankMasterfilePaginationResponseDto {
+export interface BankAccountsPaginationResponseDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface BankMasterfilePermissionsResponseDto {
+export interface BankAccountsPermissionsResponseDto {
   canView: boolean;
   canCreate: boolean;
   canUpdate: boolean;
@@ -6750,9 +6943,9 @@ export interface BankMasterfilePermissionsResponseDto {
 
 export interface BankAccountListResponseDto {
   bankAccounts: BankAccountResponseDto[];
-  statistics: BankMasterfileStatisticsResponseDto;
-  pagination: BankMasterfilePaginationResponseDto;
-  permissions: BankMasterfilePermissionsResponseDto;
+  statistics: BankAccountsStatisticsResponseDto;
+  pagination: BankAccountsPaginationResponseDto;
+  permissions: BankAccountsPermissionsResponseDto;
 }
 
 export type BankAccountOptionResponseDtoStatus = typeof BankAccountOptionResponseDtoStatus[keyof typeof BankAccountOptionResponseDtoStatus];
@@ -6777,15 +6970,9 @@ export interface BankAccountOptionsResponseDto {
   banks: BankAccountOptionResponseDto[];
 }
 
-export interface BankNextAccountCodeResponseDto {
-  accountCode: string;
-  parentAccountCode: string;
-  parentAccountTitle: string;
-}
-
 export interface BankAccountContainerResponseDto {
   bankAccount: BankAccountResponseDto;
-  permissions: BankMasterfilePermissionsResponseDto;
+  permissions: BankAccountsPermissionsResponseDto;
 }
 
 export type CreateBankAccountDtoAccountType = typeof CreateBankAccountDtoAccountType[keyof typeof CreateBankAccountDtoAccountType];
@@ -6824,8 +7011,18 @@ export interface CreateBankAccountDto {
   /** @minimum 1 */
   seriesDigits: number;
   /** @maxLength 10 */
-  currencyCode?: string;
-  /** @pattern ^\d{10}$ */
+  currencyCode: string;
+  /**
+     * Rate to the company base currency. Required for a foreign currency; the base currency is always saved as 1.
+     * @minimum 1
+     */
+  currencyExchangeRate?: number;
+  /** Existing posting chart account to link to the bank. */
+  coaId?: string;
+  /**
+     * Existing posting chart account code; used by imports when coaId is not given.
+     * @pattern ^\d{10}$
+     */
   accountCode?: string;
   isDefault?: boolean;
   status?: CreateBankAccountDtoStatus;
@@ -6886,7 +7083,17 @@ export interface UpdateBankAccountDto {
   seriesDigits?: number;
   /** @maxLength 10 */
   currencyCode?: string;
-  /** @pattern ^\d{10}$ */
+  /**
+     * Rate to the company base currency. Required for a foreign currency; the base currency is always saved as 1.
+     * @minimum 1
+     */
+  currencyExchangeRate?: number;
+  /** Existing posting chart account to link to the bank. */
+  coaId?: string;
+  /**
+     * Existing posting chart account code; used by imports when coaId is not given.
+     * @pattern ^\d{10}$
+     */
   accountCode?: string;
   isDefault?: boolean;
   status?: UpdateBankAccountDtoStatus;
@@ -7027,7 +7234,7 @@ export interface SaveCashAdvanceTypeDto {
      */
   advanceAccountId?: string | null;
   /**
-     * Required when Cash Advance Type Maintenance numbering is Manual; generated when Auto.
+     * Required when Cash Advance Types numbering is Manual; generated when Auto.
      * @maxLength 120
      */
   code?: string;
@@ -7075,13 +7282,13 @@ export interface SetCashAdvanceTypeStatusDto {
   status: SetCashAdvanceTypeStatusDtoStatus;
 }
 
-export interface FundMaintenanceCodeNameResponseDto {
+export interface FundsCodeNameResponseDto {
   id: string;
   code: string;
   name: string;
 }
 
-export interface FundMaintenanceAccountResponseDto {
+export interface FundsAccountResponseDto {
   id: string;
   code: string;
   title: string;
@@ -7116,26 +7323,26 @@ export interface FundClosureLinksResponseDto {
   writeOffs: FundClosureWriteOffResponseDto[];
 }
 
-export type FundMaintenanceResponseDtoClassification = typeof FundMaintenanceResponseDtoClassification[keyof typeof FundMaintenanceResponseDtoClassification];
+export type FundsResponseDtoClassification = typeof FundsResponseDtoClassification[keyof typeof FundsResponseDtoClassification];
 
 
-export const FundMaintenanceResponseDtoClassification = {
+export const FundsResponseDtoClassification = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export type FundMaintenanceResponseDtoAccountingMethod = typeof FundMaintenanceResponseDtoAccountingMethod[keyof typeof FundMaintenanceResponseDtoAccountingMethod];
+export type FundsResponseDtoAccountingMethod = typeof FundsResponseDtoAccountingMethod[keyof typeof FundsResponseDtoAccountingMethod];
 
 
-export const FundMaintenanceResponseDtoAccountingMethod = {
+export const FundsResponseDtoAccountingMethod = {
   IMPREST: 'IMPREST',
   FLUCTUATING: 'FLUCTUATING',
 } as const;
 
-export type FundMaintenanceResponseDtoStatus = typeof FundMaintenanceResponseDtoStatus[keyof typeof FundMaintenanceResponseDtoStatus];
+export type FundsResponseDtoStatus = typeof FundsResponseDtoStatus[keyof typeof FundsResponseDtoStatus];
 
 
-export const FundMaintenanceResponseDtoStatus = {
+export const FundsResponseDtoStatus = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
@@ -7143,27 +7350,41 @@ export const FundMaintenanceResponseDtoStatus = {
   CLOSED: 'CLOSED',
 } as const;
 
-export interface FundMaintenanceResponseDto {
+export interface FundsResponseDto {
   id: string;
   fundCode: string;
   fundName: string;
-  classification: FundMaintenanceResponseDtoClassification;
-  accountingMethod: FundMaintenanceResponseDtoAccountingMethod;
-  status: FundMaintenanceResponseDtoStatus;
+  classification: FundsResponseDtoClassification;
+  accountingMethod: FundsResponseDtoAccountingMethod;
+  status: FundsResponseDtoStatus;
   currencyCode: string;
   /** @nullable */
   branchUnitId: number | null;
-  custodian: FundMaintenanceCodeNameResponseDto;
-  responsibilityCenter: FundMaintenanceCodeNameResponseDto;
+  custodian: FundsCodeNameResponseDto;
+  responsibilityCenter: FundsCodeNameResponseDto;
   /** Posting account debited by fund establishment and increase payments */
-  fundAccount: FundMaintenanceAccountResponseDto;
+  fundAccount: FundsAccountResponseDto;
   /**
      * Credited when a count sheet overage is recognized
      * @nullable
      */
-  cashOverShortAccount: FundMaintenanceAccountResponseDto | null;
-  /** @nullable */
-  project: FundMaintenanceCodeNameResponseDto | null;
+  cashOverAccount: FundsAccountResponseDto | null;
+  /**
+     * Expense account debited for shortage write-offs
+     * @nullable
+     */
+  cashShortAccount: FundsAccountResponseDto | null;
+  /**
+     * Legacy alias for cashOverAccount
+     * @deprecated
+     * @nullable
+     */
+  cashOverShortAccount: FundsAccountResponseDto | null;
+  /**
+     * Copied to documents that pick the fund
+     * @nullable
+     */
+  project: FundsCodeNameResponseDto | null;
   remarks: string;
   /** @nullable */
   activatedAt: string | null;
@@ -7205,7 +7426,7 @@ export interface FundMaintenanceResponseDto {
   updatedAt: string | null;
 }
 
-export interface FundMaintenanceStatisticsResponseDto {
+export interface FundsStatisticsResponseDto {
   totalFunds: number;
   activeFunds: number;
   pendingFundingFunds: number;
@@ -7214,47 +7435,47 @@ export interface FundMaintenanceStatisticsResponseDto {
   closedFunds: number;
 }
 
-export interface FundMaintenancePaginationResponseDto {
+export interface FundsPaginationResponseDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface FundMaintenancePermissionsResponseDto {
+export interface FundsPermissionsResponseDto {
   canView: boolean;
   canCreate: boolean;
   canUpdate: boolean;
   canExport: boolean;
 }
 
-export interface FundMaintenanceListResponseDto {
-  funds: FundMaintenanceResponseDto[];
-  statistics: FundMaintenanceStatisticsResponseDto;
-  pagination: FundMaintenancePaginationResponseDto;
-  permissions: FundMaintenancePermissionsResponseDto;
+export interface FundsListResponseDto {
+  funds: FundsResponseDto[];
+  statistics: FundsStatisticsResponseDto;
+  pagination: FundsPaginationResponseDto;
+  permissions: FundsPermissionsResponseDto;
 }
 
-export type FundMaintenanceReferenceResponseDtoClassification = typeof FundMaintenanceReferenceResponseDtoClassification[keyof typeof FundMaintenanceReferenceResponseDtoClassification];
+export type FundsReferenceResponseDtoClassification = typeof FundsReferenceResponseDtoClassification[keyof typeof FundsReferenceResponseDtoClassification];
 
 
-export const FundMaintenanceReferenceResponseDtoClassification = {
+export const FundsReferenceResponseDtoClassification = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export type FundMaintenanceReferenceResponseDtoAccountingMethod = typeof FundMaintenanceReferenceResponseDtoAccountingMethod[keyof typeof FundMaintenanceReferenceResponseDtoAccountingMethod];
+export type FundsReferenceResponseDtoAccountingMethod = typeof FundsReferenceResponseDtoAccountingMethod[keyof typeof FundsReferenceResponseDtoAccountingMethod];
 
 
-export const FundMaintenanceReferenceResponseDtoAccountingMethod = {
+export const FundsReferenceResponseDtoAccountingMethod = {
   IMPREST: 'IMPREST',
   FLUCTUATING: 'FLUCTUATING',
 } as const;
 
-export type FundMaintenanceReferenceResponseDtoStatus = typeof FundMaintenanceReferenceResponseDtoStatus[keyof typeof FundMaintenanceReferenceResponseDtoStatus];
+export type FundsReferenceResponseDtoStatus = typeof FundsReferenceResponseDtoStatus[keyof typeof FundsReferenceResponseDtoStatus];
 
 
-export const FundMaintenanceReferenceResponseDtoStatus = {
+export const FundsReferenceResponseDtoStatus = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
@@ -7262,29 +7483,45 @@ export const FundMaintenanceReferenceResponseDtoStatus = {
   CLOSED: 'CLOSED',
 } as const;
 
-export interface FundMaintenanceReferenceResponseDto {
+export interface FundsReferenceResponseDto {
   id: string;
   fundCode: string;
   fundName: string;
-  classification: FundMaintenanceReferenceResponseDtoClassification;
-  accountingMethod: FundMaintenanceReferenceResponseDtoAccountingMethod;
-  status: FundMaintenanceReferenceResponseDtoStatus;
+  classification: FundsReferenceResponseDtoClassification;
+  accountingMethod: FundsReferenceResponseDtoAccountingMethod;
+  status: FundsReferenceResponseDtoStatus;
   currencyCode: string;
   /** @nullable */
   branchUnitId: number | null;
-  custodian: FundMaintenanceCodeNameResponseDto;
-  responsibilityCenter: FundMaintenanceCodeNameResponseDto;
+  custodian: FundsCodeNameResponseDto;
+  responsibilityCenter: FundsCodeNameResponseDto;
   /** Posting account debited by fund establishment and increase payments */
-  fundAccount: FundMaintenanceAccountResponseDto;
+  fundAccount: FundsAccountResponseDto;
   /**
      * Credited when a count sheet overage is recognized
      * @nullable
      */
-  cashOverShortAccount: FundMaintenanceAccountResponseDto | null;
+  cashOverAccount: FundsAccountResponseDto | null;
+  /**
+     * Expense account debited for shortage write-offs
+     * @nullable
+     */
+  cashShortAccount: FundsAccountResponseDto | null;
+  /**
+     * Legacy alias for cashOverAccount
+     * @deprecated
+     * @nullable
+     */
+  cashOverShortAccount: FundsAccountResponseDto | null;
+  /**
+     * Copied to documents that pick the fund
+     * @nullable
+     */
+  project: FundsCodeNameResponseDto | null;
 }
 
-export interface FundMaintenanceOptionsResponseDto {
-  funds: FundMaintenanceReferenceResponseDto[];
+export interface FundsOptionsResponseDto {
+  funds: FundsReferenceResponseDto[];
 }
 
 export interface FundBalanceResponseDto {
@@ -7404,7 +7641,7 @@ export interface FundCountSheetSummaryResponseDto {
 export interface FundHistoryResponseDto {
   fundId: string;
   openingBalance: number;
-  pagination: FundMaintenancePaginationResponseDto;
+  pagination: FundsPaginationResponseDto;
   events: FundHistoryEventResponseDto[];
   movements: FundCashMovementResponseDto[];
   custodianAssignments: FundCustodianAssignmentResponseDto[];
@@ -7624,15 +7861,15 @@ export interface UpdateFundOpeningStatusDto {
   reason?: string;
 }
 
-export interface FundMaintenanceContainerResponseDto {
-  fund: FundMaintenanceResponseDto;
-  permissions: FundMaintenancePermissionsResponseDto;
+export interface FundsContainerResponseDto {
+  fund: FundsResponseDto;
+  permissions: FundsPermissionsResponseDto;
 }
 
-export type CreateFundMaintenanceDtoClassification = typeof CreateFundMaintenanceDtoClassification[keyof typeof CreateFundMaintenanceDtoClassification];
+export type CreateFundsDtoClassification = typeof CreateFundsDtoClassification[keyof typeof CreateFundsDtoClassification];
 
 
-export const CreateFundMaintenanceDtoClassification = {
+export const CreateFundsDtoClassification = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
@@ -7640,18 +7877,18 @@ export const CreateFundMaintenanceDtoClassification = {
 /**
  * Changeable only while the fund is pending with no live opening or establishment payment
  */
-export type CreateFundMaintenanceDtoAccountingMethod = typeof CreateFundMaintenanceDtoAccountingMethod[keyof typeof CreateFundMaintenanceDtoAccountingMethod];
+export type CreateFundsDtoAccountingMethod = typeof CreateFundsDtoAccountingMethod[keyof typeof CreateFundsDtoAccountingMethod];
 
 
-export const CreateFundMaintenanceDtoAccountingMethod = {
+export const CreateFundsDtoAccountingMethod = {
   IMPREST: 'IMPREST',
   FLUCTUATING: 'FLUCTUATING',
 } as const;
 
-export interface CreateFundMaintenanceDto {
-  classification: CreateFundMaintenanceDtoClassification;
+export interface CreateFundsDto {
+  classification: CreateFundsDtoClassification;
   /** Changeable only while the fund is pending with no live opening or establishment payment */
-  accountingMethod?: CreateFundMaintenanceDtoAccountingMethod;
+  accountingMethod?: CreateFundsDtoAccountingMethod;
   /** @maxLength 150 */
   fundName: string;
   /** Employee party id of the accountable custodian */
@@ -7666,7 +7903,18 @@ export interface CreateFundMaintenanceDto {
   /** Posting chart account debited when the fund is established */
   fundAccountId: string;
   /**
-     * Revenue or expense posting account credited when a count sheet overage is recognized; empty clears it
+     * Revenue posting account credited when a count sheet overage is recognized; empty clears it
+     * @nullable
+     */
+  cashOverAccountId?: string | null;
+  /**
+     * Expense posting account used for shortage write-offs; empty clears it
+     * @nullable
+     */
+  cashShortAccountId?: string | null;
+  /**
+     * Legacy alias for cashOverAccountId
+     * @deprecated
      * @nullable
      */
   cashOverShortAccountId?: string | null;
@@ -7675,15 +7923,15 @@ export interface CreateFundMaintenanceDto {
   branchUnitId?: number;
 }
 
-export interface SaveFundMaintenanceResponseDto {
+export interface SaveFundsResponseDto {
   message: string;
-  fund: FundMaintenanceResponseDto;
+  fund: FundsResponseDto;
 }
 
-export type UpdateFundMaintenanceDtoClassification = typeof UpdateFundMaintenanceDtoClassification[keyof typeof UpdateFundMaintenanceDtoClassification];
+export type UpdateFundsDtoClassification = typeof UpdateFundsDtoClassification[keyof typeof UpdateFundsDtoClassification];
 
 
-export const UpdateFundMaintenanceDtoClassification = {
+export const UpdateFundsDtoClassification = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
@@ -7691,18 +7939,18 @@ export const UpdateFundMaintenanceDtoClassification = {
 /**
  * Changeable only while the fund is pending with no live opening or establishment payment
  */
-export type UpdateFundMaintenanceDtoAccountingMethod = typeof UpdateFundMaintenanceDtoAccountingMethod[keyof typeof UpdateFundMaintenanceDtoAccountingMethod];
+export type UpdateFundsDtoAccountingMethod = typeof UpdateFundsDtoAccountingMethod[keyof typeof UpdateFundsDtoAccountingMethod];
 
 
-export const UpdateFundMaintenanceDtoAccountingMethod = {
+export const UpdateFundsDtoAccountingMethod = {
   IMPREST: 'IMPREST',
   FLUCTUATING: 'FLUCTUATING',
 } as const;
 
-export interface UpdateFundMaintenanceDto {
-  classification?: UpdateFundMaintenanceDtoClassification;
+export interface UpdateFundsDto {
+  classification?: UpdateFundsDtoClassification;
   /** Changeable only while the fund is pending with no live opening or establishment payment */
-  accountingMethod?: UpdateFundMaintenanceDtoAccountingMethod;
+  accountingMethod?: UpdateFundsDtoAccountingMethod;
   /** @maxLength 150 */
   fundName?: string;
   /** Employee party id of the accountable custodian */
@@ -7717,7 +7965,18 @@ export interface UpdateFundMaintenanceDto {
   /** Posting chart account debited when the fund is established */
   fundAccountId?: string;
   /**
-     * Revenue or expense posting account credited when a count sheet overage is recognized; empty clears it
+     * Revenue posting account credited when a count sheet overage is recognized; empty clears it
+     * @nullable
+     */
+  cashOverAccountId?: string | null;
+  /**
+     * Expense posting account used for shortage write-offs; empty clears it
+     * @nullable
+     */
+  cashShortAccountId?: string | null;
+  /**
+     * Legacy alias for cashOverAccountId
+     * @deprecated
      * @nullable
      */
   cashOverShortAccountId?: string | null;
@@ -7726,17 +7985,17 @@ export interface UpdateFundMaintenanceDto {
   branchUnitId?: number;
 }
 
-export type UpdateFundMaintenanceStatusDtoStatus = typeof UpdateFundMaintenanceStatusDtoStatus[keyof typeof UpdateFundMaintenanceStatusDtoStatus];
+export type UpdateFundsStatusDtoStatus = typeof UpdateFundsStatusDtoStatus[keyof typeof UpdateFundsStatusDtoStatus];
 
 
-export const UpdateFundMaintenanceStatusDtoStatus = {
+export const UpdateFundsStatusDtoStatus = {
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
   FOR_CLOSURE: 'FOR_CLOSURE',
 } as const;
 
-export interface UpdateFundMaintenanceStatusDto {
-  status: UpdateFundMaintenanceStatusDtoStatus;
+export interface UpdateFundsStatusDto {
+  status: UpdateFundsStatusDtoStatus;
   /**
      * Reason, kept in the audit trail
      * @maxLength 500
@@ -8688,32 +8947,32 @@ export interface UpdateServiceMaintenanceStatusDto {
   status: UpdateServiceMaintenanceStatusDtoStatus;
 }
 
-export type CreditDebitMaintenanceRecordResponseDtoMemoKind = typeof CreditDebitMaintenanceRecordResponseDtoMemoKind[keyof typeof CreditDebitMaintenanceRecordResponseDtoMemoKind];
+export type CreditDebitTypesRecordResponseDtoMemoKind = typeof CreditDebitTypesRecordResponseDtoMemoKind[keyof typeof CreditDebitTypesRecordResponseDtoMemoKind];
 
 
-export const CreditDebitMaintenanceRecordResponseDtoMemoKind = {
+export const CreditDebitTypesRecordResponseDtoMemoKind = {
   Credit: 'Credit',
   Debit: 'Debit',
 } as const;
 
-export type CreditDebitMaintenanceRecordResponseDtoStatus = typeof CreditDebitMaintenanceRecordResponseDtoStatus[keyof typeof CreditDebitMaintenanceRecordResponseDtoStatus];
+export type CreditDebitTypesRecordResponseDtoStatus = typeof CreditDebitTypesRecordResponseDtoStatus[keyof typeof CreditDebitTypesRecordResponseDtoStatus];
 
 
-export const CreditDebitMaintenanceRecordResponseDtoStatus = {
+export const CreditDebitTypesRecordResponseDtoStatus = {
   Active: 'Active',
   Inactive: 'Inactive',
 } as const;
 
-export interface CreditDebitMaintenanceRecordResponseDto {
+export interface CreditDebitTypesRecordResponseDto {
   id: string;
-  memoKind: CreditDebitMaintenanceRecordResponseDtoMemoKind;
+  memoKind: CreditDebitTypesRecordResponseDtoMemoKind;
   memoType: string;
   purpose: string;
   defaultAccount: string;
-  status: CreditDebitMaintenanceRecordResponseDtoStatus;
+  status: CreditDebitTypesRecordResponseDtoStatus;
 }
 
-export interface CreditDebitMaintenancePermissionsResponseDto {
+export interface CreditDebitTypesPermissionsResponseDto {
   canView: boolean;
   canCreate: boolean;
   canUpdate: boolean;
@@ -8721,34 +8980,38 @@ export interface CreditDebitMaintenancePermissionsResponseDto {
   canImport?: boolean;
 }
 
-export interface CreditDebitMaintenanceListResponseDto {
-  records: CreditDebitMaintenanceRecordResponseDto[];
-  permissions: CreditDebitMaintenancePermissionsResponseDto;
+export interface CreditDebitTypesListResponseDto {
+  records: CreditDebitTypesRecordResponseDto[];
+  permissions: CreditDebitTypesPermissionsResponseDto;
 }
 
-export interface CreditDebitMaintenanceContainerResponseDto {
-  record: CreditDebitMaintenanceRecordResponseDto;
+export interface CreditDebitTypesOptionsResponseDto {
+  records: CreditDebitTypesRecordResponseDto[];
 }
 
-export type SaveCreditDebitMaintenanceDtoStatus = typeof SaveCreditDebitMaintenanceDtoStatus[keyof typeof SaveCreditDebitMaintenanceDtoStatus];
+export interface CreditDebitTypesContainerResponseDto {
+  record: CreditDebitTypesRecordResponseDto;
+}
+
+export type SaveCreditDebitTypesDtoStatus = typeof SaveCreditDebitTypesDtoStatus[keyof typeof SaveCreditDebitTypesDtoStatus];
 
 
-export const SaveCreditDebitMaintenanceDtoStatus = {
+export const SaveCreditDebitTypesDtoStatus = {
   Active: 'Active',
   Inactive: 'Inactive',
 } as const;
 
-export type SaveCreditDebitMaintenanceDtoMemoKind = typeof SaveCreditDebitMaintenanceDtoMemoKind[keyof typeof SaveCreditDebitMaintenanceDtoMemoKind];
+export type SaveCreditDebitTypesDtoMemoKind = typeof SaveCreditDebitTypesDtoMemoKind[keyof typeof SaveCreditDebitTypesDtoMemoKind];
 
 
-export const SaveCreditDebitMaintenanceDtoMemoKind = {
+export const SaveCreditDebitTypesDtoMemoKind = {
   Credit: 'Credit',
   Debit: 'Debit',
 } as const;
 
-export interface SaveCreditDebitMaintenanceDto {
-  status: SaveCreditDebitMaintenanceDtoStatus;
-  memoKind: SaveCreditDebitMaintenanceDtoMemoKind;
+export interface SaveCreditDebitTypesDto {
+  status: SaveCreditDebitTypesDtoStatus;
+  memoKind: SaveCreditDebitTypesDtoMemoKind;
   /** @maxLength 150 */
   memoType: string;
   /** @maxLength 500 */
@@ -8760,16 +9023,16 @@ export interface SaveCreditDebitMaintenanceDto {
   defaultAccount: string;
 }
 
-export type CreditDebitMaintenanceStatusDtoStatus = typeof CreditDebitMaintenanceStatusDtoStatus[keyof typeof CreditDebitMaintenanceStatusDtoStatus];
+export type CreditDebitTypesStatusDtoStatus = typeof CreditDebitTypesStatusDtoStatus[keyof typeof CreditDebitTypesStatusDtoStatus];
 
 
-export const CreditDebitMaintenanceStatusDtoStatus = {
+export const CreditDebitTypesStatusDtoStatus = {
   Active: 'Active',
   Inactive: 'Inactive',
 } as const;
 
-export interface CreditDebitMaintenanceStatusDto {
-  status: CreditDebitMaintenanceStatusDtoStatus;
+export interface CreditDebitTypesStatusDto {
+  status: CreditDebitTypesStatusDtoStatus;
 }
 
 export type ResponsibilityCenterResponseDtoCategory = typeof ResponsibilityCenterResponseDtoCategory[keyof typeof ResponsibilityCenterResponseDtoCategory];
@@ -9924,6 +10187,31 @@ export interface ApprovalTransactionsResponseDto {
   historyTransactions?: ApprovalTransactionResponseDto[];
 }
 
+export interface ApprovalSubmissionApproverResponseDto {
+  userId: number;
+  sequence: number;
+  name: string;
+}
+
+export interface ApprovalSubmissionPreviewResponseDto {
+  requiresApproval: boolean;
+  isSequential: boolean;
+  approvers: ApprovalSubmissionApproverResponseDto[];
+  /** @nullable */
+  nextApprover: ApprovalSubmissionApproverResponseDto | null;
+  /** @nullable */
+  finalApprover: ApprovalSubmissionApproverResponseDto | null;
+  userIsApprover: boolean;
+  userIsNextApprover: boolean;
+  userIsFinalApprover: boolean;
+  /** The saving user is the next approver and can record the approval right after saving. */
+  canSelfApprove: boolean;
+  /** Saving completes the approval because the saving user is the only remaining approver. */
+  completesOnSave: boolean;
+  /** Cash Advance approval needs Approved Amounts entered in Approval Management. */
+  amountEntryRequired: boolean;
+}
+
 export interface ApprovalTransactionAuditEventResponseDto {
   id: string;
   action: string;
@@ -10318,9 +10606,7 @@ export interface SalesInvoiceSettingsResponseDto {
   allowTermsOverride: boolean;
   /** Company is VAT-registered. When false, Sales Invoices carry no output VAT. */
   vatRegistered: boolean;
-  /** Selling prices are VAT inclusive unless the customer tax treatment says otherwise. */
-  pricesVatInclusive: boolean;
-  /** Allow typing line discounts; when off, discounts come from Discount Maintenance only. */
+  /** Allow typing line discounts; when off, discounts come from Discounts only. */
   allowManualDiscounts: boolean;
   /** Highest line discount as a percent of the line gross; 0 means no limit. */
   maxLineDiscountPercent: number;
@@ -10931,49 +11217,49 @@ export interface AiAssistantOpenFormActionDto {
   prefill?: AiAssistantPurchaseRequestPrefillDto | AiAssistantTransactionPrefillDto;
 }
 
-export type AiAssistantTermsMaintenancePrefillDtoDatemode = typeof AiAssistantTermsMaintenancePrefillDtoDatemode[keyof typeof AiAssistantTermsMaintenancePrefillDtoDatemode];
+export type AiAssistantPaymentTermsPrefillDtoDatemode = typeof AiAssistantPaymentTermsPrefillDtoDatemode[keyof typeof AiAssistantPaymentTermsPrefillDtoDatemode];
 
 
-export const AiAssistantTermsMaintenancePrefillDtoDatemode = {
+export const AiAssistantPaymentTermsPrefillDtoDatemode = {
   Day: 'Day',
   Month: 'Month',
   Year: 'Year',
 } as const;
 
-export type AiAssistantTermsMaintenancePrefillDtoStatus = typeof AiAssistantTermsMaintenancePrefillDtoStatus[keyof typeof AiAssistantTermsMaintenancePrefillDtoStatus];
+export type AiAssistantPaymentTermsPrefillDtoStatus = typeof AiAssistantPaymentTermsPrefillDtoStatus[keyof typeof AiAssistantPaymentTermsPrefillDtoStatus];
 
 
-export const AiAssistantTermsMaintenancePrefillDtoStatus = {
+export const AiAssistantPaymentTermsPrefillDtoStatus = {
   Active: 'Active',
   Inactive: 'Inactive',
 } as const;
 
-export interface AiAssistantTermsMaintenancePrefillDto {
+export interface AiAssistantPaymentTermsPrefillDto {
   name?: string;
   description?: string;
-  datemode?: AiAssistantTermsMaintenancePrefillDtoDatemode;
+  datemode?: AiAssistantPaymentTermsPrefillDtoDatemode;
   period?: string;
-  status?: AiAssistantTermsMaintenancePrefillDtoStatus;
+  status?: AiAssistantPaymentTermsPrefillDtoStatus;
 }
 
-export type AiAssistantTermsMaintenanceActionDtoType = typeof AiAssistantTermsMaintenanceActionDtoType[keyof typeof AiAssistantTermsMaintenanceActionDtoType];
+export type AiAssistantPaymentTermsActionDtoType = typeof AiAssistantPaymentTermsActionDtoType[keyof typeof AiAssistantPaymentTermsActionDtoType];
 
 
-export const AiAssistantTermsMaintenanceActionDtoType = {
-  terms_maintenance: 'terms_maintenance',
+export const AiAssistantPaymentTermsActionDtoType = {
+  payment_terms: 'payment_terms',
 } as const;
 
-export type AiAssistantTermsMaintenanceActionDtoModuleCode = typeof AiAssistantTermsMaintenanceActionDtoModuleCode[keyof typeof AiAssistantTermsMaintenanceActionDtoModuleCode];
+export type AiAssistantPaymentTermsActionDtoModuleCode = typeof AiAssistantPaymentTermsActionDtoModuleCode[keyof typeof AiAssistantPaymentTermsActionDtoModuleCode];
 
 
-export const AiAssistantTermsMaintenanceActionDtoModuleCode = {
+export const AiAssistantPaymentTermsActionDtoModuleCode = {
   TM: 'TM',
 } as const;
 
-export type AiAssistantTermsMaintenanceActionDtoCommand = typeof AiAssistantTermsMaintenanceActionDtoCommand[keyof typeof AiAssistantTermsMaintenanceActionDtoCommand];
+export type AiAssistantPaymentTermsActionDtoCommand = typeof AiAssistantPaymentTermsActionDtoCommand[keyof typeof AiAssistantPaymentTermsActionDtoCommand];
 
 
-export const AiAssistantTermsMaintenanceActionDtoCommand = {
+export const AiAssistantPaymentTermsActionDtoCommand = {
   open: 'open',
   search: 'search',
   filter_status: 'filter_status',
@@ -10981,28 +11267,28 @@ export const AiAssistantTermsMaintenanceActionDtoCommand = {
   preview_edit: 'preview_edit',
 } as const;
 
-export type AiAssistantTermsMaintenanceActionDtoStatus = typeof AiAssistantTermsMaintenanceActionDtoStatus[keyof typeof AiAssistantTermsMaintenanceActionDtoStatus];
+export type AiAssistantPaymentTermsActionDtoStatus = typeof AiAssistantPaymentTermsActionDtoStatus[keyof typeof AiAssistantPaymentTermsActionDtoStatus];
 
 
-export const AiAssistantTermsMaintenanceActionDtoStatus = {
+export const AiAssistantPaymentTermsActionDtoStatus = {
   Active: 'Active',
   Inactive: 'Inactive',
 } as const;
 
-export interface AiAssistantTermsMaintenanceActionDto {
-  type: AiAssistantTermsMaintenanceActionDtoType;
-  moduleCode: AiAssistantTermsMaintenanceActionDtoModuleCode;
-  command: AiAssistantTermsMaintenanceActionDtoCommand;
+export interface AiAssistantPaymentTermsActionDto {
+  type: AiAssistantPaymentTermsActionDtoType;
+  moduleCode: AiAssistantPaymentTermsActionDtoModuleCode;
+  command: AiAssistantPaymentTermsActionDtoCommand;
   label?: string;
   query?: string;
-  status?: AiAssistantTermsMaintenanceActionDtoStatus;
-  prefill?: AiAssistantTermsMaintenancePrefillDto;
+  status?: AiAssistantPaymentTermsActionDtoStatus;
+  prefill?: AiAssistantPaymentTermsPrefillDto;
   targetTermName?: string;
 }
 
 export interface AiAssistantChatResponseDto {
   message: string;
-  action: AiAssistantModuleCommandActionDto | AiAssistantNavigateActionDto | AiAssistantOpenFormActionDto | AiAssistantTermsMaintenanceActionDto | null;
+  action: AiAssistantModuleCommandActionDto | AiAssistantNavigateActionDto | AiAssistantOpenFormActionDto | AiAssistantPaymentTermsActionDto | null;
 }
 
 export interface AiAssistantTranscriptionUploadDto {
@@ -11532,6 +11818,8 @@ export interface CashAdvanceSettlementCandidateDto {
   employeePayableAmount?: number;
   disbursementTypeId?: string;
   disbursementTypeName?: string;
+  /** Refund candidates: Cash Advance Type name, used as the receipt Collection Type. */
+  cashAdvanceTypeName?: string;
   purpose: CashAdvanceSettlementCandidateDtoPurpose;
 }
 
@@ -15045,6 +15333,8 @@ export interface BillingInvoiceJournalEntryDto {
 export type CreateBillingInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface CreateBillingInvoiceDto {
+  /** Save and submit: the invoice becomes FOR_APPROVAL and appears in Approval Management. Omitted or false keeps it DRAFT. */
+  submitForApproval?: boolean;
   attachments?: CreateBillingInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
@@ -15173,6 +15463,8 @@ export interface SaveSalesBillingInvoiceResponseDto {
 export type UpdateBillingInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 
 export interface UpdateBillingInvoiceDto {
+  /** Save and submit: the invoice becomes FOR_APPROVAL and appears in Approval Management. Omitted or false keeps it DRAFT. */
+  submitForApproval?: boolean;
   attachments?: UpdateBillingInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
@@ -16581,9 +16873,7 @@ export interface SaveSalesInvoiceSettingsDto {
   allowTermsOverride?: boolean;
   /** Company is VAT-registered. When false, Sales Invoices carry no output VAT. */
   vatRegistered?: boolean;
-  /** Selling prices are VAT inclusive unless the customer tax treatment says otherwise. */
-  pricesVatInclusive?: boolean;
-  /** Allow typing line discounts; when off, discounts come from Discount Maintenance only. */
+  /** Allow typing line discounts; when off, discounts come from Discounts only. */
   allowManualDiscounts?: boolean;
   /**
      * Highest line discount as a percent of the line gross; 0 means no limit.
@@ -17072,7 +17362,7 @@ export interface CreateOfficialReceiptDto {
   paymentId?: string | null;
   isMultiCheckNumber?: boolean;
   /**
-     * Bank Masterfile ID.
+     * Bank Accounts ID.
      * @maxLength 80
      * @nullable
      */
@@ -17188,7 +17478,7 @@ export interface UpdateOfficialReceiptDto {
   paymentId?: string | null;
   isMultiCheckNumber?: boolean;
   /**
-     * Bank Masterfile ID.
+     * Bank Accounts ID.
      * @maxLength 80
      * @nullable
      */
@@ -17902,7 +18192,7 @@ export interface CreateCollectionReceiptDto {
   paymentId?: string | null;
   isMultiCheckNumber?: boolean;
   /**
-     * Bank Masterfile ID.
+     * Bank Accounts ID.
      * @maxLength 80
      * @nullable
      */
@@ -18012,7 +18302,7 @@ export interface UpdateCollectionReceiptDto {
   paymentId?: string | null;
   isMultiCheckNumber?: boolean;
   /**
-     * Bank Masterfile ID.
+     * Bank Accounts ID.
      * @maxLength 80
      * @nullable
      */
@@ -18543,7 +18833,7 @@ export interface CreateAcknowledgementReceiptDto {
   paymentId?: string | null;
   isMultiCheckNumber?: boolean;
   /**
-     * Bank Masterfile ID.
+     * Bank Accounts ID.
      * @maxLength 80
      * @nullable
      */
@@ -18659,7 +18949,7 @@ export interface UpdateAcknowledgementReceiptDto {
   paymentId?: string | null;
   isMultiCheckNumber?: boolean;
   /**
-     * Bank Masterfile ID.
+     * Bank Accounts ID.
      * @maxLength 80
      * @nullable
      */
@@ -19101,7 +19391,7 @@ export interface CreateProvisionalReceiptDto {
   paymentId?: string | null;
   isMultiCheckNumber?: boolean;
   /**
-     * Bank Masterfile ID.
+     * Bank Accounts ID.
      * @maxLength 80
      * @nullable
      */
@@ -19198,7 +19488,7 @@ export interface UpdateProvisionalReceiptDto {
   paymentId?: string | null;
   isMultiCheckNumber?: boolean;
   /**
-     * Bank Masterfile ID.
+     * Bank Accounts ID.
      * @maxLength 80
      * @nullable
      */
@@ -19260,6 +19550,109 @@ export const UpdateProvisionalReceiptStatusDtoStatus = {
 
 export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
+}
+
+export type BankDepositItemResponseDtoSourceType = typeof BankDepositItemResponseDtoSourceType[keyof typeof BankDepositItemResponseDtoSourceType];
+
+
+export const BankDepositItemResponseDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface BankDepositItemResponseDto {
+  sourceType: BankDepositItemResponseDtoSourceType;
+  sourceId: string;
+  sourceNo: string;
+  sourceAccountId: string;
+  sourceAccountCode: string;
+  sourceAccountTitle: string;
+  amount: number;
+}
+
+export type BankDepositResponseDtoStatus = typeof BankDepositResponseDtoStatus[keyof typeof BankDepositResponseDtoStatus];
+
+
+export const BankDepositResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  POSTED: 'POSTED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface BankDepositResponseDto {
+  id: string;
+  depositNo: string;
+  depositDate: string;
+  bankAccountId: string;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountCode: string;
+  bankAccountTitle: string;
+  /** @nullable */
+  depositSlipNo?: string | null;
+  currencyCode: string;
+  totalAmount: number;
+  /** @nullable */
+  remarks?: string | null;
+  status: BankDepositResponseDtoStatus;
+  branchUnitId: number;
+  createdAt: string;
+  items: BankDepositItemResponseDto[];
+}
+
+export type AvailableBankDepositReceiptResponseDtoSourceType = typeof AvailableBankDepositReceiptResponseDtoSourceType[keyof typeof AvailableBankDepositReceiptResponseDtoSourceType];
+
+
+export const AvailableBankDepositReceiptResponseDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface AvailableBankDepositReceiptResponseDto {
+  sourceType: AvailableBankDepositReceiptResponseDtoSourceType;
+  sourceId: string;
+  sourceNo: string;
+  date: string;
+  party: string;
+  currencyCode: string;
+  exchangeRate: number;
+  amount: number;
+  sourceAccountId: string;
+}
+
+export interface BankDepositBankResponseDto {
+  /** Bank account ID as a decimal string. */
+  id: string;
+  bankName: string;
+  accountNumber: string;
+  /** @nullable */
+  currencyCode?: string | null;
+}
+
+export type BankDepositSourceDtoSourceType = typeof BankDepositSourceDtoSourceType[keyof typeof BankDepositSourceDtoSourceType];
+
+
+export const BankDepositSourceDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface BankDepositSourceDto {
+  sourceType: BankDepositSourceDtoSourceType;
+  sourceId: string;
+}
+
+export interface CreateBankDepositDto {
+  /** @minimum 1 */
+  branchUnitId: number;
+  depositDate: string;
+  bankAccountId: string;
+  /** @maxLength 120 */
+  depositSlipNo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** @minItems 1 */
+  sources: BankDepositSourceDto[];
 }
 
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
@@ -19999,6 +20392,74 @@ export interface CashVoucherDefaultAccountsResponseDto {
   creditAccount?: CashVoucherDefaultAccountDto;
 }
 
+export type CashVoucherCashReleaseDtoReleaseStatus = typeof CashVoucherCashReleaseDtoReleaseStatus[keyof typeof CashVoucherCashReleaseDtoReleaseStatus];
+
+
+export const CashVoucherCashReleaseDtoReleaseStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export type CashVoucherCashReleaseDtoAllowedStatusesItem = typeof CashVoucherCashReleaseDtoAllowedStatusesItem[keyof typeof CashVoucherCashReleaseDtoAllowedStatusesItem];
+
+
+export const CashVoucherCashReleaseDtoAllowedStatusesItem = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface CashVoucherCashReleaseDto {
+  cvId: string;
+  cvNo: string;
+  payee: string;
+  amount: number;
+  /** True when the CV is Posted or Closed and the user has Cash Voucher Update permission. */
+  canRelease: boolean;
+  releaseStatus: CashVoucherCashReleaseDtoReleaseStatus;
+  /** Statuses the cash can change to. */
+  allowedStatuses: CashVoucherCashReleaseDtoAllowedStatusesItem[];
+  /** @nullable */
+  releasedAt?: string | null;
+  /** @nullable */
+  releasedTo?: string | null;
+  /** @nullable */
+  releasedBy?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  /** @nullable */
+  lastCorrectionReason?: string | null;
+}
+
+/**
+ * RELEASED records or corrects the cash release; UNRELEASED undoes it (correction, needs a reason).
+ */
+export type SetCashVoucherCashReleaseDtoStatus = typeof SetCashVoucherCashReleaseDtoStatus[keyof typeof SetCashVoucherCashReleaseDtoStatus];
+
+
+export const SetCashVoucherCashReleaseDtoStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface SetCashVoucherCashReleaseDto {
+  /** RELEASED records or corrects the cash release; UNRELEASED undoes it (correction, needs a reason). */
+  status: SetCashVoucherCashReleaseDtoStatus;
+  /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
+  releasedAt?: string;
+  /**
+     * Person the cash was released to. Required when status is RELEASED.
+     * @maxLength 255
+     */
+  releasedTo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /**
+     * Required when changing or undoing a cash release.
+     * @maxLength 500
+     */
+  correctionReason?: string;
+}
+
 export interface CashVoucherSingleResponseDto {
   /** Cash Voucher Record */
   data: CashVoucherRecordResponseDto;
@@ -20668,42 +21129,83 @@ export interface UpdateCashVoucherStatusDto {
   reason?: string;
 }
 
-export type PaymentAndCheckReleaseRecordDtoReleaseStatus = typeof PaymentAndCheckReleaseRecordDtoReleaseStatus[keyof typeof PaymentAndCheckReleaseRecordDtoReleaseStatus];
+export interface CashVoucherSettingsAccountDto {
+  accountId: string;
+  accountCode: string;
+  accountTitle: string;
+}
+
+export interface CashVoucherSettingsResponseDto {
+  /** @nullable */
+  defaultCashAccount: CashVoucherSettingsAccountDto | null;
+}
+
+export interface SaveCashVoucherSettingsDto {
+  /**
+     * Active posting asset account credited by default on new Cash Vouchers; null clears it.
+     * @nullable
+     */
+  defaultCashAccountId: string | null;
+}
+
+export interface SaveCashVoucherSettingsResponseDto {
+  /** @nullable */
+  defaultCashAccount: CashVoucherSettingsAccountDto | null;
+  message: string;
+}
+
+export type CashAndCheckReleaseRecordDtoVoucherType = typeof CashAndCheckReleaseRecordDtoVoucherType[keyof typeof CashAndCheckReleaseRecordDtoVoucherType];
 
 
-export const PaymentAndCheckReleaseRecordDtoReleaseStatus = {
+export const CashAndCheckReleaseRecordDtoVoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
+export type CashAndCheckReleaseRecordDtoReleaseStatus = typeof CashAndCheckReleaseRecordDtoReleaseStatus[keyof typeof CashAndCheckReleaseRecordDtoReleaseStatus];
+
+
+export const CashAndCheckReleaseRecordDtoReleaseStatus = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export type PaymentAndCheckReleaseRecordDtoAllowedStatusesItem = typeof PaymentAndCheckReleaseRecordDtoAllowedStatusesItem[keyof typeof PaymentAndCheckReleaseRecordDtoAllowedStatusesItem];
+export type CashAndCheckReleaseRecordDtoAllowedStatusesItem = typeof CashAndCheckReleaseRecordDtoAllowedStatusesItem[keyof typeof CashAndCheckReleaseRecordDtoAllowedStatusesItem];
 
 
-export const PaymentAndCheckReleaseRecordDtoAllowedStatusesItem = {
+export const CashAndCheckReleaseRecordDtoAllowedStatusesItem = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export interface PaymentAndCheckReleaseRecordDto {
-  /** Row key: DV ID and check number. */
+export interface CashAndCheckReleaseRecordDto {
+  /** Row key: CV:<id> for cash, DV:<id>:<check number> for a check. */
   id: string;
-  dvId: string;
-  dvNo: string;
-  dvStatus: string;
+  voucherType: CashAndCheckReleaseRecordDtoVoucherType;
+  voucherId: string;
+  voucherNo: string;
+  voucherStatus: string;
   /** @nullable */
   branchUnitId?: number | null;
+  /** Voucher document date (YYYY-MM-DD). */
+  documentDate: string;
+  /** Check number; empty for cash. */
   checkNo: string;
-  /** @nullable */
+  /**
+     * Check date; null for cash.
+     * @nullable
+     */
   checkDate?: string | null;
+  /** Bank name; empty for cash. */
   bankName: string;
   payee: string;
   amount: number;
-  releaseStatus: PaymentAndCheckReleaseRecordDtoReleaseStatus;
-  allowedStatuses: PaymentAndCheckReleaseRecordDtoAllowedStatusesItem[];
+  releaseStatus: CashAndCheckReleaseRecordDtoReleaseStatus;
+  allowedStatuses: CashAndCheckReleaseRecordDtoAllowedStatusesItem[];
   /** @nullable */
   releasedAt?: string | null;
   /** @nullable */
@@ -20716,70 +21218,79 @@ export interface PaymentAndCheckReleaseRecordDto {
   remarks?: string | null;
   /** @nullable */
   lastCorrectionReason?: string | null;
-  /** Cash Advances released or settled by this DV. */
+  /** Cash Advances released or settled by this voucher. */
   cashAdvanceNos: string[];
 }
 
-export interface PaymentAndCheckReleasePaginationDto {
+export interface CashAndCheckReleasePaginationDto {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
 }
 
-export interface PaymentAndCheckReleaseStatusCountsDto {
+export interface CashAndCheckReleaseStatusCountsDto {
   UNRELEASED: number;
   RELEASED: number;
   CLEARED: number;
   CANCELLED: number;
 }
 
-export interface PaymentAndCheckReleaseListResponseDto {
-  records: PaymentAndCheckReleaseRecordDto[];
-  pagination: PaymentAndCheckReleasePaginationDto;
-  /** Check counts per status for the current filters (ignoring the status filter). */
-  statusCounts: PaymentAndCheckReleaseStatusCountsDto;
+export interface CashAndCheckReleaseListResponseDto {
+  records: CashAndCheckReleaseRecordDto[];
+  pagination: CashAndCheckReleasePaginationDto;
+  /** Row counts per status for the current filters (ignoring the status filter). */
+  statusCounts: CashAndCheckReleaseStatusCountsDto;
 }
 
+export type SetCashAndCheckReleaseStatusDtoVoucherType = typeof SetCashAndCheckReleaseStatusDtoVoucherType[keyof typeof SetCashAndCheckReleaseStatusDtoVoucherType];
+
+
+export const SetCashAndCheckReleaseStatusDtoVoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
 /**
- * RELEASED records a release; CLEARED marks a released check as encashed; CANCELLED voids the check; UNRELEASED undoes a release (correction). CLEARED and CANCELLED are final.
+ * RELEASED records or corrects a release; UNRELEASED undoes it (correction). Checks only: CLEARED marks a released check as encashed; CANCELLED voids the check.
  */
-export type SetPaymentAndCheckReleaseStatusDtoStatus = typeof SetPaymentAndCheckReleaseStatusDtoStatus[keyof typeof SetPaymentAndCheckReleaseStatusDtoStatus];
+export type SetCashAndCheckReleaseStatusDtoStatus = typeof SetCashAndCheckReleaseStatusDtoStatus[keyof typeof SetCashAndCheckReleaseStatusDtoStatus];
 
 
-export const SetPaymentAndCheckReleaseStatusDtoStatus = {
+export const SetCashAndCheckReleaseStatusDtoStatus = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export interface SetPaymentAndCheckReleaseStatusDto {
+export interface SetCashAndCheckReleaseStatusDto {
+  voucherType: SetCashAndCheckReleaseStatusDtoVoucherType;
+  /** Cash Voucher or Disbursement Voucher ID. */
+  voucherId: string;
   /**
-     * Check number on this Disbursement Voucher.
+     * Check number on the Disbursement Voucher. Required for DV; ignored for CV.
      * @maxLength 80
      */
-  checkNo: string;
-  /** RELEASED records a release; CLEARED marks a released check as encashed; CANCELLED voids the check; UNRELEASED undoes a release (correction). CLEARED and CANCELLED are final. */
-  status: SetPaymentAndCheckReleaseStatusDtoStatus;
+  checkNo?: string;
+  /** RELEASED records or corrects a release; UNRELEASED undoes it (correction). Checks only: CLEARED marks a released check as encashed; CANCELLED voids the check. */
+  status: SetCashAndCheckReleaseStatusDtoStatus;
   /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
   releasedAt?: string;
   /** Date and time the check cleared at the bank (same format). Required when status is CLEARED. */
   clearedAt?: string;
   /**
-     * Person the check was released to. Required when status is RELEASED.
+     * Person the cash or check was released to. Required when status is RELEASED.
      * @maxLength 255
      */
   releasedTo?: string;
   /** @maxLength 500 */
   remarks?: string;
   /**
-     * Required when undoing or cancelling a check that is already released, and when cancelling any check.
+     * Required when changing or undoing a release, and when cancelling a check.
      * @maxLength 500
      */
   correctionReason?: string;
-  /** Disbursement Voucher ID that issued the check. */
-  dvId: string;
 }
 
 export type DisbursementVoucherDetailResponseDtoAtcTreatment = typeof DisbursementVoucherDetailResponseDtoAtcTreatment[keyof typeof DisbursementVoucherDetailResponseDtoAtcTreatment];
@@ -24364,6 +24875,11 @@ export interface RevolvingFundCopyFromCandidateDto {
   /** Document date in YYYY-MM-DD format */
   documentDate: string;
   /**
+     * Fund the voucher is paid from
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
      * Party primary key ID
      * @nullable
      */
@@ -26629,6 +27145,20 @@ export type ModuleSystemsControllerListAvailableModulesV1Params = {
 system?: string;
 };
 
+export type MasterRefundRequestsControllerListV1Params = {
+status?: MasterRefundRequestsControllerListV1Status;
+};
+
+export type MasterRefundRequestsControllerListV1Status = typeof MasterRefundRequestsControllerListV1Status[keyof typeof MasterRefundRequestsControllerListV1Status];
+
+
+export const MasterRefundRequestsControllerListV1Status = {
+  PENDING_REVIEW: 'PENDING_REVIEW',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  CANCELED: 'CANCELED',
+} as const;
+
 export type MasterAnnouncementsControllerListV1Params = {
 state?: AnnouncementDerivedState;
 };
@@ -26903,7 +27433,7 @@ export const ChartOfAccountsControllerFindNextCodeV1AccountLevel = {
   SPECIFIC: 'SPECIFIC',
 } as const;
 
-export type TermsMaintenanceControllerFindAllV1Params = {
+export type PaymentTermsControllerFindAllV1Params = {
 /**
  * Search term name or description
  * @maxLength 120
@@ -26912,15 +27442,15 @@ search?: string;
 /**
  * Term type filter
  */
-termType?: TermsMaintenanceControllerFindAllV1TermType;
+termType?: PaymentTermsControllerFindAllV1TermType;
 /**
  * Term date mode filter
  */
-dateMode?: TermsMaintenanceControllerFindAllV1DateMode;
+dateMode?: PaymentTermsControllerFindAllV1DateMode;
 /**
  * Term status filter
  */
-status?: TermsMaintenanceControllerFindAllV1Status;
+status?: PaymentTermsControllerFindAllV1Status;
 /**
  * Page number
  * @minimum 1
@@ -26935,42 +27465,42 @@ limit?: number;
 /**
  * Sort field
  */
-sortBy?: TermsMaintenanceControllerFindAllV1SortBy;
+sortBy?: PaymentTermsControllerFindAllV1SortBy;
 /**
  * Sort direction
  */
-sortDirection?: TermsMaintenanceControllerFindAllV1SortDirection;
+sortDirection?: PaymentTermsControllerFindAllV1SortDirection;
 };
 
-export type TermsMaintenanceControllerFindAllV1TermType = typeof TermsMaintenanceControllerFindAllV1TermType[keyof typeof TermsMaintenanceControllerFindAllV1TermType];
+export type PaymentTermsControllerFindAllV1TermType = typeof PaymentTermsControllerFindAllV1TermType[keyof typeof PaymentTermsControllerFindAllV1TermType];
 
 
-export const TermsMaintenanceControllerFindAllV1TermType = {
+export const PaymentTermsControllerFindAllV1TermType = {
   CREDIT: 'CREDIT',
 } as const;
 
-export type TermsMaintenanceControllerFindAllV1DateMode = typeof TermsMaintenanceControllerFindAllV1DateMode[keyof typeof TermsMaintenanceControllerFindAllV1DateMode];
+export type PaymentTermsControllerFindAllV1DateMode = typeof PaymentTermsControllerFindAllV1DateMode[keyof typeof PaymentTermsControllerFindAllV1DateMode];
 
 
-export const TermsMaintenanceControllerFindAllV1DateMode = {
+export const PaymentTermsControllerFindAllV1DateMode = {
   DAY: 'DAY',
   MONTH: 'MONTH',
   YEAR: 'YEAR',
   HOUR: 'HOUR',
 } as const;
 
-export type TermsMaintenanceControllerFindAllV1Status = typeof TermsMaintenanceControllerFindAllV1Status[keyof typeof TermsMaintenanceControllerFindAllV1Status];
+export type PaymentTermsControllerFindAllV1Status = typeof PaymentTermsControllerFindAllV1Status[keyof typeof PaymentTermsControllerFindAllV1Status];
 
 
-export const TermsMaintenanceControllerFindAllV1Status = {
+export const PaymentTermsControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type TermsMaintenanceControllerFindAllV1SortBy = typeof TermsMaintenanceControllerFindAllV1SortBy[keyof typeof TermsMaintenanceControllerFindAllV1SortBy];
+export type PaymentTermsControllerFindAllV1SortBy = typeof PaymentTermsControllerFindAllV1SortBy[keyof typeof PaymentTermsControllerFindAllV1SortBy];
 
 
-export const TermsMaintenanceControllerFindAllV1SortBy = {
+export const PaymentTermsControllerFindAllV1SortBy = {
   name: 'name',
   termType: 'termType',
   dateMode: 'dateMode',
@@ -26980,15 +27510,15 @@ export const TermsMaintenanceControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type TermsMaintenanceControllerFindAllV1SortDirection = typeof TermsMaintenanceControllerFindAllV1SortDirection[keyof typeof TermsMaintenanceControllerFindAllV1SortDirection];
+export type PaymentTermsControllerFindAllV1SortDirection = typeof PaymentTermsControllerFindAllV1SortDirection[keyof typeof PaymentTermsControllerFindAllV1SortDirection];
 
 
-export const TermsMaintenanceControllerFindAllV1SortDirection = {
+export const PaymentTermsControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type TermsMaintenanceControllerFindOptionsV1Params = {
+export type PaymentTermsControllerFindOptionsV1Params = {
 /**
  * Search term name
  * @maxLength 120
@@ -26997,38 +27527,38 @@ search?: string;
 /**
  * Term type filter
  */
-termType?: TermsMaintenanceControllerFindOptionsV1TermType;
+termType?: PaymentTermsControllerFindOptionsV1TermType;
 /**
  * Term date mode filter
  */
-dateMode?: TermsMaintenanceControllerFindOptionsV1DateMode;
+dateMode?: PaymentTermsControllerFindOptionsV1DateMode;
 /**
  * Include hour-based terms. Hour terms are only valid for Cash Advance liquidation, so credit-term pickers omit them by default.
  */
-includeHours?: TermsMaintenanceControllerFindOptionsV1IncludeHours;
+includeHours?: PaymentTermsControllerFindOptionsV1IncludeHours;
 };
 
-export type TermsMaintenanceControllerFindOptionsV1TermType = typeof TermsMaintenanceControllerFindOptionsV1TermType[keyof typeof TermsMaintenanceControllerFindOptionsV1TermType];
+export type PaymentTermsControllerFindOptionsV1TermType = typeof PaymentTermsControllerFindOptionsV1TermType[keyof typeof PaymentTermsControllerFindOptionsV1TermType];
 
 
-export const TermsMaintenanceControllerFindOptionsV1TermType = {
+export const PaymentTermsControllerFindOptionsV1TermType = {
   CREDIT: 'CREDIT',
 } as const;
 
-export type TermsMaintenanceControllerFindOptionsV1DateMode = typeof TermsMaintenanceControllerFindOptionsV1DateMode[keyof typeof TermsMaintenanceControllerFindOptionsV1DateMode];
+export type PaymentTermsControllerFindOptionsV1DateMode = typeof PaymentTermsControllerFindOptionsV1DateMode[keyof typeof PaymentTermsControllerFindOptionsV1DateMode];
 
 
-export const TermsMaintenanceControllerFindOptionsV1DateMode = {
+export const PaymentTermsControllerFindOptionsV1DateMode = {
   DAY: 'DAY',
   MONTH: 'MONTH',
   YEAR: 'YEAR',
   HOUR: 'HOUR',
 } as const;
 
-export type TermsMaintenanceControllerFindOptionsV1IncludeHours = typeof TermsMaintenanceControllerFindOptionsV1IncludeHours[keyof typeof TermsMaintenanceControllerFindOptionsV1IncludeHours];
+export type PaymentTermsControllerFindOptionsV1IncludeHours = typeof PaymentTermsControllerFindOptionsV1IncludeHours[keyof typeof PaymentTermsControllerFindOptionsV1IncludeHours];
 
 
-export const TermsMaintenanceControllerFindOptionsV1IncludeHours = {
+export const PaymentTermsControllerFindOptionsV1IncludeHours = {
   true: 'true',
   false: 'false',
 } as const;
@@ -27277,13 +27807,13 @@ export const UnitOfMeasurementControllerFindOptionsV1QuantityMode = {
   FLOAT: 'FLOAT',
 } as const;
 
-export type PaymentTypeMaintenanceControllerFindAllV1Params = {
+export type PaymentMethodsControllerFindAllV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-classification?: PaymentTypeMaintenanceControllerFindAllV1Classification;
-status?: PaymentTypeMaintenanceControllerFindAllV1Status;
+classification?: PaymentMethodsControllerFindAllV1Classification;
+status?: PaymentMethodsControllerFindAllV1Status;
 /**
  * @minimum 1
  */
@@ -27293,14 +27823,14 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: PaymentTypeMaintenanceControllerFindAllV1SortBy;
-sortDirection?: PaymentTypeMaintenanceControllerFindAllV1SortDirection;
+sortBy?: PaymentMethodsControllerFindAllV1SortBy;
+sortDirection?: PaymentMethodsControllerFindAllV1SortDirection;
 };
 
-export type PaymentTypeMaintenanceControllerFindAllV1Classification = typeof PaymentTypeMaintenanceControllerFindAllV1Classification[keyof typeof PaymentTypeMaintenanceControllerFindAllV1Classification];
+export type PaymentMethodsControllerFindAllV1Classification = typeof PaymentMethodsControllerFindAllV1Classification[keyof typeof PaymentMethodsControllerFindAllV1Classification];
 
 
-export const PaymentTypeMaintenanceControllerFindAllV1Classification = {
+export const PaymentMethodsControllerFindAllV1Classification = {
   CASH: 'CASH',
   BANK_TRANSFER: 'BANK_TRANSFER',
   CHECK: 'CHECK',
@@ -27308,18 +27838,18 @@ export const PaymentTypeMaintenanceControllerFindAllV1Classification = {
   DEBIT_MEMO: 'DEBIT_MEMO',
 } as const;
 
-export type PaymentTypeMaintenanceControllerFindAllV1Status = typeof PaymentTypeMaintenanceControllerFindAllV1Status[keyof typeof PaymentTypeMaintenanceControllerFindAllV1Status];
+export type PaymentMethodsControllerFindAllV1Status = typeof PaymentMethodsControllerFindAllV1Status[keyof typeof PaymentMethodsControllerFindAllV1Status];
 
 
-export const PaymentTypeMaintenanceControllerFindAllV1Status = {
+export const PaymentMethodsControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type PaymentTypeMaintenanceControllerFindAllV1SortBy = typeof PaymentTypeMaintenanceControllerFindAllV1SortBy[keyof typeof PaymentTypeMaintenanceControllerFindAllV1SortBy];
+export type PaymentMethodsControllerFindAllV1SortBy = typeof PaymentMethodsControllerFindAllV1SortBy[keyof typeof PaymentMethodsControllerFindAllV1SortBy];
 
 
-export const PaymentTypeMaintenanceControllerFindAllV1SortBy = {
+export const PaymentMethodsControllerFindAllV1SortBy = {
   name: 'name',
   classification: 'classification',
   sortOrder: 'sortOrder',
@@ -27328,26 +27858,26 @@ export const PaymentTypeMaintenanceControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type PaymentTypeMaintenanceControllerFindAllV1SortDirection = typeof PaymentTypeMaintenanceControllerFindAllV1SortDirection[keyof typeof PaymentTypeMaintenanceControllerFindAllV1SortDirection];
+export type PaymentMethodsControllerFindAllV1SortDirection = typeof PaymentMethodsControllerFindAllV1SortDirection[keyof typeof PaymentMethodsControllerFindAllV1SortDirection];
 
 
-export const PaymentTypeMaintenanceControllerFindAllV1SortDirection = {
+export const PaymentMethodsControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type PaymentTypeMaintenanceControllerFindOptionsV1Params = {
+export type PaymentMethodsControllerFindOptionsV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-classification?: PaymentTypeMaintenanceControllerFindOptionsV1Classification;
+classification?: PaymentMethodsControllerFindOptionsV1Classification;
 };
 
-export type PaymentTypeMaintenanceControllerFindOptionsV1Classification = typeof PaymentTypeMaintenanceControllerFindOptionsV1Classification[keyof typeof PaymentTypeMaintenanceControllerFindOptionsV1Classification];
+export type PaymentMethodsControllerFindOptionsV1Classification = typeof PaymentMethodsControllerFindOptionsV1Classification[keyof typeof PaymentMethodsControllerFindOptionsV1Classification];
 
 
-export const PaymentTypeMaintenanceControllerFindOptionsV1Classification = {
+export const PaymentMethodsControllerFindOptionsV1Classification = {
   CASH: 'CASH',
   BANK_TRANSFER: 'BANK_TRANSFER',
   CHECK: 'CHECK',
@@ -27355,18 +27885,18 @@ export const PaymentTypeMaintenanceControllerFindOptionsV1Classification = {
   DEBIT_MEMO: 'DEBIT_MEMO',
 } as const;
 
-export type PaymentTypeMaintenanceControllerFindOptionsByTypeV1Params = {
+export type PaymentMethodsControllerFindOptionsByTypeV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-classification?: PaymentTypeMaintenanceControllerFindOptionsByTypeV1Classification;
+classification?: PaymentMethodsControllerFindOptionsByTypeV1Classification;
 };
 
-export type PaymentTypeMaintenanceControllerFindOptionsByTypeV1Classification = typeof PaymentTypeMaintenanceControllerFindOptionsByTypeV1Classification[keyof typeof PaymentTypeMaintenanceControllerFindOptionsByTypeV1Classification];
+export type PaymentMethodsControllerFindOptionsByTypeV1Classification = typeof PaymentMethodsControllerFindOptionsByTypeV1Classification[keyof typeof PaymentMethodsControllerFindOptionsByTypeV1Classification];
 
 
-export const PaymentTypeMaintenanceControllerFindOptionsByTypeV1Classification = {
+export const PaymentMethodsControllerFindOptionsByTypeV1Classification = {
   CASH: 'CASH',
   BANK_TRANSFER: 'BANK_TRANSFER',
   CHECK: 'CHECK',
@@ -27374,14 +27904,14 @@ export const PaymentTypeMaintenanceControllerFindOptionsByTypeV1Classification =
   DEBIT_MEMO: 'DEBIT_MEMO',
 } as const;
 
-export type DiscountMaintenanceControllerFindAllV1Params = {
+export type DiscountsControllerFindAllV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-type?: DiscountMaintenanceControllerFindAllV1Type;
-valueType?: DiscountMaintenanceControllerFindAllV1ValueType;
-status?: DiscountMaintenanceControllerFindAllV1Status;
+type?: DiscountsControllerFindAllV1Type;
+valueType?: DiscountsControllerFindAllV1ValueType;
+status?: DiscountsControllerFindAllV1Status;
 /**
  * @minimum 1
  */
@@ -27391,38 +27921,38 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: DiscountMaintenanceControllerFindAllV1SortBy;
-sortDirection?: DiscountMaintenanceControllerFindAllV1SortDirection;
+sortBy?: DiscountsControllerFindAllV1SortBy;
+sortDirection?: DiscountsControllerFindAllV1SortDirection;
 };
 
-export type DiscountMaintenanceControllerFindAllV1Type = typeof DiscountMaintenanceControllerFindAllV1Type[keyof typeof DiscountMaintenanceControllerFindAllV1Type];
+export type DiscountsControllerFindAllV1Type = typeof DiscountsControllerFindAllV1Type[keyof typeof DiscountsControllerFindAllV1Type];
 
 
-export const DiscountMaintenanceControllerFindAllV1Type = {
+export const DiscountsControllerFindAllV1Type = {
   SALES: 'SALES',
   PURCHASES: 'PURCHASES',
 } as const;
 
-export type DiscountMaintenanceControllerFindAllV1ValueType = typeof DiscountMaintenanceControllerFindAllV1ValueType[keyof typeof DiscountMaintenanceControllerFindAllV1ValueType];
+export type DiscountsControllerFindAllV1ValueType = typeof DiscountsControllerFindAllV1ValueType[keyof typeof DiscountsControllerFindAllV1ValueType];
 
 
-export const DiscountMaintenanceControllerFindAllV1ValueType = {
+export const DiscountsControllerFindAllV1ValueType = {
   PERCENTAGE: 'PERCENTAGE',
   FIXED: 'FIXED',
 } as const;
 
-export type DiscountMaintenanceControllerFindAllV1Status = typeof DiscountMaintenanceControllerFindAllV1Status[keyof typeof DiscountMaintenanceControllerFindAllV1Status];
+export type DiscountsControllerFindAllV1Status = typeof DiscountsControllerFindAllV1Status[keyof typeof DiscountsControllerFindAllV1Status];
 
 
-export const DiscountMaintenanceControllerFindAllV1Status = {
+export const DiscountsControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type DiscountMaintenanceControllerFindAllV1SortBy = typeof DiscountMaintenanceControllerFindAllV1SortBy[keyof typeof DiscountMaintenanceControllerFindAllV1SortBy];
+export type DiscountsControllerFindAllV1SortBy = typeof DiscountsControllerFindAllV1SortBy[keyof typeof DiscountsControllerFindAllV1SortBy];
 
 
-export const DiscountMaintenanceControllerFindAllV1SortBy = {
+export const DiscountsControllerFindAllV1SortBy = {
   name: 'name',
   type: 'type',
   valueType: 'valueType',
@@ -27432,65 +27962,65 @@ export const DiscountMaintenanceControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type DiscountMaintenanceControllerFindAllV1SortDirection = typeof DiscountMaintenanceControllerFindAllV1SortDirection[keyof typeof DiscountMaintenanceControllerFindAllV1SortDirection];
+export type DiscountsControllerFindAllV1SortDirection = typeof DiscountsControllerFindAllV1SortDirection[keyof typeof DiscountsControllerFindAllV1SortDirection];
 
 
-export const DiscountMaintenanceControllerFindAllV1SortDirection = {
+export const DiscountsControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type DiscountMaintenanceControllerFindOptionsV1Params = {
+export type DiscountsControllerFindOptionsV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-type?: DiscountMaintenanceControllerFindOptionsV1Type;
-valueType?: DiscountMaintenanceControllerFindOptionsV1ValueType;
+type?: DiscountsControllerFindOptionsV1Type;
+valueType?: DiscountsControllerFindOptionsV1ValueType;
 };
 
-export type DiscountMaintenanceControllerFindOptionsV1Type = typeof DiscountMaintenanceControllerFindOptionsV1Type[keyof typeof DiscountMaintenanceControllerFindOptionsV1Type];
+export type DiscountsControllerFindOptionsV1Type = typeof DiscountsControllerFindOptionsV1Type[keyof typeof DiscountsControllerFindOptionsV1Type];
 
 
-export const DiscountMaintenanceControllerFindOptionsV1Type = {
+export const DiscountsControllerFindOptionsV1Type = {
   SALES: 'SALES',
   PURCHASES: 'PURCHASES',
 } as const;
 
-export type DiscountMaintenanceControllerFindOptionsV1ValueType = typeof DiscountMaintenanceControllerFindOptionsV1ValueType[keyof typeof DiscountMaintenanceControllerFindOptionsV1ValueType];
+export type DiscountsControllerFindOptionsV1ValueType = typeof DiscountsControllerFindOptionsV1ValueType[keyof typeof DiscountsControllerFindOptionsV1ValueType];
 
 
-export const DiscountMaintenanceControllerFindOptionsV1ValueType = {
+export const DiscountsControllerFindOptionsV1ValueType = {
   PERCENTAGE: 'PERCENTAGE',
   FIXED: 'FIXED',
 } as const;
 
-export type DiscountMaintenanceControllerFindOptionsByTypeV1Params = {
+export type DiscountsControllerFindOptionsByTypeV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-type?: DiscountMaintenanceControllerFindOptionsByTypeV1Type;
-valueType?: DiscountMaintenanceControllerFindOptionsByTypeV1ValueType;
+type?: DiscountsControllerFindOptionsByTypeV1Type;
+valueType?: DiscountsControllerFindOptionsByTypeV1ValueType;
 };
 
-export type DiscountMaintenanceControllerFindOptionsByTypeV1Type = typeof DiscountMaintenanceControllerFindOptionsByTypeV1Type[keyof typeof DiscountMaintenanceControllerFindOptionsByTypeV1Type];
+export type DiscountsControllerFindOptionsByTypeV1Type = typeof DiscountsControllerFindOptionsByTypeV1Type[keyof typeof DiscountsControllerFindOptionsByTypeV1Type];
 
 
-export const DiscountMaintenanceControllerFindOptionsByTypeV1Type = {
+export const DiscountsControllerFindOptionsByTypeV1Type = {
   SALES: 'SALES',
   PURCHASES: 'PURCHASES',
 } as const;
 
-export type DiscountMaintenanceControllerFindOptionsByTypeV1ValueType = typeof DiscountMaintenanceControllerFindOptionsByTypeV1ValueType[keyof typeof DiscountMaintenanceControllerFindOptionsByTypeV1ValueType];
+export type DiscountsControllerFindOptionsByTypeV1ValueType = typeof DiscountsControllerFindOptionsByTypeV1ValueType[keyof typeof DiscountsControllerFindOptionsByTypeV1ValueType];
 
 
-export const DiscountMaintenanceControllerFindOptionsByTypeV1ValueType = {
+export const DiscountsControllerFindOptionsByTypeV1ValueType = {
   PERCENTAGE: 'PERCENTAGE',
   FIXED: 'FIXED',
 } as const;
 
-export type PartyMaintenanceControllerFindAllV1Params = {
+export type PartiesControllerFindAllV1Params = {
 /**
  * @maxLength 120
  */
@@ -27499,9 +28029,9 @@ query?: string;
  * @maxLength 120
  */
 search?: string;
-classification?: PartyMaintenanceControllerFindAllV1Classification;
-partyType?: PartyMaintenanceControllerFindAllV1PartyType;
-status?: PartyMaintenanceControllerFindAllV1Status;
+classification?: PartiesControllerFindAllV1Classification;
+partyType?: PartiesControllerFindAllV1PartyType;
+status?: PartiesControllerFindAllV1Status;
 /**
  * @minimum 1
  */
@@ -27516,40 +28046,40 @@ pageSize?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: PartyMaintenanceControllerFindAllV1SortBy;
-sortDirection?: PartyMaintenanceControllerFindAllV1SortDirection;
+sortBy?: PartiesControllerFindAllV1SortBy;
+sortDirection?: PartiesControllerFindAllV1SortDirection;
 };
 
-export type PartyMaintenanceControllerFindAllV1Classification = typeof PartyMaintenanceControllerFindAllV1Classification[keyof typeof PartyMaintenanceControllerFindAllV1Classification];
+export type PartiesControllerFindAllV1Classification = typeof PartiesControllerFindAllV1Classification[keyof typeof PartiesControllerFindAllV1Classification];
 
 
-export const PartyMaintenanceControllerFindAllV1Classification = {
+export const PartiesControllerFindAllV1Classification = {
   INDIVIDUAL: 'INDIVIDUAL',
   NON_INDIVIDUAL: 'NON_INDIVIDUAL',
 } as const;
 
-export type PartyMaintenanceControllerFindAllV1PartyType = typeof PartyMaintenanceControllerFindAllV1PartyType[keyof typeof PartyMaintenanceControllerFindAllV1PartyType];
+export type PartiesControllerFindAllV1PartyType = typeof PartiesControllerFindAllV1PartyType[keyof typeof PartiesControllerFindAllV1PartyType];
 
 
-export const PartyMaintenanceControllerFindAllV1PartyType = {
+export const PartiesControllerFindAllV1PartyType = {
   VENDOR: 'VENDOR',
   CUSTOMER: 'CUSTOMER',
   EMPLOYEE: 'EMPLOYEE',
   MEMBER: 'MEMBER',
 } as const;
 
-export type PartyMaintenanceControllerFindAllV1Status = typeof PartyMaintenanceControllerFindAllV1Status[keyof typeof PartyMaintenanceControllerFindAllV1Status];
+export type PartiesControllerFindAllV1Status = typeof PartiesControllerFindAllV1Status[keyof typeof PartiesControllerFindAllV1Status];
 
 
-export const PartyMaintenanceControllerFindAllV1Status = {
+export const PartiesControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type PartyMaintenanceControllerFindAllV1SortBy = typeof PartyMaintenanceControllerFindAllV1SortBy[keyof typeof PartyMaintenanceControllerFindAllV1SortBy];
+export type PartiesControllerFindAllV1SortBy = typeof PartiesControllerFindAllV1SortBy[keyof typeof PartiesControllerFindAllV1SortBy];
 
 
-export const PartyMaintenanceControllerFindAllV1SortBy = {
+export const PartiesControllerFindAllV1SortBy = {
   partyCodeNo: 'partyCodeNo',
   name: 'name',
   classification: 'classification',
@@ -27560,15 +28090,15 @@ export const PartyMaintenanceControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type PartyMaintenanceControllerFindAllV1SortDirection = typeof PartyMaintenanceControllerFindAllV1SortDirection[keyof typeof PartyMaintenanceControllerFindAllV1SortDirection];
+export type PartiesControllerFindAllV1SortDirection = typeof PartiesControllerFindAllV1SortDirection[keyof typeof PartiesControllerFindAllV1SortDirection];
 
 
-export const PartyMaintenanceControllerFindAllV1SortDirection = {
+export const PartiesControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type PartyMaintenanceControllerFindOptionListV1Params = {
+export type PartiesControllerFindOptionListV1Params = {
 /**
  * @maxLength 120
  */
@@ -27577,78 +28107,78 @@ partyType?: string;
  * @maxLength 120
  */
 partyTypes?: string;
-match?: PartyMaintenanceControllerFindOptionListV1Match;
-detail?: PartyMaintenanceControllerFindOptionListV1Detail;
-includeDetails?: PartyMaintenanceControllerFindOptionListV1IncludeDetails;
+match?: PartiesControllerFindOptionListV1Match;
+detail?: PartiesControllerFindOptionListV1Detail;
+includeDetails?: PartiesControllerFindOptionListV1IncludeDetails;
 /**
  * @maxLength 120
  */
 search?: string;
 };
 
-export type PartyMaintenanceControllerFindOptionListV1Match = typeof PartyMaintenanceControllerFindOptionListV1Match[keyof typeof PartyMaintenanceControllerFindOptionListV1Match];
+export type PartiesControllerFindOptionListV1Match = typeof PartiesControllerFindOptionListV1Match[keyof typeof PartiesControllerFindOptionListV1Match];
 
 
-export const PartyMaintenanceControllerFindOptionListV1Match = {
+export const PartiesControllerFindOptionListV1Match = {
   any: 'any',
   all: 'all',
 } as const;
 
-export type PartyMaintenanceControllerFindOptionListV1Detail = typeof PartyMaintenanceControllerFindOptionListV1Detail[keyof typeof PartyMaintenanceControllerFindOptionListV1Detail];
+export type PartiesControllerFindOptionListV1Detail = typeof PartiesControllerFindOptionListV1Detail[keyof typeof PartiesControllerFindOptionListV1Detail];
 
 
-export const PartyMaintenanceControllerFindOptionListV1Detail = {
+export const PartiesControllerFindOptionListV1Detail = {
   basic: 'basic',
   complete: 'complete',
 } as const;
 
-export type PartyMaintenanceControllerFindOptionListV1IncludeDetails = typeof PartyMaintenanceControllerFindOptionListV1IncludeDetails[keyof typeof PartyMaintenanceControllerFindOptionListV1IncludeDetails];
+export type PartiesControllerFindOptionListV1IncludeDetails = typeof PartiesControllerFindOptionListV1IncludeDetails[keyof typeof PartiesControllerFindOptionListV1IncludeDetails];
 
 
-export const PartyMaintenanceControllerFindOptionListV1IncludeDetails = {
+export const PartiesControllerFindOptionListV1IncludeDetails = {
   true: 'true',
   false: 'false',
 } as const;
 
-export type PartyMaintenanceControllerFindOptionsV1Params = {
+export type PartiesControllerFindOptionsV1Params = {
 /**
  * @maxLength 120
  */
 partyTypes?: string;
-match?: PartyMaintenanceControllerFindOptionsV1Match;
-detail?: PartyMaintenanceControllerFindOptionsV1Detail;
-includeDetails?: PartyMaintenanceControllerFindOptionsV1IncludeDetails;
+match?: PartiesControllerFindOptionsV1Match;
+detail?: PartiesControllerFindOptionsV1Detail;
+includeDetails?: PartiesControllerFindOptionsV1IncludeDetails;
 /**
  * @maxLength 120
  */
 search?: string;
 };
 
-export type PartyMaintenanceControllerFindOptionsV1Match = typeof PartyMaintenanceControllerFindOptionsV1Match[keyof typeof PartyMaintenanceControllerFindOptionsV1Match];
+export type PartiesControllerFindOptionsV1Match = typeof PartiesControllerFindOptionsV1Match[keyof typeof PartiesControllerFindOptionsV1Match];
 
 
-export const PartyMaintenanceControllerFindOptionsV1Match = {
+export const PartiesControllerFindOptionsV1Match = {
   any: 'any',
   all: 'all',
 } as const;
 
-export type PartyMaintenanceControllerFindOptionsV1Detail = typeof PartyMaintenanceControllerFindOptionsV1Detail[keyof typeof PartyMaintenanceControllerFindOptionsV1Detail];
+export type PartiesControllerFindOptionsV1Detail = typeof PartiesControllerFindOptionsV1Detail[keyof typeof PartiesControllerFindOptionsV1Detail];
 
 
-export const PartyMaintenanceControllerFindOptionsV1Detail = {
+export const PartiesControllerFindOptionsV1Detail = {
   basic: 'basic',
   complete: 'complete',
 } as const;
 
-export type PartyMaintenanceControllerFindOptionsV1IncludeDetails = typeof PartyMaintenanceControllerFindOptionsV1IncludeDetails[keyof typeof PartyMaintenanceControllerFindOptionsV1IncludeDetails];
+export type PartiesControllerFindOptionsV1IncludeDetails = typeof PartiesControllerFindOptionsV1IncludeDetails[keyof typeof PartiesControllerFindOptionsV1IncludeDetails];
 
 
-export const PartyMaintenanceControllerFindOptionsV1IncludeDetails = {
+export const PartiesControllerFindOptionsV1IncludeDetails = {
   true: 'true',
   false: 'false',
 } as const;
 
-export type BankMasterfileControllerFindAllV1Params = {
+export type BankAccountsControllerFindAllV1Params = {
 /**
  * Include inactive bank accounts in the results.
  */
@@ -27657,7 +28187,7 @@ includeInactive?: boolean;
  * @maxLength 120
  */
 search?: string;
-status?: BankMasterfileControllerFindAllV1Status;
+status?: BankAccountsControllerFindAllV1Status;
 /**
  * @maxLength 10
  */
@@ -27671,22 +28201,22 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: BankMasterfileControllerFindAllV1SortBy;
-sortDirection?: BankMasterfileControllerFindAllV1SortDirection;
+sortBy?: BankAccountsControllerFindAllV1SortBy;
+sortDirection?: BankAccountsControllerFindAllV1SortDirection;
 };
 
-export type BankMasterfileControllerFindAllV1Status = typeof BankMasterfileControllerFindAllV1Status[keyof typeof BankMasterfileControllerFindAllV1Status];
+export type BankAccountsControllerFindAllV1Status = typeof BankAccountsControllerFindAllV1Status[keyof typeof BankAccountsControllerFindAllV1Status];
 
 
-export const BankMasterfileControllerFindAllV1Status = {
+export const BankAccountsControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type BankMasterfileControllerFindAllV1SortBy = typeof BankMasterfileControllerFindAllV1SortBy[keyof typeof BankMasterfileControllerFindAllV1SortBy];
+export type BankAccountsControllerFindAllV1SortBy = typeof BankAccountsControllerFindAllV1SortBy[keyof typeof BankAccountsControllerFindAllV1SortBy];
 
 
-export const BankMasterfileControllerFindAllV1SortBy = {
+export const BankAccountsControllerFindAllV1SortBy = {
   bankName: 'bankName',
   branch: 'branch',
   accountName: 'accountName',
@@ -27696,15 +28226,15 @@ export const BankMasterfileControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type BankMasterfileControllerFindAllV1SortDirection = typeof BankMasterfileControllerFindAllV1SortDirection[keyof typeof BankMasterfileControllerFindAllV1SortDirection];
+export type BankAccountsControllerFindAllV1SortDirection = typeof BankAccountsControllerFindAllV1SortDirection[keyof typeof BankAccountsControllerFindAllV1SortDirection];
 
 
-export const BankMasterfileControllerFindAllV1SortDirection = {
+export const BankAccountsControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type BankMasterfileControllerFindOptionsV1Params = {
+export type BankAccountsControllerFindOptionsV1Params = {
 /**
  * Include inactive bank accounts in the results.
  */
@@ -27713,7 +28243,7 @@ includeInactive?: boolean;
  * @maxLength 120
  */
 search?: string;
-status?: BankMasterfileControllerFindOptionsV1Status;
+status?: BankAccountsControllerFindOptionsV1Status;
 /**
  * @maxLength 10
  */
@@ -27727,22 +28257,22 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: BankMasterfileControllerFindOptionsV1SortBy;
-sortDirection?: BankMasterfileControllerFindOptionsV1SortDirection;
+sortBy?: BankAccountsControllerFindOptionsV1SortBy;
+sortDirection?: BankAccountsControllerFindOptionsV1SortDirection;
 };
 
-export type BankMasterfileControllerFindOptionsV1Status = typeof BankMasterfileControllerFindOptionsV1Status[keyof typeof BankMasterfileControllerFindOptionsV1Status];
+export type BankAccountsControllerFindOptionsV1Status = typeof BankAccountsControllerFindOptionsV1Status[keyof typeof BankAccountsControllerFindOptionsV1Status];
 
 
-export const BankMasterfileControllerFindOptionsV1Status = {
+export const BankAccountsControllerFindOptionsV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type BankMasterfileControllerFindOptionsV1SortBy = typeof BankMasterfileControllerFindOptionsV1SortBy[keyof typeof BankMasterfileControllerFindOptionsV1SortBy];
+export type BankAccountsControllerFindOptionsV1SortBy = typeof BankAccountsControllerFindOptionsV1SortBy[keyof typeof BankAccountsControllerFindOptionsV1SortBy];
 
 
-export const BankMasterfileControllerFindOptionsV1SortBy = {
+export const BankAccountsControllerFindOptionsV1SortBy = {
   bankName: 'bankName',
   branch: 'branch',
   accountName: 'accountName',
@@ -27752,22 +28282,22 @@ export const BankMasterfileControllerFindOptionsV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type BankMasterfileControllerFindOptionsV1SortDirection = typeof BankMasterfileControllerFindOptionsV1SortDirection[keyof typeof BankMasterfileControllerFindOptionsV1SortDirection];
+export type BankAccountsControllerFindOptionsV1SortDirection = typeof BankAccountsControllerFindOptionsV1SortDirection[keyof typeof BankAccountsControllerFindOptionsV1SortDirection];
 
 
-export const BankMasterfileControllerFindOptionsV1SortDirection = {
+export const BankAccountsControllerFindOptionsV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type FundMaintenanceControllerFindAllV1Params = {
+export type FundsControllerFindAllV1Params = {
 /**
  * Search fund code, fund name or custodian
  * @maxLength 120
  */
 search?: string;
-classification?: FundMaintenanceControllerFindAllV1Classification;
-status?: FundMaintenanceControllerFindAllV1Status;
+classification?: FundsControllerFindAllV1Classification;
+status?: FundsControllerFindAllV1Status;
 custodianPartyId?: string;
 responsibilityCenterId?: string;
 branchUnitId?: number;
@@ -27780,22 +28310,22 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: FundMaintenanceControllerFindAllV1SortBy;
-sortDirection?: FundMaintenanceControllerFindAllV1SortDirection;
+sortBy?: FundsControllerFindAllV1SortBy;
+sortDirection?: FundsControllerFindAllV1SortDirection;
 };
 
-export type FundMaintenanceControllerFindAllV1Classification = typeof FundMaintenanceControllerFindAllV1Classification[keyof typeof FundMaintenanceControllerFindAllV1Classification];
+export type FundsControllerFindAllV1Classification = typeof FundsControllerFindAllV1Classification[keyof typeof FundsControllerFindAllV1Classification];
 
 
-export const FundMaintenanceControllerFindAllV1Classification = {
+export const FundsControllerFindAllV1Classification = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export type FundMaintenanceControllerFindAllV1Status = typeof FundMaintenanceControllerFindAllV1Status[keyof typeof FundMaintenanceControllerFindAllV1Status];
+export type FundsControllerFindAllV1Status = typeof FundsControllerFindAllV1Status[keyof typeof FundsControllerFindAllV1Status];
 
 
-export const FundMaintenanceControllerFindAllV1Status = {
+export const FundsControllerFindAllV1Status = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
@@ -27803,10 +28333,10 @@ export const FundMaintenanceControllerFindAllV1Status = {
   CLOSED: 'CLOSED',
 } as const;
 
-export type FundMaintenanceControllerFindAllV1SortBy = typeof FundMaintenanceControllerFindAllV1SortBy[keyof typeof FundMaintenanceControllerFindAllV1SortBy];
+export type FundsControllerFindAllV1SortBy = typeof FundsControllerFindAllV1SortBy[keyof typeof FundsControllerFindAllV1SortBy];
 
 
-export const FundMaintenanceControllerFindAllV1SortBy = {
+export const FundsControllerFindAllV1SortBy = {
   fundCode: 'fundCode',
   fundName: 'fundName',
   classification: 'classification',
@@ -27815,35 +28345,35 @@ export const FundMaintenanceControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type FundMaintenanceControllerFindAllV1SortDirection = typeof FundMaintenanceControllerFindAllV1SortDirection[keyof typeof FundMaintenanceControllerFindAllV1SortDirection];
+export type FundsControllerFindAllV1SortDirection = typeof FundsControllerFindAllV1SortDirection[keyof typeof FundsControllerFindAllV1SortDirection];
 
 
-export const FundMaintenanceControllerFindAllV1SortDirection = {
+export const FundsControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type FundMaintenanceControllerFindOptionsV1Params = {
-classification?: FundMaintenanceControllerFindOptionsV1Classification;
+export type FundsControllerFindOptionsV1Params = {
+classification?: FundsControllerFindOptionsV1Classification;
 /**
  * Defaults to ACTIVE
  */
-statuses?: FundMaintenanceControllerFindOptionsV1StatusesItem[];
+statuses?: FundsControllerFindOptionsV1StatusesItem[];
 branchUnitId?: number;
 };
 
-export type FundMaintenanceControllerFindOptionsV1Classification = typeof FundMaintenanceControllerFindOptionsV1Classification[keyof typeof FundMaintenanceControllerFindOptionsV1Classification];
+export type FundsControllerFindOptionsV1Classification = typeof FundsControllerFindOptionsV1Classification[keyof typeof FundsControllerFindOptionsV1Classification];
 
 
-export const FundMaintenanceControllerFindOptionsV1Classification = {
+export const FundsControllerFindOptionsV1Classification = {
   PETTY_CASH: 'PETTY_CASH',
   REVOLVING_FUND: 'REVOLVING_FUND',
 } as const;
 
-export type FundMaintenanceControllerFindOptionsV1StatusesItem = typeof FundMaintenanceControllerFindOptionsV1StatusesItem[keyof typeof FundMaintenanceControllerFindOptionsV1StatusesItem];
+export type FundsControllerFindOptionsV1StatusesItem = typeof FundsControllerFindOptionsV1StatusesItem[keyof typeof FundsControllerFindOptionsV1StatusesItem];
 
 
-export const FundMaintenanceControllerFindOptionsV1StatusesItem = {
+export const FundsControllerFindOptionsV1StatusesItem = {
   PENDING: 'PENDING',
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
@@ -27851,14 +28381,14 @@ export const FundMaintenanceControllerFindOptionsV1StatusesItem = {
   CLOSED: 'CLOSED',
 } as const;
 
-export type FundMaintenanceControllerGetBalanceV1Params = {
+export type FundsControllerGetBalanceV1Params = {
 /**
  * ISO date-time cutoff
  */
 asOf?: string;
 };
 
-export type FundMaintenanceControllerGetHistoryV1Params = {
+export type FundsControllerGetHistoryV1Params = {
 /**
  * Inclusive ISO date-time cutoff
  */
@@ -27878,11 +28408,11 @@ page?: number;
 limit?: number;
 };
 
-export type FundMaintenanceControllerGetAuditTrailV1Params = {
+export type FundsControllerGetAuditTrailV1Params = {
 all?: boolean;
 };
 
-export type DisbursementTypeControllerFindAllV1Params = {
+export type DisbursementTypesControllerFindAllV1Params = {
 /**
  * Search across disbursement type name, description, or generated account
  * @maxLength 120
@@ -27891,15 +28421,15 @@ search?: string;
 /**
  * Default account type filter
  */
-type?: DisbursementTypeControllerFindAllV1Type;
+type?: DisbursementTypesControllerFindAllV1Type;
 /**
  * Disbursement type status filter
  */
-status?: DisbursementTypeControllerFindAllV1Status;
+status?: DisbursementTypesControllerFindAllV1Status;
 /**
  * Account setup mode filter
  */
-accountSetupMode?: DisbursementTypeControllerFindAllV1AccountSetupMode;
+accountSetupMode?: DisbursementTypesControllerFindAllV1AccountSetupMode;
 /**
  * Page number
  * @minimum 1
@@ -27914,42 +28444,42 @@ limit?: number;
 /**
  * Field to sort by
  */
-sortBy?: DisbursementTypeControllerFindAllV1SortBy;
+sortBy?: DisbursementTypesControllerFindAllV1SortBy;
 /**
  * Sort direction
  */
-sortDirection?: DisbursementTypeControllerFindAllV1SortDirection;
+sortDirection?: DisbursementTypesControllerFindAllV1SortDirection;
 };
 
-export type DisbursementTypeControllerFindAllV1Type = typeof DisbursementTypeControllerFindAllV1Type[keyof typeof DisbursementTypeControllerFindAllV1Type];
+export type DisbursementTypesControllerFindAllV1Type = typeof DisbursementTypesControllerFindAllV1Type[keyof typeof DisbursementTypesControllerFindAllV1Type];
 
 
-export const DisbursementTypeControllerFindAllV1Type = {
+export const DisbursementTypesControllerFindAllV1Type = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type DisbursementTypeControllerFindAllV1Status = typeof DisbursementTypeControllerFindAllV1Status[keyof typeof DisbursementTypeControllerFindAllV1Status];
+export type DisbursementTypesControllerFindAllV1Status = typeof DisbursementTypesControllerFindAllV1Status[keyof typeof DisbursementTypesControllerFindAllV1Status];
 
 
-export const DisbursementTypeControllerFindAllV1Status = {
+export const DisbursementTypesControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type DisbursementTypeControllerFindAllV1AccountSetupMode = typeof DisbursementTypeControllerFindAllV1AccountSetupMode[keyof typeof DisbursementTypeControllerFindAllV1AccountSetupMode];
+export type DisbursementTypesControllerFindAllV1AccountSetupMode = typeof DisbursementTypesControllerFindAllV1AccountSetupMode[keyof typeof DisbursementTypesControllerFindAllV1AccountSetupMode];
 
 
-export const DisbursementTypeControllerFindAllV1AccountSetupMode = {
+export const DisbursementTypesControllerFindAllV1AccountSetupMode = {
   AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
-export type DisbursementTypeControllerFindAllV1SortBy = typeof DisbursementTypeControllerFindAllV1SortBy[keyof typeof DisbursementTypeControllerFindAllV1SortBy];
+export type DisbursementTypesControllerFindAllV1SortBy = typeof DisbursementTypesControllerFindAllV1SortBy[keyof typeof DisbursementTypesControllerFindAllV1SortBy];
 
 
-export const DisbursementTypeControllerFindAllV1SortBy = {
+export const DisbursementTypesControllerFindAllV1SortBy = {
   name: 'name',
   description: 'description',
   type: 'type',
@@ -27958,15 +28488,15 @@ export const DisbursementTypeControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type DisbursementTypeControllerFindAllV1SortDirection = typeof DisbursementTypeControllerFindAllV1SortDirection[keyof typeof DisbursementTypeControllerFindAllV1SortDirection];
+export type DisbursementTypesControllerFindAllV1SortDirection = typeof DisbursementTypesControllerFindAllV1SortDirection[keyof typeof DisbursementTypesControllerFindAllV1SortDirection];
 
 
-export const DisbursementTypeControllerFindAllV1SortDirection = {
+export const DisbursementTypesControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type DisbursementTypeControllerFindOptionsV1Params = {
+export type DisbursementTypesControllerFindOptionsV1Params = {
 /**
  * Search across disbursement type name, description, or generated expense account
  * @maxLength 120
@@ -27975,18 +28505,18 @@ search?: string;
 /**
  * Disbursement type status filter
  */
-status?: DisbursementTypeControllerFindOptionsV1Status;
+status?: DisbursementTypesControllerFindOptionsV1Status;
 };
 
-export type DisbursementTypeControllerFindOptionsV1Status = typeof DisbursementTypeControllerFindOptionsV1Status[keyof typeof DisbursementTypeControllerFindOptionsV1Status];
+export type DisbursementTypesControllerFindOptionsV1Status = typeof DisbursementTypesControllerFindOptionsV1Status[keyof typeof DisbursementTypesControllerFindOptionsV1Status];
 
 
-export const DisbursementTypeControllerFindOptionsV1Status = {
+export const DisbursementTypesControllerFindOptionsV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type CollectionTypeControllerFindAllV1Params = {
+export type CollectionTypesControllerFindAllV1Params = {
 /**
  * Search across collection type name, description, or generated account
  * @maxLength 120
@@ -27995,15 +28525,15 @@ search?: string;
 /**
  * Default account type filter
  */
-type?: CollectionTypeControllerFindAllV1Type;
+type?: CollectionTypesControllerFindAllV1Type;
 /**
  * Collection type status filter
  */
-status?: CollectionTypeControllerFindAllV1Status;
+status?: CollectionTypesControllerFindAllV1Status;
 /**
  * Account setup mode filter
  */
-accountSetupMode?: CollectionTypeControllerFindAllV1AccountSetupMode;
+accountSetupMode?: CollectionTypesControllerFindAllV1AccountSetupMode;
 /**
  * Page number
  * @minimum 1
@@ -28018,42 +28548,42 @@ limit?: number;
 /**
  * Field to sort by
  */
-sortBy?: CollectionTypeControllerFindAllV1SortBy;
+sortBy?: CollectionTypesControllerFindAllV1SortBy;
 /**
  * Sort direction
  */
-sortDirection?: CollectionTypeControllerFindAllV1SortDirection;
+sortDirection?: CollectionTypesControllerFindAllV1SortDirection;
 };
 
-export type CollectionTypeControllerFindAllV1Type = typeof CollectionTypeControllerFindAllV1Type[keyof typeof CollectionTypeControllerFindAllV1Type];
+export type CollectionTypesControllerFindAllV1Type = typeof CollectionTypesControllerFindAllV1Type[keyof typeof CollectionTypesControllerFindAllV1Type];
 
 
-export const CollectionTypeControllerFindAllV1Type = {
+export const CollectionTypesControllerFindAllV1Type = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
   FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
-export type CollectionTypeControllerFindAllV1Status = typeof CollectionTypeControllerFindAllV1Status[keyof typeof CollectionTypeControllerFindAllV1Status];
+export type CollectionTypesControllerFindAllV1Status = typeof CollectionTypesControllerFindAllV1Status[keyof typeof CollectionTypesControllerFindAllV1Status];
 
 
-export const CollectionTypeControllerFindAllV1Status = {
+export const CollectionTypesControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type CollectionTypeControllerFindAllV1AccountSetupMode = typeof CollectionTypeControllerFindAllV1AccountSetupMode[keyof typeof CollectionTypeControllerFindAllV1AccountSetupMode];
+export type CollectionTypesControllerFindAllV1AccountSetupMode = typeof CollectionTypesControllerFindAllV1AccountSetupMode[keyof typeof CollectionTypesControllerFindAllV1AccountSetupMode];
 
 
-export const CollectionTypeControllerFindAllV1AccountSetupMode = {
+export const CollectionTypesControllerFindAllV1AccountSetupMode = {
   AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
-export type CollectionTypeControllerFindAllV1SortBy = typeof CollectionTypeControllerFindAllV1SortBy[keyof typeof CollectionTypeControllerFindAllV1SortBy];
+export type CollectionTypesControllerFindAllV1SortBy = typeof CollectionTypesControllerFindAllV1SortBy[keyof typeof CollectionTypesControllerFindAllV1SortBy];
 
 
-export const CollectionTypeControllerFindAllV1SortBy = {
+export const CollectionTypesControllerFindAllV1SortBy = {
   name: 'name',
   description: 'description',
   type: 'type',
@@ -28062,15 +28592,15 @@ export const CollectionTypeControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type CollectionTypeControllerFindAllV1SortDirection = typeof CollectionTypeControllerFindAllV1SortDirection[keyof typeof CollectionTypeControllerFindAllV1SortDirection];
+export type CollectionTypesControllerFindAllV1SortDirection = typeof CollectionTypesControllerFindAllV1SortDirection[keyof typeof CollectionTypesControllerFindAllV1SortDirection];
 
 
-export const CollectionTypeControllerFindAllV1SortDirection = {
+export const CollectionTypesControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type CollectionTypeControllerFindOptionsV1Params = {
+export type CollectionTypesControllerFindOptionsV1Params = {
 /**
  * Include sales services and disbursement types for receipt collection rows
  */
@@ -28083,18 +28613,18 @@ search?: string;
 /**
  * Collection type status filter
  */
-status?: CollectionTypeControllerFindOptionsV1Status;
+status?: CollectionTypesControllerFindOptionsV1Status;
 };
 
-export type CollectionTypeControllerFindOptionsV1Status = typeof CollectionTypeControllerFindOptionsV1Status[keyof typeof CollectionTypeControllerFindOptionsV1Status];
+export type CollectionTypesControllerFindOptionsV1Status = typeof CollectionTypesControllerFindOptionsV1Status[keyof typeof CollectionTypesControllerFindOptionsV1Status];
 
 
-export const CollectionTypeControllerFindOptionsV1Status = {
+export const CollectionTypesControllerFindOptionsV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ServicesMaintenanceControllerFindAllV1Params = {
+export type ServicesControllerFindAllV1Params = {
 /**
  * Search term for service name, description, or account
  * @maxLength 120
@@ -28103,15 +28633,15 @@ search?: string;
 /**
  * Filter by status
  */
-status?: ServicesMaintenanceControllerFindAllV1Status;
+status?: ServicesControllerFindAllV1Status;
 /**
  * Filter by account setup mode
  */
-accountSetupMode?: ServicesMaintenanceControllerFindAllV1AccountSetupMode;
+accountSetupMode?: ServicesControllerFindAllV1AccountSetupMode;
 /**
  * Filter by service type
  */
-serviceType?: ServicesMaintenanceControllerFindAllV1ServiceType;
+serviceType?: ServicesControllerFindAllV1ServiceType;
 /**
  * Page number
  * @minimum 1
@@ -28126,41 +28656,41 @@ limit?: number;
 /**
  * Sort by field
  */
-sortBy?: ServicesMaintenanceControllerFindAllV1SortBy;
+sortBy?: ServicesControllerFindAllV1SortBy;
 /**
  * Sort direction
  */
-sortDirection?: ServicesMaintenanceControllerFindAllV1SortDirection;
+sortDirection?: ServicesControllerFindAllV1SortDirection;
 };
 
-export type ServicesMaintenanceControllerFindAllV1Status = typeof ServicesMaintenanceControllerFindAllV1Status[keyof typeof ServicesMaintenanceControllerFindAllV1Status];
+export type ServicesControllerFindAllV1Status = typeof ServicesControllerFindAllV1Status[keyof typeof ServicesControllerFindAllV1Status];
 
 
-export const ServicesMaintenanceControllerFindAllV1Status = {
+export const ServicesControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ServicesMaintenanceControllerFindAllV1AccountSetupMode = typeof ServicesMaintenanceControllerFindAllV1AccountSetupMode[keyof typeof ServicesMaintenanceControllerFindAllV1AccountSetupMode];
+export type ServicesControllerFindAllV1AccountSetupMode = typeof ServicesControllerFindAllV1AccountSetupMode[keyof typeof ServicesControllerFindAllV1AccountSetupMode];
 
 
-export const ServicesMaintenanceControllerFindAllV1AccountSetupMode = {
+export const ServicesControllerFindAllV1AccountSetupMode = {
   AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
-export type ServicesMaintenanceControllerFindAllV1ServiceType = typeof ServicesMaintenanceControllerFindAllV1ServiceType[keyof typeof ServicesMaintenanceControllerFindAllV1ServiceType];
+export type ServicesControllerFindAllV1ServiceType = typeof ServicesControllerFindAllV1ServiceType[keyof typeof ServicesControllerFindAllV1ServiceType];
 
 
-export const ServicesMaintenanceControllerFindAllV1ServiceType = {
+export const ServicesControllerFindAllV1ServiceType = {
   PURCHASES: 'PURCHASES',
   SALES: 'SALES',
 } as const;
 
-export type ServicesMaintenanceControllerFindAllV1SortBy = typeof ServicesMaintenanceControllerFindAllV1SortBy[keyof typeof ServicesMaintenanceControllerFindAllV1SortBy];
+export type ServicesControllerFindAllV1SortBy = typeof ServicesControllerFindAllV1SortBy[keyof typeof ServicesControllerFindAllV1SortBy];
 
 
-export const ServicesMaintenanceControllerFindAllV1SortBy = {
+export const ServicesControllerFindAllV1SortBy = {
   serviceName: 'serviceName',
   serviceType: 'serviceType',
   status: 'status',
@@ -28169,15 +28699,15 @@ export const ServicesMaintenanceControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type ServicesMaintenanceControllerFindAllV1SortDirection = typeof ServicesMaintenanceControllerFindAllV1SortDirection[keyof typeof ServicesMaintenanceControllerFindAllV1SortDirection];
+export type ServicesControllerFindAllV1SortDirection = typeof ServicesControllerFindAllV1SortDirection[keyof typeof ServicesControllerFindAllV1SortDirection];
 
 
-export const ServicesMaintenanceControllerFindAllV1SortDirection = {
+export const ServicesControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsV1Params = {
+export type ServicesControllerFindOptionsV1Params = {
 /**
  * Search term for service name, description, or account
  * @maxLength 120
@@ -28186,15 +28716,15 @@ search?: string;
 /**
  * Filter by status
  */
-status?: ServicesMaintenanceControllerFindOptionsV1Status;
+status?: ServicesControllerFindOptionsV1Status;
 /**
  * Filter by account setup mode
  */
-accountSetupMode?: ServicesMaintenanceControllerFindOptionsV1AccountSetupMode;
+accountSetupMode?: ServicesControllerFindOptionsV1AccountSetupMode;
 /**
  * Filter by service type
  */
-serviceType?: ServicesMaintenanceControllerFindOptionsV1ServiceType;
+serviceType?: ServicesControllerFindOptionsV1ServiceType;
 /**
  * Page number
  * @minimum 1
@@ -28209,41 +28739,41 @@ limit?: number;
 /**
  * Sort by field
  */
-sortBy?: ServicesMaintenanceControllerFindOptionsV1SortBy;
+sortBy?: ServicesControllerFindOptionsV1SortBy;
 /**
  * Sort direction
  */
-sortDirection?: ServicesMaintenanceControllerFindOptionsV1SortDirection;
+sortDirection?: ServicesControllerFindOptionsV1SortDirection;
 };
 
-export type ServicesMaintenanceControllerFindOptionsV1Status = typeof ServicesMaintenanceControllerFindOptionsV1Status[keyof typeof ServicesMaintenanceControllerFindOptionsV1Status];
+export type ServicesControllerFindOptionsV1Status = typeof ServicesControllerFindOptionsV1Status[keyof typeof ServicesControllerFindOptionsV1Status];
 
 
-export const ServicesMaintenanceControllerFindOptionsV1Status = {
+export const ServicesControllerFindOptionsV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsV1AccountSetupMode = typeof ServicesMaintenanceControllerFindOptionsV1AccountSetupMode[keyof typeof ServicesMaintenanceControllerFindOptionsV1AccountSetupMode];
+export type ServicesControllerFindOptionsV1AccountSetupMode = typeof ServicesControllerFindOptionsV1AccountSetupMode[keyof typeof ServicesControllerFindOptionsV1AccountSetupMode];
 
 
-export const ServicesMaintenanceControllerFindOptionsV1AccountSetupMode = {
+export const ServicesControllerFindOptionsV1AccountSetupMode = {
   AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsV1ServiceType = typeof ServicesMaintenanceControllerFindOptionsV1ServiceType[keyof typeof ServicesMaintenanceControllerFindOptionsV1ServiceType];
+export type ServicesControllerFindOptionsV1ServiceType = typeof ServicesControllerFindOptionsV1ServiceType[keyof typeof ServicesControllerFindOptionsV1ServiceType];
 
 
-export const ServicesMaintenanceControllerFindOptionsV1ServiceType = {
+export const ServicesControllerFindOptionsV1ServiceType = {
   PURCHASES: 'PURCHASES',
   SALES: 'SALES',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsV1SortBy = typeof ServicesMaintenanceControllerFindOptionsV1SortBy[keyof typeof ServicesMaintenanceControllerFindOptionsV1SortBy];
+export type ServicesControllerFindOptionsV1SortBy = typeof ServicesControllerFindOptionsV1SortBy[keyof typeof ServicesControllerFindOptionsV1SortBy];
 
 
-export const ServicesMaintenanceControllerFindOptionsV1SortBy = {
+export const ServicesControllerFindOptionsV1SortBy = {
   serviceName: 'serviceName',
   serviceType: 'serviceType',
   status: 'status',
@@ -28252,15 +28782,15 @@ export const ServicesMaintenanceControllerFindOptionsV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsV1SortDirection = typeof ServicesMaintenanceControllerFindOptionsV1SortDirection[keyof typeof ServicesMaintenanceControllerFindOptionsV1SortDirection];
+export type ServicesControllerFindOptionsV1SortDirection = typeof ServicesControllerFindOptionsV1SortDirection[keyof typeof ServicesControllerFindOptionsV1SortDirection];
 
 
-export const ServicesMaintenanceControllerFindOptionsV1SortDirection = {
+export const ServicesControllerFindOptionsV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsByTypeV1Params = {
+export type ServicesControllerFindOptionsByTypeV1Params = {
 /**
  * Search term for service name, description, or account
  * @maxLength 120
@@ -28269,15 +28799,15 @@ search?: string;
 /**
  * Filter by status
  */
-status?: ServicesMaintenanceControllerFindOptionsByTypeV1Status;
+status?: ServicesControllerFindOptionsByTypeV1Status;
 /**
  * Filter by account setup mode
  */
-accountSetupMode?: ServicesMaintenanceControllerFindOptionsByTypeV1AccountSetupMode;
+accountSetupMode?: ServicesControllerFindOptionsByTypeV1AccountSetupMode;
 /**
  * Filter by service type
  */
-serviceType?: ServicesMaintenanceControllerFindOptionsByTypeV1ServiceType;
+serviceType?: ServicesControllerFindOptionsByTypeV1ServiceType;
 /**
  * Page number
  * @minimum 1
@@ -28292,41 +28822,41 @@ limit?: number;
 /**
  * Sort by field
  */
-sortBy?: ServicesMaintenanceControllerFindOptionsByTypeV1SortBy;
+sortBy?: ServicesControllerFindOptionsByTypeV1SortBy;
 /**
  * Sort direction
  */
-sortDirection?: ServicesMaintenanceControllerFindOptionsByTypeV1SortDirection;
+sortDirection?: ServicesControllerFindOptionsByTypeV1SortDirection;
 };
 
-export type ServicesMaintenanceControllerFindOptionsByTypeV1Status = typeof ServicesMaintenanceControllerFindOptionsByTypeV1Status[keyof typeof ServicesMaintenanceControllerFindOptionsByTypeV1Status];
+export type ServicesControllerFindOptionsByTypeV1Status = typeof ServicesControllerFindOptionsByTypeV1Status[keyof typeof ServicesControllerFindOptionsByTypeV1Status];
 
 
-export const ServicesMaintenanceControllerFindOptionsByTypeV1Status = {
+export const ServicesControllerFindOptionsByTypeV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsByTypeV1AccountSetupMode = typeof ServicesMaintenanceControllerFindOptionsByTypeV1AccountSetupMode[keyof typeof ServicesMaintenanceControllerFindOptionsByTypeV1AccountSetupMode];
+export type ServicesControllerFindOptionsByTypeV1AccountSetupMode = typeof ServicesControllerFindOptionsByTypeV1AccountSetupMode[keyof typeof ServicesControllerFindOptionsByTypeV1AccountSetupMode];
 
 
-export const ServicesMaintenanceControllerFindOptionsByTypeV1AccountSetupMode = {
+export const ServicesControllerFindOptionsByTypeV1AccountSetupMode = {
   AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsByTypeV1ServiceType = typeof ServicesMaintenanceControllerFindOptionsByTypeV1ServiceType[keyof typeof ServicesMaintenanceControllerFindOptionsByTypeV1ServiceType];
+export type ServicesControllerFindOptionsByTypeV1ServiceType = typeof ServicesControllerFindOptionsByTypeV1ServiceType[keyof typeof ServicesControllerFindOptionsByTypeV1ServiceType];
 
 
-export const ServicesMaintenanceControllerFindOptionsByTypeV1ServiceType = {
+export const ServicesControllerFindOptionsByTypeV1ServiceType = {
   PURCHASES: 'PURCHASES',
   SALES: 'SALES',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsByTypeV1SortBy = typeof ServicesMaintenanceControllerFindOptionsByTypeV1SortBy[keyof typeof ServicesMaintenanceControllerFindOptionsByTypeV1SortBy];
+export type ServicesControllerFindOptionsByTypeV1SortBy = typeof ServicesControllerFindOptionsByTypeV1SortBy[keyof typeof ServicesControllerFindOptionsByTypeV1SortBy];
 
 
-export const ServicesMaintenanceControllerFindOptionsByTypeV1SortBy = {
+export const ServicesControllerFindOptionsByTypeV1SortBy = {
   serviceName: 'serviceName',
   serviceType: 'serviceType',
   status: 'status',
@@ -28335,22 +28865,22 @@ export const ServicesMaintenanceControllerFindOptionsByTypeV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type ServicesMaintenanceControllerFindOptionsByTypeV1SortDirection = typeof ServicesMaintenanceControllerFindOptionsByTypeV1SortDirection[keyof typeof ServicesMaintenanceControllerFindOptionsByTypeV1SortDirection];
+export type ServicesControllerFindOptionsByTypeV1SortDirection = typeof ServicesControllerFindOptionsByTypeV1SortDirection[keyof typeof ServicesControllerFindOptionsByTypeV1SortDirection];
 
 
-export const ServicesMaintenanceControllerFindOptionsByTypeV1SortDirection = {
+export const ServicesControllerFindOptionsByTypeV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type ResponsibilityCenterControllerFindAllV1Params = {
+export type ResponsibilityCentersControllerFindAllV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-status?: ResponsibilityCenterControllerFindAllV1Status;
-category?: ResponsibilityCenterControllerFindAllV1Category;
-financialType?: ResponsibilityCenterControllerFindAllV1FinancialType;
+status?: ResponsibilityCentersControllerFindAllV1Status;
+category?: ResponsibilityCentersControllerFindAllV1Category;
+financialType?: ResponsibilityCentersControllerFindAllV1FinancialType;
 classificationId?: string;
 typeId?: string;
 /**
@@ -28362,22 +28892,22 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: ResponsibilityCenterControllerFindAllV1SortBy;
-sortDirection?: ResponsibilityCenterControllerFindAllV1SortDirection;
+sortBy?: ResponsibilityCentersControllerFindAllV1SortBy;
+sortDirection?: ResponsibilityCentersControllerFindAllV1SortDirection;
 };
 
-export type ResponsibilityCenterControllerFindAllV1Status = typeof ResponsibilityCenterControllerFindAllV1Status[keyof typeof ResponsibilityCenterControllerFindAllV1Status];
+export type ResponsibilityCentersControllerFindAllV1Status = typeof ResponsibilityCentersControllerFindAllV1Status[keyof typeof ResponsibilityCentersControllerFindAllV1Status];
 
 
-export const ResponsibilityCenterControllerFindAllV1Status = {
+export const ResponsibilityCentersControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ResponsibilityCenterControllerFindAllV1Category = typeof ResponsibilityCenterControllerFindAllV1Category[keyof typeof ResponsibilityCenterControllerFindAllV1Category];
+export type ResponsibilityCentersControllerFindAllV1Category = typeof ResponsibilityCentersControllerFindAllV1Category[keyof typeof ResponsibilityCentersControllerFindAllV1Category];
 
 
-export const ResponsibilityCenterControllerFindAllV1Category = {
+export const ResponsibilityCentersControllerFindAllV1Category = {
   BRANCH: 'BRANCH',
   SECTION: 'SECTION',
   CORPORATE: 'CORPORATE',
@@ -28395,20 +28925,20 @@ export const ResponsibilityCenterControllerFindAllV1Category = {
   FLEET: 'FLEET',
 } as const;
 
-export type ResponsibilityCenterControllerFindAllV1FinancialType = typeof ResponsibilityCenterControllerFindAllV1FinancialType[keyof typeof ResponsibilityCenterControllerFindAllV1FinancialType];
+export type ResponsibilityCentersControllerFindAllV1FinancialType = typeof ResponsibilityCentersControllerFindAllV1FinancialType[keyof typeof ResponsibilityCentersControllerFindAllV1FinancialType];
 
 
-export const ResponsibilityCenterControllerFindAllV1FinancialType = {
+export const ResponsibilityCentersControllerFindAllV1FinancialType = {
   COST_CENTER: 'COST_CENTER',
   PROFIT_CENTER: 'PROFIT_CENTER',
   REVENUE_CENTER: 'REVENUE_CENTER',
   INVESTMENT_CENTER: 'INVESTMENT_CENTER',
 } as const;
 
-export type ResponsibilityCenterControllerFindAllV1SortBy = typeof ResponsibilityCenterControllerFindAllV1SortBy[keyof typeof ResponsibilityCenterControllerFindAllV1SortBy];
+export type ResponsibilityCentersControllerFindAllV1SortBy = typeof ResponsibilityCentersControllerFindAllV1SortBy[keyof typeof ResponsibilityCentersControllerFindAllV1SortBy];
 
 
-export const ResponsibilityCenterControllerFindAllV1SortBy = {
+export const ResponsibilityCentersControllerFindAllV1SortBy = {
   code: 'code',
   name: 'name',
   category: 'category',
@@ -28419,22 +28949,22 @@ export const ResponsibilityCenterControllerFindAllV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type ResponsibilityCenterControllerFindAllV1SortDirection = typeof ResponsibilityCenterControllerFindAllV1SortDirection[keyof typeof ResponsibilityCenterControllerFindAllV1SortDirection];
+export type ResponsibilityCentersControllerFindAllV1SortDirection = typeof ResponsibilityCentersControllerFindAllV1SortDirection[keyof typeof ResponsibilityCentersControllerFindAllV1SortDirection];
 
 
-export const ResponsibilityCenterControllerFindAllV1SortDirection = {
+export const ResponsibilityCentersControllerFindAllV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsV1Params = {
+export type ResponsibilityCentersControllerFindOptionsV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-status?: ResponsibilityCenterControllerFindOptionsV1Status;
-category?: ResponsibilityCenterControllerFindOptionsV1Category;
-financialType?: ResponsibilityCenterControllerFindOptionsV1FinancialType;
+status?: ResponsibilityCentersControllerFindOptionsV1Status;
+category?: ResponsibilityCentersControllerFindOptionsV1Category;
+financialType?: ResponsibilityCentersControllerFindOptionsV1FinancialType;
 classificationId?: string;
 typeId?: string;
 /**
@@ -28446,22 +28976,22 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: ResponsibilityCenterControllerFindOptionsV1SortBy;
-sortDirection?: ResponsibilityCenterControllerFindOptionsV1SortDirection;
+sortBy?: ResponsibilityCentersControllerFindOptionsV1SortBy;
+sortDirection?: ResponsibilityCentersControllerFindOptionsV1SortDirection;
 };
 
-export type ResponsibilityCenterControllerFindOptionsV1Status = typeof ResponsibilityCenterControllerFindOptionsV1Status[keyof typeof ResponsibilityCenterControllerFindOptionsV1Status];
+export type ResponsibilityCentersControllerFindOptionsV1Status = typeof ResponsibilityCentersControllerFindOptionsV1Status[keyof typeof ResponsibilityCentersControllerFindOptionsV1Status];
 
 
-export const ResponsibilityCenterControllerFindOptionsV1Status = {
+export const ResponsibilityCentersControllerFindOptionsV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsV1Category = typeof ResponsibilityCenterControllerFindOptionsV1Category[keyof typeof ResponsibilityCenterControllerFindOptionsV1Category];
+export type ResponsibilityCentersControllerFindOptionsV1Category = typeof ResponsibilityCentersControllerFindOptionsV1Category[keyof typeof ResponsibilityCentersControllerFindOptionsV1Category];
 
 
-export const ResponsibilityCenterControllerFindOptionsV1Category = {
+export const ResponsibilityCentersControllerFindOptionsV1Category = {
   BRANCH: 'BRANCH',
   SECTION: 'SECTION',
   CORPORATE: 'CORPORATE',
@@ -28479,20 +29009,20 @@ export const ResponsibilityCenterControllerFindOptionsV1Category = {
   FLEET: 'FLEET',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsV1FinancialType = typeof ResponsibilityCenterControllerFindOptionsV1FinancialType[keyof typeof ResponsibilityCenterControllerFindOptionsV1FinancialType];
+export type ResponsibilityCentersControllerFindOptionsV1FinancialType = typeof ResponsibilityCentersControllerFindOptionsV1FinancialType[keyof typeof ResponsibilityCentersControllerFindOptionsV1FinancialType];
 
 
-export const ResponsibilityCenterControllerFindOptionsV1FinancialType = {
+export const ResponsibilityCentersControllerFindOptionsV1FinancialType = {
   COST_CENTER: 'COST_CENTER',
   PROFIT_CENTER: 'PROFIT_CENTER',
   REVENUE_CENTER: 'REVENUE_CENTER',
   INVESTMENT_CENTER: 'INVESTMENT_CENTER',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsV1SortBy = typeof ResponsibilityCenterControllerFindOptionsV1SortBy[keyof typeof ResponsibilityCenterControllerFindOptionsV1SortBy];
+export type ResponsibilityCentersControllerFindOptionsV1SortBy = typeof ResponsibilityCentersControllerFindOptionsV1SortBy[keyof typeof ResponsibilityCentersControllerFindOptionsV1SortBy];
 
 
-export const ResponsibilityCenterControllerFindOptionsV1SortBy = {
+export const ResponsibilityCentersControllerFindOptionsV1SortBy = {
   code: 'code',
   name: 'name',
   category: 'category',
@@ -28503,22 +29033,22 @@ export const ResponsibilityCenterControllerFindOptionsV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsV1SortDirection = typeof ResponsibilityCenterControllerFindOptionsV1SortDirection[keyof typeof ResponsibilityCenterControllerFindOptionsV1SortDirection];
+export type ResponsibilityCentersControllerFindOptionsV1SortDirection = typeof ResponsibilityCentersControllerFindOptionsV1SortDirection[keyof typeof ResponsibilityCentersControllerFindOptionsV1SortDirection];
 
 
-export const ResponsibilityCenterControllerFindOptionsV1SortDirection = {
+export const ResponsibilityCentersControllerFindOptionsV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsByTypeV1Params = {
+export type ResponsibilityCentersControllerFindOptionsByTypeV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-status?: ResponsibilityCenterControllerFindOptionsByTypeV1Status;
-category?: ResponsibilityCenterControllerFindOptionsByTypeV1Category;
-financialType?: ResponsibilityCenterControllerFindOptionsByTypeV1FinancialType;
+status?: ResponsibilityCentersControllerFindOptionsByTypeV1Status;
+category?: ResponsibilityCentersControllerFindOptionsByTypeV1Category;
+financialType?: ResponsibilityCentersControllerFindOptionsByTypeV1FinancialType;
 classificationId?: string;
 typeId?: string;
 /**
@@ -28530,22 +29060,22 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: ResponsibilityCenterControllerFindOptionsByTypeV1SortBy;
-sortDirection?: ResponsibilityCenterControllerFindOptionsByTypeV1SortDirection;
+sortBy?: ResponsibilityCentersControllerFindOptionsByTypeV1SortBy;
+sortDirection?: ResponsibilityCentersControllerFindOptionsByTypeV1SortDirection;
 };
 
-export type ResponsibilityCenterControllerFindOptionsByTypeV1Status = typeof ResponsibilityCenterControllerFindOptionsByTypeV1Status[keyof typeof ResponsibilityCenterControllerFindOptionsByTypeV1Status];
+export type ResponsibilityCentersControllerFindOptionsByTypeV1Status = typeof ResponsibilityCentersControllerFindOptionsByTypeV1Status[keyof typeof ResponsibilityCentersControllerFindOptionsByTypeV1Status];
 
 
-export const ResponsibilityCenterControllerFindOptionsByTypeV1Status = {
+export const ResponsibilityCentersControllerFindOptionsByTypeV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsByTypeV1Category = typeof ResponsibilityCenterControllerFindOptionsByTypeV1Category[keyof typeof ResponsibilityCenterControllerFindOptionsByTypeV1Category];
+export type ResponsibilityCentersControllerFindOptionsByTypeV1Category = typeof ResponsibilityCentersControllerFindOptionsByTypeV1Category[keyof typeof ResponsibilityCentersControllerFindOptionsByTypeV1Category];
 
 
-export const ResponsibilityCenterControllerFindOptionsByTypeV1Category = {
+export const ResponsibilityCentersControllerFindOptionsByTypeV1Category = {
   BRANCH: 'BRANCH',
   SECTION: 'SECTION',
   CORPORATE: 'CORPORATE',
@@ -28563,20 +29093,20 @@ export const ResponsibilityCenterControllerFindOptionsByTypeV1Category = {
   FLEET: 'FLEET',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsByTypeV1FinancialType = typeof ResponsibilityCenterControllerFindOptionsByTypeV1FinancialType[keyof typeof ResponsibilityCenterControllerFindOptionsByTypeV1FinancialType];
+export type ResponsibilityCentersControllerFindOptionsByTypeV1FinancialType = typeof ResponsibilityCentersControllerFindOptionsByTypeV1FinancialType[keyof typeof ResponsibilityCentersControllerFindOptionsByTypeV1FinancialType];
 
 
-export const ResponsibilityCenterControllerFindOptionsByTypeV1FinancialType = {
+export const ResponsibilityCentersControllerFindOptionsByTypeV1FinancialType = {
   COST_CENTER: 'COST_CENTER',
   PROFIT_CENTER: 'PROFIT_CENTER',
   REVENUE_CENTER: 'REVENUE_CENTER',
   INVESTMENT_CENTER: 'INVESTMENT_CENTER',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsByTypeV1SortBy = typeof ResponsibilityCenterControllerFindOptionsByTypeV1SortBy[keyof typeof ResponsibilityCenterControllerFindOptionsByTypeV1SortBy];
+export type ResponsibilityCentersControllerFindOptionsByTypeV1SortBy = typeof ResponsibilityCentersControllerFindOptionsByTypeV1SortBy[keyof typeof ResponsibilityCentersControllerFindOptionsByTypeV1SortBy];
 
 
-export const ResponsibilityCenterControllerFindOptionsByTypeV1SortBy = {
+export const ResponsibilityCentersControllerFindOptionsByTypeV1SortBy = {
   code: 'code',
   name: 'name',
   category: 'category',
@@ -28587,22 +29117,22 @@ export const ResponsibilityCenterControllerFindOptionsByTypeV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type ResponsibilityCenterControllerFindOptionsByTypeV1SortDirection = typeof ResponsibilityCenterControllerFindOptionsByTypeV1SortDirection[keyof typeof ResponsibilityCenterControllerFindOptionsByTypeV1SortDirection];
+export type ResponsibilityCentersControllerFindOptionsByTypeV1SortDirection = typeof ResponsibilityCentersControllerFindOptionsByTypeV1SortDirection[keyof typeof ResponsibilityCentersControllerFindOptionsByTypeV1SortDirection];
 
 
-export const ResponsibilityCenterControllerFindOptionsByTypeV1SortDirection = {
+export const ResponsibilityCentersControllerFindOptionsByTypeV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type ResponsibilityCenterControllerFindTreeV1Params = {
+export type ResponsibilityCentersControllerFindTreeV1Params = {
 /**
  * @maxLength 120
  */
 search?: string;
-status?: ResponsibilityCenterControllerFindTreeV1Status;
-category?: ResponsibilityCenterControllerFindTreeV1Category;
-financialType?: ResponsibilityCenterControllerFindTreeV1FinancialType;
+status?: ResponsibilityCentersControllerFindTreeV1Status;
+category?: ResponsibilityCentersControllerFindTreeV1Category;
+financialType?: ResponsibilityCentersControllerFindTreeV1FinancialType;
 classificationId?: string;
 typeId?: string;
 /**
@@ -28614,22 +29144,22 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
-sortBy?: ResponsibilityCenterControllerFindTreeV1SortBy;
-sortDirection?: ResponsibilityCenterControllerFindTreeV1SortDirection;
+sortBy?: ResponsibilityCentersControllerFindTreeV1SortBy;
+sortDirection?: ResponsibilityCentersControllerFindTreeV1SortDirection;
 };
 
-export type ResponsibilityCenterControllerFindTreeV1Status = typeof ResponsibilityCenterControllerFindTreeV1Status[keyof typeof ResponsibilityCenterControllerFindTreeV1Status];
+export type ResponsibilityCentersControllerFindTreeV1Status = typeof ResponsibilityCentersControllerFindTreeV1Status[keyof typeof ResponsibilityCentersControllerFindTreeV1Status];
 
 
-export const ResponsibilityCenterControllerFindTreeV1Status = {
+export const ResponsibilityCentersControllerFindTreeV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type ResponsibilityCenterControllerFindTreeV1Category = typeof ResponsibilityCenterControllerFindTreeV1Category[keyof typeof ResponsibilityCenterControllerFindTreeV1Category];
+export type ResponsibilityCentersControllerFindTreeV1Category = typeof ResponsibilityCentersControllerFindTreeV1Category[keyof typeof ResponsibilityCentersControllerFindTreeV1Category];
 
 
-export const ResponsibilityCenterControllerFindTreeV1Category = {
+export const ResponsibilityCentersControllerFindTreeV1Category = {
   BRANCH: 'BRANCH',
   SECTION: 'SECTION',
   CORPORATE: 'CORPORATE',
@@ -28647,20 +29177,20 @@ export const ResponsibilityCenterControllerFindTreeV1Category = {
   FLEET: 'FLEET',
 } as const;
 
-export type ResponsibilityCenterControllerFindTreeV1FinancialType = typeof ResponsibilityCenterControllerFindTreeV1FinancialType[keyof typeof ResponsibilityCenterControllerFindTreeV1FinancialType];
+export type ResponsibilityCentersControllerFindTreeV1FinancialType = typeof ResponsibilityCentersControllerFindTreeV1FinancialType[keyof typeof ResponsibilityCentersControllerFindTreeV1FinancialType];
 
 
-export const ResponsibilityCenterControllerFindTreeV1FinancialType = {
+export const ResponsibilityCentersControllerFindTreeV1FinancialType = {
   COST_CENTER: 'COST_CENTER',
   PROFIT_CENTER: 'PROFIT_CENTER',
   REVENUE_CENTER: 'REVENUE_CENTER',
   INVESTMENT_CENTER: 'INVESTMENT_CENTER',
 } as const;
 
-export type ResponsibilityCenterControllerFindTreeV1SortBy = typeof ResponsibilityCenterControllerFindTreeV1SortBy[keyof typeof ResponsibilityCenterControllerFindTreeV1SortBy];
+export type ResponsibilityCentersControllerFindTreeV1SortBy = typeof ResponsibilityCentersControllerFindTreeV1SortBy[keyof typeof ResponsibilityCentersControllerFindTreeV1SortBy];
 
 
-export const ResponsibilityCenterControllerFindTreeV1SortBy = {
+export const ResponsibilityCentersControllerFindTreeV1SortBy = {
   code: 'code',
   name: 'name',
   category: 'category',
@@ -28671,19 +29201,19 @@ export const ResponsibilityCenterControllerFindTreeV1SortBy = {
   updatedAt: 'updatedAt',
 } as const;
 
-export type ResponsibilityCenterControllerFindTreeV1SortDirection = typeof ResponsibilityCenterControllerFindTreeV1SortDirection[keyof typeof ResponsibilityCenterControllerFindTreeV1SortDirection];
+export type ResponsibilityCentersControllerFindTreeV1SortDirection = typeof ResponsibilityCentersControllerFindTreeV1SortDirection[keyof typeof ResponsibilityCentersControllerFindTreeV1SortDirection];
 
 
-export const ResponsibilityCenterControllerFindTreeV1SortDirection = {
+export const ResponsibilityCentersControllerFindTreeV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
 
-export type ResponsibilityCenterControllerFindTypesV1Params = {
+export type ResponsibilityCentersControllerFindTypesV1Params = {
 classificationId?: string;
 };
 
-export type ResponsibilityCenterControllerSuggestCodeV1Params = {
+export type ResponsibilityCentersControllerSuggestCodeV1Params = {
 typeId: string;
 };
 
@@ -31539,6 +32069,20 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type BankDepositControllerListV1Params = {
+/**
+ * Active company branch ID.
+ */
+branchUnitId: number;
+};
+
+export type BankDepositControllerAvailableV1Params = {
+/**
+ * Active company branch ID.
+ */
+branchUnitId: number;
+};
+
 export type AdvancesToSuppliersControllerFindAllV1Params = {
 /**
  * @minimum 1
@@ -31821,7 +32365,7 @@ export type CashVoucherControllerRemoveV1200 = {
   message?: string;
 };
 
-export type PaymentAndCheckReleaseControllerFindAllV1Params = {
+export type CashAndCheckReleaseControllerFindAllV1Params = {
 /**
  * @minimum 1
  */
@@ -31832,44 +32376,57 @@ page?: number;
  */
 limit?: number;
 /**
- * Search check number, DV number, payee, bank or linked Cash Advance number.
+ * Search check number, voucher number, payee, bank, released to or linked Cash Advance number.
  */
 search?: string;
-status?: PaymentAndCheckReleaseControllerFindAllV1Status;
+status?: CashAndCheckReleaseControllerFindAllV1Status;
 /**
- * Bank name filter (contains).
+ * CV lists cash only; DV lists checks only.
+ */
+voucherType?: CashAndCheckReleaseControllerFindAllV1VoucherType;
+/**
+ * Bank name filter (contains). Cash rows have no bank.
  */
 bankName?: string;
 /**
- * Check date from (YYYY-MM-DD).
+ * Date from (YYYY-MM-DD): check date, or document date for cash.
  */
 startDate?: string;
 /**
- * Check date to (YYYY-MM-DD).
+ * Date to (YYYY-MM-DD): check date, or document date for cash.
  */
 endDate?: string;
 branchUnitId?: number;
-sortBy?: PaymentAndCheckReleaseControllerFindAllV1SortBy;
-sortOrder?: PaymentAndCheckReleaseControllerFindAllV1SortOrder;
+sortBy?: CashAndCheckReleaseControllerFindAllV1SortBy;
+sortOrder?: CashAndCheckReleaseControllerFindAllV1SortOrder;
 };
 
-export type PaymentAndCheckReleaseControllerFindAllV1Status = typeof PaymentAndCheckReleaseControllerFindAllV1Status[keyof typeof PaymentAndCheckReleaseControllerFindAllV1Status];
+export type CashAndCheckReleaseControllerFindAllV1Status = typeof CashAndCheckReleaseControllerFindAllV1Status[keyof typeof CashAndCheckReleaseControllerFindAllV1Status];
 
 
-export const PaymentAndCheckReleaseControllerFindAllV1Status = {
+export const CashAndCheckReleaseControllerFindAllV1Status = {
   UNRELEASED: 'UNRELEASED',
   RELEASED: 'RELEASED',
   CLEARED: 'CLEARED',
   CANCELLED: 'CANCELLED',
 } as const;
 
-export type PaymentAndCheckReleaseControllerFindAllV1SortBy = typeof PaymentAndCheckReleaseControllerFindAllV1SortBy[keyof typeof PaymentAndCheckReleaseControllerFindAllV1SortBy];
+export type CashAndCheckReleaseControllerFindAllV1VoucherType = typeof CashAndCheckReleaseControllerFindAllV1VoucherType[keyof typeof CashAndCheckReleaseControllerFindAllV1VoucherType];
 
 
-export const PaymentAndCheckReleaseControllerFindAllV1SortBy = {
+export const CashAndCheckReleaseControllerFindAllV1VoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
+export type CashAndCheckReleaseControllerFindAllV1SortBy = typeof CashAndCheckReleaseControllerFindAllV1SortBy[keyof typeof CashAndCheckReleaseControllerFindAllV1SortBy];
+
+
+export const CashAndCheckReleaseControllerFindAllV1SortBy = {
   checkDate: 'checkDate',
   checkNo: 'checkNo',
-  dvNo: 'dvNo',
+  voucherNo: 'voucherNo',
+  voucherType: 'voucherType',
   payee: 'payee',
   bankName: 'bankName',
   amount: 'amount',
@@ -31877,10 +32434,10 @@ export const PaymentAndCheckReleaseControllerFindAllV1SortBy = {
   releasedAt: 'releasedAt',
 } as const;
 
-export type PaymentAndCheckReleaseControllerFindAllV1SortOrder = typeof PaymentAndCheckReleaseControllerFindAllV1SortOrder[keyof typeof PaymentAndCheckReleaseControllerFindAllV1SortOrder];
+export type CashAndCheckReleaseControllerFindAllV1SortOrder = typeof CashAndCheckReleaseControllerFindAllV1SortOrder[keyof typeof CashAndCheckReleaseControllerFindAllV1SortOrder];
 
 
-export const PaymentAndCheckReleaseControllerFindAllV1SortOrder = {
+export const CashAndCheckReleaseControllerFindAllV1SortOrder = {
   asc: 'asc',
   desc: 'desc',
 } as const;

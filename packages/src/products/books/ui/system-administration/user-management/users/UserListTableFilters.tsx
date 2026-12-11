@@ -32,7 +32,7 @@ export function UserListTableFilters({
 					label="Search users"
 					value={query}
 					onChange={onQueryChange}
-					placeholder="Search users..."
+					placeholder="Search Users"
 				/>
 				<ModuleTableFilterSelect
 					label="User Role"

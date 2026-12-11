@@ -12,7 +12,7 @@ import {
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import {
   ModuleDataEntry,
   type ModuleDataEntryClearAction,
@@ -34,7 +34,7 @@ type SalesQuotationEntrySectionProps = {
   discountOptions: Discount[];
   title?: string;
   requiredItemType?: ItemType;
-  /** Master record the line "Add" action creates: Item Master (goods, default) or Services Maintenance. */
+  /** Master record the line "Add" action creates: Item Master (goods, default) or Services. */
   itemSource?: SalesEntryItemSource;
   /** Show amount columns in the SQ totals order (DISCT AMT, LESS DISCR, NET AMT, VAT, TOTAL AMT). */
   useSummaryColumnOrder?: boolean;
@@ -51,9 +51,6 @@ const DefaultVisibleSalesQuotationColumnIds = [
   "quantity",
   "itemPrice",
   "grossAmount",
-  "discountMaintenanceId",
-  "discountValue",
-  "discountAmount",
   "vatAmount",
   "netAmount",
 ];
@@ -65,9 +62,6 @@ const SummaryVisibleSalesQuotationColumnIds = [
   "quantity",
   "itemPrice",
   "grossAmount",
-  "discountMaintenanceId",
-  "discountValue",
-  "discountAmount",
   "netOfVatAmount",
   "vatAmount",
   "grossWithVatAmount",
@@ -87,7 +81,10 @@ const DefaultSalesQuotationColumnWidths: Record<string, number> = {
   netAmount: 110,
 };
 
-/** Services Maintenance records have no item code, barcode, or category, so those inventory columns are dropped. */
+/** Discount columns stay hidden until a line has a discount (or the user shows them from Column). */
+const SalesQuotationDiscountColumnIds = ["discountMaintenanceId", "discountValue", "discountAmount"];
+
+/** Services records have no item code, barcode, or category, so those inventory columns are dropped. */
 const ServiceSourceHiddenColumnIds = ["itemCode", "barcode", "itemCategory"];
 
 const ServiceSourceColumnHeaders: Record<string, string> = {
@@ -116,7 +113,7 @@ export function SalesQuotationEntrySection({
   const defaultVisibleColumnIds = useSummaryColumnOrder ? SummaryVisibleSalesQuotationColumnIds : DefaultVisibleSalesQuotationColumnIds;
   const maintenance = useSalesEntryMaintenance();
   const { canCreateDiscount, setDrawer } = maintenance;
-  const isServiceSource = itemSource === "services-maintenance";
+  const isServiceSource = itemSource === "services";
   const canCreateItem = isServiceSource ? maintenance.canCreateService : maintenance.canCreateItem;
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(defaultVisibleColumnIds);
   useEffect(() => {
@@ -124,6 +121,10 @@ export function SalesQuotationEntrySection({
       ? [...new Set([...current, "ewtRate", "ewtAmount"])]
       : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"));
   }, [cwtEnabled]);
+  const hasDiscount = rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discountAmount) > 0);
+  useEffect(() => {
+    if (hasDiscount) setVisibleColumnIds((current) => [...new Set([...current, ...SalesQuotationDiscountColumnIds])]);
+  }, [hasDiscount]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
       onRowsChange(rows.map((row) => {
@@ -149,6 +150,7 @@ export function SalesQuotationEntrySection({
     () => {
       const lineColumns = createSalesQuotationLineColumns(isReadonly, updateEntry, itemOptions, discountOptions, isCwtRateFromParty, true, {
         isDiscountLocked: discountReadonly,
+        isVatInclusiveLocked: !isServiceSource,
         addItemLabel: isServiceSource ? "Add Service" : undefined,
         itemPlaceholder: isServiceSource ? "Select service" : undefined,
         itemSearchPlaceholder: isServiceSource ? "Search service name" : undefined,
@@ -285,6 +287,7 @@ export function SalesQuotationEntrySection({
           { id: "excel", label: "Excel", onSelect: () => undefined },
           { id: "pdf", label: "PDF", onSelect: () => undefined },
         ]}
+        fitColumnsToContainer
         isDraggable
         isReadonly={isReadonly}
         rows={rows}
@@ -311,7 +314,7 @@ export function SalesQuotationEntrySection({
         onRemoveRow={removeRow}
         onResetColumns={() => {
           onCwtEnabledChange(false);
-          setVisibleColumnIds(defaultVisibleColumnIds);
+          setVisibleColumnIds(hasDiscount ? [...defaultVisibleColumnIds, ...SalesQuotationDiscountColumnIds] : defaultVisibleColumnIds);
         }}
         onToggleColumnVisibility={toggleColumnVisibility}
         onUpdateColumnHeader={() => undefined}

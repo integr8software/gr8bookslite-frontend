@@ -23,14 +23,14 @@ const DefaultSectionIcon: MainIconName = "settings";
 const SectionAccessKeys: Record<string, MainAccessKey> = {
   dashboard: "dashboard",
   maintenance: "maintenance.chartOfAccounts",
-  "financial-maintenance": "maintenance.chartOfAccounts",
+  "financial-setup": "maintenance.chartOfAccounts",
   "item-management": "maintenance.item",
-  "party-management": "maintenance.party",
+  "parties": "maintenance.party",
   "project-maintenance": "maintenance.project",
   "warehouse-management": "maintenance.warehouse",
   "delivery-vehicle-management": "maintenance.deliveryVehicle",
-  "cash-receipt": "cashReceipt",
-  "cash-disbursement": "cashDisbursement",
+  "cash-receipts": "cashReceipt",
+  "cash-disbursements": "cashDisbursement",
   "accounts-payable": "accountsPayable",
   "general-journal": "generalJournal",
   sales: "sales",
@@ -81,7 +81,7 @@ export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNav
   // The backend appends a fallback link for entitled modules missing from the sidebar template; a module with
   // no page would link to /not-found, so it is left out.
   return items
-    .filter((item) => item.itemType !== "LINK" || getModuleRoute(item.moduleCode) !== MODULE_ROUTE_FALLBACK)
+    .filter((item) => item.itemType !== "LINK" || getModuleRoute(toModuleCode(item.moduleCode)) !== MODULE_ROUTE_FALLBACK)
     .map(mapSection);
 }
 
@@ -117,7 +117,7 @@ function mapItem(item: AuthUserModuleItem, inheritedAccessKey: MainAccessKey): M
     permissionCode: item.permissionCode ?? undefined,
     requiredActions: getRequiredActions(item),
   };
-  const href = link ? getModuleRoute(link.moduleCode) : MODULE_ROUTE_FALLBACK;
+  const href = link ? getModuleRoute(toModuleCode(link.moduleCode)) : MODULE_ROUTE_FALLBACK;
   const children = item.children.length
     ? item.children.map((child) => mapItem(child, access.accessKey))
     : createModuleSubpages(item, href, access);

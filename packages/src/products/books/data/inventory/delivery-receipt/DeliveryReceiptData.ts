@@ -1,8 +1,8 @@
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { SalesQuotationCurrencyOptions } from "@gr8books/frontend/products/books/constants/sales/sales-quotation/SalesQuotationConstants";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { PartyAddress } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
-import type { TermsMaintenance } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import type { PartyAddress } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
+import type { PaymentTerms } from "@gr8books/frontend/products/books/types/financial-setup/payment-terms/PaymentTermsTypes";
 import { calculateAccountsPayableVoucherDueDate } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import type {
 	DeliveryReceiptAccountingEntry,
@@ -56,7 +56,7 @@ export function resolveDeliveryReceiptPartyAddresses(party?: DeliveryReceiptPart
 // the official due date is set on the Sales Invoice (SI Date + terms, see calculateSalesInvoiceDueDate).
 export function calculateDeliveryReceiptDueDate(
 	values: Pick<DeliveryReceiptFormValues, "deliveryDate" | "terms">,
-	terms: Pick<TermsMaintenance, "name" | "datemode" | "period">[],
+	terms: Pick<PaymentTerms, "name" | "datemode" | "period">[],
 ) {
 	const term = terms.find((record) => record.name === values.terms) ?? null;
 	return calculateAccountsPayableVoucherDueDate(values.deliveryDate, term);

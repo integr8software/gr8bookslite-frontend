@@ -18,7 +18,11 @@ type BillingInvoiceDetailsFormProps = {
   projectOptions: AppAdvancedDropdownOption[];
   canAddParty: boolean;
   onOpenPartyDrawer: () => void;
+  /** Called with the selected party code (empty when cleared) so the form can fill address and contact fields. */
+  onPartySelect?: (partyCode: string) => void;
   isReadonly: boolean;
+  /** The BI number is typed only when the BI transaction number setup is manual. */
+  isTransactionNoEditable?: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
   termOptions: AppAdvancedDropdownOption[];
   values: BillingInvoiceFormValues;
@@ -30,7 +34,9 @@ export function BillingInvoiceDetailsForm({
   projectOptions,
   canAddParty,
   onOpenPartyDrawer,
+  onPartySelect,
   isReadonly,
+  isTransactionNoEditable = false,
   onUpdateField,
   responsibilityCenterOptions,
   termOptions,
@@ -56,6 +62,7 @@ export function BillingInvoiceDetailsForm({
 
                 onUpdateField("name", partyName);
                 onUpdateField("code", selectedParty?.label ?? "");
+                onPartySelect?.(String(selectedParty?.label ?? ""));
               }}
             />
           </FieldShell>
@@ -142,7 +149,7 @@ export function BillingInvoiceDetailsForm({
               id="billing-invoice-transaction-no"
               label="BI No"
               value={values.transactionNo}
-              readOnly
+              readOnly={isReadonly || !isTransactionNoEditable}
               onChange={(value) => onUpdateField("transactionNo", value)}
             />
             <DateField

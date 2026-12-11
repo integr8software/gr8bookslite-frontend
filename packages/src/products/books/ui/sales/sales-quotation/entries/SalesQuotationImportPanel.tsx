@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Upload } from "lucide-react";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import { parseSalesQuotationImportRows, previewSalesQuotationImportRows, salesQuotationImportFields, suggestSalesQuotationImportMapping, type SalesQuotationImportField, type SalesQuotationImportMapping } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationImportData";
 import { ModuleDataEntryToolbarButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryActions";
 import { ModuleResizableDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleResizableDialog";

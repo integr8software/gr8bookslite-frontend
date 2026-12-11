@@ -58,21 +58,16 @@ export function BillingInvoiceEntrySection({
   const [visibleItemColumnIds, setVisibleItemColumnIds] = useState(() => new Set(InvoiceDefaultDetailColumnIds));
   const accountingRows = hasAccountingRows(accountRows)
     ? accountRows
-    : createBillingInvoiceAccountingEntries({
-        code: "",
-        defaultAccount: accountRows[0]?.accountTitle ?? "",
-        lineEntries: rows,
-        name: "",
-        transactionNo: "",
-      });
+    : createBillingInvoiceAccountingEntries({ code: "", lineEntries: rows, name: "", transactionNo: "" });
   const updateLineEntry = useCallback(
     (rowId: string, updates: Partial<BillingInvoiceLineEntry>) => {
       onRowsChange(
         rows.map((row) =>
           row.id === rowId
             ? (recalculateServiceInvoiceEntry(
-                { ...row, ...updates } as unknown as ServiceInvoiceLineEntry,
-                updates as unknown as Partial<ServiceInvoiceLineEntry>,
+                // Billing Invoice prices are always VAT inclusive.
+                { ...row, ...updates, vatInclusive: "True" } as unknown as ServiceInvoiceLineEntry,
+                { ...updates, vatInclusive: "True" } as unknown as Partial<ServiceInvoiceLineEntry>,
               ) as unknown as BillingInvoiceLineEntry)
             : row,
         ),

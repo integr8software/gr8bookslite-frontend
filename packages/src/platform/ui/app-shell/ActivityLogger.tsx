@@ -85,7 +85,7 @@ function getTransactionRouteContext(pathSegments: string[]) {
 	const routes = [
 		{ moduleName: "Purchase Order", segments: ["purchasing", "purchase-order"] },
 		{ moduleName: "Accounts Payable Voucher", segments: ["accounts-payable", "accounts-payable-voucher"] },
-		{ moduleName: "Disbursement Voucher", segments: ["cash-disbursement", "disbursement-voucher"] },
+		{ moduleName: "Disbursement Voucher", segments: ["cash-disbursements", "disbursement-voucher"] },
 	];
 
 	for (const route of routes) {

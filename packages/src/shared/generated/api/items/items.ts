@@ -69,7 +69,7 @@ export const itemsControllerFindAllV1 = (
 
 
       return OrvalApiClient<ItemBasicInfoListResponseDto>(
-      {url: `/api/v1/maintenance/items`, method: 'GET', signal
+      {url: `/api/v1/item-management/items`, method: 'GET', signal
     },
       options);
     }
@@ -79,7 +79,7 @@ export const itemsControllerFindAllV1 = (
 
 export const getItemsControllerFindAllV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/items`
+    `/api/v1/item-management/items`
     ] as const;
     }
 
@@ -161,7 +161,7 @@ export const itemsControllerCreateV1 = (
 
 
       return OrvalApiClient<ItemBasicInfoResponseDto>(
-      {url: `/api/v1/maintenance/items`, method: 'POST',
+      {url: `/api/v1/item-management/items`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createItemBasicInfoDto, signal
     },
@@ -224,7 +224,7 @@ export const itemsControllerFindOptionsV1 = (
 
 
       return OrvalApiClient<ItemBasicInfoOptionsResponseDto>(
-      {url: `/api/v1/maintenance/items/options`, method: 'GET', signal
+      {url: `/api/v1/item-management/items/options`, method: 'GET', signal
     },
       options);
     }
@@ -234,7 +234,7 @@ export const itemsControllerFindOptionsV1 = (
 
 export const getItemsControllerFindOptionsV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/items/options`
+    `/api/v1/item-management/items/options`
     ] as const;
     }
 
@@ -316,7 +316,7 @@ export const itemsControllerFindOneV1 = (
 
 
       return OrvalApiClient<ItemBasicInfoResponseDto>(
-      {url: `/api/v1/maintenance/items/${id}`, method: 'GET', signal
+      {url: `/api/v1/item-management/items/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -326,7 +326,7 @@ export const itemsControllerFindOneV1 = (
 
 export const getItemsControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/maintenance/items/${id}`
+    `/api/v1/item-management/items/${id}`
     ] as const;
     }
 
@@ -409,7 +409,7 @@ export const itemsControllerUpdateV1 = (
 
 
       return OrvalApiClient<ItemBasicInfoResponseDto>(
-      {url: `/api/v1/maintenance/items/${id}`, method: 'PATCH',
+      {url: `/api/v1/item-management/items/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateItemBasicInfoDto, signal
     },
@@ -472,7 +472,7 @@ export const itemsControllerCreateQuickEntryV1 = (
 
 
       return OrvalApiClient<ItemBasicInfoListResponseDto>(
-      {url: `/api/v1/maintenance/items/quick-entry`, method: 'POST',
+      {url: `/api/v1/item-management/items/quick-entry`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createItemsQuickEntryDto, signal
     },
@@ -535,7 +535,7 @@ export const itemsControllerImportItemsV1 = (
 
 
       return OrvalApiClient<ImportItemsResponseDto>(
-      {url: `/api/v1/maintenance/items/import`, method: 'POST',
+      {url: `/api/v1/item-management/items/import`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: importItemsDto, signal
     },
@@ -598,7 +598,7 @@ export const itemsControllerGetPricingV1 = (
 
 
       return OrvalApiClient<ItemPricingResponseDto>(
-      {url: `/api/v1/maintenance/items/${id}/pricing`, method: 'GET', signal
+      {url: `/api/v1/item-management/items/${id}/pricing`, method: 'GET', signal
     },
       options);
     }
@@ -608,7 +608,7 @@ export const itemsControllerGetPricingV1 = (
 
 export const getItemsControllerGetPricingV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/maintenance/items/${id}/pricing`
+    `/api/v1/item-management/items/${id}/pricing`
     ] as const;
     }
 
@@ -691,7 +691,7 @@ export const itemsControllerUpsertPricingV1 = (
 
 
       return OrvalApiClient<ItemPricingResponseDto>(
-      {url: `/api/v1/maintenance/items/${id}/pricing`, method: 'PUT',
+      {url: `/api/v1/item-management/items/${id}/pricing`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: upsertItemPricingDto, signal
     },

@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
+import { CircleHelp } from "lucide-react";
+import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 
 const ModuleFieldBaseClassName =
@@ -26,6 +28,7 @@ export type ModuleFormFieldProps = {
   htmlFor?: string;
   id?: string;
   label?: ReactNode;
+  labelHelp?: ReactNode;
   labelClassName?: string;
   onMouseDown?: MouseEventHandler<HTMLDivElement>;
   required?: boolean;
@@ -47,6 +50,7 @@ export function ModuleFormField({
   htmlFor,
   id,
   label,
+  labelHelp,
   labelClassName,
   onMouseDown,
   required,
@@ -70,18 +74,36 @@ export function ModuleFormField({
     }
   }
 
+  const fieldLabel = label ? (
+    <label
+      htmlFor={fieldId}
+      className={joinClasses(labelHelp ? "block text-sm font-semibold text-darknavy" : "mb-2 block text-sm font-semibold text-darknavy", labelClassName)}
+    >
+      {label}
+      {typeof label === "string" ? (
+        <ModuleFieldRequiredMark className="text-coralpink" fallbackRequired={required} label={label} leadingSpace />
+      ) : required ? (
+        <span className="ml-1 text-coralpink">*</span>
+      ) : null}
+    </label>
+  ) : null;
+
   return (
     <div className={className} onMouseDown={onMouseDown}>
-      {label ? (
-        <label htmlFor={fieldId} className={joinClasses("mb-2 block text-sm font-semibold text-darknavy", labelClassName)}>
-          {label}
-          {typeof label === "string" ? (
-            <ModuleFieldRequiredMark className="text-coralpink" fallbackRequired={required} label={label} leadingSpace />
-          ) : required ? (
-            <span className="ml-1 text-coralpink">*</span>
-          ) : null}
-        </label>
-      ) : null}
+      {label && labelHelp ? (
+        <div className="mb-2 flex items-center gap-1">
+          {fieldLabel}
+          <ModuleTooltip title={label} description={labelHelp} align="start">
+            <button
+              type="button"
+              aria-label={typeof label === "string" ? `About ${label}` : "About this field"}
+              className="inline-flex items-center text-darknavy/45 hover:text-darknavy focus-visible:text-darknavy focus-visible:outline-none"
+            >
+              <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </ModuleTooltip>
+        </div>
+      ) : fieldLabel}
       {content}
       {error ? (
         <span className="mt-1 block text-xs font-medium text-coralpink">{error}</span>

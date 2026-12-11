@@ -12,7 +12,7 @@ import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modul
 
 export const WarehouseHref = MODULE_ROUTE_MAP.WM;
 
-export const WarehouseApiPath = "/maintenance/warehouse-maintenance";
+export const WarehouseApiPath = "/warehouse-management/warehouses";
 
 export const WarehouseTablePaginationStorageKey = "maintenance.warehouses";
 
@@ -97,7 +97,7 @@ export function getWarehouseTableMinWidthClassName(visibleColumnCount: number) {
 
 export const WarehouseFormPageCopy = {
   add: {
-    title: "Add Warehouse",
+    title: "New Warehouse",
     description: "Create a warehouse location and assign its available branches and manager.",
   },
   edit: {

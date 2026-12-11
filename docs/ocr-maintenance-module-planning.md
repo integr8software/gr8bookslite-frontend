@@ -270,12 +270,12 @@ When OCR extraction is connected to document workflows (Phase 3 & 4), the follow
 | **Purchasing** | Canvass Form | `/purchasing/canvass-form` | Supplier Quotation Sheets |
 | **Inventory** | Goods Receipt / Receiving Report | `/inventory/goods-receipt` | Vendor Delivery Receipts, Packing Slips |
 | **Inventory** | Delivery Receipt | `/inventory/delivery-receipt` | Signed Customer Delivery Receipts |
-| **Cash Disbursement** | Disbursement Voucher | `/cash-disbursement/disbursement-voucher` | Official Receipts, Invoices, Proof of Payment |
-| **Cash Disbursement** | Petty Cash Voucher | `/cash-disbursement/petty-cash-voucher` | Cash Register Slips, Fuel Slips, Parking Slips |
-| **Cash Disbursement** | Request For Payment | `/cash-disbursement/request-for-payment` | Billing Statements, Payment Requests |
+| **Cash Disbursement** | Disbursement Voucher | `/cash-disbursements/disbursement-voucher` | Official Receipts, Invoices, Proof of Payment |
+| **Cash Disbursement** | Petty Cash Voucher | `/cash-disbursements/petty-cash-voucher` | Cash Register Slips, Fuel Slips, Parking Slips |
+| **Cash Disbursement** | Request For Payment | `/cash-disbursements/request-for-payment` | Billing Statements, Payment Requests |
 | **Sales** | Sales Invoice | `/sales/sales-invoice` | Customer Purchase Orders, Signed Sales Invoices |
 | **Sales** | Service Invoice / Billing Invoice | `/sales/service-invoice` | Work Orders, Signed Accomplishment Reports |
-| **Cash Receipt** | Official Receipt | `/cash-receipt/official-receipt` | Bank Deposit Slips, Customer Cheques |
+| **Cash Receipt** | Official Receipt | `/cash-receipts/official-receipt` | Bank Deposit Slips, Customer Cheques |
 
 ---
 

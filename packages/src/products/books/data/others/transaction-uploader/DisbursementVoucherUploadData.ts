@@ -1,7 +1,7 @@
 import { createVoucherImportedDetail } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportedDetailData";
 import { matchVoucherImportType } from "@gr8books/frontend/products/books/data/transactions/imports/VoucherImportTypeMatchData";
-import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
-import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
+import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
+import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/parties/PartyLookupTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
 
 export type DisbursementVoucherUploadLookups = {

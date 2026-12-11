@@ -9,7 +9,7 @@ import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/
 import { InventoryReceiptImportPanel } from "@gr8books/frontend/products/books/ui/inventory/InventoryReceiptImportPanel";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
-import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import type {
   DeliveryReceiptAccountingEntry,
   DeliveryReceiptEntryTab,
@@ -294,6 +294,7 @@ const EntryExportOptions = [
 
 // Accounting-Only DR: no warehouse, stock, lot, serial or expiry columns this release.
 const DefaultVisibleColumnIds = [
+  "sourceSalesOrderNo",
   "itemCode",
   "name",
   "uom",

@@ -56,7 +56,7 @@ export function ItemsListPage() {
             </button>
             <Link href={`${ItemsHref}/add${activeView === "basic" ? "?type=basic" : ""}`} className={moduleHeaderActionClassNames.primary}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Item
+              New Item
             </Link>
           </>
         }
@@ -121,7 +121,7 @@ export function ItemsListPage() {
                   label="Search items"
                   value={page.query}
                   onChange={page.handleQueryChange}
-                  placeholder="Search by item, code, category, model, or status"
+                  placeholder="Search Items"
                 />
                 <ModuleTableFilterSelect
                   label="Category"
@@ -173,13 +173,13 @@ export function ItemsListPage() {
       <AppDialog
         isOpen={Boolean(page.pendingStatusItem)}
         isPending={page.isMutating}
-        title={page.pendingStatusItem?.status === ItemActiveStatus ? "Set item inactive?" : "Reactivate item?"}
+        title={page.pendingStatusItem?.status === ItemActiveStatus ? "Deactivate item?" : "Activate item?"}
         description={
           page.pendingStatusItem?.status === ItemActiveStatus
             ? `${page.pendingStatusItem.name} will remain in history and references, but will no longer be active for normal selection.`
             : `${page.pendingStatusItem?.name ?? "This item"} will be available for selection again.`
         }
-        confirmLabel={page.pendingStatusItem?.status === ItemActiveStatus ? "Set Inactive" : "Reactivate"}
+        confirmLabel={page.pendingStatusItem?.status === ItemActiveStatus ? "Deactivate" : "Activate"}
         tone={page.pendingStatusItem?.status === ItemActiveStatus ? "deactivate" : "activate"}
         onCancel={() => page.setPendingStatusItem(null)}
         onConfirm={page.handleConfirmStatusChange}

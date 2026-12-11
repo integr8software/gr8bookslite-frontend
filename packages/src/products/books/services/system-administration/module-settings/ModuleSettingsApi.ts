@@ -3,17 +3,16 @@ import {
   moduleSettingsControllerSaveSalesInvoiceV1,
 } from "@gr8books/frontend/shared/generated/api/module-settings/module-settings";
 import type { ModuleSettingsResponseDto, SalesInvoiceSettingsResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
-import type { CashAdvanceSettings } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettingsTypes";
+import type { CashAdvanceSettings } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceSettingsTypes";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 
-export type { CashAdvanceSettings } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceSettingsTypes";
+export type { CashAdvanceSettings } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceSettingsTypes";
 
 export type SalesInvoiceSettings = SalesInvoiceSettingsResponseDto;
 
 export const DefaultSalesInvoiceSettings: SalesInvoiceSettings = {
   allowTermsOverride: false,
   vatRegistered: true,
-  pricesVatInclusive: false,
   allowManualDiscounts: false,
   maxLineDiscountPercent: 0,
 };

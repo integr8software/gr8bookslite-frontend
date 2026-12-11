@@ -15,7 +15,7 @@ import {
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/money/MoneyNumberField";
@@ -43,6 +43,8 @@ type SalesQuotationEntryColumnConfig = {
 type SalesLineControls = {
   isItemLocked?: boolean;
   isDiscountLocked?: boolean;
+  /** Sales flow (SQ to CV): VAT Inc. is always True and cannot be changed on the line. */
+  isVatInclusiveLocked?: boolean;
   addItemLabel?: string;
   itemPlaceholder?: string;
   itemSearchPlaceholder?: string;
@@ -272,7 +274,7 @@ function SalesQuotationEntryCell({
         id={fieldId}
         name={fieldName}
         value={value}
-        disabled={isReadonly || (column.id === "uom" && controls.isItemLocked)}
+        disabled={isReadonly || (column.id === "uom" && controls.isItemLocked) || (column.id === "vatInclusive" && controls.isVatInclusiveLocked)}
         onChange={(event) => onUpdateEntry(row.id, { [column.id]: event.target.value })}
         className={entryCellControlClassName()}
       >
@@ -384,7 +386,7 @@ const SalesQuotationEntryColumnConfigs = [
   column("Gross Amount", "grossAmount", AmountColumnKind, 150, "w-[9.5rem]"),
   column("CWT Rate (%)", "ewtRate", AmountColumnKind, 130, "w-[8.125rem]"),
   column("CWT Amount", "ewtAmount", AmountColumnKind, 130, "w-[8.125rem]"),
-  column("Discount Maintenance", "discountMaintenanceId", TextColumnKind, 190, "w-[12rem]"),
+  column("Discounts", "discountMaintenanceId", TextColumnKind, 190, "w-[12rem]"),
   column("Discount Type", "discountValueType", SelectColumnKind, 125, "w-[8rem]"),
   column("Discount % / Amount", "discountPercent", AmountColumnKind, 135, "w-[8.5rem]"),
   column("Discount Amount", "discountAmount", AmountColumnKind, 115, "w-[7.25rem]"),
@@ -407,7 +409,7 @@ function getSalesQuotationEntryConfigs(showQuotationLayout: boolean): SalesQuota
       case "itemPrice":
         return [{ ...entry, header: "Unit Price" }];
       case "grossAmount":
-        return [{ ...entry, header: "Line Subtotal" }];
+        return [{ ...entry, header: "Amount" }];
       case "vatAmount":
         return [{ ...entry, header: "VAT" }, column("After Discount + VAT", "grossWithVatAmount", AmountColumnKind, 135, "w-[8.5rem]")];
       case "discountMaintenanceId":
@@ -445,11 +447,11 @@ const SalesQuotationSummaryColumnOrder = [
 ];
 
 const SalesQuotationSummaryColumnHeaders: Record<string, string> = {
-  grossAmount: "DISCT AMT",
-  discountAmount: "LESS DISCR",
-  netOfVatAmount: "NET AMT",
+  grossAmount: "Line Subtotal",
+  discountAmount: "Less Discr",
+  netOfVatAmount: "Net Amt",
   vatAmount: "VAT",
-  grossWithVatAmount: "TOTAL AMT",
+  grossWithVatAmount: "Total Amt",
   netAmount: "Net of CWT",
 };
 

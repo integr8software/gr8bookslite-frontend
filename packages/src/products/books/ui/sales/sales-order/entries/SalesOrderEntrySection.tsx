@@ -13,7 +13,7 @@ import {
 } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import { createSalesQuotationLineColumns } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationLineColumns";
 import {
   ModuleDataEntry,
@@ -37,6 +37,8 @@ const DefaultVisibleSalesOrderColumnIds = [
   "vatAmount",
   "netAmount",
 ];
+
+const SalesOrderDiscountColumnIds = ["discountMaintenanceId", "discountValue", "discountAmount"];
 
 type SalesOrderEntrySectionProps = {
   error?: string;
@@ -97,6 +99,7 @@ export function SalesOrderEntrySection({
       getQuantityLimit: (rowId) => quantityLimits.get(rowId),
       onQuantityLimitExceeded: showQuantityLimitError,
       isDiscountLocked: !canEditDiscount,
+      isVatInclusiveLocked: true,
       onAddItem: canCreateItem && !isQuotationLinked ? (rowId) => setDrawer({ rowId, type: "item" }) : undefined,
       onAddDiscount: canCreateDiscount && canEditDiscount ? (rowId) => setDrawer({ rowId, type: "discount" }) : undefined,
     });
@@ -122,8 +125,14 @@ export function SalesOrderEntrySection({
         quantityColumn("deliveredQuantity", "Delivered Qty", deliveredQuantities),
       );
     }
+    // No line has a discount and none can be added here (read-only, locked or no discount right): hide the discount columns.
+    const hasDiscount = rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discountAmount) > 0);
+    if (!hasDiscount && (isReadonly || !canEditDiscount)) {
+      return lineColumns.filter((column) => !SalesOrderDiscountColumnIds.includes(column.id));
+    }
     return lineColumns;
   }, [
+    rows,
     canCreateDiscount,
     canCreateItem,
     canEditDiscount,

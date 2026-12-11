@@ -1,6 +1,6 @@
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
-import type { TermsMaintenanceType } from "@gr8books/frontend/products/books/types/financial-maintenance/terms-maintenance/TermsMaintenanceTypes";
+import type { PaymentTermsType } from "@gr8books/frontend/products/books/types/financial-setup/payment-terms/PaymentTermsTypes";
 import type { PaymentScheduleItem } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 
 export type AccountsPayableVoucherStatus = "Draft" | "For Approval" | "Posted" | "Disapproved" | "Cancelled" | "Closed";
@@ -55,7 +55,7 @@ export type AccountsPayableVoucherLookupParty = {
 export type AccountsPayableVoucherLookupTerm = {
   id: string;
   name: string;
-  termType?: TermsMaintenanceType;
+  termType?: PaymentTermsType;
   dateMode: "DAY" | "MONTH" | "YEAR";
   period: number;
   status: string;

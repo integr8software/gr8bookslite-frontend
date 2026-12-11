@@ -10,7 +10,7 @@ export type ApiSalesInvoiceStatus = SalesInvoiceStatus | "Approved";
 export type SalesInvoiceLineItem = {
   id: string;
   itemId?: string;
-  /** Discount Maintenance record copied from the source SO line; resolves the Sales Discount account. */
+  /** Discounts record copied from the source SO line; resolves the Sales Discount account. */
   discountMaintenanceId?: string;
   // "Percentage" computes the amount from discountRate; "Fixed" (default, older lines) uses the typed amount.
   discountValueType?: "Percentage" | "Fixed";

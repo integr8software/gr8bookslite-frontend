@@ -71,7 +71,7 @@ export const disbursementVoucherControllerFindAllV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherListResponseDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher`, method: 'GET',
         params, signal
     },
       options);
@@ -82,7 +82,7 @@ export const disbursementVoucherControllerFindAllV1 = (
 
 export const getDisbursementVoucherControllerFindAllV1QueryKey = (params?: DisbursementVoucherControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/disbursement-voucher`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/disbursement-voucher`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -164,7 +164,7 @@ export const disbursementVoucherControllerCreateV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherSingleResponseDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createDisbursementVoucherDto, signal
     },
@@ -227,7 +227,7 @@ export const disbursementVoucherControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -237,7 +237,7 @@ export const disbursementVoucherControllerGetApprovalHistoryV1 = (
 
 export const getDisbursementVoucherControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/disbursement-voucher/${id}/approval-history`
+    `/api/v1/cash-disbursements/disbursement-voucher/${id}/approval-history`
     ] as const;
     }
 
@@ -320,7 +320,7 @@ export const disbursementVoucherControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}/audit-trail`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}/audit-trail`, method: 'GET',
         params, signal
     },
       options);
@@ -332,7 +332,7 @@ export const disbursementVoucherControllerGetAuditTrailV1 = (
 export const getDisbursementVoucherControllerGetAuditTrailV1QueryKey = (id: string,
     params?: DisbursementVoucherControllerGetAuditTrailV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/disbursement-voucher/${id}/audit-trail`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/disbursement-voucher/${id}/audit-trail`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -419,7 +419,7 @@ export const disbursementVoucherControllerListChecksV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherCheckReleaseListDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}/checks`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}/checks`, method: 'GET', signal
     },
       options);
     }
@@ -429,7 +429,7 @@ export const disbursementVoucherControllerListChecksV1 = (
 
 export const getDisbursementVoucherControllerListChecksV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/disbursement-voucher/${id}/checks`
+    `/api/v1/cash-disbursements/disbursement-voucher/${id}/checks`
     ] as const;
     }
 
@@ -512,7 +512,7 @@ export const disbursementVoucherControllerSetCheckReleaseV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherCheckReleaseListDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}/checks/release`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}/checks/release`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: setDisbursementVoucherCheckReleaseDto, signal
     },
@@ -576,7 +576,7 @@ export const disbursementVoucherControllerRecordViewV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}/view`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}/view`, method: 'POST',
         params, signal
     },
       options);
@@ -639,7 +639,7 @@ export const disbursementVoucherControllerFindOneV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherSingleResponseDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}`, method: 'GET',
         params, signal
     },
       options);
@@ -651,7 +651,7 @@ export const disbursementVoucherControllerFindOneV1 = (
 export const getDisbursementVoucherControllerFindOneV1QueryKey = (id: string,
     params?: DisbursementVoucherControllerFindOneV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/disbursement-voucher/${id}`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/disbursement-voucher/${id}`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -739,7 +739,7 @@ export const disbursementVoucherControllerUpdatePutV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherSingleResponseDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateDisbursementVoucherDto, signal
     },
@@ -803,7 +803,7 @@ export const disbursementVoucherControllerUpdatePatchV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherSingleResponseDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateDisbursementVoucherDto, signal
     },
@@ -866,7 +866,7 @@ export const disbursementVoucherControllerRemoveV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherControllerRemoveV1200>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}`, method: 'DELETE', signal
     },
       options);
     }
@@ -928,7 +928,7 @@ export const disbursementVoucherControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<DisbursementVoucherSingleResponseDto>(
-      {url: `/api/v1/cash-disbursement/disbursement-voucher/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateDisbursementVoucherStatusDto, signal
     },

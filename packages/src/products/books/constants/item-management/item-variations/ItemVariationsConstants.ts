@@ -5,7 +5,7 @@ import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modul
 
 export const ItemVariationsHref = MODULE_ROUTE_MAP.IV;
 
-export const ItemVariationsApiPath = "/maintenance/item-variations";
+export const ItemVariationsApiPath = "/item-management/item-variations";
 
 export const ItemVariationsTitle = "Item Variations";
 

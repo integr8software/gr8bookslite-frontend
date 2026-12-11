@@ -281,7 +281,7 @@ export function useServiceInvoiceActionForm(
 		setErrors({ isValid: true });
 	}, [recordQuery.data]);
 
-	// Journal accounts come from master data (customer AR, Tax Maintenance VAT, Services Maintenance revenue).
+	// Journal accounts come from master data (customer AR, Tax Maintenance VAT, Services revenue).
 	// Re-resolve when they load, the customer changes, or lines change; view mode keeps the saved journal.
 	const accountContext = useServiceInvoiceAccountContext(values.code);
 	useEffect(() => {

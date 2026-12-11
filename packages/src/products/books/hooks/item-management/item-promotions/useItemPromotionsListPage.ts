@@ -14,7 +14,7 @@ import {
 import { ItemPromotionsDefaultColumnVisibility, ItemPromotionsTableColumns } from "@gr8books/frontend/products/books/constants/item-management/item-promotions/ItemPromotionsConstants";
 import { createItemPromotionListRecords } from "@gr8books/frontend/products/books/data/item-management/item-promotions/ItemPromotionsData";
 import { MockItems } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
-import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
+import { useDiscountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscounts";
 import { useItemBundles } from "@gr8books/frontend/products/books/hooks/item-management/item-bundles/useItemBundles";
 import { useItemPromotions } from "@gr8books/frontend/products/books/hooks/item-management/item-promotions/useItemPromotions";
 import type {
@@ -24,7 +24,7 @@ import type {
 
 export function useItemPromotionsListPage() {
 	const { bundles } = useItemBundles();
-	const { discounts } = useDiscountMaintenanceStore();
+	const { discounts } = useDiscountsStore();
 	const {
 		isLoading,
 		isMutating,
@@ -70,7 +70,7 @@ export function useItemPromotionsListPage() {
 						row.code,
 						row.name,
 						row.type,
-						row.discountMaintenanceRule,
+						row.discountsRule,
 						row.item,
 						row.valueLabel,
 						row.validity,

@@ -1,12 +1,12 @@
 import { BranchManagementHref } from "@gr8books/frontend/products/books/constants/system-administration/branch-manager/BranchManagementConstants";
-import { ChartsOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
+import { ChartOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import {
   UserListHref,
   UserRoleHref,
 } from "@gr8books/frontend/products/books/constants/user-management/UserManagementConstants";
 import { BranchDashboardSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/dashboard/BranchDashboardSpotlightTutorialData";
 import { WorkspaceSpotlightTutorialOpenEvent } from "@gr8books/frontend/platform/data/workspace/dashboard/WorkspaceSpotlightTutorialData";
-import { ChartsOfAccountsSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/financial-maintenance/charts-of-accounts/ChartsOfAccountsSpotlightTutorialData";
+import { ChartOfAccountsSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsSpotlightTutorialData";
 import { BranchManagementSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/system-administration/branch-management/BranchManagementSpotlightTutorialData";
 import { UserRoleSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/system-administration/user-management/user-role/UserRoleSpotlightTutorialData";
 import { UserListSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/system-administration/user-management/users/UserListSpotlightTutorialData";
@@ -47,7 +47,7 @@ const SpotlightTutorialEventsByHref: Readonly<Record<string, string>> = {
     WorkspaceVouchersAndCouponsSpotlightTutorialOpenEvent,
   [WorkspaceUsersManagementHref]: WorkspaceUsersSpotlightTutorialOpenEvent,
   [BranchManagementHref]: BranchManagementSpotlightTutorialOpenEvent,
-  [ChartsOfAccountsHref]: ChartsOfAccountsSpotlightTutorialOpenEvent,
+  [ChartOfAccountsHref]: ChartOfAccountsSpotlightTutorialOpenEvent,
   [UserListHref]: UserListSpotlightTutorialOpenEvent,
   [UserRoleHref]: UserRoleSpotlightTutorialOpenEvent,
 };

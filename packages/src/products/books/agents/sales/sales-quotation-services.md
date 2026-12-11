@@ -9,7 +9,7 @@ Read before implementation:
 - `gr8bookslite-backend/docs/agents/ARCHITECTURE_MODULARITY_GUIDE.md`
 - `gr8bookslite-backend/docs/agents/BACKEND_INTEGRATION_GUIDE.md`
 - `packages/src/products/books/agents/sales/sales-quotation.md`
-- `packages/src/products/books/agents/financial-maintenance/ServicesMaintenanceAgent.md`
+- `packages/src/products/books/agents/financial-setup/ServicesAgent.md`
 - `app/books/sales/sales-quotation/`
 
 ## Purpose
@@ -54,9 +54,9 @@ The new feature owns its own:
 - quotation document-number sequence and print/PDF labels;
 - service-line validation and service option loading.
 
-Use Services Maintenance as the source of selectable services. Normal selection must show active services only. The backend must resolve the service's revenue account; the quotation frontend must not recreate revenue-account logic or generated account titles.
+Use Services as the source of selectable services. Normal selection must show active services only. The backend must resolve the service's revenue account; the quotation frontend must not recreate revenue-account logic or generated account titles.
 
-Implemented behavior: the Service grid reuses `SalesQuotationEntrySection` with `itemSource="services-maintenance"`. Options come from `useSalesQuotationServiceOptions` (active `SALES` records from `fetchServicesMaintenanceOptions`, adapted by `mapServiceToQuotationOption`). The line **Add Service** action opens `ServicesMaintenanceDrawer` (gated by the `SM` create permission) and fills the row with the saved service when it is an active Sale of Service. Item Master (`ItemMaintenanceDrawer`) remains the add action for the goods Sales Quotation. Saved lines store the service name in `itemName`; older lines that referenced Item Master services still display their stored code and name.
+Implemented behavior: the Service grid reuses `SalesQuotationEntrySection` with `itemSource="services"`. Options come from `useSalesQuotationServiceOptions` (active `SALES` records from `fetchServicesOptions`, adapted by `mapServiceToQuotationOption`). The line **Add Service** action opens `ServicesDrawer` (gated by the `SM` create permission) and fills the row with the saved service when it is an active Sale of Service. Item Master (`ItemMaintenanceDrawer`) remains the add action for the goods Sales Quotation. Saved lines store the service name in `itemName`; older lines that referenced Item Master services still display their stored code and name.
 
 ## Frontend File Layout
 
@@ -143,13 +143,13 @@ Service-line grid requirements:
 
 - Set the grid title to `Services` and the empty row label to `sales quotation service line`.
 - Replace Item Code, Barcode, Item Name, Item Category, and Item Price with Service, Description, Unit, and Service Rate.
-- The Service field must be an accessible dropdown/search control backed by active Services Maintenance records. Selecting a service fills `serviceId`, `serviceName`, and its maintained description when available.
-- `serviceRate` is the quoted rate and is editable. Services Maintenance currently owns service/account setup, not a default selling-price contract; do not invent or persist a master price until that contract exists.
+- The Service field must be an accessible dropdown/search control backed by active Services records. Selecting a service fills `serviceId`, `serviceName`, and its maintained description when available.
+- `serviceRate` is the quoted rate and is editable. Services currently owns service/account setup, not a default selling-price contract; do not invent or persist a master price until that contract exists.
 - Retain quantity, unit, gross amount, VAT amount, CWT, discount, net amount, VATable, VAT Inc., VAT Type, and Responsibility Center. Quantity and unit support hours, sessions, trips, or other service measures.
 - Preserve the existing row operations: add, insert, duplicate, move, remove, clear, export affordances, readonly mode, column visibility, and total footer.
 - Do not expose inventory-only fields such as item code, barcode, item category, stock availability, item cost, or inventory UOM options.
 - SVI step (2026-11-25): Approved goes to Service Invoice add; Disapproved shows a resubmit error; Draft and For Approval show `showApprovalRequiredToast` (moduleCode `SQS`) that opens Approval Management, same as Sales Quotation → Sales Order. A For Approval record is not re-saved. Backend already lists Draft SQS as pending (`findPendingServiceQuotations`).
-- Implemented (2026-11-25): `SalesQuotationEntrySection` with `itemSource="services-maintenance"` drops `itemCode`/`barcode`/`itemCategory` columns and relabels `itemName` → Service, `uom` → Unit, `itemPrice` → Service Rate; dropdown placeholder "Select service", header button "Add Service". Row field names (`itemName`, `itemPrice`) are unchanged. Goods Sales Quotation keeps item labels.
+- Implemented (2026-11-25): `SalesQuotationEntrySection` with `itemSource="services"` drops `itemCode`/`barcode`/`itemCategory` columns and relabels `itemName` → Service, `uom` → Unit, `itemPrice` → Service Rate; dropdown placeholder "Select service", header button "Add Service". Row field names (`itemName`, `itemPrice`) are unchanged. Goods Sales Quotation keeps item labels.
 
 Amount calculations remain the Sales Quotation calculation pattern:
 
@@ -203,7 +203,7 @@ PATCH  /api/v1/sales/service-quotation/:id
 GET    /api/v1/sales/service-quotation/:id/approval-history
 ```
 
-`service-options` must be tenant-scoped and return active Services Maintenance records suitable for quotation selection. It should include the stable service ID, name, optional description, and backend-resolved revenue-account reference needed for future posting, without making the frontend rebuild accounting rules.
+`service-options` must be tenant-scoped and return active Services records suitable for quotation selection. It should include the stable service ID, name, optional description, and backend-resolved revenue-account reference needed for future posting, without making the frontend rebuild accounting rules.
 
 Frontend API calls belong in `SalesQuotationServicesApi.ts` and must use the shared `ApiClient`. Query keys must include active company, branch/unit when applicable, filters, pagination, sorting, and record ID. Invalidate the tenant-scoped list/detail queries after creates or updates.
 
@@ -243,7 +243,7 @@ Also update the sidebar icon mapping, auth/sidebar navigation adapter compatibil
 - Confirm all list, add, edit, view, print-preview, and PDF paths work under `/sales/sales-quotation-services`.
 - Confirm the Sales sidebar shows **Service Quotation** directly above **Service Invoice**.
 - Confirm existing Sales Quotation behavior and routes remain unchanged.
-- Confirm only active Services Maintenance records appear in normal service selection.
+- Confirm only active Services records appear in normal service selection.
 - Confirm selecting a service populates service data without displaying inventory-only columns.
 - Confirm totals, VAT, CWT, discount, and net amount match the service-line calculations.
 - Confirm readonly view blocks all header and row edits.

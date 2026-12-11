@@ -86,7 +86,7 @@ These are conceptual entries. Account selection, tax lines, and cash/bank accoun
 
 ### 3.1 Ownership and persistent data
 
-The backend uses NestJS, Prisma, and PostgreSQL. The CA source is under `gr8bookslite-backend/src/books/cash-disbursement/cash-advance/`; the schema is in `prisma/books/models/accounting.prisma`.
+The backend uses NestJS, Prisma, and PostgreSQL. The CA source is under `gr8bookslite-backend/src/books/cash-disbursements/cash-advance/`; the schema is in `prisma/books/models/accounting.prisma`.
 
 | Existing record | Responsibility |
 | --- | --- |
@@ -183,7 +183,7 @@ Closure also requires no pending batches, no pending release voucher or other se
 
 ### 3.7 Existing API surface
 
-All routes below are under the versioned controller path `/cash-disbursement/cash-advance` (API version `1`). CV, DV, AR, CR, and OR creation/posting remain in their owning controllers.
+All routes below are under the versioned controller path `/cash-disbursements/cash-advance` (API version `1`). CV, DV, AR, CR, and OR creation/posting remain in their owning controllers.
 
 | Route | Current purpose |
 | --- | --- |
@@ -217,7 +217,7 @@ Existing module settings support a due offset in hours/days, a default advance l
 
 ## 4. Current frontend design
 
-The Next.js route files are thin wrappers. The CA pages are `/books/cash-disbursement/cash-advance`, `/add`, `/edit/[recordId]`, and `/view/[recordId]`. Product UI lives in `gr8bookslite-frontend/packages/src/products/books/`, grouped into `ui`, `hooks`, `services`, `types`, `constants`, `data`, and `validations`.
+The Next.js route files are thin wrappers. The CA pages are `/books/cash-disbursements/cash-advance`, `/add`, `/edit/[recordId]`, and `/view/[recordId]`. Product UI lives in `gr8bookslite-frontend/packages/src/products/books/`, grouped into `ui`, `hooks`, `services`, `types`, `constants`, `data`, and `validations`.
 
 | Screen or layer | Current behavior |
 | --- | --- |
@@ -302,10 +302,10 @@ The remaining exception-approval and currency policy questions do not change the
 
 Paths below are relative to the named repository root, except the schema path, which includes its repository name.
 
-- Backend: `src/books/cash-disbursement/cash-advance/cash-advance.controller.ts`, `cash-advance.service.ts`, `cash-advance-settlement.service.ts`, `cash-advance-settlement.util.ts`, `copy-from/cash-advance-copy-source.service.ts`, and `dto/cash-advance-liquidation.dto.ts`.
-- Backend integrations: `src/books/cash-disbursement/cash-voucher/`, `src/books/cash-disbursement/disbursement-voucher/`, `src/books/cash-receipt/acknowledgement-receipt/`, `src/books/cash-receipt/collection-receipt/`, `src/books/cash-receipt/official-receipt/`, and `src/books/system-administration/module-settings/`.
+- Backend: `src/books/cash-disbursements/cash-advance/cash-advance.controller.ts`, `cash-advance.service.ts`, `cash-advance-settlement.service.ts`, `cash-advance-settlement.util.ts`, `copy-from/cash-advance-copy-source.service.ts`, and `dto/cash-advance-liquidation.dto.ts`.
+- Backend integrations: `src/books/cash-disbursements/cash-voucher/`, `src/books/cash-disbursements/disbursement-voucher/`, `src/books/cash-receipts/acknowledgement-receipt/`, `src/books/cash-receipts/collection-receipt/`, `src/books/cash-receipts/official-receipt/`, and `src/books/system-administration/module-settings/`.
 - Schema: `gr8bookslite-backend/prisma/books/models/accounting.prisma` (`CashAdvance`, detail, liquidation, settlement document, voucher allocations, JV, and journal models) and `prisma/books/models/sales.prisma` (CR/OR receipt models).
-- Frontend: `packages/src/products/books/ui/cash-disbursement/cash-advance/action/CashAdvanceActionPage.tsx` and `CashAdvanceSettlementSection.tsx`; the AR, CR, and OR action pages under `ui/cash-receipt/`; `hooks/cash-disbursement/cash-advance/useCashAdvanceSettlement.ts`; `services/cash-disbursement/cash-advance/CashAdvanceSettlementApi.ts`; and `types/cash-disbursement/cash-advance/CashAdvanceSettlementTypes.ts`.
+- Frontend: `packages/src/products/books/ui/cash-disbursements/cash-advance/action/CashAdvanceActionPage.tsx` and `CashAdvanceSettlementSection.tsx`; the AR, CR, and OR action pages under `ui/cash-receipts/`; `hooks/cash-disbursements/cash-advance/useCashAdvanceSettlement.ts`; `services/cash-disbursements/cash-advance/CashAdvanceSettlementApi.ts`; and `types/cash-disbursements/cash-advance/CashAdvanceSettlementTypes.ts`.
 
 ## Cash Advance header and detail notes
 
@@ -313,7 +313,7 @@ Cash Advance stores **Remarks** on the header and **Particulars** on each detail
 
 ## Employee payment and liquidation terms
 
-Party Management → Accounting Information keeps **Payment Terms** and **Liquidation Terms** separate. Payment Terms is the existing payment default, including employee reimbursements. Liquidation Terms is an optional employee-only default describing the period for accounting for cash advances, submitting supporting expenses, and returning unused funds. Both selections reuse the active Terms Maintenance catalog and are saved independently.
+Parties → Accounting Information keeps **Payment Terms** and **Liquidation Terms** separate. Payment Terms is the existing payment default, including employee reimbursements. Liquidation Terms is an optional employee-only default describing the period for accounting for cash advances, submitting supporting expenses, and returning unused funds. Both selections reuse the active Payment Terms catalog and are saved independently.
 
 Existing Payment Terms are preserved. Liquidation Terms starts blank; no payment term is copied into it. Saving a non-employee party clears its liquidation term. Clearing the employee selection removes the saved liquidation term.
 

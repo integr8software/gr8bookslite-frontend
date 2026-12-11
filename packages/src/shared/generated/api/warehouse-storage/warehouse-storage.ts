@@ -52,7 +52,7 @@ export const warehouseStorageControllerFindAllV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/maintenance/warehouse-storage`, method: 'GET', signal
+      {url: `/api/v1/warehouse-management/warehouse-storage`, method: 'GET', signal
     },
       options);
     }
@@ -62,7 +62,7 @@ export const warehouseStorageControllerFindAllV1 = (
 
 export const getWarehouseStorageControllerFindAllV1QueryKey = () => {
     return [
-    `/api/v1/maintenance/warehouse-storage`
+    `/api/v1/warehouse-management/warehouse-storage`
     ] as const;
     }
 

@@ -85,7 +85,7 @@ export const cashAdvanceControllerEmployeeBalancesV1 = (
 
 
       return OrvalApiClient<CashAdvanceEmployeeBalancesResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/employee-balances`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-advance/employee-balances`, method: 'GET',
         params, signal
     },
       options);
@@ -96,7 +96,7 @@ export const cashAdvanceControllerEmployeeBalancesV1 = (
 
 export const getCashAdvanceControllerEmployeeBalancesV1QueryKey = (params?: CashAdvanceControllerEmployeeBalancesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/employee-balances`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-advance/employee-balances`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -179,7 +179,7 @@ export const cashAdvanceControllerUpdateEventDateV1 = (
 
 
       return OrvalApiClient<CashAdvanceSingleResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/event-date`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/event-date`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateCashAdvanceEventDateDto, signal
     },
@@ -242,7 +242,7 @@ export const cashAdvanceControllerProcessSourcesV1 = (
 
 
       return OrvalApiClient<CashAdvanceProcessSourcesResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/settlement/process-sources`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-advance/settlement/process-sources`, method: 'GET',
         params, signal
     },
       options);
@@ -253,7 +253,7 @@ export const cashAdvanceControllerProcessSourcesV1 = (
 
 export const getCashAdvanceControllerProcessSourcesV1QueryKey = (params?: CashAdvanceControllerProcessSourcesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/settlement/process-sources`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-advance/settlement/process-sources`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -335,7 +335,7 @@ export const cashAdvanceControllerVoucherSourceV1 = (
 
 
       return OrvalApiClient<CashAdvanceControllerVoucherSourceV1200>(
-      {url: `/api/v1/cash-disbursement/cash-advance/settlement/voucher-source`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-advance/settlement/voucher-source`, method: 'GET',
         params, signal
     },
       options);
@@ -346,7 +346,7 @@ export const cashAdvanceControllerVoucherSourceV1 = (
 
 export const getCashAdvanceControllerVoucherSourceV1QueryKey = (params?: CashAdvanceControllerVoucherSourceV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/settlement/voucher-source`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-advance/settlement/voucher-source`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -428,7 +428,7 @@ export const cashAdvanceControllerReceiptSourceV1 = (
 
 
       return OrvalApiClient<CashAdvanceControllerReceiptSourceV1200>(
-      {url: `/api/v1/cash-disbursement/cash-advance/settlement/receipt-source`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-advance/settlement/receipt-source`, method: 'GET',
         params, signal
     },
       options);
@@ -439,7 +439,7 @@ export const cashAdvanceControllerReceiptSourceV1 = (
 
 export const getCashAdvanceControllerReceiptSourceV1QueryKey = (params?: CashAdvanceControllerReceiptSourceV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/settlement/receipt-source`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-advance/settlement/receipt-source`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -521,7 +521,7 @@ export const cashAdvanceControllerSettlementCandidatesV1 = (
 
 
       return OrvalApiClient<CashAdvanceSettlementCandidatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/settlement/candidates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-advance/settlement/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -532,7 +532,7 @@ export const cashAdvanceControllerSettlementCandidatesV1 = (
 
 export const getCashAdvanceControllerSettlementCandidatesV1QueryKey = (params?: CashAdvanceControllerSettlementCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/settlement/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-advance/settlement/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -614,7 +614,7 @@ export const cashAdvanceControllerAccountingEntriesV1 = (
 
 
       return OrvalApiClient<CashAdvanceAccountingEntriesResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/accounting-entries`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/accounting-entries`, method: 'GET', signal
     },
       options);
     }
@@ -624,7 +624,7 @@ export const cashAdvanceControllerAccountingEntriesV1 = (
 
 export const getCashAdvanceControllerAccountingEntriesV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/${id}/accounting-entries`
+    `/api/v1/cash-disbursements/cash-advance/${id}/accounting-entries`
     ] as const;
     }
 
@@ -706,7 +706,7 @@ export const cashAdvanceControllerSettlementV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/settlement`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/settlement`, method: 'GET', signal
     },
       options);
     }
@@ -716,7 +716,7 @@ export const cashAdvanceControllerSettlementV1 = (
 
 export const getCashAdvanceControllerSettlementV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/${id}/settlement`
+    `/api/v1/cash-disbursements/cash-advance/${id}/settlement`
     ] as const;
     }
 
@@ -799,7 +799,7 @@ export const cashAdvanceControllerLinkSettlementDocumentV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/settlement/documents`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/settlement/documents`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: linkCashAdvanceDocumentDto, signal
     },
@@ -863,7 +863,7 @@ export const cashAdvanceControllerCancelReleaseRemainderV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/settlement/cancel-release`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/settlement/cancel-release`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: cancelCashAdvanceReleaseDto, signal
     },
@@ -926,7 +926,7 @@ export const cashAdvanceControllerCloseSettlementV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/settlement/close`, method: 'POST', signal
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/settlement/close`, method: 'POST', signal
     },
       options);
     }
@@ -987,7 +987,7 @@ export const cashAdvanceControllerReopenForReconciliationV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/settlement/reopen`, method: 'POST', signal
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/settlement/reopen`, method: 'POST', signal
     },
       options);
     }
@@ -1048,7 +1048,7 @@ export const cashAdvanceControllerFindAllV1 = (
 
 
       return OrvalApiClient<CashAdvanceListResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-advance`, method: 'GET',
         params, signal
     },
       options);
@@ -1059,7 +1059,7 @@ export const cashAdvanceControllerFindAllV1 = (
 
 export const getCashAdvanceControllerFindAllV1QueryKey = (params?: CashAdvanceControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-advance`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -1141,7 +1141,7 @@ export const cashAdvanceControllerCreateV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/cash-advance`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createCashAdvanceDto, signal
     },
@@ -1204,7 +1204,7 @@ export const cashAdvanceControllerFindCopyFromCandidatesV1 = (
 
 
       return OrvalApiClient<CashAdvanceCopyFromCandidatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/copy-from/candidates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-advance/copy-from/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -1215,7 +1215,7 @@ export const cashAdvanceControllerFindCopyFromCandidatesV1 = (
 
 export const getCashAdvanceControllerFindCopyFromCandidatesV1QueryKey = (params?: CashAdvanceControllerFindCopyFromCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/copy-from/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-advance/copy-from/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -1297,7 +1297,7 @@ export const cashAdvanceControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -1307,7 +1307,7 @@ export const cashAdvanceControllerGetApprovalHistoryV1 = (
 
 export const getCashAdvanceControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/${id}/approval-history`
+    `/api/v1/cash-disbursements/cash-advance/${id}/approval-history`
     ] as const;
     }
 
@@ -1390,7 +1390,7 @@ export const cashAdvanceControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/audit-trail`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/audit-trail`, method: 'GET',
         params, signal
     },
       options);
@@ -1402,7 +1402,7 @@ export const cashAdvanceControllerGetAuditTrailV1 = (
 export const getCashAdvanceControllerGetAuditTrailV1QueryKey = (id: string,
     params?: CashAdvanceControllerGetAuditTrailV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/${id}/audit-trail`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/cash-advance/${id}/audit-trail`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -1490,7 +1490,7 @@ export const cashAdvanceControllerRecordViewV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/view`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/view`, method: 'POST',
         params, signal
     },
       options);
@@ -1552,7 +1552,7 @@ export const cashAdvanceControllerFindOneV1 = (
 
 
       return OrvalApiClient<CashAdvanceSingleResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -1562,7 +1562,7 @@ export const cashAdvanceControllerFindOneV1 = (
 
 export const getCashAdvanceControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/cash-advance/${id}`
+    `/api/v1/cash-disbursements/cash-advance/${id}`
     ] as const;
     }
 
@@ -1645,7 +1645,7 @@ export const cashAdvanceControllerUpdateV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateCashAdvanceDto, signal
     },
@@ -1708,7 +1708,7 @@ export const cashAdvanceControllerRemoveV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}`, method: 'DELETE', signal
     },
       options);
     }
@@ -1769,7 +1769,7 @@ export const cashAdvanceControllerCreateQuickEntryV1 = (
 
 
       return OrvalApiClient<CashAdvanceQuickEntryResponseDto>(
-      {url: `/api/v1/cash-disbursement/cash-advance/quick-entry`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/cash-advance/quick-entry`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createCashAdvanceQuickEntryDto, signal
     },
@@ -1833,7 +1833,7 @@ export const cashAdvanceControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateCashAdvanceStatusDto, signal
     },
@@ -1896,7 +1896,7 @@ export const cashAdvanceControllerSubmitApprovalV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/cash-advance/${id}/submit-approval`, method: 'POST', signal
+      {url: `/api/v1/cash-disbursements/cash-advance/${id}/submit-approval`, method: 'POST', signal
     },
       options);
     }

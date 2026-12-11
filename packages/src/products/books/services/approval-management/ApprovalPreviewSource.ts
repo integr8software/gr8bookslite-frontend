@@ -4,22 +4,22 @@ import { fetchDeliveryReceipt } from "@gr8books/frontend/products/books/services
 import { fetchJournalVoucher } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { fetchBilling } from "@gr8books/frontend/products/books/services/sales/billing/BillingApi";
 import { fetchBillingInvoice } from "@gr8books/frontend/products/books/services/sales/billing-invoice/BillingInvoiceApi";
-import { fetchCashVoucherById } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
-import { fetchRevolvingFundById } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
-import { fetchRevolvingFundReplenishmentById } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
-import { fetchAdvancesToSuppliersById } from "@gr8books/frontend/products/books/services/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersApi";
-import { createCashVoucherFormValues } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
-import { createAdvancesToSuppliersFormValues } from "@gr8books/frontend/products/books/data/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersData";
-import { fetchOfficialReceipt } from "@gr8books/frontend/products/books/services/cash-receipt/official-receipt/OfficialReceiptApi";
-import { fetchCollectionReceipt } from "@gr8books/frontend/products/books/services/cash-receipt/collection-receipt/CollectionReceiptApi";
-import { fetchAcknowledgementReceipt } from "@gr8books/frontend/products/books/services/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptApi";
-import { fetchProvisionalReceipt } from "@gr8books/frontend/products/books/services/cash-receipt/provisional-receipt/ProvisionalReceiptApi";
+import { fetchCashVoucherById } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
+import { fetchRevolvingFundById } from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund/RevolvingFundApi";
+import { fetchRevolvingFundReplenishmentById } from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
+import { fetchAdvancesToSuppliersById } from "@gr8books/frontend/products/books/services/cash-disbursements/advances-to-suppliers/AdvancesToSuppliersApi";
+import { createCashVoucherFormValues } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherData";
+import { createAdvancesToSuppliersFormValues } from "@gr8books/frontend/products/books/data/cash-disbursements/advances-to-suppliers/AdvancesToSuppliersData";
+import { fetchOfficialReceipt } from "@gr8books/frontend/products/books/services/cash-receipts/official-receipt/OfficialReceiptApi";
+import { fetchCollectionReceipt } from "@gr8books/frontend/products/books/services/cash-receipts/collection-receipt/CollectionReceiptApi";
+import { fetchAcknowledgementReceipt } from "@gr8books/frontend/products/books/services/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptApi";
+import { fetchProvisionalReceipt } from "@gr8books/frontend/products/books/services/cash-receipts/provisional-receipt/ProvisionalReceiptApi";
 import { fetchSalesOrders } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderApi";
 import { fetchAccountsPayableVoucher } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
-import { fetchDisbursementVoucherById } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
-import { fetchPettyCashVoucherById } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
-import { fetchPettyCashReplenishmentById } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
-import { createDisbursementVoucherFormValues } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
+import { fetchDisbursementVoucherById } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherApi";
+import { fetchPettyCashVoucherById } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherApi";
+import { fetchPettyCashReplenishmentById } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { createDisbursementVoucherFormValues } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherData";
 import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import type { PreviewableAttachment } from "@gr8books/frontend/shared/ui/modules/attachments/AttachmentPreviewDialog";
 
@@ -113,7 +113,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: record.attachments ?? [],
       documentNo: record.voucherNo,
       createPdfBlob: async (context) => {
-        const { createDisbursementVoucherCustomizedPdfBlob, loadDisbursementVoucherLayout } = await import("@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherCustomizedReport");
+        const { createDisbursementVoucherCustomizedPdfBlob, loadDisbursementVoucherLayout } = await import("@gr8books/frontend/products/books/ui/cash-disbursements/disbursement-voucher/reports/DisbursementVoucherCustomizedReport");
         const layout = await loadDisbursementVoucherLayout(record.branchUnitId);
         return createDisbursementVoucherCustomizedPdfBlob(values, layout, {
           companyName: context.companyName,
@@ -134,7 +134,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.transactionNo,
       createPdfBlob: async (context) => {
-        const { createPettyCashVoucherCustomizedPdfBlob, loadPettyCashVoucherLayout } = await import("@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-voucher/reports/PettyCashVoucherCustomizedReport");
+        const { createPettyCashVoucherCustomizedPdfBlob, loadPettyCashVoucherLayout } = await import("@gr8books/frontend/products/books/ui/cash-disbursements/petty-cash-voucher/reports/PettyCashVoucherCustomizedReport");
         const layout = await loadPettyCashVoucherLayout(record.branchUnitId);
         return createPettyCashVoucherCustomizedPdfBlob(record.formValues!, layout, context.workspaceCompany, record);
       },
@@ -148,7 +148,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.transactionNo,
       createPdfBlob: async (context) => {
-        const { createPettyCashReplenishmentCustomizedPdfBlob, loadPettyCashReplenishmentLayout } = await import("@gr8books/frontend/products/books/ui/cash-disbursement/petty-cash-replenishment/reports/PettyCashReplenishmentCustomizedReport");
+        const { createPettyCashReplenishmentCustomizedPdfBlob, loadPettyCashReplenishmentLayout } = await import("@gr8books/frontend/products/books/ui/cash-disbursements/petty-cash-replenishment/reports/PettyCashReplenishmentCustomizedReport");
         const layout = await loadPettyCashReplenishmentLayout(record.branchUnitId);
         return createPettyCashReplenishmentCustomizedPdfBlob(record.formValues!, layout, context.workspaceCompany);
       },
@@ -213,7 +213,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.voucherNo,
       createPdfBlob: async () => {
-        const { createCashVoucherPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-disbursement/cash-voucher/reports/CashVoucherPdf");
+        const { createCashVoucherPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-disbursements/cash-voucher/reports/CashVoucherPdf");
         return createCashVoucherPdfBlob(values);
       },
     };
@@ -226,7 +226,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.transactionNo,
       createPdfBlob: async () => {
-        const { createRevolvingFundPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund/reports/RevolvingFundPdf");
+        const { createRevolvingFundPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-disbursements/revolving-fund/reports/RevolvingFundPdf");
         return createRevolvingFundPdfBlob(record.formValues!);
       },
     };
@@ -239,7 +239,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.transactionNo,
       createPdfBlob: async (context) => {
-        const { createRevolvingFundReplenishmentPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-disbursement/revolving-fund-replenishment/reports/RevolvingFundReplenishmentPdf");
+        const { createRevolvingFundReplenishmentPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-disbursements/revolving-fund-replenishment/reports/RevolvingFundReplenishmentPdf");
         return createRevolvingFundReplenishmentPdfBlob(record.formValues!, [], context.workspaceCompany);
       },
     };
@@ -252,7 +252,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.transactionNo,
       createPdfBlob: async () => {
-        const { createAdvancesToSuppliersPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-disbursement/advances-to-suppliers/reports/AdvancesToSuppliersPdf");
+        const { createAdvancesToSuppliersPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-disbursements/advances-to-suppliers/reports/AdvancesToSuppliersPdf");
         return createAdvancesToSuppliersPdfBlob(values);
       },
     };
@@ -265,7 +265,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.receiptNo,
       createPdfBlob: async () => {
-        const { createOfficialReceiptPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-receipt/official-receipt/reports/OfficialReceiptPdf");
+        const { createOfficialReceiptPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-receipts/official-receipt/reports/OfficialReceiptPdf");
         return createOfficialReceiptPdfBlob(record.formValues!);
       },
     };
@@ -278,7 +278,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.receiptNo,
       createPdfBlob: async () => {
-        const { createCollectionReceiptPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-receipt/collection-receipt/reports/CollectionReceiptPdf");
+        const { createCollectionReceiptPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-receipts/collection-receipt/reports/CollectionReceiptPdf");
         return createCollectionReceiptPdfBlob(record.formValues!);
       },
     };
@@ -291,7 +291,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.receiptNo,
       createPdfBlob: async () => {
-        const { createAcknowledgementReceiptPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-receipt/acknowledgement-receipt/reports/AcknowledgementReceiptPdf");
+        const { createAcknowledgementReceiptPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-receipts/acknowledgement-receipt/reports/AcknowledgementReceiptPdf");
         return createAcknowledgementReceiptPdfBlob(record.formValues!);
       },
     };
@@ -304,7 +304,7 @@ export async function fetchApprovalPreviewSource(moduleScope: string, referenceI
       attachments: [],
       documentNo: record.receiptNo,
       createPdfBlob: async () => {
-        const { createProvisionalReceiptPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-receipt/provisional-receipt/reports/ProvisionalReceiptPdf");
+        const { createProvisionalReceiptPdfBlob } = await import("@gr8books/frontend/products/books/ui/cash-receipts/provisional-receipt/reports/ProvisionalReceiptPdf");
         return createProvisionalReceiptPdfBlob(record.formValues!);
       },
     };

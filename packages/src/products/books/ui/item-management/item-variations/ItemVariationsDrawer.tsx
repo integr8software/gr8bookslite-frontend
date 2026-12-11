@@ -49,7 +49,7 @@ export function ItemVariationsDrawer({ drawer, records, onClose, onSave }: ItemV
   const isReadonly = drawer.mode === "view";
   const title =
     drawer.mode === "add"
-      ? "Add Item Variation"
+      ? "New Item Variation"
       : drawer.mode === "edit"
         ? `Edit ${drawer.record?.name ?? "Item Variation"}`
         : (drawer.record?.name ?? "Item Variation");

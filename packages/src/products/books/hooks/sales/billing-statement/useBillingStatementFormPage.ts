@@ -25,8 +25,8 @@ import {
   updateBillingStatement,
 } from "@gr8books/frontend/products/books/services/sales/billing-statement/BillingStatementApi";
 import { BillingStatementQueryKeys } from "@gr8books/frontend/products/books/services/sales/billing-statement/BillingStatementQueryKeys";
-import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import type {
   BillingStatementAccountingEntry,
   BillingStatementFormErrors,
@@ -60,7 +60,7 @@ export function useBillingStatementFormPage() {
   const customerPartyOptionsQuery = useQuery({
     enabled: activeCompanyId !== null,
     queryFn: () => fetchPartyOptions("Customer"),
-    queryKey: PartyManagementQueryKeys.customerOptions("sales-billing-statement"),
+    queryKey: PartiesQueryKeys.customerOptions("sales-billing-statement"),
     retry: false,
   });
   const customerPartyOptions = useMemo(
@@ -97,7 +97,7 @@ export function useBillingStatementFormPage() {
       void queryClient.invalidateQueries({
         queryKey: BillingStatementQueryKeys.detail(activeCompanyId, activeBranchId, statement.id),
       });
-      toast.success(mode === "edit" ? "Billing statement updated." : "Billing statement created.");
+      toast.success(mode === "edit" ? "Billing Statement updated." : "Billing Statement created.");
       router.push(`${BillingStatementHref}/view/${statement.id}`);
     },
     onError: (error) => {

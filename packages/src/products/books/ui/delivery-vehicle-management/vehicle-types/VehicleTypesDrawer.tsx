@@ -39,7 +39,6 @@ function VehicleTypesDrawerPanel({ isOpen, mode, vehicleType, onClose, onSaved }
       onCancel={onClose}
       onClose={onClose}
       savingLabel={getModuleSavePendingLabel(mode)}
-      submitLabel={mode === "edit" ? "Update Vehicle Type" : "Save Vehicle Type"}
       title={copy.title}
     >
       <form id={VehicleTypesDrawerFormId} onSubmit={page.handleSubmit} className="px-6 py-5">

@@ -25,7 +25,10 @@ import type {
 } from "@gr8books/frontend/platform/types/billing/AddOnBillingTypes";
 import { ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import type { WorkspaceAvailableEmployeePartiesResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
-import { GetAvailableWorkspaceEmployeeParties } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserApi";
+import {
+	AddExistingWorkspaceUser,
+	GetAvailableWorkspaceEmployeeParties,
+} from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserApi";
 import type {
 	WorkspaceCompanyRecord,
 	WorkspaceCompanyUserFormErrors,
@@ -89,8 +92,9 @@ export function useWorkspaceUserActionForm(
 	const isReadonly = mode === "view";
 	const existingUser =
 		options.existingUser ?? users.find((user) => user.id === params.userId);
-	const canEditEmail = mode === "add" || existingUser?.status === "Pending";
 	const isSharedAccount = mode !== "add" && Boolean(existingUser?.isSharedAccount);
+	// A shared account's email belongs to another workspace too, so only its own workspace can correct it.
+	const canEditEmail = mode === "add" || (existingUser?.status === "Pending" && !isSharedAccount);
 	const existingUserValues = useMemo<WorkspaceCompanyUserFormValues | null>(
 		() =>
 			existingUser
@@ -469,6 +473,20 @@ export function useWorkspaceUserActionForm(
 				return false;
 			}
 
+			// Check the email with the backend before taking payment; every rejection runs before the payment check.
+			if (addOnQuotes.length > 0 && values.accountType === "existing") {
+				try {
+					await AddExistingWorkspaceUser(newUser);
+					finishSavedUser("Existing account added.");
+
+					return true;
+				} catch (error) {
+					if (!(error instanceof ApiClientError && error.status === 402)) {
+						throw error;
+					}
+				}
+			}
+
 			if (addOnQuotes.length > 0) {
 				// Pay first, one chargeable company at a time; the user is created when the last one is paid.
 				const draft = {
@@ -489,28 +507,11 @@ export function useWorkspaceUserActionForm(
 
 				if ((await RunAddOnDraft(draft)) === "created") {
 					ClearAddOnPendingCheckoutDraft();
-					void queryClient.invalidateQueries({
-						queryKey: WorkspaceUserQueryKeys.users(),
-					});
-					void queryClient.invalidateQueries({
-						queryKey: WorkspaceCompanyQueryKeys.companies(),
-					});
-					void queryClient.invalidateQueries({
-						queryKey: PartiesQueryKeys.all(),
-					});
-					void queryClient.invalidateQueries({
-						queryKey: WorkspaceCompanyQueryKeys.managementSummaries(),
-					});
-					toast.success(
+					finishSavedUser(
 						values.accountType === "existing"
 							? "Existing account added."
 							: "Workspace user created.",
 					);
-					options.onSaved?.();
-
-					if (!options.onSaved) {
-						router.push(WorkspaceUsersManagementHref);
-					}
 				}
 
 				return true;
@@ -538,6 +539,27 @@ export function useWorkspaceUserActionForm(
 			return false;
 		} finally {
 			isSubmittingRef.current = false;
+		}
+	}
+
+	function finishSavedUser(message: string) {
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceUserQueryKeys.users(),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceCompanyQueryKeys.companies(),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: PartiesQueryKeys.all(),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceCompanyQueryKeys.managementSummaries(),
+		});
+		toast.success(message);
+		options.onSaved?.();
+
+		if (!options.onSaved) {
+			router.push(WorkspaceUsersManagementHref);
 		}
 	}
 

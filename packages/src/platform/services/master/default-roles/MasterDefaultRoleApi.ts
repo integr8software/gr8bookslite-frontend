@@ -1,4 +1,5 @@
 import type {
+  DeleteMasterDefaultRoleResponseDto,
   MasterDefaultRoleContextResponseDto,
   MasterDefaultRoleDetailResponseDto,
   MasterDefaultRoleItemDto,
@@ -131,6 +132,11 @@ export async function updateMasterDefaultRoleApi(
 export async function toggleMasterDefaultRoleStatusApi(id: string | number, isActive: boolean): Promise<MasterDefaultRoleRecord> {
   const response = await ApiClient.patch<MasterDefaultRoleDetailResponseDto>(`/master/default-roles/${id}/status`, { isActive });
   return mapBackendRecordToFrontend(response.data.role);
+}
+
+export async function deleteMasterDefaultRoleApi(id: string | number): Promise<DeleteMasterDefaultRoleResponseDto> {
+  const response = await ApiClient.delete<DeleteMasterDefaultRoleResponseDto>(`/master/default-roles/${id}`);
+  return response.data;
 }
 
 export async function propagateMasterDefaultRoleApi(id: string | number): Promise<PropagateMasterDefaultRoleResponseDto> {

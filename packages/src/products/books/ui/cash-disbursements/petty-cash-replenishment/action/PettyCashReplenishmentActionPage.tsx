@@ -163,6 +163,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
       toast.error("Copy from a Petty Cash Voucher before creating a payment.");
       return;
     }
+    if (!page.isReadonly && !page.validate(PettyCashReplenishmentStatuses.ForApproval)) return;
     if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedPcr = page.isReadonly
       ? page.record

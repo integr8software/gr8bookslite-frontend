@@ -239,6 +239,15 @@ export function useUserRoleFormPage() {
 		void submitForm();
 	}
 
+	/** Runs before the save confirmation opens (validation first, then confirmation). */
+	function validateBeforeSave() {
+		const nextErrors = validateUserRoleForm(values);
+		setErrors(nextErrors);
+		if (Object.keys(nextErrors).length === 0) return true;
+		toast.error("Please fill in all required fields correctly.");
+		return false;
+	}
+
 	async function submitForm() {
 		const nextErrors = validateUserRoleForm(values);
 
@@ -294,6 +303,7 @@ export function useUserRoleFormPage() {
 		needsRecord:
 			(mode === "edit" || mode === "view") && !existingUserRoleQuery.isLoading,
 		submitForm,
+		validateBeforeSave,
 		updateAccessRoles,
 		updateField,
 		values,

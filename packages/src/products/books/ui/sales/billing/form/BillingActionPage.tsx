@@ -66,6 +66,7 @@ export function BillingActionPage() {
       return;
     }
 
+    if (!invoiceForm.validateForWorkflow()) return;
     if (!(await saveConfirmation.confirm())) return;
     const savedBilling = await invoiceForm.saveForWorkflow();
     if (!savedBilling) return;

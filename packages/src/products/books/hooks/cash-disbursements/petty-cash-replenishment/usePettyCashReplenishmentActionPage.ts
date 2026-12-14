@@ -631,7 +631,9 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       const nextValues = status ? { ...values, status } : values;
       const errs = nextValues.status === PettyCashReplenishmentStatuses.Draft ? {} : validatePettyCashReplenishmentForm(nextValues);
       setErrors(errs);
-      return Object.keys(errs).length === 0;
+      if (Object.keys(errs).length === 0) return true;
+      toast.error("Please fill in all required fields correctly.");
+      return false;
     },
     values,
   };

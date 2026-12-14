@@ -97,8 +97,8 @@ function PurchaseJournalFormPageInner() {
         isSubmitting={page.isSubmitting}
         mode={page.mode}
         values={page.values}
-        onSubmit={() => setPendingAction({ kind: "save", isDraft: false })}
-        onSaveAsDraft={() => setPendingAction({ kind: "save", isDraft: true })}
+        onSubmit={() => page.validateBeforeSave(false) && setPendingAction({ kind: "save", isDraft: false })}
+        onSaveAsDraft={() => page.validateBeforeSave(true) && setPendingAction({ kind: "save", isDraft: true })}
         onDiscardDraft={() => setPendingAction({ kind: "discard" })}
         onApprove={() =>
           setPendingAction({

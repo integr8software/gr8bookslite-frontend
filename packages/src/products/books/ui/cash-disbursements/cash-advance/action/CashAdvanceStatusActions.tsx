@@ -1,9 +1,7 @@
-import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Undo2 } from "lucide-react";
 import {
   CashAdvanceStatuses,
-  canApproveCashAdvanceStatus,
   canCancelCashAdvanceStatus,
-  canDisapproveCashAdvanceStatus,
   canReturnToDraftCashAdvanceStatus,
   canUndoApprovalCashAdvanceStatus,
   canUndoDisapprovalCashAdvanceStatus,
@@ -14,20 +12,17 @@ import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/
 import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
 
 export function CashAdvanceStatusActions({
-  canDecideApproval,
   hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   record,
 }: {
-  canDecideApproval?: boolean;
   hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: CashAdvanceStatus) => void;
   onUpdateStatus?: (status: CashAdvanceStatus) => void;
   record?: CashAdvanceRecord | null;
 }) {
   const actions = createCashAdvanceStatusActionItems({
-    canDecideApproval,
     hasApprovalSetup,
     onRequestStatusConfirmation,
     onUpdateStatus,
@@ -55,13 +50,11 @@ export function CashAdvanceStatusActions({
 }
 
 function createCashAdvanceStatusActionItems({
-  canDecideApproval,
   hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   record,
 }: {
-  canDecideApproval?: boolean;
   hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: CashAdvanceStatus) => void;
   onUpdateStatus?: (status: CashAdvanceStatus) => void;
@@ -71,27 +64,7 @@ function createCashAdvanceStatusActionItems({
   const actions: ModuleActionMenuItem[] = [];
   if (record?.hasActiveVoucherUsage) return actions;
 
-  if (canApproveCashAdvanceStatus(status) && Boolean(hasApprovalSetup) && canDecideApproval) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Saved),
-      type: "button" as const,
-    });
-  }
-
-  if (canDisapproveCashAdvanceStatus(status) && Boolean(hasApprovalSetup) && canDecideApproval) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: ThumbsDown,
-      label: "Disapprove",
-      onSelect: () => onRequestStatusConfirmation(CashAdvanceStatuses.Disapproved),
-      tone: "danger" as const,
-      type: "button" as const,
-    });
-  }
-
+  // Approve and Disapprove are decided in Approval Transactions.
   if (canCancelCashAdvanceStatus(status)) {
     actions.push({
       disabled: !onUpdateStatus,

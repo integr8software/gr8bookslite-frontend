@@ -2,17 +2,13 @@
 
 import { FundVoucherReleaseButtons } from "@gr8books/frontend/products/books/ui/financial-setup/funds/FundVoucherReleaseButtons";
 import Link from "next/link";
-import { ArrowLeft, Ban, FileText, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { ArrowLeft, Ban, FileText, Undo2 } from "lucide-react";
 import {
   getPettyCashVoucherEditLink,
   PettyCashVoucherConfirmationDialogCopy,
   PettyCashVoucherFormPageCopy,
   PettyCashVoucherLink,
-  PettyCashVoucherStatuses,
-  canApprovePettyCashVoucher,
-  canCancelPettyCashVoucher,
-  canDisapprovePettyCashVoucher,
-  canReturnToDraftPettyCashVoucher,
+  PettyCashVoucherStatuses,  canCancelPettyCashVoucher,  canReturnToDraftPettyCashVoucher,
   canUncancelPettyCashVoucher,
   canUndoApprovalPettyCashVoucher,
   canUndoDisapprovalPettyCashVoucher,
@@ -147,12 +143,6 @@ export function PettyCashVoucherActionHeader({
                 <ReportPreviewAction onPreview={onPreview} />
               </>
             )}
-            {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canApprovePettyCashVoucher(page.record.status) ? (
-              <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
-            ) : null}
-            {page.mode === "view" && page.record && hasApprovalSetup && canDecideApproval && canDisapprovePettyCashVoucher(page.record.status) ? (
-              <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("disapprove")} />
-            ) : null}
             {page.mode === "add" && onCopyFrom ? (
               <TransactionCopyFromDropdown
                 density="compact"

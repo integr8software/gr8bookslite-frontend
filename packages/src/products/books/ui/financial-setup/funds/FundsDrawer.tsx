@@ -145,7 +145,11 @@ export function FundsDrawer({
         }
       >
         <FundsFields draft={draft} setDraft={setDraft} mode={mode} fundCode={record?.fundCode} isFundingLocked={isFundingLocked} />
-        {isReadonly && record && <FundLifecyclePanel fund={record} canUpdate={canUpdate} onChanged={onSaved} />}
+        {isReadonly && record && (
+          <section className="border-t border-darknavy/10 px-6 py-5">
+            <FundLifecyclePanel fund={record} canUpdate={canUpdate} onChanged={onSaved} />
+          </section>
+        )}
       </ModuleDrawer>
       <AppDialog
         isOpen={isConfirmOpen}

@@ -1,14 +1,11 @@
 "use client";
 
-import { ArrowLeft, FileText, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import {
   PettyCashReplenishmentConfirmationDialogConfirmLabels,
   PettyCashReplenishmentConfirmationDialogTitles,
   PettyCashReplenishmentLink,
-  PettyCashReplenishmentStatuses,
-  canApprovePettyCashReplenishment,
-  canDisapprovePettyCashReplenishment,
-  canEditPettyCashReplenishment,
+  PettyCashReplenishmentStatuses,  canEditPettyCashReplenishment,
   getPettyCashReplenishmentEditLink,
   getPettyCashReplenishmentStatusDialogCopy,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentConstants";
@@ -107,12 +104,6 @@ export function PettyCashReplenishmentActionHeader({
                   ? getPettyCashReplenishmentEditLink(page.record.id)
                   : undefined}
               >
-                {page.record && hasApprovalSetup && canDecideApproval && canApprovePettyCashReplenishment(page.record.status) ? (
-                  <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
-                ) : null}
-                {page.record && hasApprovalSetup && canDecideApproval && canDisapprovePettyCashReplenishment(page.record.status) ? (
-                  <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("disapprove")} />
-                ) : null}
               </ModuleTransactionViewActions>
             ) : (
               <>

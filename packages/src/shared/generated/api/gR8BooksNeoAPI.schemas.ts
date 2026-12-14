@@ -6970,6 +6970,18 @@ export interface BankAccountOptionsResponseDto {
   banks: BankAccountOptionResponseDto[];
 }
 
+export interface BankUsedCheckNumbersResponseDto {
+  bankId: string;
+  /** Chart of accounts code of the bank, as Disbursement Vouchers store it. */
+  accountCode: string;
+  /** Used check numbers, normalized: digits without leading zeros, other values lowercased. */
+  checkNumbers: string[];
+}
+
+export interface BankUsedCheckNumbersListResponseDto {
+  banks: BankUsedCheckNumbersResponseDto[];
+}
+
 export interface BankAccountContainerResponseDto {
   bankAccount: BankAccountResponseDto;
   permissions: BankAccountsPermissionsResponseDto;
@@ -11590,11 +11602,17 @@ export interface CreateCashAdvanceDto {
   paymentMethod?: string;
   /** From Bank account ID for the payment voucher */
   fromBankId?: string;
-  /** From Account No. snapshot */
+  /**
+     * From Account No. snapshot
+     * @maxLength 80
+     */
   fromAccountNo?: string;
   /** To Bank for bank transfer */
   toBank?: string;
-  /** To Account No. for bank transfer */
+  /**
+     * To Account No. for bank transfer
+     * @maxLength 80
+     */
   toAccountNo?: string;
   status?: CreateCashAdvanceDtoStatus;
   accountingEntries?: CashAdvanceAccountingEntryDto[];
@@ -12128,11 +12146,17 @@ export interface UpdateCashAdvanceDto {
   paymentMethod?: string;
   /** From Bank account ID for the payment voucher */
   fromBankId?: string;
-  /** From Account No. snapshot */
+  /**
+     * From Account No. snapshot
+     * @maxLength 80
+     */
   fromAccountNo?: string;
   /** To Bank for bank transfer */
   toBank?: string;
-  /** To Account No. for bank transfer */
+  /**
+     * To Account No. for bank transfer
+     * @maxLength 80
+     */
   toAccountNo?: string;
   status?: UpdateCashAdvanceDtoStatus;
   accountingEntries?: CashAdvanceAccountingEntryDto[];
@@ -27569,7 +27593,7 @@ currencyCode?: string;
 
 export type VehicleTypeControllerFindAllV1Params = {
 /**
- * Search vehicle type code, name, or description
+ * Search vehicle plate no., type name, or description
  * @maxLength 120
  */
 search?: string;
@@ -28288,6 +28312,21 @@ export type BankAccountsControllerFindOptionsV1SortDirection = typeof BankAccoun
 export const BankAccountsControllerFindOptionsV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
+} as const;
+
+export type BankAccountsControllerFindUsedCheckNumbersV1Params = {
+/**
+ * ISSUED: checks this bank pays out (Cash and Disbursement Vouchers). RECEIVED: payer checks deposited to this bank (receipts).
+ */
+side: BankAccountsControllerFindUsedCheckNumbersV1Side;
+};
+
+export type BankAccountsControllerFindUsedCheckNumbersV1Side = typeof BankAccountsControllerFindUsedCheckNumbersV1Side[keyof typeof BankAccountsControllerFindUsedCheckNumbersV1Side];
+
+
+export const BankAccountsControllerFindUsedCheckNumbersV1Side = {
+  ISSUED: 'ISSUED',
+  RECEIVED: 'RECEIVED',
 } as const;
 
 export type FundsControllerFindAllV1Params = {

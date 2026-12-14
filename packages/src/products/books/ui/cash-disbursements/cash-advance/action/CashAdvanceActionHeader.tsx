@@ -135,7 +135,6 @@ export function CashAdvanceActionHeader({
             {onPreview ? <ReportPreviewAction onPreview={onPreview} /> : null}
             {mode === "view" && record ? (
               <CashAdvanceStatusActions
-                canDecideApproval={approval.canDecide}
                 hasApprovalSetup={hasApprovalSetup}
                 record={record}
                 onRequestStatusConfirmation={setStatusToConfirm}

@@ -20,6 +20,7 @@ import {
 	AppAdvancedDropdown,
 	type AppAdvancedDropdownOption,
 } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { sortOptionsByName } from "@gr8books/frontend/shared/data/advanced-dropdown/AppAdvancedDropdownOptionData";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { normalizeSelectedApproverIds } from "@gr8books/frontend/products/books/validations/system-administration/user-management/approver-setup/ApproverSetupValidation";
 import {
@@ -86,7 +87,8 @@ export function ApproverSetupDrawer({
 			...(mode === "add" && availableModules.length > 0
 				? [{ name: "Select all modules", value: SelectAllModulesValue }]
 				: []),
-			...moduleOptions.map<AppAdvancedDropdownOption>((module) => {
+			// Modules are sorted here so "Select all modules" can stay pinned first (dropdown uses preserveOptionOrder).
+			...sortOptionsByName(moduleOptions.map<AppAdvancedDropdownOption>((module) => {
 				const isConfigured = configuredModuleCodesForType.has(
 					module.code.trim().toLowerCase(),
 				);
@@ -99,7 +101,7 @@ export function ApproverSetupDrawer({
 					name: module.name,
 					value: module.code,
 				};
-			}),
+			})),
 		];
 	}, [configuredModuleCodesForType, formValues.assignmentType, mode, moduleOptions]);
 
@@ -247,6 +249,7 @@ export function ApproverSetupDrawer({
 						disabled={moduleOptions.length === 0}
 						emptyMessage="No approver setup modules found."
 						options={moduleSelectOptions}
+						preserveOptionOrder
 						placeholder={mode === "add" ? "Select modules" : "Select module"}
 						searchPlaceholder="Search module"
 						selectionMode={mode === "add" ? "multiple" : "single"}

@@ -270,10 +270,6 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
               <RevolvingFundReplenishmentApprovalDetail
                 hasApprovalSetup={hasApprovalSetup}
                 isActionPending={approvalActions.isPending}
-                onRequestConfirmation={(action, remarks) => {
-                  if (remarks !== undefined) setApprovalRemarks(remarks);
-                  setConfirmation(action);
-                }}
                 status={page.values.status as RevolvingFundReplenishmentStatus}
                 transaction={approvalTransaction}
               /> : undefined

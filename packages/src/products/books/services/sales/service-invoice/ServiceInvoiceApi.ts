@@ -165,6 +165,8 @@ export function mapApiServiceInvoice(
 		formValues,
 		id: invoice.id,
 		invoiceNo: invoice.invoiceNo ?? "",
+		receivableAccountCode: invoice.receivableAccountCode,
+		receivableAccountTitle: invoice.receivableAccountTitle,
 		referenceNo: invoice.referenceNo ?? "",
 		status: mapStatusFromApi(invoice.status),
 		transactionNo: invoice.transactionNo,

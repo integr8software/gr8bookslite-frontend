@@ -86,6 +86,11 @@ This is not onboarding and should not redirect to onboarding.
 
 Module authorization remains the responsibility of module permission checks and the existing unauthorized/access-denied experience.
 
+`MainLayout` renders `NoModuleAccess` ("No permission") in place of the page when the URL belongs to a catalog module
+(`MODULE_ROUTE_MAP`) that is not in the user's permitted modules for the active branch (`CanAccessModuleRoute` in
+`UserModuleNavigationAdapter.ts`). This covers typed URLs, bookmarks and refresh. URLs that no catalog module owns
+are not module-gated. This is a UX control; backend APIs must still enforce the module permission.
+
 ## Responsibility Split
 
 ### proxy.ts
@@ -163,6 +168,8 @@ Request /onboarding
 - `packages/src/platform/services/auth/AuthRouteState.ts`
 - `packages/src/platform/hooks/app-shell/useMainLayout.ts`
 - `packages/src/platform/ui/app-shell/AppShell.tsx`
+- `packages/src/platform/ui/app-shell/NoModuleAccess.tsx`
+- `packages/src/platform/data/app-shell/main-layout/sidebar/UserModuleNavigationAdapter.ts`
 - `packages/src/platform/ui/onboarding/OnboardingRouteGuard.tsx`
 - `app/(platform)/onboarding/page.tsx`
 

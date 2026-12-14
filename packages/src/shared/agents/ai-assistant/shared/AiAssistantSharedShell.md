@@ -292,7 +292,7 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 **Payment: CV or DV from a Request for Payment (process assist)**
 
 - The DV and CV source steps offer "Copy from Request for Payment" (`__choose_rfp__`).
-- The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification and Allow Partial Payments).
+- The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification).
 - Choosing one opens the voucher with `?sourceRfpId=&sourceRfpNo=` (`createRequestForPaymentVoucherQuery`), the same hand-off as the RFP's process tracker. The voucher form's existing auto-copy fills it.
 
 ## Cash Advance Settlement: Exact, Return Fund, Reimbursement

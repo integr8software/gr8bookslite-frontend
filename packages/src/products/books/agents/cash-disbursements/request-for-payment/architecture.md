@@ -7,8 +7,7 @@
 | 1-2 | Header and details | `packages/src/products/books/ui/cash-disbursements/request-for-payment/action/RequestForPaymentActionHeader.tsx`, `RequestForPaymentDetailsFields.tsx` |
 | 3 | Reference Information | `ModuleReferenceTable` with rows from `createRequestForPaymentReferenceRows` |
 | 4 | Payment Request Items | `packages/src/products/books/ui/cash-disbursements/request-for-payment/entries/RequestForPaymentDetailEntryTable.tsx` |
-| 5 | Request for Payment Totals | `TransactionTotalsSummary` in `RequestForPaymentActionPage.tsx` |
-| 6 | Attachments, Approval & Audit | `ModuleApprovalAuditPanel` |
+| 5 | Attachments, Approval & Audit | `ModuleApprovalAuditPanel` |
 
 ## Shared with Petty Cash Voucher
 
@@ -20,7 +19,7 @@
 
 ## RFP-owned files
 
-- Columns: `packages/src/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants.ts` (`RequestForPaymentDetailColumns`, frozen and protected sets, storage keys, totals labels).
+- Columns: `packages/src/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants.ts` (`RequestForPaymentDetailColumns`, frozen and protected sets, storage keys).
 - Cells: `packages/src/products/books/ui/cash-disbursements/request-for-payment/entries/RequestForPaymentEntryColumns.tsx`.
 - Row state and handlers (add, insert, duplicate, move, clear, remove, payee sync): `packages/src/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentActionPage.ts`.
 - "Add ..." drawers opened from a row: `packages/src/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentEntryDrawers.ts`.

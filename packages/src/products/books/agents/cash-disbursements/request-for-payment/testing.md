@@ -6,8 +6,8 @@
 |---|---|
 | `gr8bookslite-backend/src/books/cash-disbursements/request-for-payment/request-for-payment.service.spec.ts` | Line amounts at 12% (Inclusive and Gross Up), 5% and 0% VAT; EWT treatments; Disbursement Type and EWT Code required on submission; copied line uses the header payee; Copy From checks |
 | `gr8bookslite-backend/src/books/cash-disbursements/request-for-payment/dto/request-for-payment-detail.dto.spec.ts` | New fields accepted; client VAT/EWT rates and amounts and source snapshots rejected |
-| `gr8bookslite-backend/src/books/cash-disbursements/request-for-payment/copy-from/request-for-payment-copy-source.service.spec.ts` | Voucher rule, PCV exemption, partial payments off, line balance with CV/PCV reservations, current voucher excluded, Approved only, lock before reading balances, Closed and reopened |
-| `gr8bookslite-backend/src/books/cash-disbursements/request-for-payment/utils/request-for-payment-voucher-rules.util.spec.ts` | Cash only by classification; allowed vouchers per Payment Method and partial flag |
+| `gr8bookslite-backend/src/books/cash-disbursements/request-for-payment/copy-from/request-for-payment-copy-source.service.spec.ts` | Voucher rule, PCV exemption, part payment by a second voucher, line balance with CV/PCV reservations, current voucher excluded, Approved only, lock before reading balances, Closed and reopened |
+| `gr8bookslite-backend/src/books/cash-disbursements/request-for-payment/utils/request-for-payment-voucher-rules.util.spec.ts` | Cash only by classification; allowed vouchers per Payment Method |
 | `gr8bookslite-backend/src/books/cash-disbursements/cash-voucher/payment-voucher-payment-type.util.spec.ts` | CV defaults to the company Cash Payment Type and rejects other classifications |
 | `request-for-payment.service.spec.ts` (APV case) | An APV cannot be copied beyond what vouchers, other requests and PCVs left |
 | `packages/src/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentPartyDefaults.test.ts` | Header defaults from the Requestor; user-edited Responsibility Center kept |

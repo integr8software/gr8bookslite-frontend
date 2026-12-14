@@ -1223,6 +1223,11 @@ select.app-select-control:not(:disabled) {
   color: #c9d1d9 !important;
 }
 
+:root[data-app-theme="midnight-dark"] .app-advanced-dropdown-pinned-option {
+  background-color: #0d1117 !important;
+  border-color: #30363d !important;
+}
+
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-control[aria-disabled="true"] {
   background-color: var(--surface-primary) !important;
   color: #c9d1d9 !important;

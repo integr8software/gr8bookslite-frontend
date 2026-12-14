@@ -220,7 +220,7 @@ export function useChartOfAccounts() {
     () =>
       ChartOfAccountsTableColumns.filter((column) => column.key !== "parentPath").map((column) => {
         const meta = {
-          className: column.className ?? "",
+          className: `${column.className ?? ""} !whitespace-normal [&_.truncate]:!whitespace-normal`,
         };
 
         if (!column.key) {
@@ -229,11 +229,12 @@ export function useChartOfAccounts() {
             header: column.label,
             enableSorting: false,
             size: column.size,
-            meta: { ...meta, label: column.label },
+            minSize: column.minSize,
+            meta: { ...meta, label: column.label, preserveWidth: true },
           };
         }
 
-        return createAccountColumn(column.key, column.label, meta, column.size, column.sortable ?? true);
+        return { ...createAccountColumn(column.key, column.label, meta, column.size, column.sortable ?? true), minSize: column.minSize };
       }),
     [],
   );

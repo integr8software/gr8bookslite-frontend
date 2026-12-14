@@ -60,6 +60,7 @@ export function createRequestForPaymentReportData(
     totalNetAmount: money(totals.totalAmount, currency),
     totalAmount: money(totals.totalAmount, currency),
     amountInWords: formatAccountsPayableVoucherAmountInWords(totals.totalAmount, currency),
+    enteredAmountInWords: formatAccountsPayableVoucherAmountInWords(totals.amount, currency),
     preparedBy: requested?.name || record?.createdBy || "",
     verifiedBy: checked?.name ?? "",
     approvedBy: approved?.name ?? "",

@@ -93,7 +93,7 @@ export function useMasterDefaultRoleFormPage({
 							applicability: found.applicability,
 							selectedCompanyIds: found.selectedCompanyIds,
 							status: found.status,
-							syncToCompanies: true,
+							syncToCompanies: false,
 						});
 					} else {
 						setExistingRecord(null);

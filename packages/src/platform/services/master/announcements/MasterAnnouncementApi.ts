@@ -11,6 +11,7 @@ import {
 	masterAnnouncementsControllerGetV1,
 	masterAnnouncementsControllerListV1,
 	masterAnnouncementsControllerPublishV1,
+	masterAnnouncementsControllerRemoveV1,
 	masterAnnouncementsControllerUnpublishV1,
 	masterAnnouncementsControllerUpdateV1,
 } from "@gr8books/frontend/shared/generated/api/master-announcements/master-announcements";
@@ -35,3 +36,5 @@ export const unpublishMasterAnnouncementApi = (id: string): Promise<MasterAnnoun
 
 export const archiveMasterAnnouncementApi = (id: string): Promise<MasterAnnouncementResponseDto> =>
 	masterAnnouncementsControllerArchiveV1(id);
+
+export const deleteMasterAnnouncementApi = (id: string) => masterAnnouncementsControllerRemoveV1(id);

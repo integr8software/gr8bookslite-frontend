@@ -1208,6 +1208,10 @@ export interface BranchRoleResponseDto {
   scopeLevel: string;
   isSystem: boolean;
   isActive: boolean;
+  /** True when the role code matches a Super Admin default role. */
+  isDefaultRole: boolean;
+  /** True when the Super Admin deactivated the matching default role; the company cannot activate it. */
+  isDeactivatedBySuperAdmin: boolean;
   permissions: BranchRolePermissionResponseDto[];
 }
 

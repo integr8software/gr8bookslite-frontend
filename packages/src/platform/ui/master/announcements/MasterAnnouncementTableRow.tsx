@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Edit3, Eye } from "lucide-react";
+import { Edit3, Eye, Trash2 } from "lucide-react";
 import type { Row } from "@tanstack/react-table";
 import {
 	getMasterAnnouncementEditHref,
@@ -18,7 +18,12 @@ import {
 } from "@gr8books/frontend/platform/ui/master/announcements/MasterAnnouncementBadges";
 import { ModuleActionMenu } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 
-export function MasterAnnouncementTableRow({ row }: { row: Row<MasterAnnouncementRecord> }) {
+type MasterAnnouncementTableRowProps = {
+	row: Row<MasterAnnouncementRecord>;
+	onDeleteRecord: (record: MasterAnnouncementRecord) => void;
+};
+
+export function MasterAnnouncementTableRow({ onDeleteRecord, row }: MasterAnnouncementTableRowProps) {
 	return (
 		<tr className="module-table-row">
 			{row.getVisibleCells().map((cell) => (
@@ -28,14 +33,22 @@ export function MasterAnnouncementTableRow({ row }: { row: Row<MasterAnnouncemen
 						["actions", "severity", "state"].includes(cell.column.id) ? "text-center" : "text-left"
 					}`}
 				>
-					<MasterAnnouncementCellContent columnId={cell.column.id} record={row.original} />
+					<MasterAnnouncementCellContent columnId={cell.column.id} record={row.original} onDeleteRecord={onDeleteRecord} />
 				</td>
 			))}
 		</tr>
 	);
 }
 
-function MasterAnnouncementCellContent({ columnId, record }: { columnId: string; record: MasterAnnouncementRecord }) {
+function MasterAnnouncementCellContent({
+	columnId,
+	onDeleteRecord,
+	record,
+}: {
+	columnId: string;
+	onDeleteRecord: (record: MasterAnnouncementRecord) => void;
+	record: MasterAnnouncementRecord;
+}) {
 	switch (columnId) {
 		case "title":
 			return (
@@ -67,6 +80,7 @@ function MasterAnnouncementCellContent({ columnId, record }: { columnId: string;
 						items={[
 							{ type: "link", label: "View", href: getMasterAnnouncementViewHref(record.id), icon: Eye },
 							{ type: "link", label: "Edit", href: getMasterAnnouncementEditHref(record.id), icon: Edit3 },
+							{ type: "button", label: "Delete", onSelect: () => onDeleteRecord(record), icon: Trash2, tone: "danger" },
 						]}
 					/>
 				</div>

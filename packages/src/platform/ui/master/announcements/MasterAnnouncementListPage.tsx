@@ -5,11 +5,12 @@ import { CalendarClock, CircleCheck, FilePenLine, Plus, TimerOff } from "lucide-
 import { MasterAnnouncementAddHref } from "@gr8books/frontend/platform/constants/master/announcements/MasterAnnouncementConstants";
 import { useMasterAnnouncementListPage } from "@gr8books/frontend/platform/hooks/master/announcements/useMasterAnnouncementListPage";
 import { MasterAnnouncementTable } from "@gr8books/frontend/platform/ui/master/announcements/MasterAnnouncementTable";
+import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 
 export function MasterAnnouncementListPage() {
-	const { counts, ...listPage } = useMasterAnnouncementListPage();
+	const { confirmDeleteRecord, counts, pendingDeleteRecord, ...listPage } = useMasterAnnouncementListPage();
 
 	return (
 		<section className="grid gap-3">
@@ -38,6 +39,15 @@ export function MasterAnnouncementListPage() {
 			/>
 
 			<MasterAnnouncementTable {...listPage} />
+			<AppDialog
+				isOpen={Boolean(pendingDeleteRecord)}
+				title="Delete announcement?"
+				description={`This permanently removes "${pendingDeleteRecord?.title ?? "the selected announcement"}" for every company. It cannot be undone.`}
+				confirmLabel="Delete"
+				tone="danger"
+				onCancel={() => listPage.setPendingDeleteRecord(null)}
+				onConfirm={confirmDeleteRecord}
+			/>
 		</section>
 	);
 }

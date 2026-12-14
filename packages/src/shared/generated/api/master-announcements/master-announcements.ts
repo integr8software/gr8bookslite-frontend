@@ -367,6 +367,67 @@ export const useMasterAnnouncementsControllerUpdateV1 = <TError = unknown,
       return useMutation(getMasterAnnouncementsControllerUpdateV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Permanently delete an announcement
+ */
+export const masterAnnouncementsControllerRemoveV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/master/announcements/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+export const getMasterAnnouncementsControllerRemoveV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterAnnouncementsControllerRemoveV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof masterAnnouncementsControllerRemoveV1>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['masterAnnouncementsControllerRemoveV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof masterAnnouncementsControllerRemoveV1>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  masterAnnouncementsControllerRemoveV1(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MasterAnnouncementsControllerRemoveV1MutationResult = NonNullable<Awaited<ReturnType<typeof masterAnnouncementsControllerRemoveV1>>>
+
+    export type MasterAnnouncementsControllerRemoveV1MutationError = unknown
+
+    /**
+ * @summary Permanently delete an announcement
+ */
+export const useMasterAnnouncementsControllerRemoveV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof masterAnnouncementsControllerRemoveV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof masterAnnouncementsControllerRemoveV1>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getMasterAnnouncementsControllerRemoveV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Publish a draft now or at publishAt
  */
 export const masterAnnouncementsControllerPublishV1 = (

@@ -106,7 +106,7 @@ export function usePostDatedCheckActionPage() {
     const nextErrors = validatePostDatedCheck(values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
-      toast.error("Please complete the required PDC fields.");
+      toast.error("Please fill in all required fields correctly.");
       return;
     }
     saveMutation.mutate();

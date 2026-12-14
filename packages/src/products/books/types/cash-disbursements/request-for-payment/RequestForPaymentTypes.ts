@@ -174,8 +174,6 @@ export type RequestForPaymentFormValues = {
   bankName?: string;
   toBank?: string;
   toAccountNo?: string;
-  /** Several Cash and/or Disbursement Vouchers may pay the request until its balance is zero. */
-  allowPartialPayments: boolean;
   responsibilityCenter: string;
   responsibilityCenterCode: string;
   projectCode: string;
@@ -211,8 +209,6 @@ export type RequestForPaymentRecord = {
   currency: string;
   remarks: string;
   status: RequestForPaymentStatus;
-  allowPartialPayments?: boolean;
-  /** Vouchers that may pay the request (from Payment Method classification and Allow Partial Payments). */
   allowedVoucherTypes?: RequestForPaymentVoucherType[];
   reservedAmount?: number;
   paidAmount?: number;

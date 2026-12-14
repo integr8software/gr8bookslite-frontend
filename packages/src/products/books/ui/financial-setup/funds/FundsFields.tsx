@@ -112,7 +112,7 @@ export function FundsFields({
 
   return (
     <>
-    <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
+    <div className="grid gap-x-6 gap-y-5 px-6 py-5 sm:grid-cols-2">
 
       <FormField label="Fund Type" required>
         {mode === "add" ? (

@@ -43,6 +43,19 @@ export function validateServiceInvoiceForm(
 		};
 	}
 
+	const linesMissingService = values.lineEntries.flatMap((entry, index) =>
+		!entry.description.trim() && serviceInvoiceEntryHasPostableAmount(entry) ? [{ id: entry.id, lineNumber: index + 1 }] : [],
+	);
+	if (linesMissingService.length > 0) {
+		const message = `Select a service for line ${linesMissingService.map((line) => line.lineNumber).join(", ")}.`;
+		return {
+			isValid: false,
+			message,
+			serviceLineErrors: Object.fromEntries(linesMissingService.map((line) => [line.id, { description: message }])),
+			serviceLines: message,
+		};
+	}
+
 	const accountingTotals = getAccountingTotals(values.accountingEntries);
 	const validation: ServiceInvoiceValidationResult = { isValid: true };
 

@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CashAdvanceApprovalTable } from "@gr8books/frontend/products/books/ui/cash-disbursements/cash-advance/action/CashAdvanceApprovalTable";
-import { Ban, Edit3, ThumbsDown, ThumbsUp, Trash2, Undo2 } from "lucide-react";
+import { Ban, Edit3, Trash2, Undo2 } from "lucide-react";
 import {
   CashAdvanceStatuses,
-  canApproveCashAdvanceStatus,
   canCancelCashAdvanceStatus,
   canDeleteDraftCashAdvanceStatus,
-  canDisapproveCashAdvanceStatus,
   canEditCashAdvanceStatus,
   canReturnToDraftCashAdvanceStatus,
   canUndoApprovalCashAdvanceStatus,
@@ -20,7 +17,6 @@ import {
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-advance/CashAdvanceConstants";
 import type { CashAdvanceRecord, CashAdvanceStatus } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceTypes";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
-import { useCashAdvanceOverviewApproval } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-advance/useCashAdvanceOverviewApproval";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import Link from "next/link";
 import { ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
@@ -38,9 +34,8 @@ export function CashAdvanceRecordActions({
   onDeleteRecord?: (record: CashAdvanceRecord) => void;
 }) {
   const [dialogAction, setDialogAction] = useState<
-    "approve" | "disapprove" | "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "uncancel" | "deleteDraft" | null
+    "returnDraft" | "undoApproval" | "undoDisapproval" | "cancel" | "uncancel" | "deleteDraft" | null
   >(null);
-  const [reason, setReason] = useState("");
   const closure = useCashAdvanceClosure(record.id);
   const status = record.status;
   const canChangeStatus = !record.hasActiveVoucherUsage;
@@ -48,38 +43,12 @@ export function CashAdvanceRecordActions({
     ? getCashAdvanceStatusDialogCopy(dialogAction, record.transNo, status)
     : null;
   const canEdit = canEditCashAdvanceStatus(status);
-  const approval = useCashAdvanceOverviewApproval({
-    enabled: hasApprovalSetup,
-    referenceId: record.id,
-    referenceNo: record.transNo,
-  }, undefined, dialogAction === "approve");
 
   const items: ModuleActionMenuItem[] = canEdit
     ? [{ type: "link", icon: Edit3, label: "Edit", href: getCashAdvanceEditLink(record.id) }]
     : [];
 
-  if (canChangeStatus && canApproveCashAdvanceStatus(status) && approval.canDecide) {
-    items.push({
-      type: "button",
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => setDialogAction("approve"),
-    });
-  }
-
-  if (canChangeStatus && canDisapproveCashAdvanceStatus(status) && approval.canDecide) {
-    items.push({
-      type: "button",
-      icon: ThumbsDown,
-      label: "Disapprove",
-      tone: "danger",
-      onSelect: () => {
-        setReason("");
-        setDialogAction("disapprove");
-      },
-    });
-  }
-
+  // Approve and Disapprove are decided in Approval Transactions, not from this list.
   if (canChangeStatus && canReturnToDraftCashAdvanceStatus(status, hasApprovalSetup)) {
     items.push({
       type: "button",
@@ -177,70 +146,19 @@ export function CashAdvanceRecordActions({
       {dialogAction && statusDialogCopy ? (
         <AppDialog
           isOpen
-          maxWidthClassName={dialogAction === "approve" && approval.canSetApprovedAmount ? "max-w-3xl" : undefined}
-          title={dialogAction === "approve" ? record.transNo : statusDialogCopy.title}
-          description={dialogAction === "approve" ? "Are you sure you want to approve this transaction?" : statusDialogCopy.description}
+          title={statusDialogCopy.title}
+          description={statusDialogCopy.description}
           confirmLabel={statusDialogCopy.confirmLabel}
           cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
-          iconTone={dialogAction === "approve" ? "approve" : statusDialogCopy.iconTone}
+          iconTone={statusDialogCopy.iconTone}
           pendingLabel={statusDialogCopy.pendingLabel}
           tone={statusDialogCopy.tone}
-          isConfirmDisabled={
-            (dialogAction === "disapprove" && !reason.trim()) ||
-            (dialogAction === "approve" && Boolean(approval.error || approval.isLoading))
-          }
-          isPending={approval.isPending}
-          content={
-            dialogAction === "disapprove" ? (
-              <label className="block text-left">
-                <span className="text-xs font-semibold uppercase tracking-wider text-darknavy/70">
-                  Reason for Disapproval <span className="text-rose-500">*</span>
-                </span>
-                <textarea
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Enter reason for disapproval..."
-                  rows={3}
-                  className="mt-1.5 w-full rounded-md border border-darknavy/15 p-2.5 text-sm text-darknavy outline-none focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
-                />
-              </label>
-            ) : dialogAction === "approve" ? (
-              <>
-                {approval.isLoading ? <p role="status" className="mb-3 text-sm">Loading approval settings...</p> : null}
-                {!approval.canSetApprovedAmount && approval.error ? <p role="alert" className="mb-3 text-sm text-coralpink">{approval.error}</p> : null}
-                {approval.canSetApprovedAmount ? (
-                  <CashAdvanceApprovalTable
-                    rows={approval.rows}
-                    rowApproval={approval.rowApproval}
-                    error={approval.error}
-                    isLoading={approval.isLoading}
-                  />
-                ) : null}
-                <label className="block text-left">
-                  <span className="text-sm font-semibold text-darknavy">Remarks</span>
-                  <textarea
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                    placeholder="Add remarks for this action"
-                    rows={3}
-                    className="mt-2 min-h-24 w-full rounded-md border border-darknavy/15 p-3 text-sm text-darknavy outline-none shadow-sm placeholder:text-darknavy/35 focus:border-skyblue focus:ring-2 focus:ring-skyblue/15"
-                  />
-                </label>
-              </>
-            ) : undefined
-          }
           onCancel={() => {
             setDialogAction(null);
-            setReason("");
-            approval.resetApprovedAmount();
           }}
           onConfirm={async () => {
             if (dialogAction === "deleteDraft") {
               onDeleteRecord?.(record);
-            } else if (dialogAction === "approve") {
-              if (!(await approval.decide("approve", reason))) return;
-            } else if (dialogAction === "disapprove") {
-              if (!(await approval.decide("disapprove", reason))) return;
             } else if (dialogAction === "returnDraft") {
               onUpdateStatus(record, CashAdvanceStatuses.Draft);
             } else if (dialogAction === "undoApproval") {
@@ -253,8 +171,6 @@ export function CashAdvanceRecordActions({
               onUpdateStatus(record, CashAdvanceStatuses.Saved);
             }
             setDialogAction(null);
-            setReason("");
-            approval.resetApprovedAmount();
           }}
         />
       ) : null}

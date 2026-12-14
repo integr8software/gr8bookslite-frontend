@@ -57,11 +57,11 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
   };
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-5">
       {fund.status === "PENDING" && !opening && (
-        <div className="rounded-lg border border-darknavy/10 p-3 text-sm text-darknavy">
+        <div className="rounded-lg border border-darknavy/10 p-4 text-sm text-darknavy">
           <p className="font-semibold">Choose how to set up this fund</p>
-          <ul className="mt-1 list-disc pl-5 text-darknavy/80">
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-darknavy/80">
             <li>
               <span className="font-medium">New Fund:</span> create a Cash or Disbursement Voucher with Copy From → Fund, purpose Establishment. The fund becomes active once
               the custodian receives the money.
@@ -74,7 +74,7 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
       )}
 
       {opening && (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-darknavy">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-darknavy">
           <span className="font-semibold">Opening {opening.transactionNo}</span>
           <ModuleStatusBadge status={FundOpeningStatusLabels[opening.status] ?? opening.status} />
           {opening.approvedAt && <span className="text-darknavy/70">Approved {dateTime(opening.approvedAt)}</span>}
@@ -90,7 +90,7 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
 
       {(isEditable || opening) && (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <FormField label="Opening Cutoff (Asia/Manila)" required>
               <input
                 type="datetime-local"
@@ -108,11 +108,11 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
             </FormField>
           </div>
 
-          <div className="grid gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-semibold text-darknavy">Outstanding Historical Vouchers</p>
               {isEditable && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-64">
                     <AppAdvancedDropdown
                       value=""
@@ -139,7 +139,7 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
               const isExternal = item.sourceType === "EXTERNAL";
               const readOnly = !isEditable || !isExternal;
               return (
-                <div key={item.key} className="grid gap-2 rounded-lg border border-darknavy/10 p-3">
+                <div key={item.key} className="grid gap-4 rounded-lg border border-darknavy/10 p-4">
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <span className="font-medium text-darknavy">
                       {index + 1}. {FundOpeningSourceLabels[item.sourceType]} {item.voucherNo || item.externalReferenceNo}
@@ -150,7 +150,7 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
                       </button>
                     )}
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     {isExternal && (
                       <FormField label="Historical Voucher No." required>
                         <input className={ModuleInputDefaultClassName} maxLength={80} value={item.externalReferenceNo} readOnly={readOnly} onChange={(event) => state.updateItem(item.key, { externalReferenceNo: event.target.value })} />
@@ -203,7 +203,7 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
             })}
           </div>
 
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-1 rounded-lg border border-darknavy/10 p-3 text-sm sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-darknavy/10 p-4 text-sm sm:grid-cols-2">
             {[
               ["Actual Cash on Hand", totals.cash],
               ["Outstanding Vouchers", totals.outstanding],
@@ -245,7 +245,7 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
         <p className="text-sm text-darknavy/60">An establishment payment is already in progress, or you cannot set up this fund.</p>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3">
         {isEditable && (
           <>
             <button type="button" disabled={state.isPending} className={moduleHeaderActionClassNames.secondary} onClick={() => state.save(false)}>

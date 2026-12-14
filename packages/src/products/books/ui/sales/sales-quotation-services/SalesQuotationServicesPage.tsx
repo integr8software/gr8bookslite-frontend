@@ -52,6 +52,7 @@ import { emptySalesQuotationItem, getSalesQuotationItemUpdates } from "@gr8books
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import { useSalesQuotationServiceOptions } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation-services/useSalesQuotationServiceOptions";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import { getMissingQuotationServiceMessage, quotationLineHasService } from "@gr8books/frontend/products/books/validations/sales/sales-quotation-services/SalesQuotationServicesValidation";
 import { useDiscountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscounts";
 import { DiscountsStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
 import { getSalesQuotationItemEwtAmount, getSalesQuotationItemGrossAmount, recalculateSalesQuotationItem } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
@@ -116,6 +117,7 @@ function SalesQuotationServicesActionPage() {
 	const linkedServiceInvoice = serviceInvoices.find((invoice) => invoice.referenceNo === values.transNo);
 	const linkedReceipts = useServiceInvoiceLinkedReceipts(linkedServiceInvoice?.transactionNo ?? "");
 	const [lineEntries, setLineEntries] = useState<BillingInvoiceLineEntry[]>([createSalesQuotationServicesLineEntry()]);
+	const [lineError, setLineError] = useState("");
 	const partyStore = usePartiesStore();
 	const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
 	const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -194,15 +196,23 @@ function SalesQuotationServicesActionPage() {
 		updateField("partyCode", partyCode);
 		updateField("partyName", party ? getPartyDisplayName(party) : partyName || partyCode);
 		updateField("partyAddress", address ? [address.addressLine1, address.addressLine2, address.barangay, address.cityMunicipality, address.province, address.region].map((part) => part.trim()).filter(Boolean).join(", ") : "");
+		updateField("contactPerson", party?.contactPerson.trim() ?? "");
+		updateField("contactNo", party?.contactNo.trim() ?? "");
 	}
 	async function save(navigateToView = true) {
 		if (mode !== "add" && !loadedRecord) { toast.error("Wait for the Service Quotation to load before saving."); return null; }
 		if (loadedRecord?.formValues.status === SalesQuotationServicesApprovedStatus) { toast.error("Approved Service Quotations are read-only."); return null; }
+		const missingServiceMessage = getMissingQuotationServiceMessage(lineEntries);
+		setLineError(missingServiceMessage);
+		if (missingServiceMessage) { toast.error(missingServiceMessage); return null; }
 		if (!values.partyName.trim() || !lineEntries.some((entry) => entry.itemName.trim() || entry.itemNo.trim())) { toast.error("Enter a customer and at least one service before saving."); return null; }
 		if (activeBranchId == null) { toast.error("Select an active branch before saving the Service Quotation."); return null; }
 		const savedValues = { ...values, transNo: values.transNo.trim() || transactionNumberPreview };
 		setValues(savedValues);
-		const draft = createSalesQuotationServicesRecord(savedValues, lineEntries, loadedRecord?.id);
+		// Lines without a service have no amount at this point, so they are empty rows.
+		const savedLineEntries = lineEntries.filter(quotationLineHasService);
+		setLineEntries(savedLineEntries);
+		const draft = createSalesQuotationServicesRecord(savedValues, savedLineEntries, loadedRecord?.id);
 		try {
 			const next = loadedRecord && /^\d+$/.test(loadedRecord.id)
 				? await updatePersistedServiceQuotation(draft, activeBranchId)
@@ -269,7 +279,7 @@ function SalesQuotationServicesActionPage() {
 		]} />
 		<SalesQuotationServicesDetailsForm isReadonly={isReadonly} isTransactionNumberReadonly={false} partyOptions={partyOptions} values={values} onAddParty={!isReadonly && partyStore.permissions.canCreate ? () => setIsPartyDrawerOpen(true) : undefined} onSelectParty={(code, name) => selectParty(code, name)} onUpdateField={updateField} />
 		<TransactionSection number={3} title="Quotation Services" collapsible flush>
-			<SalesQuotationEntrySection title="Services" requiredItemType="Services" itemSource="services" isReadonly={isReadonly} isCwtRateFromParty={false} cwtEnabled={cwtEnabled} itemOptions={serviceOptions} discountOptions={discountOptions} rows={quotationItems} onCwtEnabledChange={setCwtEnabled} onRowsChange={(rows) => setLineEntries(rows.map((row) => quotationItemToBillingLine(row, serviceOptions)))} />
+			<SalesQuotationEntrySection error={lineError || undefined} title="Services" requiredItemType="Services" itemSource="services" isReadonly={isReadonly} isCwtRateFromParty={false} cwtEnabled={cwtEnabled} itemOptions={serviceOptions} discountOptions={discountOptions} rows={quotationItems} onCwtEnabledChange={setCwtEnabled} onRowsChange={(rows) => { setLineError(""); setLineEntries(rows.map((row) => quotationItemToBillingLine(row, serviceOptions))); }} />
 		</TransactionSection>
 		<TransactionTotalsSummary customizationKey="service-quotation:visible-totals" title="Service Quotation Totals" rows={[
 			{ label: "Service Quantity", value: lineEntries.reduce((sum, entry) => sum + Number(entry.quantity || 0), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }) },

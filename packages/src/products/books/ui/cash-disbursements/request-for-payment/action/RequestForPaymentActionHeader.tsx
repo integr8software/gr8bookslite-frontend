@@ -99,7 +99,6 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
             {page.mode === "view" && page.record ? (
               <>
                 <RequestForPaymentStatusActions
-                  canDecideApproval={approval.canDecide}
                   hasApprovalSetup={page.hasApprovalSetup}
                   isBusy={page.isSubmitting || approval.isPending}
                   record={page.record}

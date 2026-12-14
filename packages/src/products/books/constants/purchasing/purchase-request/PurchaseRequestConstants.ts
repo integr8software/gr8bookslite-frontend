@@ -38,6 +38,11 @@ export const PurchaseRequestStatusFilterOptions = [
 
 export const PurchaseRequestTypeOptions = ["Goods", "Services", "Assets", "Goods & Services"] as const;
 
+// Service lines only list active "Purchase of Service" records from Services Maintenance.
+export const PurchaseRequestNoServiceMessage = "No active Purchase of Service records in Services Maintenance.";
+export const PurchaseRequestNoItemOrServiceMessage = "No purchasable items or active Purchase of Service records found.";
+export const PurchaseRequestInvalidServiceMessage = "Only active Purchase of Service records can be selected here.";
+
 export const PurchaseRequestStatusOptions: PurchaseRequestStatus[] = ["Draft", "For Approval", "Returned for Revision", "Closed", "Disapproved", "Cancelled"];
 
 export const PurchaseRequestCurrencyOptions = ["PHP", "USD", "JPY", "EUR"] as const;

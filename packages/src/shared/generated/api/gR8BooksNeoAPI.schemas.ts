@@ -347,6 +347,8 @@ export interface WorkspaceUserResponseDto {
   /** @nullable */
   profileImageUrl: string | null;
   companyAssignments: WorkspaceUserCompanyAssignmentResponseDto[];
+  /** True when the account also belongs to companies outside this workspace. */
+  isSharedAccount: boolean;
   createdAt: string;
   /** @nullable */
   updatedAt: string | null;
@@ -1113,6 +1115,15 @@ export interface CreateWorkspaceUserDto {
   name: string;
   email: string;
   contactNumber?: string;
+  /** @minItems 1 */
+  companyAssignments: WorkspaceUserAssignmentDto[];
+}
+
+export interface AddExistingWorkspaceUserDto {
+  partyAssignments?: WorkspaceUserPartyAssignmentDto[];
+  /** Paid prorated add-on checkouts, one per company that charges for an extra user. */
+  addOnPayments?: WorkspaceUserAddOnPaymentDto[];
+  email: string;
   /** @minItems 1 */
   companyAssignments: WorkspaceUserAssignmentDto[];
 }
@@ -6970,6 +6981,18 @@ export interface BankAccountOptionsResponseDto {
   banks: BankAccountOptionResponseDto[];
 }
 
+export interface BankUsedCheckNumbersResponseDto {
+  bankId: string;
+  /** Chart of accounts code of the bank, as Disbursement Vouchers store it. */
+  accountCode: string;
+  /** Used check numbers, normalized: digits without leading zeros, other values lowercased. */
+  checkNumbers: string[];
+}
+
+export interface BankUsedCheckNumbersListResponseDto {
+  banks: BankUsedCheckNumbersResponseDto[];
+}
+
 export interface BankAccountContainerResponseDto {
   bankAccount: BankAccountResponseDto;
   permissions: BankAccountsPermissionsResponseDto;
@@ -11590,11 +11613,17 @@ export interface CreateCashAdvanceDto {
   paymentMethod?: string;
   /** From Bank account ID for the payment voucher */
   fromBankId?: string;
-  /** From Account No. snapshot */
+  /**
+     * From Account No. snapshot
+     * @maxLength 80
+     */
   fromAccountNo?: string;
   /** To Bank for bank transfer */
   toBank?: string;
-  /** To Account No. for bank transfer */
+  /**
+     * To Account No. for bank transfer
+     * @maxLength 80
+     */
   toAccountNo?: string;
   status?: CreateCashAdvanceDtoStatus;
   accountingEntries?: CashAdvanceAccountingEntryDto[];
@@ -12128,11 +12157,17 @@ export interface UpdateCashAdvanceDto {
   paymentMethod?: string;
   /** From Bank account ID for the payment voucher */
   fromBankId?: string;
-  /** From Account No. snapshot */
+  /**
+     * From Account No. snapshot
+     * @maxLength 80
+     */
   fromAccountNo?: string;
   /** To Bank for bank transfer */
   toBank?: string;
-  /** To Account No. for bank transfer */
+  /**
+     * To Account No. for bank transfer
+     * @maxLength 80
+     */
   toAccountNo?: string;
   status?: UpdateCashAdvanceDtoStatus;
   accountingEntries?: CashAdvanceAccountingEntryDto[];
@@ -12868,6 +12903,167 @@ export interface UpdatePurchaseOrderDto {
   paymentSchedules?: UpdatePurchaseOrderDtoPaymentSchedulesItem[] | null;
   /** @minItems 1 */
   items?: PurchaseOrderItemDto[];
+}
+
+export type BankDepositItemResponseDtoSourceType = typeof BankDepositItemResponseDtoSourceType[keyof typeof BankDepositItemResponseDtoSourceType];
+
+
+export const BankDepositItemResponseDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface BankDepositItemResponseDto {
+  sourceType: BankDepositItemResponseDtoSourceType;
+  sourceId: string;
+  sourceNo: string;
+  sourceAccountId: string;
+  sourceAccountCode: string;
+  sourceAccountTitle: string;
+  amount: number;
+}
+
+export type BankDepositResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export type BankDepositResponseDtoStatus = typeof BankDepositResponseDtoStatus[keyof typeof BankDepositResponseDtoStatus];
+
+
+export const BankDepositResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  DISAPPROVED: 'DISAPPROVED',
+  POSTED: 'POSTED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface BankDepositResponseDto {
+  id: string;
+  depositNo: string;
+  depositDate: string;
+  bankAccountId: string;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountCode: string;
+  bankAccountTitle: string;
+  /** @nullable */
+  depositSlipNo?: string | null;
+  currencyCode: string;
+  totalAmount: number;
+  /** @nullable */
+  remarks?: string | null;
+  attachments: BankDepositResponseDtoAttachmentsItem[];
+  status: BankDepositResponseDtoStatus;
+  branchUnitId: number;
+  createdAt: string;
+  items: BankDepositItemResponseDto[];
+}
+
+export type AvailableBankDepositReceiptResponseDtoSourceType = typeof AvailableBankDepositReceiptResponseDtoSourceType[keyof typeof AvailableBankDepositReceiptResponseDtoSourceType];
+
+
+export const AvailableBankDepositReceiptResponseDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface AvailableBankDepositReceiptResponseDto {
+  sourceType: AvailableBankDepositReceiptResponseDtoSourceType;
+  sourceId: string;
+  sourceNo: string;
+  date: string;
+  party: string;
+  currencyCode: string;
+  exchangeRate: number;
+  amount: number;
+  sourceAccountId: string;
+  sourceAccountCode: string;
+  sourceAccountTitle: string;
+}
+
+export interface BankDepositBankResponseDto {
+  /** Bank account ID as a decimal string. */
+  id: string;
+  bankName: string;
+  accountNumber: string;
+  /** @nullable */
+  currencyCode?: string | null;
+  accountCode: string;
+  accountTitle: string;
+}
+
+export interface SalesApprovalHistoryApproverDto {
+  name: string;
+  sequence: number;
+  status: string;
+  /** @nullable */
+  approvedAt?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+}
+
+export interface SalesApprovalHistoryDetailsDto {
+  createdAt: string;
+  /** @nullable */
+  submittedAt?: string | null;
+  status: string;
+  /** @nullable */
+  postedAt?: string | null;
+  /** @nullable */
+  disapprovedAt?: string | null;
+  approvers: SalesApprovalHistoryApproverDto[];
+}
+
+export interface SalesApprovalHistoryResponseDto {
+  history: SalesApprovalHistoryDetailsDto;
+}
+
+export interface SalesAuditTrailEventDto {
+  action: string;
+  description: string;
+  actorName: string;
+  timestamp: string;
+}
+
+export interface SalesAuditTrailResponseDto {
+  events: SalesAuditTrailEventDto[];
+  total?: number;
+}
+
+export type BankDepositSourceDtoSourceType = typeof BankDepositSourceDtoSourceType[keyof typeof BankDepositSourceDtoSourceType];
+
+
+export const BankDepositSourceDtoSourceType = {
+  OR: 'OR',
+  CR: 'CR',
+} as const;
+
+export interface BankDepositSourceDto {
+  sourceType: BankDepositSourceDtoSourceType;
+  sourceId: string;
+}
+
+export type CreateBankDepositDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface CreateBankDepositDto {
+  /** @minimum 1 */
+  branchUnitId: number;
+  depositDate: string;
+  bankAccountId: string;
+  /** @maxLength 120 */
+  depositSlipNo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** @maxItems 10 */
+  attachments?: CreateBankDepositDtoAttachmentsItem[];
+  /** @minItems 1 */
+  sources: BankDepositSourceDto[];
+}
+
+export type UpdateBankDepositAttachmentsDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface UpdateBankDepositAttachmentsDto {
+  /** @maxItems 10 */
+  attachments: UpdateBankDepositAttachmentsDtoAttachmentsItem[];
 }
 
 export interface AccountsPayableVoucherCopyFromCandidateDetailDto {
@@ -14545,44 +14741,6 @@ export interface ServiceInvoiceNumberSuggestionResponseDto {
 export interface ServiceInvoiceContainerResponseDto {
   invoice: ServiceInvoiceResponseDto;
   permissions: ServiceInvoicePermissionsResponseDto;
-}
-
-export interface SalesApprovalHistoryApproverDto {
-  name: string;
-  sequence: number;
-  status: string;
-  /** @nullable */
-  approvedAt?: string | null;
-  /** @nullable */
-  remarks?: string | null;
-}
-
-export interface SalesApprovalHistoryDetailsDto {
-  createdAt: string;
-  /** @nullable */
-  submittedAt?: string | null;
-  status: string;
-  /** @nullable */
-  postedAt?: string | null;
-  /** @nullable */
-  disapprovedAt?: string | null;
-  approvers: SalesApprovalHistoryApproverDto[];
-}
-
-export interface SalesApprovalHistoryResponseDto {
-  history: SalesApprovalHistoryDetailsDto;
-}
-
-export interface SalesAuditTrailEventDto {
-  action: string;
-  description: string;
-  actorName: string;
-  timestamp: string;
-}
-
-export interface SalesAuditTrailResponseDto {
-  events: SalesAuditTrailEventDto[];
-  total?: number;
 }
 
 export interface ServiceInvoiceDetailDto {
@@ -19550,109 +19708,6 @@ export const UpdateProvisionalReceiptStatusDtoStatus = {
 
 export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
-}
-
-export type BankDepositItemResponseDtoSourceType = typeof BankDepositItemResponseDtoSourceType[keyof typeof BankDepositItemResponseDtoSourceType];
-
-
-export const BankDepositItemResponseDtoSourceType = {
-  OR: 'OR',
-  CR: 'CR',
-} as const;
-
-export interface BankDepositItemResponseDto {
-  sourceType: BankDepositItemResponseDtoSourceType;
-  sourceId: string;
-  sourceNo: string;
-  sourceAccountId: string;
-  sourceAccountCode: string;
-  sourceAccountTitle: string;
-  amount: number;
-}
-
-export type BankDepositResponseDtoStatus = typeof BankDepositResponseDtoStatus[keyof typeof BankDepositResponseDtoStatus];
-
-
-export const BankDepositResponseDtoStatus = {
-  DRAFT: 'DRAFT',
-  POSTED: 'POSTED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface BankDepositResponseDto {
-  id: string;
-  depositNo: string;
-  depositDate: string;
-  bankAccountId: string;
-  bankName: string;
-  bankAccountNo: string;
-  bankAccountCode: string;
-  bankAccountTitle: string;
-  /** @nullable */
-  depositSlipNo?: string | null;
-  currencyCode: string;
-  totalAmount: number;
-  /** @nullable */
-  remarks?: string | null;
-  status: BankDepositResponseDtoStatus;
-  branchUnitId: number;
-  createdAt: string;
-  items: BankDepositItemResponseDto[];
-}
-
-export type AvailableBankDepositReceiptResponseDtoSourceType = typeof AvailableBankDepositReceiptResponseDtoSourceType[keyof typeof AvailableBankDepositReceiptResponseDtoSourceType];
-
-
-export const AvailableBankDepositReceiptResponseDtoSourceType = {
-  OR: 'OR',
-  CR: 'CR',
-} as const;
-
-export interface AvailableBankDepositReceiptResponseDto {
-  sourceType: AvailableBankDepositReceiptResponseDtoSourceType;
-  sourceId: string;
-  sourceNo: string;
-  date: string;
-  party: string;
-  currencyCode: string;
-  exchangeRate: number;
-  amount: number;
-  sourceAccountId: string;
-}
-
-export interface BankDepositBankResponseDto {
-  /** Bank account ID as a decimal string. */
-  id: string;
-  bankName: string;
-  accountNumber: string;
-  /** @nullable */
-  currencyCode?: string | null;
-}
-
-export type BankDepositSourceDtoSourceType = typeof BankDepositSourceDtoSourceType[keyof typeof BankDepositSourceDtoSourceType];
-
-
-export const BankDepositSourceDtoSourceType = {
-  OR: 'OR',
-  CR: 'CR',
-} as const;
-
-export interface BankDepositSourceDto {
-  sourceType: BankDepositSourceDtoSourceType;
-  sourceId: string;
-}
-
-export interface CreateBankDepositDto {
-  /** @minimum 1 */
-  branchUnitId: number;
-  depositDate: string;
-  bankAccountId: string;
-  /** @maxLength 120 */
-  depositSlipNo?: string;
-  /** @maxLength 500 */
-  remarks?: string;
-  /** @minItems 1 */
-  sources: BankDepositSourceDto[];
 }
 
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
@@ -27569,7 +27624,7 @@ currencyCode?: string;
 
 export type VehicleTypeControllerFindAllV1Params = {
 /**
- * Search vehicle type code, name, or description
+ * Search vehicle plate no., type name, or description
  * @maxLength 120
  */
 search?: string;
@@ -28288,6 +28343,21 @@ export type BankAccountsControllerFindOptionsV1SortDirection = typeof BankAccoun
 export const BankAccountsControllerFindOptionsV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
+} as const;
+
+export type BankAccountsControllerFindUsedCheckNumbersV1Params = {
+/**
+ * ISSUED: checks this bank pays out (Cash and Disbursement Vouchers). RECEIVED: payer checks deposited to this bank (receipts).
+ */
+side: BankAccountsControllerFindUsedCheckNumbersV1Side;
+};
+
+export type BankAccountsControllerFindUsedCheckNumbersV1Side = typeof BankAccountsControllerFindUsedCheckNumbersV1Side[keyof typeof BankAccountsControllerFindUsedCheckNumbersV1Side];
+
+
+export const BankAccountsControllerFindUsedCheckNumbersV1Side = {
+  ISSUED: 'ISSUED',
+  RECEIVED: 'RECEIVED',
 } as const;
 
 export type FundsControllerFindAllV1Params = {
@@ -29876,6 +29946,20 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+};
+
+export type BankDepositControllerListV1Params = {
+/**
+ * Active company branch ID.
+ */
+branchUnitId: number;
+};
+
+export type BankDepositControllerAvailableV1Params = {
+/**
+ * Active company branch ID.
+ */
+branchUnitId: number;
 };
 
 export type AccountsPayableVoucherControllerFindAllV1Params = {
@@ -32068,20 +32152,6 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
-
-export type BankDepositControllerListV1Params = {
-/**
- * Active company branch ID.
- */
-branchUnitId: number;
-};
-
-export type BankDepositControllerAvailableV1Params = {
-/**
- * Active company branch ID.
- */
-branchUnitId: number;
-};
 
 export type AdvancesToSuppliersControllerFindAllV1Params = {
 /**

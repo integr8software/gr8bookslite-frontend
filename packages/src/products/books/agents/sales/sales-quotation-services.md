@@ -181,6 +181,14 @@ Before creating a Service Invoice, submit the SQS record to Approval Management 
 
 The SQS tracker leads to SVI using `sourceServiceQuotationId`; the SVI add page reloads the approved quotation and copies its customer, service lines, amounts, and quotation number into the invoice. The invoice stores the quotation number in `referenceNo`. Its tracker offers Collection Receipt, Official Receipt, Acknowledgement Receipt, or Provisional Receipt (`PVR` is the module code; `PR` is Purchase Request). Receipt links carry `source=service-invoice`, `sourceId`, and `sourceNo`. Collection Receipt Copy From accepts posted SVI records and subtracts posted CR allocations from its available amount. The other three receipt pages copy a posted SVI when opened through the workflow link. Their existing receipt modules still own approval, posting, and settlement rules.
 
+Party autofill (2026-12-14): choosing a Party Name (or creating one in the drawer) fills Address, Contact Person, and Contact No. from Parties on both SQS and SVI. Changing or clearing the party replaces these fields; they stay editable. When an SQS is copied into an SVI, the quotation's values win and the party fills only the blank ones, which covers quotations saved before this change.
+
+SVI Invoice Information (2026-12-14): SVI No. shows `transactionNo` (editable only on add with manual numbering), SQ No. is the read-only `referenceNo`, and Customer PO No. is saved as `customerPoNo`. SVI has no SO No. and no header Res Center; Res Center is per service line. Terms of Payment is sent by name. When a term is set, Due Date is read-only and equals SVI Date + terms; the backend recomputes it on save.
+
+SVI accounting entries (2026-12-14): every generated row takes Party Code and Party Name from the invoice customer, as in Sales Invoice, and follows party changes. View mode keeps the saved journal.
+
+Lines without a service (2026-12-14): an SQS line with a rate must have a service; the form and the backend both reject it, and empty rows are dropped on save. Copying an older SQS that has such a line keeps it in the SVI so the totals match, and SVI Save (not Save as Draft) requires the service.
+
 Keep the legacy local-storage key only for backwards compatibility:
 
 ```text

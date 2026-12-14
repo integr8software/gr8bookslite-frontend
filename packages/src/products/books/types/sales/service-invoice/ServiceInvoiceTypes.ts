@@ -103,7 +103,6 @@ export type ServiceInvoiceFormValues = {
 	discountAmount: string;
 	grossAmount: string;
 	salesAssociate: string;
-	residentCustomerCode: string;
 	residentCustomerName: string;
 	recoupment: string;
 	donation: string;
@@ -113,7 +112,7 @@ export type ServiceInvoiceFormValues = {
 	documentDate: string;
 	sjNo: string;
 	joNo: string;
-	poNo: string;
+	customerPoNo: string;
 	invoiceNo: string;
 	referenceNo: string;
 	businessStyle: string;
@@ -121,7 +120,6 @@ export type ServiceInvoiceFormValues = {
 	projectRef: string;
 	projectCode: string;
 	projectName: string;
-	soNo: string;
 	lineEntries: ServiceInvoiceLineEntry[];
 	accountingEntries: ServiceInvoiceAccountingEntry[];
 };

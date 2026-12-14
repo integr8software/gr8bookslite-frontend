@@ -1,4 +1,6 @@
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import { bankAccountsControllerFindUsedCheckNumbersV1 } from "@gr8books/frontend/shared/generated/api/bank-accounts/bank-accounts";
+import type { BankUsedCheckNumbersResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   BankAccountLookupOption,
   BankAccountLookupQuery,
@@ -39,4 +41,12 @@ function mapBankToLookupOption(bank: BankBackendResponse): BankAccountLookupOpti
     bankName: bank.bankName,
     accountName: bank.accountName,
   };
+}
+
+// ISSUED: checks paid out by each bank (Cash and Disbursement Vouchers, every branch).
+// RECEIVED: payer checks deposited to each bank (the four receipt types).
+// The backend reads the same documents as its duplicate-check rule, so the next suggested number is free on save.
+export async function fetchBankUsedCheckNumbers(side: "ISSUED" | "RECEIVED"): Promise<BankUsedCheckNumbersResponseDto[]> {
+  const response = await bankAccountsControllerFindUsedCheckNumbersV1({ side });
+  return response.banks ?? [];
 }

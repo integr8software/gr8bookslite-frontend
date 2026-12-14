@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { createCheckNumberFromBank, getBankCheckNumberKey } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankAccountsData";
+import { createCheckNumberFromBank } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankAccountsData";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
@@ -14,6 +14,7 @@ import {
   updateBank,
   updateBankStatus,
 } from "@gr8books/frontend/products/books/services/financial-setup/bank-accounts/BankAccountsApi";
+import { fetchBankUsedCheckNumbers } from "@gr8books/frontend/products/books/services/financial-setup/bank-accounts/BankAccountsLookupApi";
 import { BankAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/bank-accounts/BankAccountsQueryKeys";
 import { ChartOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
 import type {
@@ -40,50 +41,51 @@ type BankAccountsStoreState = {
   isMutating: boolean;
 };
 
-type BankCheckReceiptPage = {
-  receipts: Array<{ fromBank?: string | null; bankName?: string | null; details: Array<{ checkNo?: string | null }> }>;
-  pagination: { totalPages: number };
+export type UsedBankCheckNumbers = {
+  byBankId: Map<string, Set<string>>;
+  byAccountCode: Map<string, Set<string>>;
+  isReady: boolean;
 };
+
+// Used check numbers per bank from the backend, across all branches and document types of one side.
+// Refetched on every mount, so a check saved a moment ago is never suggested again.
+export function useUsedBankCheckNumbers(side: "ISSUED" | "RECEIVED", enabled = true): UsedBankCheckNumbers {
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const query = useQuery({
+    queryKey: BankAccountsQueryKeys.usedCheckNumbers(activeCompanyId, side),
+    queryFn: () => fetchBankUsedCheckNumbers(side),
+    enabled: enabled && activeCompanyId !== null,
+    refetchOnMount: "always",
+  });
+  return useMemo(() => {
+    const byBankId = new Map<string, Set<string>>();
+    const byAccountCode = new Map<string, Set<string>>();
+    for (const bank of query.data ?? []) {
+      const numbers = new Set(bank.checkNumbers);
+      byBankId.set(bank.bankId, numbers);
+      byAccountCode.set(bank.accountCode, numbers);
+    }
+    return { byBankId, byAccountCode, isReady: query.isSuccess && !query.isFetching };
+  }, [query.data, query.isFetching, query.isSuccess]);
+}
 
 export function useNextBankCheckNumber(
   bank: BankAccounts | undefined,
   checkNo: string,
   enabled: boolean,
-  fetchPage: (query: { page: number; limit: number }) => Promise<BankCheckReceiptPage>,
   onChange: (checkNo: string) => void,
 ) {
   const onChangeRef = useRef(onChange);
   useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+  const usedCheckNumbers = useUsedBankCheckNumbers("RECEIVED", enabled);
+  const isWaiting = enabled && Boolean(bank) && !checkNo.trim();
 
   useEffect(() => {
-    if (!enabled || !bank || checkNo.trim()) return;
-    let cancelled = false;
-    const generate = async () => {
-      const used = new Set<string>();
-      let page = 1;
-      let totalPages = 1;
-      do {
-        const response = await fetchPage({ page, limit: 500 });
-        for (const receipt of response.receipts) {
-          if (receipt.fromBank !== bank.id && (receipt.fromBank || receipt.bankName?.trim().toLowerCase() !== bank.bankName.trim().toLowerCase())) continue;
-          for (const detail of receipt.details) {
-            if (detail.checkNo?.trim()) used.add(getBankCheckNumberKey(detail.checkNo));
-          }
-        }
-        totalPages = response.pagination.totalPages;
-        page += 1;
-      } while (page <= totalPages);
-      return createCheckNumberFromBank(bank, used);
-    };
-    void generate().then((number) => {
-      if (cancelled) return;
-      if (number) onChangeRef.current(number);
-      else toast.error("No available check number in the selected bank series.");
-    }).catch(() => {
-      if (!cancelled) toast.error("Could not generate a check number from the selected bank.");
-    });
-    return () => { cancelled = true; };
-  }, [bank, checkNo, enabled, fetchPage]);
+    if (!isWaiting || !bank || !usedCheckNumbers.isReady) return;
+    const number = createCheckNumberFromBank(bank, usedCheckNumbers.byBankId.get(bank.id) ?? new Set<string>());
+    if (number) onChangeRef.current(number);
+    else toast.error("No available check number in the selected bank series.");
+  }, [bank, isWaiting, usedCheckNumbers]);
 }
 
 const EmptyBankPermissions: BankAccountsPermissions = {

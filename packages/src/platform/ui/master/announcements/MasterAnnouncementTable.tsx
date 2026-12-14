@@ -24,6 +24,7 @@ type MasterAnnouncementTableProps = Pick<
 	| "query"
 	| "refreshRecords"
 	| "resetFilters"
+	| "setPendingDeleteRecord"
 	| "setQuery"
 	| "setStateFilter"
 	| "stateFilter"
@@ -37,6 +38,7 @@ export function MasterAnnouncementTable({
 	query,
 	refreshRecords,
 	resetFilters,
+	setPendingDeleteRecord,
 	setQuery,
 	setStateFilter,
 	stateFilter,
@@ -86,7 +88,7 @@ export function MasterAnnouncementTable({
 					</div>
 				</ModuleTableToolbar>
 			}
-			renderRow={(row) => <MasterAnnouncementTableRow key={row.original.id} row={row} />}
+			renderRow={(row) => <MasterAnnouncementTableRow key={row.original.id} row={row} onDeleteRecord={setPendingDeleteRecord} />}
 		/>
 	);
 }

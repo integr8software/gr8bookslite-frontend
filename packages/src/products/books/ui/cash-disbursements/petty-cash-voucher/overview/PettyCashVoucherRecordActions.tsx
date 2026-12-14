@@ -137,6 +137,7 @@ export function PettyCashVoucherRecordActions({
           cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           confirmLabel={statusDialogCopy.confirmLabel}
           tone={statusDialogCopy.tone}
+          iconTone={statusDialogCopy.iconTone}
           onCancel={() => {
             setDialogAction(null);
           }}

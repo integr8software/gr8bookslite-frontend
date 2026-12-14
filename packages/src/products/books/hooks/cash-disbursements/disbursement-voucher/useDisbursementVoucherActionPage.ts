@@ -114,6 +114,8 @@ import {
   getRequestForPaymentVoucherReference,
   isOtherRequestForPaymentPayee,
 } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentVoucherCopyData";
+import { parseRequestForPaymentVoucherAmount } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentProcessData";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { FetchChartAccountsTree } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
 import { ChartOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
@@ -194,6 +196,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const searchParams = useSearchParams();
   const sourceApvId = searchParams.get("sourceApvId") ?? "";
   const sourceRfpId = searchParams.get("sourceRfpId") ?? "";
+  const sourceRfpAmount = parseRequestForPaymentVoucherAmount(searchParams.get("sourceRfpAmount"));
   const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
   const sourceFundId = searchParams.get("sourceFundId") ?? "";
   const sourcePcrNo = searchParams.get("sourcePcrNo") ?? (searchParams.get("assistantSourceCode") === "PCR" ? searchParams.get("assistantSourceNo") ?? "" : "");
@@ -2024,12 +2027,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     toast.success(`Copied ${selectedRecords.length} Journal Voucher line${selectedRecords.length > 1 ? "s" : ""}.`);
   }
 
-  function copyFromRequestForPayment(request: RequestForPaymentVoucherCandidate) {
+  function copyFromRequestForPayment(request: RequestForPaymentVoucherCandidate, paymentAmount?: number) {
     if (request.details.some((line) => copiedApvReferences.has(`requestForPaymentDetailId:${line.id}`))) {
       toast.error("The selected Request for Payment has already been added.");
       return;
     }
-    const copiedEntries: DisbursementLineEntry[] = getRequestForPaymentVoucherCopyLines(request).map((line) =>
+    const copiedEntries: DisbursementLineEntry[] = getRequestForPaymentVoucherCopyLines(request, paymentAmount).map((line) =>
       createBlankDisbursementLineEntry({
         source: { requestForPaymentDetailId: line.requestForPaymentDetailId },
         accountCode: line.accountCode,
@@ -2124,7 +2127,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       };
     });
     setErrors((current) => ({ ...current, amount: undefined, lineEntries: undefined, partyCode: undefined, partyName: undefined, voucherReferenceNo: undefined }));
-    toast.success(`Copied Request for Payment ${request.transactionNo}.`);
+    const requestBalance = Number(request.availableAmount) || 0;
+    toast.success(
+      paymentAmount && paymentAmount < requestBalance
+        ? `Copied Request for Payment ${request.transactionNo}: paying ${formatAmount(paymentAmount)} of ${formatAmount(requestBalance)}.`
+        : `Copied Request for Payment ${request.transactionNo}.`,
+    );
   }
 
   useEffect(() => {
@@ -2142,7 +2150,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       toast.error("This Request for Payment is not available for a Disbursement Voucher. It may be paid already, not approved, or paid by another voucher type.");
       return;
     }
-    handleCopyFrom([`${PaymentVoucherCopyPrefixes.RequestForPayment}:${source.id}`]);
+    // Same as the Copy From dialog's RFP branch, plus the partial amount the hand-off asked for.
+    draft.suspend();
+    copyFromRequestForPayment(source, sourceRfpAmount);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- copy once per hand-off
   }, [mode, sourceRfpId, requestForPaymentCandidatesQuery.isSuccess, requestForPaymentCandidatesQuery.isFetching, rfpCopyFromCandidates]);
 

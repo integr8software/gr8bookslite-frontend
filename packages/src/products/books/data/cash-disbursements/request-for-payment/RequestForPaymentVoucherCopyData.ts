@@ -37,12 +37,16 @@ const round = (value: number) => Math.round((value + Number.EPSILON) * 100) / 10
 /**
  * Lines a voucher copies from a Request for Payment: each line with a remaining balance pays that
  * balance, and its gross, VAT and EWT are scaled by the same share of the line's net payable.
+ * With `paymentAmount` (a partial payment), lines are paid in order, each up to its remaining
+ * balance, until the amount is used; later lines are left for another voucher.
  */
-export function getRequestForPaymentVoucherCopyLines(request: RequestForPaymentVoucherCandidate): RequestForPaymentVoucherCopyLine[] {
+export function getRequestForPaymentVoucherCopyLines(request: RequestForPaymentVoucherCandidate, paymentAmount?: number): RequestForPaymentVoucherCopyLine[] {
+  let unallocated = paymentAmount !== undefined && paymentAmount > 0 ? round(paymentAmount) : Number.POSITIVE_INFINITY;
   return request.details.flatMap((line: RequestForPaymentVoucherCandidateLine) => {
-    const available = round(Number(line.availableAmount || 0));
+    const available = round(Math.min(Number(line.availableAmount || 0), unallocated));
     const netPayable = Number(line.netPayableAmount || 0);
     if (available <= 0) return [];
+    unallocated = round(unallocated - available);
     const ratio = netPayable > 0 ? Math.min(1, available / netPayable) : 1;
     const treatment = line.atcTreatment === "Inclusive" || line.atcTreatment === "Gross Up" ? line.atcTreatment : "None";
     return [

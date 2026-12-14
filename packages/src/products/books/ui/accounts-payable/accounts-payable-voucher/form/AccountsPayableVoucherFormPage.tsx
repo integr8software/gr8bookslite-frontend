@@ -271,6 +271,7 @@ export function AccountsPayableVoucherFormPage() {
         description={`This will change ${page.existingRecord?.transactionNo ?? "the selected accounts payable voucher"} status to Cancelled.`}
         confirmLabel="Cancel Accounts Payable Voucher"
         tone="danger"
+        iconTone="cancel"
         onCancel={() => page.setIsCancelDialogOpen(false)}
         onConfirm={page.handleConfirmCancelVoucher}
       />

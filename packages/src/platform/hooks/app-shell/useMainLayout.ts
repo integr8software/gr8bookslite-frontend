@@ -76,7 +76,7 @@ import { OnboardingRoutePath, RequiresOnboarding } from "@gr8books/frontend/plat
 import { AuthQueryKeys, CreateAuthAccessTokenQueryScope } from "@gr8books/frontend/platform/services/auth/AuthQueryKeys";
 import { IsUnauthorizedApiError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { AuthEffectiveRoleCodes, AuthMembershipRoleCodes, AuthSystemRoleCodes, type AuthProfile } from "@gr8books/frontend/platform/types/auth/AuthTypes";
-import { MapUserModulesToNavigation } from "@gr8books/frontend/platform/data/app-shell/main-layout/sidebar/UserModuleNavigationAdapter";
+import { CanAccessModuleRoute, MapUserModulesToNavigation } from "@gr8books/frontend/platform/data/app-shell/main-layout/sidebar/UserModuleNavigationAdapter";
 import type { MainBreadcrumb, MainBreadcrumbDropdownItem, MainNotificationTab } from "@gr8books/frontend/platform/types/app-shell/MainLayoutTypes";
 
 const DefaultExpandedKeys = [
@@ -441,6 +441,14 @@ export function useMainLayout() {
   const companyNavigationSections = useMemo(() => {
     return MapUserModulesToNavigation(companyUserModuleItems);
   }, [companyUserModuleItems]);
+  // A module page opened by URL without the module permission renders the no-permission state, not the page.
+  const isModuleRouteDenied = useMemo(
+    () =>
+      Boolean(authProfile) &&
+      activeNavigationScope === MainNavigationScopes.Company &&
+      !CanAccessModuleRoute(pathname, companyUserModuleItems),
+    [activeNavigationScope, authProfile, companyUserModuleItems, pathname],
+  );
   const hasCompanyAdministrationAccess = hasCurrentCompanyAdministrationAccess(authProfile, currentCompany.id);
   const hasProfileBranchAccess = hasCurrentCompanyBranchAccess(authProfile, currentCompany.id);
   const hasBranchAccess = hasCompanyAdministrationAccess || hasProfileBranchAccess || accessibleBranches.length > 0;
@@ -982,6 +990,7 @@ export function useMainLayout() {
     isRedirectingToOnboarding: shouldRedirectToOnboarding,
     isProfileLoading,
     routeAccessDecision,
+    isModuleRouteDenied,
     isBranchLoading,
     shouldShowBranchSwitcher,
     isHelpOpen,

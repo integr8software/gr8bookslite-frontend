@@ -9,6 +9,7 @@ import {
   getModuleRoute,
   MainModuleCatalogSections,
   MODULE_ROUTE_FALLBACK,
+  MODULE_ROUTE_MAP,
 } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type { AuthUserModuleItem } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 
@@ -76,6 +77,36 @@ const ModuleSubpages: Record<string, ModuleSubpage[]> = {
 };
 
 const ModuleAccessKeys = collectModuleAccessKeys(MainModuleCatalogSections);
+
+// Catalog module routes, longest first, so a nested module route wins over a parent route.
+const ModuleRoutes: string[] = [...new Set<string>(Object.values(MODULE_ROUTE_MAP))].sort(
+  (left, right) => right.length - left.length,
+);
+
+/**
+ * Whether the user's permitted modules (backend sidebar payload for the active branch) cover the module that owns
+ * this URL. A URL that no catalog module owns is not module-gated. Typing a module URL directly is denied the
+ * same way as a hidden sidebar link; the backend must still enforce the module permission on its APIs.
+ */
+export function CanAccessModuleRoute(pathname: string, items: AuthUserModuleItem[]) {
+  const ownerRoute = ModuleRoutes.find((route) => pathname === route || pathname.startsWith(`${route}/`));
+
+  if (!ownerRoute) {
+    return true;
+  }
+
+  return collectPermittedModuleRoutes(items).has(ownerRoute);
+}
+
+function collectPermittedModuleRoutes(items: AuthUserModuleItem[]) {
+  const routes = new Set<string>();
+  const visit = (item: AuthUserModuleItem) => {
+    if (item.itemType === "LINK" && item.moduleCode) routes.add(getModuleRoute(toModuleCode(item.moduleCode)));
+    item.children.forEach(visit);
+  };
+  items.forEach(visit);
+  return routes;
+}
 
 export function MapUserModulesToNavigation(items: AuthUserModuleItem[]): MainNavigationSection[] {
   // The backend appends a fallback link for entitled modules missing from the sidebar template; a module with

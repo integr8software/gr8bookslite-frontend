@@ -51,6 +51,7 @@ const WorkspaceUserEmailErrorFragments = [
 	"you already have access to this workspace",
 	"can't be added",
 	"already has access in this workspace",
+	"hasn't finished setting up",
 ];
 
 type WorkspaceUserActionFormOptions = {

@@ -9,7 +9,6 @@ import { usePaymentTypeStore } from "@gr8books/frontend/products/books/hooks/fin
 import { useBankAccountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
 import type { RequestForPaymentActionPageState } from "@gr8books/frontend/products/books/types/cash-disbursements/request-for-payment/RequestForPaymentTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
@@ -388,25 +387,6 @@ export function RequestForPaymentDetailsFields({
               </TransactionField>
             </>
           ) : null}
-          <TransactionField
-            compact
-            label="Partial Payment"
-            labelHelp={page.values.allowPartialPayments
-              ? "Several Cash and/or Disbursement Vouchers can pay this request until its balance is zero."
-              : "One voucher pays the full amount: Cash Voucher for a Cash Payment Method, Disbursement Voucher for any other, either when none is set."}
-          >
-            <AppSwitch
-              compact
-              variant="transactionField"
-              // Value text matches the other field values (AppSwitch's base weight is semibold).
-              className="!font-medium"
-              readOnly={page.isReadonly}
-              value={page.values.allowPartialPayments}
-              falseOption={{ label: "Not allowed", value: false }}
-              trueOption={{ label: "Allowed", value: true }}
-              onChange={(value) => page.updateField("allowPartialPayments", value)}
-            />
-          </TransactionField>
           <TransactionTextField compact value={page.values.status} isReadonly label="Status" onValueChange={() => undefined} />
         </div>
       </TransactionSection>

@@ -94,7 +94,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   const hasEditedCurrencyRef = useRef(false);
   const isSubmittingRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Only a Draft is editable (backend rule); an /edit link to any other status opens read-only.
   const isReadonly = mode === "view" || (mode === "edit" && Boolean(record) && record?.status !== RequestForPaymentStatuses.draft);
   const [initialValues, setInitialValues] = useState(values);
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
@@ -103,8 +102,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   const assistantRequestId = searchParams.get("assistantRequest");
 
   const draft = useModuleDraft({
-    // An assistant handoff is source-driven like Copy From: the user's own Add draft is neither restored over
-    // the chat's values nor overwritten by them.
     enabled: !isReadonly && !(mode === "add" && isAssistantHandoff),
     initialValues,
     isDirty,
@@ -122,7 +119,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   const lineLookups = useDisbursementLineLookups({ items: values.items });
   const hasAppliedDefaultRequestorRef = useRef(false);
 
-  /** Requestor picked or created: header Payment Method, Bank, Terms and Responsibility Center follow the party. */
   function selectRequestor(
     party: (RequestForPaymentPartyDefaults | PartyInformationRecord) & { partyCode: string; partyName: string },
   ) {
@@ -137,8 +133,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       })),
       previousParty: lastRequestorRef.current,
     };
-    // Lines that move to the new requestor also take its VAT/EWT defaults, as picking it on the line does.
-    // A requestor outside the loaded vendor options still gives its defaults when it is a full party record (e.g. just created).
     const supplier =
       lineLookups.supplierOptions.find((option) => option.value === party.partyCode) ??
       ("partyCodeNo" in party ? party : undefined);
@@ -163,8 +157,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setErrors((current) => ({ ...current, partyName: undefined, paymentTypeName: undefined, bankId: undefined, toBank: undefined, toAccountNo: undefined }));
   }
 
-  // The signed-in user's party is the default requestor on a new request; apply its defaults once
-  // the lookup has loaded, unless the user already filled the header.
   useEffect(() => {
     if (mode !== "add" || hasAppliedDefaultRequestorRef.current || !partyLookupQuery.data) return;
     const party = partyLookupQuery.data.find((option) => option.partyCode === values.partyCode);
@@ -189,8 +181,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setInitialValues(applyDefault);
   }, [mode, activeParty?.partyCode, activeParty?.partyName]);
 
-  // Guided chat handoff (`?assistant=1`): Requestor (with its header defaults), Payment Method, Project,
-  // Responsibility Center and lines. Taken once the party and Responsibility Center lookups have loaded.
   const appliedAssistantRequestRef = useRef<string | null>(null);
   const isAssistantLookupReady = Boolean(partyLookupQuery.data) && !responsibilityCenterQuery.isLoading;
   useEffect(() => {
@@ -259,7 +249,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     if (isReadonly) return;
     setValues((current) => {
       const next = { ...current, [field]: value };
-      // Lines default to the header payee and Remarks, so a change carries over to them.
       if (field === "partyCode" || field === "partyName") return { ...next, items: syncRequestForPaymentItemsWithPayee(current.items, current, next) };
       if (field === "remarks") return { ...next, items: syncRequestForPaymentItemsWithRemarks(current.items, current.remarks, String(value ?? "")) };
       return next;
@@ -311,7 +300,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     updateItems(next);
   }
 
-  /** A duplicate is a manual line: it drops the copied source so the source line is not claimed twice. */
   function duplicateItem(rowId: string) {
     const target = values.items.find((item) => item.id === rowId);
     if (isReadonly || !target) return;
@@ -378,7 +366,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   ): Promise<RequestForPaymentRecord | undefined> {
     if (isReadonly || isSubmittingRef.current) return;
     if (!validate(status)) {
-      toast.error("Please resolve form errors before saving.");
+      toast.error("Please fill in all required fields correctly.");
       return;
     }
 
@@ -392,7 +380,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setIsSubmitting(true);
 
     try {
-      // The saving user who is the current approver records that approval now.
       const savedRecord = await recordOwnApprovalAfterSave(
         record ? await updateRequestForPaymentApi(record.id, values, status) : await createRequestForPaymentApi(values, status),
         RequestForPaymentModuleCode, fetchRequestForPaymentById, activeBranchId,
@@ -452,16 +439,12 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setValues((current) => applyRequestForPaymentCopyDocuments(current, documents));
   }
 
-  // Process flow: Request for Payment -> Cash or Disbursement Voucher.
   const router = useRouter();
   useEffect(() => {
     if (mode === "edit" && record && record.status !== RequestForPaymentStatuses.draft) router.replace(getRequestForPaymentViewLink(record.id));
   }, [mode, record, router]);
   const currentPaymentClassification = paymentTypeStore.paymentTypes.find((type) => type.id === values.paymentTypeId)?.type ?? null;
-  const allowedVoucherTypes = getRequestForPaymentAllowedVoucherTypes({
-    allowPartialPayments: values.allowPartialPayments,
-    paymentClassification: currentPaymentClassification,
-  });
+  const allowedVoucherTypes = getRequestForPaymentAllowedVoucherTypes({ paymentClassification: currentPaymentClassification });
   const trackerSteps: ModuleTransactionTrackerStep[] = createRequestForPaymentTrackerSteps({
     documentNo: values.transactionNo,
     allowedVoucherTypes: isDirty || !record?.allowedVoucherTypes ? allowedVoucherTypes : record.allowedVoucherTypes,
@@ -474,14 +457,12 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   });
   const isWorkflowSaveNeeded = () => !(isReadonly || (record && !isDirty && record.status !== RequestForPaymentStatuses.draft));
 
-  /** Saves (submitting for approval) unless the request is already saved and unchanged. */
   async function saveForWorkflow() {
     if (!isWorkflowSaveNeeded()) return record;
     return submitRecord(RequestForPaymentStatuses.forApproval, { skipOnSaved: true });
   }
 
   async function handleTrackerStepClick(step: ModuleTransactionTrackerStep) {
-    // A Payment step that is already a voucher opens it.
     if (step.code === RequestForPaymentPaymentStepCode && step.href) {
       router.push(step.href);
       return;
@@ -495,7 +476,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       if (isReadonly) toast.error("Save this Request for Payment before creating a voucher.");
       return;
     }
-    // The step saved from Add/Edit: leave the form for the saved record, as Cash and Disbursement Vouchers do.
     if (didSave && mode !== "view") router.replace(getRequestForPaymentViewLink(saved.id));
     if (saved.status === RequestForPaymentStatuses.draft) {
       toast.error(`Submit Request for Payment ${saved.transactionNo} before creating a voucher.`);
@@ -515,7 +495,6 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       return;
     }
     const target = `${voucherType === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${createRequestForPaymentVoucherQuery(saved)}`;
-    // Approved (no approval rule approves it on save): continue straight to the voucher.
     if (saved.status === RequestForPaymentStatuses.approved) {
       router.push(target);
       return;

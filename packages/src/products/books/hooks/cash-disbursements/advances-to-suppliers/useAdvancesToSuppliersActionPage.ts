@@ -109,7 +109,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         setInitialValues((current) => ({ ...current, transactionNo }));
       }
     } catch {
-      // Keep the current add form if the number endpoint is temporarily unavailable.
     }
   }
 
@@ -324,7 +323,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     const nextErrors = status === AdvancesToSuppliersStatuses.Draft ? {} : validateAdvancesToSuppliersForm(values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
@@ -335,7 +334,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         mode === AdvancesToSuppliersActionModes.Edit && record?.id
           ? await updateAdvancesToSuppliersApi(record.id, { ...values, status })
           : await createAdvancesToSuppliersApi({ ...values, status });
-      // The saving user who is the current approver records that approval now.
       const nextRecord = await recordOwnApprovalAfterSave(
         status === AdvancesToSuppliersStatuses.ForApproval && savedRecord.id ? await updateAdvancesToSuppliersStatusApi(savedRecord.id, status) : savedRecord,
         AdvancesToSuppliersModuleCode,
@@ -395,7 +393,7 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
     const nextErrors = status === AdvancesToSuppliersStatuses.Draft ? {} : validateAdvancesToSuppliersForm(values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       return false;
     }
     return true;
@@ -420,7 +418,6 @@ export function useAdvancesToSuppliersActionPage(options: { mode: AdvancesToSupp
         nextValues.transactionNo = transactionNo;
       }
     } catch {
-      // Keep the blank add form if the number endpoint is temporarily unavailable.
     }
 
     setValues(nextValues);

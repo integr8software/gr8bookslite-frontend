@@ -11,7 +11,7 @@ export type NormalBalance = AccountNature;
 
 export type AccountStatus = "Active" | "Inactive";
 
-export type StatementGroup = "Balance Sheet" | "Income Statement" | "Cash Flow";
+export type StatementGroup = "Balance Sheet" | "Income Statement" | "Cash Flows";
 
 export type ChartAccount = {
   id: string;
@@ -71,7 +71,7 @@ export type FilterValue<TValue> = TValue | "All";
 
 export type ChartAccountStructureFilter = "All" | "With Submodules" | "Without Submodules";
 
-export type ChartOfAccountsNav = "All Accounts" | "Balance Sheet" | "Income Statement" | "Cash Flow";
+export type ChartOfAccountsNav = "All Accounts" | "Balance Sheet" | "Income Statement" | "Cash Flows";
 
 export type ChartOfAccountsDrawerMode = "add" | "edit" | "view";
 

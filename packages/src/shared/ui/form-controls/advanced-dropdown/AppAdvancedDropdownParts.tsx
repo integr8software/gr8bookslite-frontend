@@ -162,7 +162,14 @@ export function OptionRow({
 	);
 
 	return (
-		<div className={view === AppAdvancedDropdownOptionViewGrid ? "grid min-w-0" : "grid gap-1"}>
+		<div
+			className={joinClasses(
+				view === AppAdvancedDropdownOptionViewGrid ? "grid min-w-0" : "grid gap-1",
+				option.pinned && level === 0
+					? "app-advanced-dropdown-pinned-option sticky -top-2 z-10 col-span-full -mt-2 border-b border-darknavy/10 bg-white pb-1 pt-2"
+					: undefined,
+			)}
+		>
 			{shouldShowTooltip ? (
 				<ModuleTooltip
 					align="start"

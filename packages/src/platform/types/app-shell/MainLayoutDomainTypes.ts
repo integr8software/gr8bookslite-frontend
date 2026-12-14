@@ -223,6 +223,7 @@ export type MainNotification = {
   href?: string;
   time: string;
   isRead: boolean;
+  sortAt?: number;
   tag?: "Announcement";
   severity?: ActiveAnnouncementDtoSeverity;
 };

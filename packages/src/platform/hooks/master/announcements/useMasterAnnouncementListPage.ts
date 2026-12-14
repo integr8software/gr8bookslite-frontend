@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCoreRowModel, getPaginationRowModel, useReactTable, type ColumnDef, type PaginationState } from "@tanstack/react-table";
 import toast from "react-hot-toast";
-import { fetchMasterAnnouncements } from "@gr8books/frontend/platform/services/master/announcements/MasterAnnouncementApi";
+import { deleteMasterAnnouncementApi, fetchMasterAnnouncements } from "@gr8books/frontend/platform/services/master/announcements/MasterAnnouncementApi";
 import type {
   MasterAnnouncementRecord,
   MasterAnnouncementState,
@@ -31,6 +31,7 @@ export function useMasterAnnouncementListPage() {
   const [query, setQuery] = useState("");
   const [stateFilter, setStateFilter] = useState<MasterAnnouncementStateFilter>("ALL");
   const [pagination, setPagination] = useState<PaginationState>(InitialPagination);
+  const [pendingDeleteRecord, setPendingDeleteRecord] = useState<MasterAnnouncementRecord | null>(null);
 
   const refreshRecords = useCallback(async () => {
     setIsRefreshing(true);
@@ -70,6 +71,19 @@ export function useMasterAnnouncementListPage() {
     onPaginationChange: setPagination,
   });
 
+  const confirmDeleteRecord = useCallback(async () => {
+    if (!pendingDeleteRecord) return;
+
+    try {
+      await deleteMasterAnnouncementApi(pendingDeleteRecord.id);
+      setRecords((current) => current.filter((record) => record.id !== pendingDeleteRecord.id));
+      setPendingDeleteRecord(null);
+      toast.success("Announcement deleted.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete announcement.");
+    }
+  }, [pendingDeleteRecord]);
+
   const resetFilters = useCallback(() => {
     setQuery("");
     setStateFilter("ALL");
@@ -83,15 +97,18 @@ export function useMasterAnnouncementListPage() {
   }, [records]);
 
   return {
+    confirmDeleteRecord,
     counts,
     filteredRecords,
     isLoading,
     isRefreshing,
     lastSyncedAt,
+    pendingDeleteRecord,
     query,
     refreshRecords,
     resetFilters,
     setPagination,
+    setPendingDeleteRecord,
     setQuery,
     setStateFilter,
     stateFilter,

@@ -202,7 +202,8 @@ function ModuleActionMenuItemView({
 		item.tone === "warning" &&
 			"text-amber-700 hover:bg-amber-50",
 		item.tone === "primary" &&
-			"bg-emerald-50 text-darknavy hover:bg-emerald-100",
+			// Theme tokens only: a fixed light fill turned unreadable in dark mode and looked permanently selected.
+			"text-darknavy hover:bg-skyblue/10",
 		(!item.tone || item.tone === "default") &&
 			joinClasses(
 				"text-darknavy/72 hover:text-darknavy",

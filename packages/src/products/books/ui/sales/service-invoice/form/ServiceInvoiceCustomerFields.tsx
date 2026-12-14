@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ServiceInvoiceCurrencyOptions,
 } from "@gr8books/frontend/products/books/data/sales/service-invoice/ServiceInvoiceData";
@@ -16,18 +17,20 @@ import {
 
 type ServiceInvoiceCustomerFieldsProps = {
   isReadonly: boolean;
+  isTransactionNoEditable: boolean;
+  quotationHref?: string;
   partyOptions: AppAdvancedDropdownOption[];
   customerEmptyMessage: string;
   projectOptions: AppAdvancedDropdownOption[];
-  responsibilityCenterOptions: AppAdvancedDropdownOption[];
   termOptions: AppAdvancedDropdownOption[];
   canAddParty: boolean;
   onOpenPartyDrawer: () => void;
+  onPartySelect: (partyCode: string) => void;
   onUpdateField: ServiceInvoiceFieldUpdater<ServiceInvoiceFormValues>;
   values: ServiceInvoiceFormValues;
 };
 
-export function ServiceInvoiceCustomerFields({ isReadonly, partyOptions, customerEmptyMessage, projectOptions, responsibilityCenterOptions, termOptions, canAddParty, onOpenPartyDrawer, onUpdateField, values }: ServiceInvoiceCustomerFieldsProps) {
+export function ServiceInvoiceCustomerFields({ isReadonly, isTransactionNoEditable, quotationHref, partyOptions, customerEmptyMessage, projectOptions, termOptions, canAddParty, onOpenPartyDrawer, onPartySelect, onUpdateField, values }: ServiceInvoiceCustomerFieldsProps) {
   const { isFieldRequired } = useModuleFieldManagement("SVI");
 
   return (
@@ -50,6 +53,7 @@ export function ServiceInvoiceCustomerFields({ isReadonly, partyOptions, custome
 
                 onUpdateField("name", partyName);
                 onUpdateField("code", selectedParty?.label ?? "");
+                onPartySelect(String(selectedParty?.label ?? ""));
               }}
             />
           </FieldShell>
@@ -108,6 +112,25 @@ export function ServiceInvoiceCustomerFields({ isReadonly, partyOptions, custome
       <TransactionSection number={2} title="Invoice Information" collapsible>
         <div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 gap-2.5 2xl:grid-cols-2">
           <div className="grid min-w-0 content-start gap-2.5">
+            <FieldShell controlId="service-invoice-transaction-no" isRequired={isFieldRequired("SVI No.", true)} label="SVI No.">
+              <input
+                id="service-invoice-transaction-no"
+                value={values.transactionNo}
+                readOnly={isReadonly || !isTransactionNoEditable}
+                onChange={(event) => onUpdateField("transactionNo", event.target.value)}
+                className={FieldClassName}
+              />
+            </FieldShell>
+            <FieldShell controlId="service-invoice-document-date" isRequired={isFieldRequired("SVI Date", true)} label="SVI Date">
+              <input
+                id="service-invoice-document-date"
+                type="date"
+                value={values.documentDate}
+                readOnly={isReadonly}
+                onChange={(event) => onUpdateField("documentDate", event.target.value)}
+                className={FieldClassName}
+              />
+            </FieldShell>
             <FieldShell controlId="service-invoice-terms" isRequired={isFieldRequired("Terms of Payment")} label="Terms of Payment">
               <AppAdvancedDropdown
                 id="service-invoice-terms"
@@ -124,58 +147,40 @@ export function ServiceInvoiceCustomerFields({ isReadonly, partyOptions, custome
                 id="service-invoice-due-date"
                 type="date"
                 value={values.dueDate}
-                readOnly={isReadonly}
+                readOnly={isReadonly || Boolean(values.terms.trim())}
                 onChange={(event) => onUpdateField("dueDate", event.target.value)}
                 className={FieldClassName}
               />
-            </FieldShell>
-            <FieldShell controlId="service-invoice-res-center" isRequired={isFieldRequired("Res Center")} label="Res Center">
-              <AppAdvancedDropdown
-                id="service-invoice-res-center"
-                value={values.residentCustomerCode}
-                readOnly={isReadonly}
-                options={responsibilityCenterOptions}
-                placeholder="Select Responsibility Center"
-                searchPlaceholder="Search responsibility center"
-                onChange={(value) => onUpdateField("residentCustomerCode", String(value))}
-              />
+              {!isReadonly && values.terms.trim() ? <p className="mt-1 text-xs text-darknavy/60">SVI Date + terms</p> : null}
             </FieldShell>
           </div>
           <div className="grid min-w-0 content-start gap-2.5">
-            <FieldShell controlId="service-invoice-invoice-no" isRequired={isFieldRequired("SI No.")} label="SI No.">
-              <input
-                id="service-invoice-invoice-no"
-                value={values.invoiceNo}
-                readOnly={isReadonly}
-                onChange={(event) => onUpdateField("invoiceNo", event.target.value)}
-                className={FieldClassName}
-              />
+            <FieldShell controlId="service-invoice-quotation-no" isRequired={isFieldRequired("SQ No.")} label="SQ No.">
+              <div className="relative min-w-0">
+                <input
+                  id="service-invoice-quotation-no"
+                  value={values.referenceNo}
+                  readOnly
+                  placeholder="Filled by Copy From"
+                  className={`${FieldClassName} ${quotationHref ? "pr-16" : ""}`}
+                />
+                {quotationHref && values.referenceNo ? (
+                  <Link
+                    href={quotationHref}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-skyblue hover:text-darknavy hover:underline"
+                  >
+                    View
+                  </Link>
+                ) : null}
+              </div>
             </FieldShell>
-            <FieldShell controlId="service-invoice-document-date" isRequired={isFieldRequired("SI Date", true)} label="SI Date">
-              <input
-                id="service-invoice-document-date"
-                type="date"
-                value={values.documentDate}
-                readOnly={isReadonly}
-                onChange={(event) => onUpdateField("documentDate", event.target.value)}
-                className={FieldClassName}
-              />
-            </FieldShell>
-            <FieldShell controlId="service-invoice-so-no" isRequired={isFieldRequired("SO No.")} label="SO No.">
-              <input
-                id="service-invoice-so-no"
-                value={values.soNo}
-                readOnly={isReadonly}
-                onChange={(event) => onUpdateField("soNo", event.target.value)}
-                className={FieldClassName}
-              />
-            </FieldShell>
-            <FieldShell controlId="service-invoice-customer-po-no" isRequired={isFieldRequired("PO No.")} label="PO No.">
+            <FieldShell controlId="service-invoice-customer-po-no" isRequired={isFieldRequired("Customer PO No.")} label="Customer PO No.">
               <input
                 id="service-invoice-customer-po-no"
-                value={values.poNo}
+                value={values.customerPoNo}
+                maxLength={120}
                 readOnly={isReadonly}
-                onChange={(event) => onUpdateField("poNo", event.target.value)}
+                onChange={(event) => onUpdateField("customerPoNo", event.target.value)}
                 className={FieldClassName}
               />
             </FieldShell>

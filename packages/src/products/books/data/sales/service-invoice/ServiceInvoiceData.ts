@@ -189,7 +189,6 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 		discountAmount: "0.00",
 		grossAmount: "0.00",
 		salesAssociate: "",
-		residentCustomerCode: "",
 		residentCustomerName: "",
 		recoupment: "0.00",
 		donation: "0.00",
@@ -200,7 +199,7 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 		documentDate: today,
 		sjNo: "",
 		joNo: "",
-		poNo: "",
+		customerPoNo: "",
 		invoiceNo: "",
 		referenceNo: "",
 		businessStyle: "",
@@ -208,7 +207,6 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 		projectRef: "",
 		projectCode: "",
 		projectName: "",
-		soNo: "",
 		lineEntries,
 	};
 
@@ -282,7 +280,7 @@ export function createServiceInvoiceRecordFromForm(
 			lineEntries: values.lineEntries.map((entry) => ({ ...entry })),
 		},
 		invoiceNo: values.invoiceNo || values.transactionNo,
-		referenceNo: values.referenceNo || values.poNo || values.joNo,
+		referenceNo: values.referenceNo || values.joNo,
 		status: normalizeServiceInvoiceStatus(values.status),
 		transactionNo: values.transactionNo,
 	};
@@ -361,7 +359,7 @@ function createServiceInvoiceAccountingEntry(
 }
 
 export function createServiceInvoiceAccountingEntries(
-	{ lineEntries }: Pick<ServiceInvoiceFormValues, "lineEntries">,
+	{ code, lineEntries, name }: Pick<ServiceInvoiceFormValues, "lineEntries"> & Partial<Pick<ServiceInvoiceFormValues, "code" | "name">>,
 	context: ServiceInvoiceAccountContext = {},
 	existingEntries: ServiceInvoiceAccountingEntry[] = [],
 ): ServiceInvoiceAccountingEntry[] {
@@ -424,10 +422,12 @@ export function createServiceInvoiceAccountingEntries(
 		const previous = existingEntries.find((candidate) => candidate.id === entry.id);
 		// A resolved account wins; otherwise keep an account the user picked on the same row.
 		const keepsPrevious = !entry.accountCode && Boolean(previous?.accountCode.trim());
-		return createServiceInvoiceAccountingEntry(
+		const row = createServiceInvoiceAccountingEntry(
 			keepsPrevious ? { ...entry, accountCode: previous!.accountCode, accountTitle: previous!.accountTitle } : entry,
 			previous,
 		);
+		// Every journal line carries the invoice customer, as in Sales Invoice.
+		return name === undefined ? row : { ...row, partyCode: code ?? "", partyName: name };
 	});
 }
 

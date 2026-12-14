@@ -135,7 +135,6 @@ export function useOfficialReceiptStore<TSelected = OfficialReceiptStoreState, T
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
         .catch((error) => {
-          // Shows why the backend refused, for example an Uncancel whose checks or sources are no longer available.
           toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel} status.`));
         });
     },
@@ -165,8 +164,6 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
 ) {
   const searchParams = useSearchParams();
   const assistantDraft = searchParams.get("assistant") === "1";
-  // Source-driven Add pages (Cash Advance refund, Service Invoice, AI assistant prefill) never persist
-  // a draft: copied data must not be restored later on a plain "Add" after the source was settled.
   const isSourceDrivenAdd =
     mode === "add" &&
     (assistantDraft || Boolean(searchParams.get("sourceCaNo") || searchParams.get("assistantSourceCode") || searchParams.get("source")));
@@ -202,7 +199,6 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-receipts:official-receipt", recordId }),
     restoreValues: restoreDraftValues,
-    // Legacy Add drafts holding a copied Cash Advance refund are dropped instead of restored.
     shouldDiscard: mode === "add" ? (draftValues) => Boolean(draftValues.cashAdvanceRefundNo) : undefined,
     setValues,
     values,
@@ -321,7 +317,6 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     if (recordIds.length === 0) {
       return;
     }
-    // Copied source data is never kept as a draft.
     if (mode === "add") draft.suspend();
 
     const availableCopyRecords = config.copyFromRecords ?? OfficialReceiptCopyFromRecords;
@@ -352,7 +347,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     if (isSubmitting) return;
     const validation = validateOfficialReceiptForm(syncOfficialReceiptCheckDetails(values), saveAsDraft);
     if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the receipt details.");
+      toast.error(validation.message ?? "Please fill in all required fields correctly.");
       return;
     }
     setPendingSaveAsDraft(saveAsDraft);
@@ -360,7 +355,6 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
 
   async function confirmSubmit() {
     if (pendingSaveAsDraft === null) return;
-    // Close on success and on error: the error toast explains what to fix, and a kept draft is already saved.
     await submitReceipt(pendingSaveAsDraft);
     setPendingSaveAsDraft(null);
   }
@@ -374,7 +368,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
     const syncedValues = syncOfficialReceiptCheckDetails(values);
     const validation = validateOfficialReceiptForm(syncedValues, saveAsDraft);
     if (!validation.isValid) {
-      toast.error(validation.message ?? "Review the Official Receipt details.");
+      toast.error(validation.message ?? "Please fill in all required fields correctly.");
       return;
     }
 
@@ -394,9 +388,7 @@ export function useOfficialReceiptActionForm<TReceipt = Parameters<typeof mapApi
           setInitialValues(nextValues);
           if (mode === "add") draft.suspend();
           else draft.clearDraft();
-          // Always say the draft was kept: it still holds its amount (e.g. a count sheet settlement) until corrected or cancelled.
           toast.error(`${getApiErrorMessage(caughtError, "It could not be sent for approval.")} ${receiptLabel} was saved as a draft; correct or cancel it.`);
-          // Leave the Add page: the draft exists, so staying there invites a second save of the same receipt.
           onSaved?.(nextRecord);
           return;
         }

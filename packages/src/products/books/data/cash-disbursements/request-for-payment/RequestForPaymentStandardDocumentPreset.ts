@@ -39,15 +39,21 @@ function toRequestForPaymentField(field: CustomizeReportField): CustomizeReportF
     case "pettyCashFund":
       return { ...field, id: "dateNeeded", label: "Date Needed", binding: "dateNeeded" };
     case "gross-label":
-      return relabel(field, "Gross Amount");
+      return { ...relabel(field, "Gross Amount"), visible: false };
     case "less-vat-label":
-      return relabel(field, "Value Added Tax");
+      return { ...relabel(field, "Value Added Tax"), visible: false };
     case "less-ewt-label":
-      return relabel(field, "Less: Expanded Withholding Tax");
+      return { ...relabel(field, "Less: Expanded Withholding Tax"), visible: false };
+    case "totalGrossAmount":
+    case "totalVatAmount":
+    case "totalEwtAmount":
+      return { ...field, visible: false };
     case "net-amount-label":
-      return relabel(field, "Net Amount Payable");
+      return { ...relabel(field, "Total Amount"), y: 437 };
     case "totalNetAmount":
-      return relabel(field, "Net Amount Payable");
+      return { ...field, id: "totalEnteredAmount", label: "Total Amount", binding: "totalEnteredAmount", y: 437 };
+    case "amountInWords":
+      return { ...field, binding: "enteredAmountInWords" };
     case "prepared-label":
       return relabel(field, "Requested by:");
     case "preparedBy":
@@ -61,16 +67,16 @@ function toRequestForPaymentField(field: CustomizeReportField): CustomizeReportF
 
 const columns: CustomizeReportTableSetup["columns"] = [
   { key: "lineNo", label: "#", width: 24, visible: true, align: "center", headerAlign: "center" },
-  { key: "date", label: "Date", width: 48, visible: true, align: "center", headerAlign: "center" },
-  { key: "supplierName", label: "Vendor Name", width: 86, visible: true, align: "left", headerAlign: "center" },
-  { key: "disbursementType", label: "Disbursement Type", width: 76, visible: true, align: "left", headerAlign: "center" },
-  { key: "particulars", label: "Particulars", width: 80, visible: true, align: "left", headerAlign: "center" },
-  { key: "amount", label: "Amount", width: 58, visible: true, align: "right", headerAlign: "center" },
-  { key: "grossAmount", label: "Gross Amount", width: 58, visible: true, align: "right", headerAlign: "center" },
-  { key: "vatAmount", label: "VAT Amount", width: 52, visible: true, align: "right", headerAlign: "center" },
-  { key: "atcCode", label: "EWT Code", width: 46, visible: true, align: "center", headerAlign: "center" },
-  { key: "atcAmount", label: "EWT Amount", width: 52, visible: true, align: "right", headerAlign: "center" },
-  { key: "netPayableAmount", label: "Net Amount Payable", width: 66, visible: true, align: "right", headerAlign: "center" },
+  { key: "date", label: "Date", width: 56, visible: true, align: "center", headerAlign: "center" },
+  { key: "supplierName", label: "Vendor Name", width: 150, visible: true, align: "left", headerAlign: "center" },
+  { key: "disbursementType", label: "Disbursement Type", width: 120, visible: true, align: "left", headerAlign: "center" },
+  { key: "particulars", label: "Particulars", width: 196, visible: true, align: "left", headerAlign: "center" },
+  { key: "amount", label: "Amount", width: 100, visible: true, align: "right", headerAlign: "center" },
+  { key: "grossAmount", label: "Gross Amount", width: 58, visible: false, align: "right", headerAlign: "center" },
+  { key: "vatAmount", label: "VAT Amount", width: 52, visible: false, align: "right", headerAlign: "center" },
+  { key: "atcCode", label: "EWT Code", width: 46, visible: false, align: "center", headerAlign: "center" },
+  { key: "atcAmount", label: "EWT Amount", width: 52, visible: false, align: "right", headerAlign: "center" },
+  { key: "netPayableAmount", label: "Net Amount Payable", width: 66, visible: false, align: "right", headerAlign: "center" },
   { key: "costCenter", label: "Responsibility Center", width: 70, visible: false, align: "left", headerAlign: "center" },
 ];
 

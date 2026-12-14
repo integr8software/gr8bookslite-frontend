@@ -14,26 +14,21 @@ import type {
   CashVoucherDetailColumnId,
 } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-voucher/CashVoucherTypes";
 
-// Module routes
 export const CashVoucherLink = getModuleRoute("CV");
 export const CashVoucherAddLink = `${CashVoucherLink}/add`;
 export const getCashVoucherEditLink = (recordId: string) => `${CashVoucherLink}/edit/${recordId}`;
 export const getCashVoucherViewLink = (recordId: string) => `${CashVoucherLink}/view/${recordId}`;
 
-// Persisted table preferences
 export const CashVoucherPaginationStorageKey = "cash-disbursements-cash-voucher";
 export const CashVoucherTablePreferencesStorageKey = "gr8booksneo:cash-voucher:table-preferences";
 export const CashVoucherTablePreferencesModuleKey = "cash-disbursements:cash-voucher";
 
-export const CashVoucherDetailTablePreferencesStorageKey = "gr8books:cash-voucher:detail-table-preferences-v2";
-// v4: copied Cash Advance rows show Party, Disbursement Type (read-only Account Title), Amount, Particulars and Reference;
-// Account Code/Title columns belong to Accounting Entries.
-export const CashVoucherCashAdvanceDetailTablePreferencesStorageKey = `${CashVoucherDetailTablePreferencesStorageKey}:cash-advance:v4`;
+export const CashVoucherDetailTablePreferencesStorageKey = "gr8books:cash-voucher:detail-table-preferences";
+export const CashVoucherCashAdvanceDetailTablePreferencesStorageKey = `${CashVoucherDetailTablePreferencesStorageKey}:cash-advance`;
 export const CashVoucherCashAdvanceDetailColumnIds: CashVoucherDetailColumnId[] = ["partyName", "disbursementType", "amount", "particulars", "refId"];
 export const CashVoucherAccountingTablePreferencesStorageKey = "gr8books:cash-voucher:accounting-table-preferences";
 export const CashVoucherAccountingGridSessionStorageKey = "cash-disbursement-accounting-grid";
 
-// Form modes and entry field
 export const CashVoucherFormModes = {
   Add: "add",
   Edit: "edit",
@@ -42,7 +37,6 @@ export const CashVoucherFormModes = {
 
 export const CashVoucherLineEntriesField = "lineEntries";
 
-// Record statuses and filter options
 export const CashVoucherStatuses = {
   Cancelled: "Cancelled",
   Disapproved: "Disapproved",
@@ -89,7 +83,6 @@ export const CashVoucherStatusFilterOptions = [
 
 export const CashVoucherStatusFilters = [CashVoucherAllStatusFilter, ...CashVoucherRecordStatuses] as const;
 
-// Copy-from sources and page copy
 export const CashVoucherCopySources: CashVoucherCopySource[] = [
   "Accounts Payable Voucher",
   "Advances to Suppliers",
@@ -110,7 +103,6 @@ export const CashVoucherNotFoundCopy = {
   title: "Cash Voucher Record Not Found",
 } as const;
 
-// Confirmation dialog copy
 export const CashVoucherConfirmationDialogCopy = {
   save: { title: "Save Cash Voucher?", confirmLabel: "Save and Submit", cancelLabel: "Cancel", pendingLabel: "Saving...", iconTone: "save" },
   draft: { title: "Save Cash Voucher as Draft?", confirmLabel: "Save as Draft", cancelLabel: "Cancel", pendingLabel: "Saving...", iconTone: "save" },
@@ -127,7 +119,6 @@ export const CashVoucherConfirmationDialogCopy = {
   deleteDraft: { title: "Delete Cash Voucher Draft?", confirmLabel: "Delete Draft", cancelLabel: "Keep Draft", pendingLabel: "Deleting...", iconTone: "cancel", tone: "danger" },
 } as const satisfies Record<CashVoucherConfirmationAction, CashVoucherConfirmationDialogConfig>;
 
-// List page columns
 export const CashVoucherListColumns = [
   { id: "voucherNo", label: "Voucher No.", width: TransactionOverviewColumnWidths.transactionNumber, defaultVisible: true, protected: false },
   { id: "documentDate", label: "Document Date", width: TransactionOverviewColumnWidths.documentDate, defaultVisible: true, protected: false },
@@ -144,7 +135,6 @@ export const CashVoucherListColumns = [
   { id: "actions", label: "Actions", width: TransactionOverviewColumnWidths.actions, defaultVisible: true, protected: false },
 ] as const satisfies readonly CashVoucherListColumnConfig[];
 
-// Derived labels and visibility settings for the list page
 export const CashVoucherColumnLabels = Object.fromEntries(CashVoucherListColumns.map(({ id, label }) => [id, label])) as Record<
   CashVoucherListColumnId | "actions",
   string
@@ -160,7 +150,6 @@ export const CashVoucherDefaultColumnVisibility = Object.fromEntries(
 
 export const CashVoucherDefaultSorting: SortingState = [{ id: "documentDate", desc: true }];
 
-// Detail entry table columns
 export const CashVoucherDetailColumns = [
   { id: "partyCode", label: "Party Code", width: 100, defaultVisible: false, protected: false },
   { id: "partyName", label: "Party Name", width: 180, defaultVisible: true, protected: false },
@@ -182,7 +171,6 @@ export const CashVoucherDetailColumns = [
   { id: "refId", label: "Reference No", width: 115, defaultVisible: true, protected: false },
 ] as const satisfies readonly CashVoucherEntryColumnConfig<CashVoucherDetailColumnId>[];
 
-// Derived order, labels, widths, and visibility settings for detail entries
 export const CashVoucherDefaultDetailColumnIds: CashVoucherDetailColumnId[] = CashVoucherDetailColumns.map(({ id }) => id);
 export const CashVoucherDefaultVisibleDetailColumnIds: CashVoucherDetailColumnId[] = CashVoucherDetailColumns.filter(
   ({ defaultVisible }) => defaultVisible,
@@ -193,7 +181,6 @@ export const CashVoucherDetailColumnLabels = Object.fromEntries(
 export const CashVoucherDetailColumnWidths = Object.fromEntries(
   CashVoucherDetailColumns.map(({ id, width }) => [id, width]),
 ) as Record<CashVoucherDetailColumnId, number>;
-// Cash Advance copies show five columns; wider defaults so they fill the grid.
 export const CashVoucherCashAdvanceDetailColumnWidths: Record<CashVoucherDetailColumnId, number> = {
   ...CashVoucherDetailColumnWidths,
   partyName: 240,
@@ -202,13 +189,11 @@ export const CashVoucherCashAdvanceDetailColumnWidths: Record<CashVoucherDetailC
   particulars: 360,
   refId: 180,
 };
-// Party Code (hidden by default), Party Name and Disbursement Type stay first, in that order.
 export const CashVoucherFrozenDetailColumnIds = new Set<CashVoucherDetailColumnId>(["partyCode", "partyName", "disbursementType"]);
 export const CashVoucherProtectedDetailColumnIds = new Set<CashVoucherDetailColumnId>(
   CashVoucherDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );
 
-// Accounting entry table columns
 export const CashVoucherAccountingColumns = [
   { id: "accountCode", label: "Account Code", width: 160, defaultVisible: true, protected: false },
   { id: "accountName", label: "Account Title", width: 220, defaultVisible: true, protected: true },
@@ -221,7 +206,6 @@ export const CashVoucherAccountingColumns = [
 
 export type CashVoucherAccountingTableColumnId = (typeof CashVoucherAccountingColumns)[number]["id"];
 
-// Derived order, labels, widths, and visibility settings for accounting entries
 export const CashVoucherDefaultAccountingColumnIds: CashVoucherAccountingTableColumnId[] = CashVoucherAccountingColumns.map(({ id }) => id);
 export const CashVoucherDefaultVisibleAccountingColumnIds: CashVoucherAccountingTableColumnId[] = CashVoucherAccountingColumns.filter(
   ({ defaultVisible }) => defaultVisible,

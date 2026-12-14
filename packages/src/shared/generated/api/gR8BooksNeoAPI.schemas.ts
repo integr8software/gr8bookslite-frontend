@@ -26127,8 +26127,6 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   paymentTypeClassification?: RequestForPaymentResponseDtoPaymentTypeClassification;
-  /** Several Cash and/or Disbursement Vouchers may pay the request */
-  allowPartialPayments: boolean;
   /** Vouchers that may pay the request */
   allowedVoucherTypes: RequestForPaymentResponseDtoAllowedVoucherTypesItem[];
   /** Amount taken by vouchers that are not cancelled (Draft and For Approval included) */
@@ -26317,7 +26315,6 @@ export interface RequestForPaymentVoucherCandidateDto {
   paymentTypeName?: string | null;
   /** @nullable */
   paymentTypeClassification?: RequestForPaymentVoucherCandidateDtoPaymentTypeClassification;
-  allowPartialPayments: boolean;
   allowedVoucherTypes: RequestForPaymentVoucherCandidateDtoAllowedVoucherTypesItem[];
   /** @nullable */
   bankId?: string | null;
@@ -26496,8 +26493,6 @@ export interface CreateRequestForPaymentDto {
   exchangeRate?: number;
   /** @maxLength 500 */
   remarks?: string;
-  /** When true, several Cash and/or Disbursement Vouchers may pay the request until its balance is zero. */
-  allowPartialPayments?: boolean;
   status?: CreateRequestForPaymentDtoStatus;
   details?: RequestForPaymentDetailDto[];
 }
@@ -26558,8 +26553,6 @@ export interface UpdateRequestForPaymentDto {
   exchangeRate?: number;
   /** @maxLength 500 */
   remarks?: string;
-  /** When true, several Cash and/or Disbursement Vouchers may pay the request until its balance is zero. */
-  allowPartialPayments?: boolean;
   status?: UpdateRequestForPaymentDtoStatus;
   details?: RequestForPaymentDetailDto[];
 }

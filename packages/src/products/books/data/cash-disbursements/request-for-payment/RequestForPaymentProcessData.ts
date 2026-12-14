@@ -27,15 +27,10 @@ const PayingVoucherViewLinks: Record<RequestForPaymentVoucherReference["type"], 
 const formatVoucherStatus = (status: string) =>
   status.toLowerCase().split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 
-/**
- * Same rule as the backend: Allow Partial Payments on or no Payment Method → CV or DV;
- * a Payment Method classified Cash → CV only; any other Payment Method → DV only.
- */
 export function getRequestForPaymentAllowedVoucherTypes(input: {
-  allowPartialPayments: boolean;
   paymentClassification?: PaymentTypeClassification | null;
 }): RequestForPaymentVoucherType[] {
-  if (input.allowPartialPayments || !input.paymentClassification) return ["CV", "DV"];
+  if (!input.paymentClassification) return ["CV", "DV"];
   return input.paymentClassification === "Cash" ? ["CV"] : ["DV"];
 }
 

@@ -22,9 +22,9 @@
 
 - **Expected Behavior.** Payment Method is optional, on the screen and on the server. Cash is a Payment Type classified **Cash**; there is no built-in "Cash" option and no Payment Type is treated as cash because of its name.
 - **Expected Behavior.** Voucher rule: Cash classification → Cash Voucher; any other classification → Disbursement Voucher; no Payment Method → Cash or Disbursement Voucher.
-- **Expected Behavior.** Allow Partial Payments on: any mix of Cash and Disbursement Vouchers pays the request until its balance is zero (Payment Method only suggests the voucher). Off: one voucher pays every line in full.
+- **Expected Behavior.** Partial payment is always allowed: any number of the allowed vouchers may each pay part of the request until its balance is zero. The Allow Partial Payments field was removed (user decision 2026-12-14).
 - **Expected Behavior.** Only Approved requests can be paid. Draft and For Approval vouchers reserve the balance; the request is Closed only when posted Cash Vouchers whose cash is released (user decision 2026-12-02), posted Disbursement Vouchers whose checks are all released, and saved Petty Cash Vouchers cover it. It reopens to Approved when they no longer do, including when a cash or check release is undone (user decision 2026-12-01, same as Cash Advance).
-- **Expected Behavior.** Petty Cash Vouchers that copy a request count against its balance and are rejected beyond it. They are allowed whatever the Cash/Disbursement Voucher rule says, but Allow Partial Payments still applies.
+- **Expected Behavior.** Petty Cash Vouchers that copy a request count against its balance and are rejected beyond it. They are allowed whatever the Cash/Disbursement Voucher rule says.
 - **Current Implementation.** `gr8bookslite-backend/src/books/cash-disbursements/request-for-payment/copy-from/request-for-payment-copy-source.service.ts` (balances, advisory lock, voucher rule, Closed/Approved sync) and `.../utils/request-for-payment-voucher-rules.util.ts`. Voucher lines carry the request line as `RFP-DETAIL:<id>` and are saved as allocation rows.
 
 ## Header amount

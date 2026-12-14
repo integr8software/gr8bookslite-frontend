@@ -58,6 +58,7 @@ import {
   getAnnouncementNotifications,
   getApprovalNotifications,
   getApprovalOutcomeNotifications,
+  sortNotificationsNewestFirst,
 } from "@gr8books/frontend/platform/data/app-shell/main-layout/NotificationData";
 import { MainModuleCatalogHelperText } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import { mapProfileCompanyUnitsToMainBranches } from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanyMainLayoutBranchData";
@@ -299,11 +300,11 @@ export function useMainLayout() {
     const transactions = approvalTransactionsQuery.data ?? [];
     const outcomeNotifications = getApprovalOutcomeNotifications(approvalOutcomeNotificationsQuery.data ?? []);
     setApprovalTransactions(transactions);
-    setNotifications((current) => [
+    setNotifications((current) => sortNotificationsNewestFirst([
       ...getAnnouncementNotifications(announcementRecords),
       ...outcomeNotifications,
       ...getApprovalNotifications(transactions, current),
-    ]);
+    ]));
   }, [announcementRecords, approvalOutcomeNotificationsQuery.data, approvalTransactionsQuery.data, setApprovalTransactions]);
   const query = queryState.pathname === pathname ? queryState.value : "";
   const isSearchOpen = searchOpenPath === pathname;

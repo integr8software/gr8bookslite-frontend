@@ -106,28 +106,26 @@ export const RequestForPaymentRecordStatuses = [
 
 export const RequestForPaymentStatusOptions = ["All", ...RequestForPaymentRecordStatuses] as const;
 
-// Payment Request Items entry table. Mirrors the Petty Cash Voucher detail table
-// (PettyCashVoucherDetailColumns) so both modules share one line layout.
 export const RequestForPaymentDetailColumns = [
   { id: "supplierName", label: "Vendor Name", width: 160, defaultVisible: true, protected: true },
   { id: "disbursementType", label: "Disbursement Type", width: 155, defaultVisible: true, protected: true },
   { id: "amount", label: "Amount", width: 110, defaultVisible: true, protected: true },
-  { id: "grossAmount", label: "Gross Amount", width: 110, defaultVisible: true, protected: false },
-  { id: "vatType", label: "VAT Type", width: 112, defaultVisible: true, protected: false },
+  { id: "grossAmount", label: "Gross Amount", width: 110, defaultVisible: false, protected: false },
+  { id: "vatType", label: "VAT Type", width: 112, defaultVisible: false, protected: false },
   { id: "vatPercent", label: "VAT %", width: 70, defaultVisible: false, protected: false },
-  { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: true, protected: false },
-  { id: "netAmount", label: "Net of Value Added Tax", width: 100, defaultVisible: true, protected: false },
-  { id: "atcTreatment", label: "EWT Treatment", width: 100, defaultVisible: true, protected: false },
-  { id: "atcCode", label: "EWT Code", width: 110, defaultVisible: true, protected: false },
+  { id: "vatAmount", label: "VAT Amount", width: 100, defaultVisible: false, protected: false },
+  { id: "netAmount", label: "Net of Value Added Tax", width: 100, defaultVisible: false, protected: false },
+  { id: "atcTreatment", label: "EWT Treatment", width: 100, defaultVisible: false, protected: false },
+  { id: "atcCode", label: "EWT Code", width: 110, defaultVisible: false, protected: false },
   { id: "atcPercent", label: "EWT %", width: 70, defaultVisible: false, protected: false },
-  { id: "atcAmount", label: "EWT Amount", width: 120, defaultVisible: true, protected: false },
-  { id: "disburseAmount", label: "Net Amount Payable", width: 135, defaultVisible: true, protected: true },
+  { id: "atcAmount", label: "EWT Amount", width: 120, defaultVisible: false, protected: false },
+  { id: "disburseAmount", label: "Net Amount Payable", width: 135, defaultVisible: false, protected: false },
   { id: "responsibilityCenterName", label: "Responsibility Center", width: 190, defaultVisible: false, protected: false },
   { id: "particulars", label: "Particulars", width: 220, defaultVisible: true, protected: false },
   { id: "date", label: "Date", width: 100, defaultVisible: false, protected: false },
 ] as const satisfies readonly RequestForPaymentEntryColumnConfig[];
 
-export const RequestForPaymentDetailTablePreferencesStorageKey = "gr8books:request-for-payment:detail-table-preferences-v2";
+export const RequestForPaymentDetailTablePreferencesStorageKey = "gr8books:request-for-payment:detail-table-preferences";
 export const RequestForPaymentDefaultItemColumnIds: RequestForPaymentItemColumnId[] = RequestForPaymentDetailColumns.map(({ id }) => id);
 export const RequestForPaymentDefaultVisibleItemColumnIds: RequestForPaymentItemColumnId[] = RequestForPaymentDetailColumns.filter(
   ({ defaultVisible }) => defaultVisible,
@@ -142,17 +140,6 @@ export const RequestForPaymentFrozenItemColumnIds = new Set<RequestForPaymentIte
 export const RequestForPaymentProtectedItemColumnIds = new Set<RequestForPaymentItemColumnId>(
   RequestForPaymentDetailColumns.filter(({ protected: isProtected }) => isProtected).map(({ id }) => id),
 );
-
-// Request for Payment Totals (section 5). Row labels double as the saved row ids.
-export const RequestForPaymentTotalsCustomizationKey = "request-for-payment:visible-totals:v2";
-export const RequestForPaymentTotalsRowLabels = {
-  grossAmount: "Subtotal (Gross Amount)",
-  netOfVat: "Net of Value Added Tax",
-  vat: "Input Value Added Tax",
-  withholding: "Less: Expanded Withholding Tax",
-} as const;
-export const RequestForPaymentTotalsRowOptions = Object.values(RequestForPaymentTotalsRowLabels);
-export const RequestForPaymentTotalsNetPayableLabel = "Net Amount Payable";
 
 export function canEditRequestForPayment(status: RequestForPaymentStatus) {
   return status === RequestForPaymentStatuses.draft;

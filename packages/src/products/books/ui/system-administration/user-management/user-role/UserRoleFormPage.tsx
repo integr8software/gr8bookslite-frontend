@@ -19,6 +19,7 @@ import {
 import { useUserRoleFormPage } from "@gr8books/frontend/products/books/hooks/system-administration/user-management/user-role/useUserRoleFormPage";
 import { UserRoleForm } from "@gr8books/frontend/products/books/ui/system-administration/user-management/user-role/UserRoleForm";
 import { UserRoleNotFound } from "@gr8books/frontend/products/books/ui/system-administration/user-management/user-role/UserRoleNotFound";
+import { SuperAdminDeactivatedMessage } from "@gr8books/frontend/products/books/constants/user-management/UserManagementConstants";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
@@ -41,6 +42,7 @@ function UserRoleFormPageInner() {
     ? getNextUserStatus(page.existingUserRole.status)
     : "Inactive";
   const StatusIcon = nextStatus === "Active" ? CheckCircle2 : CircleOff;
+  const isActivationLocked = nextStatus === "Active" && Boolean(page.existingUserRole?.isDeactivatedBySuperAdmin);
 
   if (page.needsRecord && !page.existingUserRole) {
     return <UserRoleNotFound href={UserRoleHref} title="User Role Not Found" />;
@@ -58,7 +60,11 @@ function UserRoleFormPageInner() {
               ? "Edit User Role"
               : "New User Role"
         }
-        description="Maintain access roles and permissions."
+        description={
+          page.existingUserRole?.isDefaultRole
+            ? "Maintain access roles and permissions. This role was added from the Super Admin's default roles. Your changes apply to this company, but a Super Admin sync will replace them."
+            : "Maintain access roles and permissions."
+        }
         eyebrow={
           <>
             <UserCog className="h-3.5 w-3.5" aria-hidden="true" />
@@ -98,10 +104,12 @@ function UserRoleFormPageInner() {
               <button
                 type="button"
                 onClick={() => setIsStatusDialogOpen(true)}
+                disabled={isActivationLocked}
+                title={isActivationLocked ? SuperAdminDeactivatedMessage : undefined}
                 className={
                   nextStatus === "Inactive"
                     ? `${moduleHeaderActionClassNames.danger} max-sm:w-full`
-                    : `${moduleHeaderActionClassNames.secondary} max-sm:w-full`
+                    : `${moduleHeaderActionClassNames.secondary} max-sm:w-full disabled:cursor-not-allowed disabled:opacity-40`
                 }
               >
                 <StatusIcon className="h-4 w-4" aria-hidden="true" />

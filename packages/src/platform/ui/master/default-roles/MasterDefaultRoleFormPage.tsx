@@ -333,7 +333,7 @@ export function MasterDefaultRoleFormPage({ mode, recordId }: MasterDefaultRoleF
             ) : null}
 
             {/* Synchronization Option */}
-            {mode === "add" ? (
+            {!isReadonly ? (
               <div className="mt-2 rounded-lg border border-darknavy/10 bg-darknavy/[0.02] p-3.5">
                 <label className="flex items-start gap-3 cursor-pointer select-none">
                   <input
@@ -344,7 +344,9 @@ export function MasterDefaultRoleFormPage({ mode, recordId }: MasterDefaultRoleF
                   />
                   <div>
                     <span className="block text-sm font-semibold text-darknavy">
-                      Immediately synchronize role to existing qualifying companies
+                      {mode === "edit"
+                        ? "Synchronize updates to existing companies now"
+                        : "Immediately synchronize role to existing qualifying companies"}
                     </span>
                     <span className="block text-xs text-darknavy/60">
                       {formValues.applicability === APPLICABILITY_SELECTED
@@ -395,7 +397,7 @@ export function MasterDefaultRoleFormPage({ mode, recordId }: MasterDefaultRoleF
 
               <div>
                 <span className="font-medium text-darknavy/50">Sync: </span>
-                <span className="font-semibold text-darknavy">{mode !== "add" || formValues.syncToCompanies ? "Immediate" : "On Provision"}</span>
+                <span className="font-semibold text-darknavy">{formValues.syncToCompanies ? "Immediate" : "On Provision"}</span>
               </div>
             </div>
           </div>

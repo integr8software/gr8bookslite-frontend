@@ -38,7 +38,7 @@ const InitialFormValues: MasterDefaultRoleFormValues = {
 	applicability: "ALL",
 	selectedCompanyIds: [],
 	status: "ACTIVE",
-	syncToCompanies: true,
+	syncToCompanies: false,
 };
 
 export function useMasterDefaultRoleFormPage({
@@ -93,7 +93,7 @@ export function useMasterDefaultRoleFormPage({
 							applicability: found.applicability,
 							selectedCompanyIds: found.selectedCompanyIds,
 							status: found.status,
-							syncToCompanies: true,
+							syncToCompanies: false,
 						});
 					} else {
 						setExistingRecord(null);
@@ -207,8 +207,6 @@ export function useMasterDefaultRoleFormPage({
 			setFormValues((prev) => ({
 				...prev,
 				applicability,
-				// NEW_ONLY roles should not be force-pushed to existing companies unless explicitly checked
-				syncToCompanies: applicability !== "NEW_ONLY",
 				// Clear selected companies if switching away from SELECTED
 				selectedCompanyIds:
 					applicability === "SELECTED" ? prev.selectedCompanyIds : [],

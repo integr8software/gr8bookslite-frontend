@@ -1208,6 +1208,10 @@ export interface BranchRoleResponseDto {
   scopeLevel: string;
   isSystem: boolean;
   isActive: boolean;
+  /** True when the role code matches a Super Admin default role. */
+  isDefaultRole: boolean;
+  /** True when the Super Admin deactivated the matching default role; the company cannot activate it. */
+  isDeactivatedBySuperAdmin: boolean;
   permissions: BranchRolePermissionResponseDto[];
 }
 
@@ -14646,6 +14650,8 @@ export interface ServiceInvoiceResponseDto {
   /** @nullable */
   referenceNo?: string | null;
   /** @nullable */
+  customerPoNo?: string | null;
+  /** @nullable */
   partyId?: string | null;
   customerCode: string;
   customerName: string;
@@ -14870,6 +14876,12 @@ export type CreateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 export interface CreateServiceInvoiceDto {
   /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
   submitForApproval?: boolean;
+  /**
+     * The customer's own purchase order number.
+     * @maxLength 120
+     * @nullable
+     */
+  customerPoNo?: string | null;
   attachments?: CreateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;
@@ -14998,6 +15010,12 @@ export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 export interface UpdateServiceInvoiceDto {
   /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
   submitForApproval?: boolean;
+  /**
+     * The customer's own purchase order number.
+     * @maxLength 120
+     * @nullable
+     */
+  customerPoNo?: string | null;
   attachments?: UpdateServiceInvoiceDtoAttachmentsItem[];
   /** @minimum 1 */
   branchUnitId?: number;

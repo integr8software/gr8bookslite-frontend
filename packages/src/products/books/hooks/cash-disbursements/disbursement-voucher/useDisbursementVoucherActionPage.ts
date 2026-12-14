@@ -1403,6 +1403,30 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     updateField("taxDetails", syncTaxDetailsAmount(values.taxDetails, amount, values.taxRate));
   }
 
+  function getDisbursementVoucherSubmitErrors(valuesForSubmit: DisbursementVoucherFormValues) {
+    const shouldValidate = valuesForSubmit.status !== DisbursementVoucherStatuses.Draft;
+    const detailsErrors = shouldValidate
+      ? validateDisbursementVoucherDetails(valuesForSubmit, selectedPaymentTypeRecord)
+      : {};
+    const entryErrors = shouldValidate ? validateDisbursementVoucherEntries(valuesForSubmit) : {};
+    const nextErrors = { ...detailsErrors, ...entryErrors };
+    if (shouldValidate && valuesForSubmit.sourceModule === "CASH_ADVANCE_REIMBURSEMENT" &&
+      valuesForSubmit.voucherReferenceNo.startsWith("JV:") &&
+      (selectedPaymentTypeRecord?.type !== "Check" || selectedPaymentTypeRecord.status !== "Active")) {
+      nextErrors.paymentMethod = "Select an active Check payment method.";
+    }
+    return nextErrors;
+  }
+
+  /** Validate-only check that runs before a workflow "save first?" confirmation opens. */
+  function validateDisbursementVoucherSubmit(status: DisbursementVoucherStatus) {
+    const nextErrors = getDisbursementVoucherSubmitErrors({ ...values, status });
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) return true;
+    toast.error("Please fill in all required fields correctly.");
+    return false;
+  }
+
   function requestDisbursementVoucherSubmit(status: DisbursementVoucherStatus, showConfirmation = true) {
     if (isReadonly || isSubmittingRef.current) return;
     if (mode === DisbursementVoucherActionModes.Edit && !isDirty && status === currentStatus) {
@@ -1439,17 +1463,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       status,
       transactionId: values.transactionId.trim(),
     };
-    const shouldValidate = status !== DisbursementVoucherStatuses.Draft;
-    const detailsErrors = shouldValidate
-      ? validateDisbursementVoucherDetails(valuesForSubmit, selectedPaymentTypeRecord)
-      : {};
-    const entryErrors = shouldValidate ? validateDisbursementVoucherEntries(valuesForSubmit) : {};
-    const nextErrors = { ...detailsErrors, ...entryErrors };
-    if (shouldValidate && valuesForSubmit.sourceModule === "CASH_ADVANCE_REIMBURSEMENT" &&
-      valuesForSubmit.voucherReferenceNo.startsWith("JV:") &&
-      (selectedPaymentTypeRecord?.type !== "Check" || selectedPaymentTypeRecord.status !== "Active")) {
-      nextErrors.paymentMethod = "Select an active Check payment method.";
-    }
+    const nextErrors = getDisbursementVoucherSubmitErrors(valuesForSubmit);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -2837,6 +2851,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     confirmDisbursementVoucherSubmit,
     pendingSubmitStatus: pendingSubmitValues?.status ?? null,
     requestDisbursementVoucherSubmit,
+    validateDisbursementVoucherSubmit,
     saveForWorkflow,
     updateField,
     updatePaymentDetails,

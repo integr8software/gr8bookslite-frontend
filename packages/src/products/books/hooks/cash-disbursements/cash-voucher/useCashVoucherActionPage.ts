@@ -1144,6 +1144,20 @@ export function useCashVoucherActionPage() {
     updateField("taxDetails", syncTaxDetailsAmount(values.taxDetails, amount, values.taxRate));
   }
 
+  function getCashVoucherSubmitErrors(valuesForSubmit: CashVoucherFormValues) {
+    if (valuesForSubmit.status === CashVoucherStatuses.Draft) return {};
+    return { ...validateCashVoucherDetails(valuesForSubmit), ...validateCashVoucherEntries(valuesForSubmit) };
+  }
+
+  /** Validate-only check that runs before a workflow "save first?" confirmation opens. */
+  function validateCashVoucherSubmit(status: CashVoucherStatus) {
+    const nextErrors = getCashVoucherSubmitErrors({ ...values, status });
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) return true;
+    toast.error("Please fill in all required fields correctly.");
+    return false;
+  }
+
   function requestCashVoucherSubmit(status: CashVoucherStatus, showConfirmation = true) {
     if (isReadonly || isSubmittingRef.current) return;
     if (mode === CashVoucherFormModes.Edit && !isDirty && status === currentStatus) {
@@ -1162,10 +1176,7 @@ export function useCashVoucherActionPage() {
       status,
       transactionId: values.transactionId.trim(),
     };
-    const shouldValidate = status !== CashVoucherStatuses.Draft;
-    const detailsErrors = shouldValidate ? validateCashVoucherDetails(valuesForSubmit) : {};
-    const entryErrors = shouldValidate ? validateCashVoucherEntries(valuesForSubmit) : {};
-    const nextErrors = { ...detailsErrors, ...entryErrors };
+    const nextErrors = getCashVoucherSubmitErrors(valuesForSubmit);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -2329,6 +2340,7 @@ export function useCashVoucherActionPage() {
     saveForWorkflow,
     pendingSubmitStatus: pendingSubmitValues?.status ?? null,
     requestCashVoucherSubmit,
+    validateCashVoucherSubmit,
     updateField,
     updatePaymentDetails,
   };

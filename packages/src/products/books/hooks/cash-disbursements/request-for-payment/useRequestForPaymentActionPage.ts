@@ -357,7 +357,9 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     }
 
     setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    if (Object.keys(nextErrors).length === 0) return true;
+    toast.error("Please fill in all required fields correctly.");
+    return false;
   }
 
   async function submitRecord(
@@ -365,10 +367,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     submitOptions: { skipOnSaved?: boolean } = {},
   ): Promise<RequestForPaymentRecord | undefined> {
     if (isReadonly || isSubmittingRef.current) return;
-    if (!validate(status)) {
-      toast.error("Please fill in all required fields correctly.");
-      return;
-    }
+    if (!validate(status)) return;
 
     const releaseLock = acquireModuleActionLock("cash-disbursements:request-for-payment");
     if (!releaseLock) {
@@ -469,6 +468,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     }
     if (step.code !== "CV" && step.code !== "DV") return;
     const voucherType = step.code;
+    if (isWorkflowSaveNeeded() && !validate(RequestForPaymentStatuses.forApproval)) return;
     if (isWorkflowSaveNeeded() && !(await workflowSaveConfirmation.confirm())) return;
     const didSave = isWorkflowSaveNeeded();
     const saved = await saveForWorkflow();

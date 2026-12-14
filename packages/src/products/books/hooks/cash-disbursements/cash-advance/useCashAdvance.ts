@@ -741,6 +741,15 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     setInitialValues(nextValues);
   }
 
+  /** Validate-only check that runs before a workflow "save first?" confirmation opens. */
+  function validateForWorkflow(status: CashAdvanceStatus) {
+    const nextErrors = status === CashAdvanceStatuses.Draft ? {} : validateCashAdvanceForm({ ...values, status });
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) return true;
+    toast.error("Please fill in all required fields correctly.");
+    return false;
+  }
+
   function validateEntry(status: CashAdvanceStatus = CashAdvanceStatuses.ForApproval): boolean {
     if (mode === CashAdvanceActionModes.View || isSubmittingRef.current) return false;
     if (mode === CashAdvanceActionModes.Edit && !isDirty && status === loadedRecord?.status) {
@@ -829,6 +838,7 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     updateAutomaticDueDate,
     updateCurrency,
     validateEntry,
+    validateForWorkflow,
     values,
   };
 }

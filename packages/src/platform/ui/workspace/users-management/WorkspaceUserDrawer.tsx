@@ -83,7 +83,7 @@ function WorkspaceUserDrawerPanel({
 						<>
 							Adding{" "}
 							<span className="font-semibold text-darknavy">
-								{form.values.name.trim() || "this user"}
+								{form.values.name.trim() || form.values.email.trim() || "this user"}
 							</span>{" "}
 							needs a prorated payment. Review the charge before you continue.
 						</>
@@ -183,7 +183,10 @@ function WorkspaceUserDrawerPanel({
 							errors={form.errors}
 							isEmailReadonly={!form.canEditEmail}
 							isReadonly={form.isReadonly}
+							isSharedAccount={form.isSharedAccount}
+							showAccountType={form.mode === "add"}
 							values={form.values}
+							onAccountTypeChange={form.setAccountType}
 							onUpdateField={form.updateField}
 						/>
 					</div>
@@ -236,7 +239,7 @@ function WorkspaceUserDrawerPanel({
 				isOpen={isSaveUserConfirmOpen}
 				isPending={form.isSaving}
 				targetType="user"
-				targetName={form.values.name}
+				targetName={form.values.name || form.values.email}
 				{...paidUserDialogProps}
 				onCancel={() => setIsSaveUserConfirmOpen(false)}
 				onConfirm={handleConfirmSaveUser}

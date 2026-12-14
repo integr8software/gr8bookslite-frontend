@@ -29,12 +29,16 @@ import type {
 } from "@gr8books/frontend/platform/types/billing/AddOnBillingTypes";
 import { ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import type { WorkspaceAvailableEmployeePartiesResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
-import { GetAvailableWorkspaceEmployeeParties } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserApi";
+import {
+	AddExistingWorkspaceUser,
+	GetAvailableWorkspaceEmployeeParties,
+} from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserApi";
 import type {
 	WorkspaceCompanyRecord,
 	WorkspaceCompanyUserFormErrors,
 	WorkspaceCompanyUserFormValues,
 	WorkspaceCompanyUserRecord,
+	WorkspaceUserAccountType,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 
 import { validateWorkspaceCompanyUserForm } from "@gr8books/frontend/platform/validations/workspace/companies/WorkspaceCompanyValidation";
@@ -42,6 +46,17 @@ import { validateWorkspaceCompanyUserForm } from "@gr8books/frontend/platform/va
 export type WorkspaceUserActionMode = "add" | "edit" | "view";
 
 const WorkspaceUserEmailTakenMessage = "Email is already in use.";
+const WorkspaceUserAlreadyHereMessage = "This person already has access in this workspace. Edit them instead.";
+// Backend rejections that are about the typed email, shown under the Email field (lowercased for matching).
+const WorkspaceUserEmailErrorFragments = [
+	"email is already in use",
+	"already has a gr8books account",
+	"no gr8books account uses this email",
+	"you already have access to this workspace",
+	"can't be added",
+	"already has access in this workspace",
+	"hasn't finished setting up",
+];
 
 type WorkspaceUserActionFormOptions = {
 	existingUser?: WorkspaceCompanyUserRecord;
@@ -82,7 +97,9 @@ export function useWorkspaceUserActionForm(
 	const isReadonly = mode === "view";
 	const existingUser =
 		options.existingUser ?? users.find((user) => user.id === params.userId);
-	const canEditEmail = mode === "add" || existingUser?.status === "Pending";
+	const isSharedAccount = mode !== "add" && Boolean(existingUser?.isSharedAccount);
+	// A shared account's email belongs to another workspace too, so only its own workspace can correct it.
+	const canEditEmail = mode === "add" || (existingUser?.status === "Pending" && !isSharedAccount);
 	const existingUserValues = useMemo<WorkspaceCompanyUserFormValues | null>(
 		() =>
 			existingUser
@@ -214,6 +231,15 @@ export function useWorkspaceUserActionForm(
 
 		setDraftValues((current) => ({ ...(current ?? values), [field]: value }));
 		setErrors((current) => ({ ...current, [field]: undefined }));
+	}
+
+	function setAccountType(accountType: WorkspaceUserAccountType) {
+		if (mode !== "add") {
+			return;
+		}
+
+		setDraftValues((current) => ({ ...(current ?? values), accountType }));
+		setErrors({});
 	}
 
 	function updatePartyAssignment(companyId: string, partyId: string) {
@@ -429,6 +455,7 @@ export function useWorkspaceUserActionForm(
 			}
 
 			const newUser = {
+				accountType: values.accountType,
 				companyAssignments: values.companyAssignments,
 				partyAssignments: values.partyAssignments,
 				contactNumber: values.contactNumber.trim(),
@@ -440,6 +467,20 @@ export function useWorkspaceUserActionForm(
 				toast.error("Could not check the billing for this user. Please try again.");
 
 				return false;
+			}
+
+			// Check the email with the backend before taking payment; every rejection runs before the payment check.
+			if (addOnQuotes.length > 0 && values.accountType === "existing") {
+				try {
+					await AddExistingWorkspaceUser(newUser);
+					finishSavedUser("Existing account added.");
+
+					return true;
+				} catch (error) {
+					if (!(error instanceof ApiClientError && error.status === 402)) {
+						throw error;
+					}
+				}
 			}
 
 			if (addOnQuotes.length > 0) {
@@ -462,25 +503,11 @@ export function useWorkspaceUserActionForm(
 
 				if ((await RunAddOnDraft(draft)) === "created") {
 					ClearAddOnPendingCheckoutDraft();
-					void queryClient.invalidateQueries({
-						queryKey: WorkspaceUserQueryKeys.users(),
-					});
-					void queryClient.invalidateQueries({
-						queryKey: WorkspaceCompanyQueryKeys.companies(),
-					});
-					void queryClient.invalidateQueries({
-						queryKey: PartiesQueryKeys.all(),
-					});
-					void queryClient.invalidateQueries({
-						queryKey: WorkspaceCompanyQueryKeys.managementSummaries(),
-					});
-					InvalidateAddOnBillingQueries(queryClient);
-					toast.success("Workspace user created.");
-					options.onSaved?.();
-
-					if (!options.onSaved) {
-						router.push(WorkspaceUsersManagementHref);
-					}
+					finishSavedUser(
+						values.accountType === "existing"
+							? "Existing account added."
+							: "Workspace user created.",
+					);
 				}
 
 				return true;
@@ -499,16 +526,38 @@ export function useWorkspaceUserActionForm(
 				InvalidateAddOnBillingQueries(queryClient);
 			}
 
-			if (isWorkspaceUserEmailTakenError(error)) {
+			if (isWorkspaceUserEmailError(error)) {
 				setErrors((current) => ({
 					...current,
-					email: WorkspaceUserEmailTakenMessage,
+					email: error.message,
 				}));
 			}
 
 			return false;
 		} finally {
 			isSubmittingRef.current = false;
+		}
+	}
+
+	function finishSavedUser(message: string) {
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceUserQueryKeys.users(),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceCompanyQueryKeys.companies(),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: PartiesQueryKeys.all(),
+		});
+		void queryClient.invalidateQueries({
+			queryKey: WorkspaceCompanyQueryKeys.managementSummaries(),
+		});
+		InvalidateAddOnBillingQueries(queryClient);
+		toast.success(message);
+		options.onSaved?.();
+
+		if (!options.onSaved) {
+			router.push(WorkspaceUsersManagementHref);
 		}
 	}
 
@@ -522,7 +571,10 @@ export function useWorkspaceUserActionForm(
 		);
 
 		if (submittedEmail && userWithEmail) {
-			nextErrors.email = WorkspaceUserEmailTakenMessage;
+			nextErrors.email =
+				values.accountType === "existing"
+					? WorkspaceUserAlreadyHereMessage
+					: WorkspaceUserEmailTakenMessage;
 		}
 
 		setErrors(nextErrors);
@@ -546,6 +598,7 @@ export function useWorkspaceUserActionForm(
 		existingUser,
 		isLoading,
 		isReadonly,
+		isSharedAccount,
 		isSaving: isSaving || isCheckingAddOns,
 		mode,
 		isCheckingAddOns,
@@ -553,6 +606,7 @@ export function useWorkspaceUserActionForm(
 		pendingCompanyId,
 		removeCompanyAssignment,
 		selectedCompanyId: effectiveSelectedCompanyId,
+		setAccountType,
 		setSelectedCompanyId,
 		submit,
 		validate,
@@ -569,11 +623,14 @@ export function useWorkspaceUserActionForm(
 
 
 
-function isWorkspaceUserEmailTakenError(error: unknown) {
-	return (
-		error instanceof ApiClientError &&
-		error.message.toLowerCase().includes("email is already in use")
-	);
+function isWorkspaceUserEmailError(error: unknown): error is ApiClientError {
+	if (!(error instanceof ApiClientError)) {
+		return false;
+	}
+
+	const message = error.message.toLowerCase();
+
+	return WorkspaceUserEmailErrorFragments.some((fragment) => message.includes(fragment));
 }
 
 function normalizeEmail(value: string) {

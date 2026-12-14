@@ -160,6 +160,7 @@ export function JournalVoucherActionHeader({
       title="Choose a Cash Advance release"
       description={`${releaseChoice?.sourceNo ?? "Cash Advance"} requires a separate Journal Voucher for each release.`}
       confirmLabel="Copy release"
+      iconTone="question"
       isConfirmDisabled={!selectedReleaseKey}
       content={<fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium">Available CV and DV releases</legend>

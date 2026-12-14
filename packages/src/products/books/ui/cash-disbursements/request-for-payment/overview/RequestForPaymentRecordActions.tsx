@@ -121,6 +121,7 @@ export function RequestForPaymentRecordActions({
           confirmLabel={statusDialogCopy.confirmLabel}
           cancelLabel={statusDialogCopy.cancelLabel ?? "Cancel"}
           tone={statusDialogCopy.tone}
+          iconTone={statusDialogCopy.iconTone}
           onCancel={() => {
             setDialogAction(null);
           }}

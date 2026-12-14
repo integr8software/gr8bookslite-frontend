@@ -134,6 +134,8 @@ import {
   getRequestForPaymentVoucherReference,
   isOtherRequestForPaymentPayee,
 } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentVoucherCopyData";
+import { parseRequestForPaymentVoucherAmount } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentProcessData";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import {
   fetchAccountsPayableVoucherCopyFromCandidates,
   type AccountsPayableVoucherCopyFromCandidate,
@@ -198,6 +200,7 @@ export function useCashVoucherActionPage() {
   const isReimbursementFlow = searchParams.get("settlement") === "reimbursement";
   const sourceApvId = searchParams.get("sourceApvId") ?? "";
   const sourceRfpId = searchParams.get("sourceRfpId") ?? "";
+  const sourceRfpAmount = parseRequestForPaymentVoucherAmount(searchParams.get("sourceRfpAmount"));
   const sourceApvNo = searchParams.get("sourceApvNo") ?? "";
   const autoCopiedApvIdRef = useRef<string | null>(null);
   const autoCopiedRfpIdRef = useRef<string | null>(null);
@@ -1627,12 +1630,12 @@ export function useCashVoucherActionPage() {
     toast.success(`Copied ${selectedRecords.length} Journal Voucher line${selectedRecords.length > 1 ? "s" : ""}.`);
   }
 
-  function copyFromRequestForPayment(request: RequestForPaymentVoucherCandidate) {
+  function copyFromRequestForPayment(request: RequestForPaymentVoucherCandidate, paymentAmount?: number) {
     if (request.details.some((line) => copiedApvReferences.has(`requestForPaymentDetailId:${line.id}`))) {
       toast.error("The selected Request for Payment has already been added.");
       return;
     }
-    const copiedEntries: CashVoucherLineEntry[] = getRequestForPaymentVoucherCopyLines(request).map((line) =>
+    const copiedEntries: CashVoucherLineEntry[] = getRequestForPaymentVoucherCopyLines(request, paymentAmount).map((line) =>
       createBlankCashVoucherLineEntry({
         source: { requestForPaymentDetailId: line.requestForPaymentDetailId },
         accountCode: line.accountCode,
@@ -1694,7 +1697,12 @@ export function useCashVoucherActionPage() {
       voucherReferenceNo: mergeUniqueTextValues(current.voucherReferenceNo, [getRequestForPaymentVoucherReference(request)]),
     }));
     setErrors((current) => ({ ...current, amount: undefined, lineEntries: undefined, partyCode: undefined, partyName: undefined, voucherReferenceNo: undefined }));
-    toast.success(`Copied Request for Payment ${request.transactionNo}.`);
+    const requestBalance = Number(request.availableAmount) || 0;
+    toast.success(
+      paymentAmount && paymentAmount < requestBalance
+        ? `Copied Request for Payment ${request.transactionNo}: paying ${formatAmount(paymentAmount)} of ${formatAmount(requestBalance)}.`
+        : `Copied Request for Payment ${request.transactionNo}.`,
+    );
   }
 
   useEffect(() => {
@@ -1712,7 +1720,9 @@ export function useCashVoucherActionPage() {
       toast.error("This Request for Payment is not available for a Cash Voucher. It may be paid already, not approved, or paid by another voucher type.");
       return;
     }
-    handleCopyFrom([`${PaymentVoucherCopyPrefixes.RequestForPayment}:${source.id}`]);
+    // Same as the Copy From dialog's RFP branch, plus the partial amount the hand-off asked for.
+    draft.suspend();
+    copyFromRequestForPayment(source, sourceRfpAmount);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- copy once per hand-off
   }, [mode, sourceRfpId, requestForPaymentCandidatesQuery.isSuccess, requestForPaymentCandidatesQuery.isFetching, rfpCopyFromCandidates]);
 

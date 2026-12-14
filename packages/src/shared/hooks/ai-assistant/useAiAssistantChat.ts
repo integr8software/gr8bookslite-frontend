@@ -342,6 +342,7 @@ const GuidedSteps = {
   PjLines: "pj_lines",
   SelectCashAdvance: "select_cash_advance",
   SelectRequestForPayment: "select_request_for_payment",
+  RfpPaymentAmount: "rfp_payment_amount",
   SelectCaToSettle: "select_ca_to_settle",
   CaSettlementAction: "ca_settlement_action",
   CaType: "ca_type",
@@ -403,6 +404,8 @@ type GuidedFlow = {
   amount?: number;
   purpose?: string;
   receiptType?: GuidedReceiptType;
+  /** RFP to pay from a CV/DV: the chosen request and what is left of it. */
+  rfpSource?: { id: string; transactionNo: string; availableAmount: number; currency: string };
   /** Liquidation JV source: a posted Cash Voucher or Disbursement Voucher release. */
   jvSourceKind?: "CV" | "DV";
   /** CA settlement: the chosen Cash Advance, where it stands, and the next steps the chat can open. */
@@ -3220,18 +3223,56 @@ export function useAiAssistantChat() {
           break;
         }
         const documentLabel = getGuidedDocumentLabel(flow.document);
-        if (source?.kind !== GuidedDocuments.RequestForPayment) {
+        const request =
+          source?.kind === GuidedDocuments.RequestForPayment
+            ? sourceRequestForPaymentCandidatesQuery.data?.find((candidate) => candidate.id === source.id)
+            : undefined;
+        if (!request) {
           appendAssistant(`Choose a Request for Payment from the results, or start a blank ${documentLabel}.`, getGuidedQuestion(flow).choices);
           return;
         }
+        nextFlow = {
+          ...flow,
+          rfpSource: {
+            id: request.id,
+            transactionNo: request.transactionNo,
+            availableAmount: Number(request.availableAmount) || 0,
+            currency: request.currency || "PHP",
+          },
+          step: GuidedSteps.RfpPaymentAmount,
+        };
+        break;
+      }
+      case GuidedSteps.RfpPaymentAmount: {
+        const request = flow.rfpSource;
+        if (!request) {
+          nextFlow = { ...flow, step: GuidedSteps.SelectRequestForPayment };
+          break;
+        }
+        const amount = normalized === "__pay_full__" ? undefined : parseAssistantAmount(value);
+        if (amount === null) {
+          appendAssistant("Type an amount greater than zero, for example 5000 or 5,000.50, or pay the full balance.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        if (amount !== undefined && amount > request.availableAmount) {
+          appendAssistant(
+            `${request.transactionNo} has only ${request.currency} ${formatSourceAmount(request.availableAmount)} left to pay. Type a smaller amount, or pay the full balance.`,
+            getGuidedQuestion(flow).choices,
+          );
+          return;
+        }
+        const documentLabel = getGuidedDocumentLabel(flow.document);
+        const isPartial = amount !== undefined && amount < request.availableAmount;
         setGuidedFlow(null);
         appendAssistant(
-          `I’ll prepare a ${documentLabel} that pays ${source.transactionNo}. Review the copied payee, lines and amount in the form before saving.`,
+          isPartial
+            ? `I’ll prepare a ${documentLabel} that pays ${request.currency} ${formatSourceAmount(amount)} of ${request.transactionNo}; ${request.currency} ${formatSourceAmount(request.availableAmount - amount)} will remain. The amount is applied to the request lines in order. Review the copied payee, lines and amount in the form before saving.`
+            : `I’ll prepare a ${documentLabel} that pays the ${request.currency} ${formatSourceAmount(request.availableAmount)} left on ${request.transactionNo}. Review the copied payee, lines and amount in the form before saving.`,
         );
         window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
-        // Same hand-off as the RFP's process tracker: the voucher form copies the request's remaining balance.
+        // Same hand-off as the RFP's process tracker; sourceRfpAmount makes the voucher form copy only part of the balance.
         router.push(
-          `${flow.document === GuidedDocuments.CashVoucher ? CashVoucherAddLink : DisbursementVoucherAddLink}?${createRequestForPaymentVoucherQuery({ id: source.id, transactionNo: source.transactionNo })}`,
+          `${flow.document === GuidedDocuments.CashVoucher ? CashVoucherAddLink : DisbursementVoucherAddLink}?${createRequestForPaymentVoucherQuery(request, isPartial ? amount : undefined)}`,
         );
         return;
       }
@@ -3974,6 +4015,8 @@ export function useAiAssistantChat() {
               ? "Search or type a Responsibility Center..."
             : guidedFlow?.step === GuidedSteps.CaAmount
               ? "Type the amount, for example 2500..."
+            : guidedFlow?.step === GuidedSteps.RfpPaymentAmount
+              ? "Type a partial amount, for example 5000..."
             : guidedFlow?.step === GuidedSteps.CaPurpose
               ? "Type the purpose of the advance..."
             : guidedFlow?.step === GuidedSteps.ProjectCustom
@@ -4452,9 +4495,16 @@ function getGuidedQuestion(flow: GuidedFlow) {
           };
     case GuidedSteps.SelectRequestForPayment:
       return {
-        message: `Choose an approved Request for Payment that still has a balance to pay. I’ll copy its payee, lines and remaining amount into the ${getGuidedDocumentShortLabel(flow.document)}. Search by RFP number or payee.`,
+        message: `Choose an approved Request for Payment that still has a balance to pay. I’ll copy its payee and lines into the ${getGuidedDocumentShortLabel(flow.document)}, then ask how much to pay. Search by RFP number or payee.`,
         choices: [{ label: `Start blank ${getGuidedDocumentShortLabel(flow.document)}`, value: "__blank_dv__" }],
       };
+    case GuidedSteps.RfpPaymentAmount: {
+      const balance = flow.rfpSource ? `${flow.rfpSource.currency} ${formatSourceAmount(flow.rfpSource.availableAmount)}` : "";
+      return {
+        message: `${flow.rfpSource?.transactionNo ?? "This request"} has ${balance} left to pay. Pay it in full, or type a partial amount; I’ll apply it to the request lines in order.`,
+        choices: [{ label: `Pay full balance (${balance})`, value: "__pay_full__" }],
+      };
+    }
     case GuidedSteps.SelectCashAdvance:
       return {
         message: `Choose an approved Cash Advance that still has an amount to release. I’ll copy its employee, advance account and amount into the ${getGuidedDocumentShortLabel(flow.document)}. Search by CA number or employee.`,
@@ -4851,6 +4901,8 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
         : { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.SelectRequestForPayment:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
+    case GuidedSteps.RfpPaymentAmount:
+      return { ...flow, rfpSource: undefined, step: GuidedSteps.SelectRequestForPayment };
     case GuidedSteps.SelectCashAdvance:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.JvSourceChoice:

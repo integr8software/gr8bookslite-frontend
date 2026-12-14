@@ -33,9 +33,10 @@ import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs
 import { ModuleImportResizableColumnHeader } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
 import { AlertCircle } from "lucide-react";
 
-export function PartiesImportDialog({ existingParties, isOpen, onClose, onImportParties }: PartiesImportDialogProps) {
+export function PartiesImportDialog({ existingParties, initialRows, isOpen, onClose, onImportParties }: PartiesImportDialogProps) {
   const importDialog = usePartiesImportDialog({
     existingParties,
+    initialRows,
     onClose,
     onImportParties,
   });

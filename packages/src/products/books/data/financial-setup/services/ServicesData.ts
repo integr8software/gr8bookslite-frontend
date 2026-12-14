@@ -1,6 +1,5 @@
 import type {
   Services,
-  ServicesAccountSetupMode,
   ServicesFormValues,
   ServicesImportCellErrors,
   ServicesImportColumnId,
@@ -8,7 +7,6 @@ import type {
   ServicesServiceType,
 } from "@gr8books/frontend/products/books/types/financial-setup/services/ServicesTypes";
 import {
-  ServicesAccountSetupModeOptions,
   ServicesImportDefaultColumnIndexes,
   ServicesImportTemplateHeaders,
   ServicesServiceTypeOptions,
@@ -26,9 +24,7 @@ export const ServicesInitialFormValues: ServicesFormValues = {
   serviceType: "Sale of Service",
   description: "",
   status: "Active",
-  accountSetupMode: "Existing",
-  revenueCoaId: "",
-  expenseParentCoaId: "",
+  accountCoaId: "",
 };
 
 export function createServicesFormValues(service: Services): ServicesFormValues {
@@ -37,9 +33,7 @@ export function createServicesFormValues(service: Services): ServicesFormValues 
     serviceType: service.serviceType,
     description: service.description,
     status: service.status,
-    accountSetupMode: service.accountSetupMode,
-    revenueCoaId: service.accountSetupMode === "Existing" ? service.revenueCoaId : "",
-    expenseParentCoaId: "",
+    accountCoaId: service.accountCoaId,
   };
 }
 
@@ -53,13 +47,7 @@ export function updateServicesFromForm(
     serviceName: values.serviceName.trim(),
     serviceType: values.serviceType,
     description: values.description.trim(),
-    revenueAccountTitle:
-      values.accountSetupMode === "Auto" ? buildGeneratedServiceRevenueAccountTitle(values.serviceName) : service.revenueAccountTitle,
   };
-}
-
-export function buildGeneratedServiceRevenueAccountTitle(serviceName: string) {
-  return `${serviceName.trim()}`;
 }
 
 export function getServicesTableMinWidthClassName(visibleColumnCount: number) {
@@ -77,9 +65,9 @@ export function createBlankServicesImportRow(rowNumber: number): ServicesImportP
     rowErrors: [],
     rowNumber,
     service: {
-      accountSetupMode: "Auto",
+      accountCode: "",
       description: "",
-      revenueCoaId: "",
+      accountCoaId: "",
       serviceName: "",
       serviceType: "Sale of Service",
       status: "Active",
@@ -100,9 +88,6 @@ export function normalizeServicesName(value: string) {
 }
 
 export function normalizeImportedServicesCellValue(field: ServicesImportColumnId, value: string) {
-  if (field === "accountSetupMode") {
-    return normalizeImportedServicesSetupMode(value);
-  }
   if (field === "serviceType") {
     return normalizeImportedServicesServiceType(value);
   }
@@ -123,14 +108,8 @@ export async function downloadServicesImportTemplate() {
         showErrorMessage: true,
         type: "list",
       };
-      worksheet.getCell(`D${rowNumber}`).dataValidation = {
-        allowBlank: false,
-        formulae: [`"${ServicesAccountSetupModeOptions.join(",")}"`],
-        showErrorMessage: true,
-        type: "list",
-      };
     }
-    worksheet.columns = [{ width: 30 }, { width: 18 }, { width: 42 }, { width: 18 }, { width: 28 }];
+    worksheet.columns = [{ width: 30 }, { width: 18 }, { width: 42 }, { width: 18 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
 
@@ -185,9 +164,9 @@ export function parseServicesImportText(text: string, startRowNumber = 1): Servi
         rowErrors: [],
         rowNumber,
         service: {
-          accountSetupMode: normalizeImportedServicesSetupMode(getImportedValue(row, indexes.accountSetupMode)),
+          accountCode: getImportedValue(row, indexes.accountCode),
           description: getImportedValue(row, indexes.description),
-          revenueCoaId: getImportedValue(row, indexes.revenueCoaId),
+          accountCoaId: "",
           serviceName: getImportedValue(row, indexes.serviceName),
           serviceType: normalizeImportedServicesServiceType(getImportedValue(row, indexes.serviceType)),
           status: "Active",
@@ -196,10 +175,13 @@ export function parseServicesImportText(text: string, startRowNumber = 1): Servi
     });
 }
 
+/** Checks names and resolves each Account Code to an active posting account (decision 2026-12-11: no generated accounts). */
 export function validateServicesImportRows(
   rows: ServicesImportPreviewRow[],
   existingServices: Services[],
+  postingAccounts: Array<{ accountId: string; accountCode: string }>,
 ) {
+  const accountIdByCode = new Map(postingAccounts.map((account) => [account.accountCode.trim().toLowerCase(), account.accountId]));
   const existingNames = new Map(
     existingServices.map((service) => [normalizeServicesName(service.serviceName), service.serviceName]),
   );
@@ -239,15 +221,16 @@ export function validateServicesImportRows(
       cellErrors.description = ["Description must be 500 characters or fewer."];
     }
 
-    if (!isModuleImportOptionValue(row.service.accountSetupMode, ServicesAccountSetupModeOptions)) {
-      cellErrors.accountSetupMode = ["Choose Auto or Existing."];
+    const accountCode = row.service.accountCode.trim();
+    const accountCoaId = accountIdByCode.get(accountCode.toLowerCase()) ?? "";
+
+    if (!accountCode) {
+      cellErrors.accountCode = ["Account Code is required."];
+    } else if (!accountCoaId) {
+      cellErrors.accountCode = [`No active posting account has code ${accountCode}.`];
     }
 
-    if (row.service.accountSetupMode === "Existing" && !row.service.revenueCoaId.trim()) {
-      cellErrors.revenueCoaId = ["Revenue account ID is required for Existing setup."];
-    }
-
-    return { ...row, cellErrors };
+    return { ...row, cellErrors, service: { ...row.service, accountCoaId } };
   });
 }
 
@@ -285,17 +268,6 @@ export function waitForNextServicesImportBatch() {
   });
 }
 
-function normalizeImportedServicesSetupMode(value: string): ServicesAccountSetupMode {
-  const normalized = value.trim().toLowerCase();
-
-  if (!normalized || normalized === "auto" || normalized === "automatic") {
-    return "Auto";
-  }
-  if (normalized === "existing" || normalized === "manual") return "Existing";
-
-  return (getModuleImportOptionValue(value, ServicesAccountSetupModeOptions) ?? value) as ServicesAccountSetupMode;
-}
-
 function normalizeImportedServicesServiceType(value: string): ServicesServiceType {
   const normalized = value.trim().toLowerCase();
 
@@ -325,8 +297,7 @@ function normalizeServicesImportHeader(value: string): ServicesImportColumnId | 
   if (["servicename", "service", "name"].includes(normalized)) return "serviceName";
   if (["servicetype", "typeofservice", "type"].includes(normalized)) return "serviceType";
   if (["description", "remarks", "details"].includes(normalized)) return "description";
-  if (["accountsetup", "accountsetupmode", "setup"].includes(normalized)) return "accountSetupMode";
-  if (["revenueaccountid", "revenuecoaid", "accountid"].includes(normalized)) return "revenueCoaId";
+  if (["accountcode", "code", "account", "revenueaccountcode"].includes(normalized)) return "accountCode";
   return null;
 }
 

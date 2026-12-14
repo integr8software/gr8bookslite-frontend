@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  CollectionTypeAccountSetupModeOptions,
   CollectionTypeStatusOptions,
   CollectionTypeTypeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/collection-types/CollectionTypeConstants";
@@ -25,18 +24,7 @@ export const CollectionTypeFormValidationSchema = z
     status: z.enum(CollectionTypeStatusOptions, {
       message: "Status is required.",
     }),
-    accountSetupMode: z.enum(CollectionTypeAccountSetupModeOptions),
-    revenueCoaId: z.string(),
-    expenseParentCoaId: z.string(),
-  })
-  .superRefine((values, context) => {
-    if (values.accountSetupMode === "Existing" && !values.revenueCoaId.trim()) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Account is required when selecting an existing account.",
-        path: ["revenueCoaId"],
-      });
-    }
+    revenueCoaId: z.string().trim().min(1, "Account Title is required."),
   });
 
 export function validateCollectionTypeForm(values: CollectionTypeFormValues): CollectionTypeFormErrors {

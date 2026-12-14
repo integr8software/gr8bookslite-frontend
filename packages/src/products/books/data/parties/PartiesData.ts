@@ -617,6 +617,10 @@ export function normalizeImportedPartyCellValue(field: PartyImportColumnId, valu
     return value.replaceAll(",", "").trim();
   }
 
+  if (field === "status") {
+    return normalizeImportedPartyStatus(value);
+  }
+
   return value;
 }
 
@@ -768,7 +772,7 @@ function createPartyImportPreviewRow(
     classification,
     partyEntityType,
     partyTypes: normalizedPartyTypes,
-    status: "Active",
+    status: normalizeImportedPartyStatus(getImportedPartyValue(row, indexes.status)),
     partyName: getImportedPartyValue(row, indexes.partyName),
     tradeName: getImportedPartyValue(row, indexes.tradeName),
     firstName: getImportedPartyValue(row, indexes.firstName),
@@ -1228,7 +1232,7 @@ export function createPartyImportRecord(
       party.classification,
     ),
     partyTypes,
-    status: "Active",
+    status: party.status === "Inactive" ? "Inactive" : "Active",
     partyName: party.classification === "Non-Individual" ? party.partyName.trim() : "",
     tradeName: party.classification === "Non-Individual" ? party.tradeName.trim() : "",
     firstName: party.classification === "Individual" ? party.firstName.trim() : "",
@@ -1529,6 +1533,7 @@ function normalizePartyImportHeader(value: string): PartyImportColumnId | null {
   if (["suffixname", "suffix"].includes(normalized)) return "suffixName";
   if (["gender", "sex"].includes(normalized)) return "gender";
   if (["civilstatus", "maritalstatus"].includes(normalized)) return "civilStatus";
+  if (["status", "partystatus"].includes(normalized)) return "status";
   if (["nationality", "citizenship"].includes(normalized)) return "nationality";
   if (
     ["memberregistrationdate", "memberdate", "registrationdate", "membershipdate"].includes(
@@ -1640,6 +1645,11 @@ export function normalizeImportedPartyClassification(value: string): PartyClassi
   }
 
   return (value || "Non-Individual") as PartyClassification;
+}
+
+/** Blank or anything other than "Inactive" imports as Active. */
+export function normalizeImportedPartyStatus(value: string): PartyInformationRecord["status"] {
+  return value.trim().toLowerCase() === "inactive" ? "Inactive" : "Active";
 }
 
 export function normalizeImportedPartyTypes(value: string): PartyType[] {

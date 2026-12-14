@@ -24,6 +24,7 @@ export const MODULE_ROUTE_MAP = {
   TAXR: "/books/reports-and-analytics/tax-bir-reports",
   AMR: "/books/reports-and-analytics/audit-management-reports",
   COA: "/books/financial-setup/chart-of-accounts",
+  DFA: "/books/financial-setup/account-defaults",
   BM: "/books/financial-setup/bank-accounts",
   SM: "/books/financial-setup/services",
   CDM: "/books/financial-setup/credit-debit-types",
@@ -299,6 +300,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
   ]),
   section("maintenance", "Maintenance", "/maintenance", "maintenance", "maintenance.chartOfAccounts", [
     moduleItem("maintenance-chart-of-accounts", "Chart of Accounts", "COA", "maintenance.chartOfAccounts"),
+    moduleItem("maintenance-account-defaults", "Default Accounts", "DFA", "maintenance.chartOfAccounts"),
     moduleItem("maintenance-disbursement-type", "Disbursement Types", "DTM", "maintenance.defaultAccount"),
     moduleItem("maintenance-cash-advance-type", "Cash Advance Types", "CATM", "cashDisbursement"),
     moduleItem("maintenance-funds", "Funds", "FUND", "cashDisbursement"),

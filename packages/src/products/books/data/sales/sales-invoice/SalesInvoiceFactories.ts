@@ -450,20 +450,6 @@ export function findTaxDefaultAccount(options: TaxDefaultAccountOption[]) {
   return preferred ? toSalesInvoiceAccount(preferred.defaultAccountCode, preferred.defaultAccountTitle) : undefined;
 }
 
-// CWT withheld by the customer is a receivable. If the configured account is a liability
-// (older seed: 2010002001), use the asset "Creditable Withholding Tax" account instead.
-function resolveCreditableWithholdingTaxAccount(
-  configured: SalesInvoiceAccount | undefined,
-  postingAccounts: (SalesInvoiceAccount & { accountType?: string })[],
-) {
-  const typeOf = (code: string) => postingAccounts.find((account) => account.accountCode === code)?.accountType?.toUpperCase();
-  if (configured && typeOf(configured.accountCode) !== "LIABILITY") return configured;
-  const asset = postingAccounts.filter(
-    (account) => account.accountType?.toUpperCase() === "ASSET" && account.accountTitle.trim().toLowerCase() === "creditable withholding tax",
-  );
-  return asset.length === 1 ? toSalesInvoiceAccount(asset[0].accountCode, asset[0].accountTitle) : configured;
-}
-
 // AR for the invoice: the customer's Default Receivable Account (a chart account id), else the single
 // posting account titled "Accounts Receivable - Trade".
 export function resolveSalesInvoiceReceivableAccount(
@@ -473,13 +459,7 @@ export function resolveSalesInvoiceReceivableAccount(
   const id = (receivableAccountId ?? "").trim();
   const customerAccount = id ? postingAccounts.find((account) => account.accountId === id || account.accountCode === id) : undefined;
   if (customerAccount) return toSalesInvoiceAccount(customerAccount.accountCode, customerAccount.accountTitle);
-  const trade = findPostingAccountByTitle(postingAccounts, "Accounts Receivable - Trade");
-  return trade ? toSalesInvoiceAccount(trade.accountCode, trade.accountTitle) : undefined;
-}
-
-export function findPostingAccountByTitle(accounts: SalesInvoiceAccount[], title: string) {
-  const matches = accounts.filter((account) => account.accountTitle.trim().toLowerCase() === title.toLowerCase());
-  return matches.length === 1 ? matches[0] : undefined;
+  return undefined;
 }
 
 /**
@@ -508,16 +488,14 @@ export function createSalesInvoiceAccountContext({
   const itemByCode = new Map(items.filter((item) => item.code).map((item) => [item.code, item]));
   const categoryById = new Map(categories.map((category) => [category.id, category]));
   const discountById = new Map(discounts.map((discount) => [discount.id, discount]));
-  const vatSales = findPostingAccountByTitle(postingAccounts, "VAT Sales");
 
   return {
-    outputVat: findTaxDefaultAccount(outputVatOptions) ?? findPostingAccountByTitle(postingAccounts, "Output VAT"),
-    creditableWithholdingTax: resolveCreditableWithholdingTaxAccount(findTaxDefaultAccount(cwtOptions), postingAccounts),
+    outputVat: findTaxDefaultAccount(outputVatOptions),
+    creditableWithholdingTax: findTaxDefaultAccount(cwtOptions),
     salesAccountFor: (line) => {
       const item = (line.itemId && itemById.get(line.itemId)) || itemByCode.get(line.itemCode.trim());
       const salesAccount = item ? categoryById.get(item.primaryCategory)?.effectiveAccountEntries?.salesAccount : undefined;
-      const isVatable = String(line.vatable).toLowerCase() === "true" || line.vatType === "VATable";
-      return toSalesInvoiceAccount(salesAccount?.accountCode, salesAccount?.accountTitle) ?? (isVatable ? vatSales : undefined);
+      return toSalesInvoiceAccount(salesAccount?.accountCode, salesAccount?.accountTitle);
     },
     discountAccountFor: (line) => {
       const discount = line.discountMaintenanceId ? discountById.get(line.discountMaintenanceId) : undefined;

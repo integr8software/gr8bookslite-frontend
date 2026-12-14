@@ -32,9 +32,9 @@ import {
   FetchChartAccountsTree,
   SaveChartAccount,
   UpdateChartAccountStatus,
+  DeleteChartAccount,
 } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
 import { ChartOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
-import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeQueryKeys";
 import { ServicesQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesQueryKeys";
 import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import { TaxDefinitionQueryKeys } from "@gr8books/frontend/shared/services/tax/TaxDefinitionApi";
@@ -120,7 +120,6 @@ export function useChartOfAccounts() {
         queryKey: ChartOfAccountsQueryKeys.tree(companyId),
       });
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: DisbursementTypeQueryKeys.expenseParentOptions(companyId, "disbursement") }),
         queryClient.invalidateQueries({ queryKey: ServicesQueryKeys.accountOptions(companyId) }),
         queryClient.invalidateQueries({ queryKey: PartiesQueryKeys.accountingOptions() }),
         queryClient.invalidateQueries({ queryKey: TaxDefinitionQueryKeys.lookup(companyId) }),
@@ -152,7 +151,6 @@ export function useChartOfAccounts() {
         queryKey: ChartOfAccountsQueryKeys.tree(companyId),
       });
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: DisbursementTypeQueryKeys.expenseParentOptions(companyId, "disbursement") }),
         queryClient.invalidateQueries({ queryKey: ServicesQueryKeys.accountOptions(companyId) }),
         queryClient.invalidateQueries({ queryKey: PartiesQueryKeys.accountingOptions() }),
         queryClient.invalidateQueries({ queryKey: TaxDefinitionQueryKeys.lookup(companyId) }),
@@ -161,6 +159,17 @@ export function useChartOfAccounts() {
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Could not update chart account status."));
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (accountId: string) => DeleteChartAccount(accountId),
+    onSuccess: async (message) => {
+      await queryClient.invalidateQueries({ queryKey: ChartOfAccountsQueryKeys.tree(companyId) });
+      toast.success(message);
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, "Could not delete chart account."));
     },
   });
 
@@ -453,7 +462,7 @@ export function useChartOfAccounts() {
     isLoading: accountsQuery.isLoading,
     isRefreshing: accountsQuery.isFetching && !accountsQuery.isLoading,
     lastSyncedAt: accountsQuery.dataUpdatedAt,
-    isMutating: saveAccountMutation.isPending || updateStatusMutation.isPending,
+    isMutating: saveAccountMutation.isPending || updateStatusMutation.isPending || deleteMutation.isPending,
     permissions,
     searchQuery,
     saveResetToken,
@@ -478,6 +487,7 @@ export function useChartOfAccounts() {
     setStructureFilter: changeStructureFilter,
     toggleExpanded,
     updateAccountStatus,
+    deleteAccount: deleteMutation.mutate,
   };
 }
 

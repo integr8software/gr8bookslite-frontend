@@ -2,15 +2,10 @@
 
 import { type ChangeEvent, type FormEvent, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { useQuery } from "@tanstack/react-query";
-import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import { useDisbursementTypeStore } from "@gr8books/frontend/products/books/hooks/financial-setup/disbursement-types/useDisbursementType";
-import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
-import { fetchDisbursementTypeExpenseParentOptions } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeApi";
-import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeQueryKeys";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 import { ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import type { PostingAccountLookupOption } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsLookupTypes";
@@ -28,24 +23,13 @@ const EmptyDisbursementTypeFormValues: DisbursementTypeFormValues = {
   disbursementTypeName: "",
   description: "",
   status: "Active",
-  accountSetupMode: "Existing",
   expenseCoaId: "",
-  expenseParentCoaId: "",
 };
 
 export function useDisbursementTypeFormPage({ existingDisbursementType, isOpen = true, kind = "disbursement", mode, onSaved }: DisbursementTypeFormPageOptions) {
   const { addDisbursementType, isMutating, updateDisbursementType } = useDisbursementTypeStore(undefined, {
     kind,
     refetchOnMount: false,
-  });
-  const accessToken = useAppStore((state) => state.accessToken);
-  const authProfileQuery = useAuthProfileQuery({ accessToken });
-  const companyId = authProfileQuery.data?.activeCompanyId ?? null;
-  const expenseParentOptionsQuery = useQuery({
-    queryKey: DisbursementTypeQueryKeys.expenseParentOptions(companyId, kind),
-    queryFn: () => fetchDisbursementTypeExpenseParentOptions(kind),
-    enabled: Boolean(companyId && kind !== "collection"),
-    retry: false,
   });
   const postingAccountsQuery = usePostingAccountLookup();
   const accountOptions = useMemo(() => createPostingAccountOptions(postingAccountsQuery.data ?? []), [postingAccountsQuery.data]);
@@ -55,9 +39,7 @@ export function useDisbursementTypeFormPage({ existingDisbursementType, isOpen =
         disbursementTypeName: existingDisbursementType.disbursementTypeName,
         description: existingDisbursementType.description,
         status: existingDisbursementType.status,
-        accountSetupMode: existingDisbursementType.accountSetupMode ?? "Existing",
         expenseCoaId: existingDisbursementType.expenseCoaId ?? "",
-        expenseParentCoaId: existingDisbursementType.expenseParentCoaId ?? "",
       }
     : {
         ...EmptyDisbursementTypeFormValues,
@@ -84,35 +66,8 @@ export function useDisbursementTypeFormPage({ existingDisbursementType, isOpen =
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value } = event.target;
-    setValues((current) => ({
-      ...current,
-      [name]: value,
-      ...(name === "type" && value !== "EXPENSE" ? { expenseParentCoaId: "" } : {}),
-      ...(name === "accountSetupMode" && value === "Auto" ? { expenseCoaId: "" } : {}),
-      ...(name === "accountSetupMode" && value === "Existing" ? { expenseParentCoaId: "" } : {}),
-    }));
+    setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
-  }
-
-  function handleExpenseParentChange(value: string | string[]) {
-    setValues((current) => ({
-      ...current,
-      expenseParentCoaId: Array.isArray(value) ? (value[0] ?? "") : value,
-    }));
-    setErrors((current) => ({ ...current, expenseParentCoaId: undefined }));
-  }
-
-  function handleAccountSetupModeChange(value: DisbursementTypeFormValues["accountSetupMode"]) {
-    if (isReadonly) {
-      return;
-    }
-
-    setValues((current) => ({
-      ...current,
-      accountSetupMode: value,
-      ...(value === "Auto" ? { expenseCoaId: "" } : { expenseParentCoaId: "" }),
-    }));
-    setErrors((current) => ({ ...current, accountSetupMode: undefined, expenseCoaId: undefined, expenseParentCoaId: undefined }));
   }
 
   function handleExpenseAccountChange(value: string) {
@@ -218,17 +173,12 @@ export function useDisbursementTypeFormPage({ existingDisbursementType, isOpen =
     saveDraft: draft.saveDraft,
     accountOptions,
     errors,
-    expenseParentOptions: expenseParentOptionsQuery.data ?? [],
-    handleAccountSetupModeChange,
     handleExpenseAccountChange,
     handleInputChange,
     handleStatusChange,
-    handleExpenseParentChange,
     handleSubmit,
-    isLoadingExpenseParentOptions: expenseParentOptionsQuery.isLoading,
     isReadonly,
     isSubmitting: isSubmitting || isMutating,
-    refreshExpenseParentOptions: expenseParentOptionsQuery.refetch,
     validateBeforeSubmit,
     values,
   };

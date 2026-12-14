@@ -1,5 +1,6 @@
 import { EmptyAccountFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsDefaults";
 import { accountToFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsMappers";
+import { DefaultChartOfAccountsSettings } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsCodeFormat";
 import type {
   AccountLevel,
   AccountType,
@@ -8,25 +9,29 @@ import type {
   NormalBalance,
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 
-export function getAvailableAccountLevels(accounts: ChartAccount[], parentAccountId: string | null): AccountLevel[] {
+const SubLevels: AccountLevel[] = ["SUB1", "SUB2", "SUB3"];
+
+/** Mirrors the backend: the next used sub level, and Specific under any sub level. A 0-digit level is skipped. */
+export function getAvailableAccountLevels(
+  accounts: ChartAccount[],
+  parentAccountId: string | null,
+  segmentDigits: Record<AccountLevel, number> = DefaultChartOfAccountsSettings.segmentDigits,
+): AccountLevel[] {
   if (!parentAccountId) {
     return ["SPECIFIC"];
   }
 
-  const parentAccount = findAccountById(accounts, parentAccountId);
-
-  switch (parentAccount?.accountLevel) {
-    case "MAJOR":
-      return ["SUB1"];
-    case "SUB1":
-      return ["SUB2", "SPECIFIC"];
-    case "SUB2":
-      return ["SUB3", "SPECIFIC"];
-    case "SUB3":
-      return ["SPECIFIC"];
-    default:
-      return ["SPECIFIC"];
+  const parentLevel = findAccountById(accounts, parentAccountId)?.accountLevel;
+  if (!parentLevel || parentLevel === "SPECIFIC") {
+    return ["SPECIFIC"];
   }
+
+  const nextSubLevel = SubLevels.slice(SubLevels.indexOf(parentLevel) + 1).find((level) => segmentDigits[level] > 0);
+  if (parentLevel === "MAJOR" && nextSubLevel) {
+    return [nextSubLevel];
+  }
+
+  return nextSubLevel ? [nextSubLevel, "SPECIFIC"] : ["SPECIFIC"];
 }
 
 export function currentAccountLevelOrDefault(

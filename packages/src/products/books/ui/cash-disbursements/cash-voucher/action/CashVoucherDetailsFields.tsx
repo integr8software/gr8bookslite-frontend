@@ -16,6 +16,9 @@ import {
 import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
 
 export function CashVoucherDetailsFields({
+  cashAccountCode = "",
+  cashAccountOptions = [],
+  onCashAccountChange,
   canAddPartyName,
   canAddProjectName,
   currencyOptions,
@@ -157,6 +160,20 @@ export function CashVoucherDetailsFields({
               }}
               className={`${TransactionFieldClassName} text-right tabular-nums${isReadonly || isExchangeRateLoading ? " transaction-readonly-placeholder" : ""}`}
               placeholder={isReadonly ? "" : "0.00"}
+            />
+          </TransactionField>
+          <TransactionField compact controlId="cash-voucher-cash-account" label="Cash Account" error={errors.lineEntries} isRequired>
+            <AppAdvancedDropdown
+              id="cash-voucher-cash-account"
+              className="w-full min-w-0"
+              value={cashAccountCode}
+              readOnly={isReadonly}
+              isClearable={false}
+              menuMinWidth={320}
+              options={cashAccountOptions}
+              placeholder={isReadonly ? "" : "Select Cash Account"}
+              searchPlaceholder="Search account code or title"
+              onChange={(value) => onCashAccountChange?.(String(value))}
             />
           </TransactionField>
           <TransactionTextField compact

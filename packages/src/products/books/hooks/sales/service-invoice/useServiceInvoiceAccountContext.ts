@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import {
-	findPostingAccountByTitle,
 	findTaxDefaultAccount,
 	resolveSalesInvoiceReceivableAccount,
 } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
@@ -27,7 +26,6 @@ export function useServiceInvoiceAccountContext(partyCode: string): ServiceInvoi
 					{ accountCode: service.revenueAccountCode, accountTitle: service.revenueAccountTitle || service.revenueAccountCode },
 				]),
 		);
-		const defaultRevenue = findPostingAccountByTitle(postingAccounts, "Service Revenue");
 
 		return {
 			accountsReceivable: resolveSalesInvoiceReceivableAccount(
@@ -35,12 +33,10 @@ export function useServiceInvoiceAccountContext(partyCode: string): ServiceInvoi
 				postingAccounts,
 			),
 			outputVat:
-				findTaxDefaultAccount(outputVatAccountGroups.data?.flatMap((group) => group.options) ?? []) ??
-				findPostingAccountByTitle(postingAccounts, "Output VAT"),
-			salesDiscount:
-				findPostingAccountByTitle(postingAccounts, "Sales Discount - Trade") ??
-				findPostingAccountByTitle(postingAccounts, "Sales Discount"),
-			revenueAccountFor: (line) => revenueByService.get(line.description.trim().toLowerCase()) ?? defaultRevenue,
+				findTaxDefaultAccount(outputVatAccountGroups.data?.flatMap((group) => group.options) ?? []),
+			// No title guesses: unconfigured accounts are left for the user to pick.
+			salesDiscount: undefined,
+			revenueAccountFor: (line) => revenueByService.get(line.description.trim().toLowerCase()),
 		};
 	}, [outputVatAccountGroups.data, partyCode, partyRecords, postingAccountsQuery.data, services]);
 }

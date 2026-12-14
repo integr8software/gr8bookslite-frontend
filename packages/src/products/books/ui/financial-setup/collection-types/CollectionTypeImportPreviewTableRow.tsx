@@ -59,6 +59,14 @@ export function CollectionTypeImportPreviewTableRow({
         </td>
         <td className="px-3 py-2 align-middle">
           <ModuleImportEditableCell
+            value={row.collectionType.accountCode}
+            errors={row.cellErrors.accountCode}
+            onChange={(value) => onUpdateCell(row.id, "accountCode", value)}
+            onPaste={(text) => onPasteCell(row.id, "accountCode", text)}
+          />
+        </td>
+        <td className="px-3 py-2 align-middle">
+          <ModuleImportEditableCell
             value={row.collectionType.description}
             errors={row.cellErrors.description}
             onChange={(value) => onUpdateCell(row.id, "description", value)}
@@ -81,7 +89,7 @@ export function CollectionTypeImportPreviewTableRow({
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td colSpan={3} className="px-3 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={4} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>

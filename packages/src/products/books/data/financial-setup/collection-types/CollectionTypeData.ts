@@ -31,9 +31,8 @@ export function createBlankCollectionTypeImportRow(rowNumber: number): Collectio
     rowNumber,
     collectionType: {
       collectionTypeName: "",
+      accountCode: "",
       description: "",
-      expenseParentCoaId: "",
-      accountSetupMode: "Auto",
       revenueCoaId: "",
       status: "Active",
       type: "EXPENSE",
@@ -129,9 +128,8 @@ export function parseCollectionTypeImportText(text: string, startRowNumber = 1):
         rowNumber,
         collectionType: {
           collectionTypeName: getImportedValue(row, indexes.collectionTypeName),
+          accountCode: getImportedValue(row, indexes.accountCode),
           description: getImportedValue(row, indexes.description),
-          expenseParentCoaId: "",
-          accountSetupMode: "Auto",
           revenueCoaId: "",
           status: "Active",
           type: normalizeImportedCollectionTypeType(getImportedValue(row, indexes.type)),
@@ -140,7 +138,13 @@ export function parseCollectionTypeImportText(text: string, startRowNumber = 1):
     });
 }
 
-export function validateCollectionTypeImportRows(rows: CollectionTypeImportPreviewRow[], existingCollectionTypes: CollectionType[]) {
+/** Checks names and resolves each Account Code to an active posting account (decision 2026-12-11: no generated accounts). */
+export function validateCollectionTypeImportRows(
+  rows: CollectionTypeImportPreviewRow[],
+  existingCollectionTypes: CollectionType[],
+  postingAccounts: Array<{ accountId: string; accountCode: string }>,
+) {
+  const accountIdByCode = new Map(postingAccounts.map((account) => [account.accountCode.trim().toLowerCase(), account.accountId]));
   const existingNames = new Map(
     existingCollectionTypes.map((account) => [normalizeCollectionTypeName(account.collectionTypeName), account.collectionTypeName]),
   );
@@ -177,7 +181,16 @@ export function validateCollectionTypeImportRows(rows: CollectionTypeImportPrevi
       cellErrors.type = ["Choose a valid type."];
     }
 
-    return { ...row, cellErrors };
+    const accountCode = row.collectionType.accountCode.trim();
+    const revenueCoaId = accountIdByCode.get(accountCode.toLowerCase()) ?? "";
+
+    if (!accountCode) {
+      cellErrors.accountCode = ["Account Code is required."];
+    } else if (!revenueCoaId) {
+      cellErrors.accountCode = [`No active posting account has code ${accountCode}.`];
+    }
+
+    return { ...row, cellErrors, collectionType: { ...row.collectionType, revenueCoaId } };
   });
 }
 
@@ -245,13 +258,16 @@ function getCollectionTypeImportHeaderIndexes(row: string[]) {
 function normalizeCollectionTypeImportHeader(value: string): CollectionTypeImportColumnId | null {
   const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-  if (["collectionTypeName", "defaultname", "name"].includes(normalized)) {
+  if (["collectiontypename", "defaultname", "name"].includes(normalized)) {
     return "collectionTypeName";
+  }
+  if (["accountcode", "code", "account"].includes(normalized)) {
+    return "accountCode";
   }
   if (["description", "remarks", "details"].includes(normalized)) {
     return "description";
   }
-  if (["type", "CollectionTypetype"].includes(normalized)) return "type";
+  if (["type", "collectiontypetype"].includes(normalized)) return "type";
   return null;
 }
 

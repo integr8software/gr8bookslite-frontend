@@ -1,6 +1,15 @@
 import { z } from "zod";
+import {
+  AccountLevelLabels,
+  AccountLevels,
+  AccountTypeLabels,
+  AccountTypes,
+} from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
+import { getCodeLength, SegmentDigitLimits } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsCodeFormat";
+import type { ChartOfAccountsSettings } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsCodeSettingsTypes";
 import type {
   AccountLevel,
+  AccountType,
   ChartAccount,
   ChartAccountFormValues,
   ChartOfAccountsFormProps,
@@ -82,4 +91,47 @@ function flattenAccountTree(accounts: ChartAccount[]): ChartAccount[] {
 
 function normalizeAccountTitle(value: string) {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/** A quick check of a typed STRUCTURED code; the backend gives the full reason (parent part, type number, sub-group). */
+export function getTypedAccountCodeError(code: string, settings: ChartOfAccountsSettings) {
+  if (settings.codeMode !== "STRUCTURED" || !code) return undefined;
+  const length = getCodeLength(settings);
+  return /^\d+$/.test(code) && code.length === length ? undefined : `Use a ${length}-digit code.`;
+}
+
+/** Module Settings > Chart of Accounts: the same cross-field rules the backend checks on save. */
+export function getChartOfAccountsSettingsError(settings: ChartOfAccountsSettings) {
+  for (const level of AccountLevels) {
+    const digits = settings.segmentDigits[level];
+    const { min, max } = SegmentDigitLimits[level];
+    if (!Number.isInteger(digits) || digits < min || digits > max) return `${AccountLevelLabels[level]} must have ${min} to ${max} digits.`;
+  }
+
+  const majorMax = 10 ** settings.segmentDigits.MAJOR - 1;
+  const owners = new Map<number, AccountType>();
+  for (const type of AccountTypes) {
+    const prefixes = settings.typePrefixes[type];
+    if (prefixes.length === 0) return `Set at least one Major Account number for ${AccountTypeLabels[type]}.`;
+    for (const prefix of prefixes) {
+      if (!Number.isInteger(prefix) || prefix < 1 || prefix > majorMax) return `${AccountTypeLabels[type]} Major Account numbers must be from 1 to ${majorMax}.`;
+      const owner = owners.get(prefix);
+      if (owner) return `Major Account number ${prefix} is used by both ${AccountTypeLabels[owner]} and ${AccountTypeLabels[type]}.`;
+      owners.set(prefix, type);
+    }
+  }
+
+  const sub1Max = 10 ** settings.segmentDigits.SUB1 - 1;
+  for (const group of settings.subGroups) {
+    if (!group.name.trim()) return "Every sub-group needs a name.";
+    if (!(group.from >= 1 && group.to <= sub1Max && group.from <= group.to)) {
+      return `Sub-group ${group.name} must use numbers from 1 to ${sub1Max}, with From not above To.`;
+    }
+    const overlap = settings.subGroups.find(
+      (other) => other !== group && other.accountType === group.accountType && other.from <= group.to && group.from <= other.to,
+    );
+    if (overlap) return `Sub-groups ${group.name} and ${overlap.name} overlap.`;
+  }
+
+  return undefined;
 }

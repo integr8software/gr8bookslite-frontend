@@ -17,6 +17,7 @@ export function ChartOfAccountsListPage() {
   const accountOptions = useMemo(() => coa.flatAccounts.map((item) => item.account), [coa.flatAccounts]);
   const canDragRows = coa.structureFilter !== "Without Submodules" && !coa.searchQuery.trim();
   const [pendingStatusAccount, setPendingStatusAccount] = useState<ChartAccount | null>(null);
+  const [pendingDeleteAccount, setPendingDeleteAccount] = useState<ChartAccount | null>(null);
   useMaintenanceAddDrawerSpotlight(coa.openAddDrawer, coa.closeDrawer);
 
   function handleConfirmStatusChange() {
@@ -70,6 +71,7 @@ export function ChartOfAccountsListPage() {
         onEdit={coa.openEditDrawer}
         onReorderAccount={coa.reorderAccount}
         onStatusChange={setPendingStatusAccount}
+        onDelete={setPendingDeleteAccount}
         onToggleExpanded={coa.toggleExpanded}
         onView={coa.openViewDrawer}
       />
@@ -94,6 +96,23 @@ export function ChartOfAccountsListPage() {
         tone={pendingStatusAccount?.status === "Active" ? "deactivate" : "activate"}
         onCancel={() => setPendingStatusAccount(null)}
         onConfirm={handleConfirmStatusChange}
+      />
+      <AppDialog
+        isOpen={Boolean(pendingDeleteAccount)}
+        isPending={coa.isMutating}
+        title="Delete chart account?"
+        description={
+          pendingDeleteAccount
+            ? `${pendingDeleteAccount.accountName} (${pendingDeleteAccount.accountNumber}) will be removed from the chart. Only an account with no child accounts, transactions or links can be deleted; otherwise deactivate it.`
+            : ""
+        }
+        confirmLabel="Delete"
+        tone="danger"
+        onCancel={() => setPendingDeleteAccount(null)}
+        onConfirm={() => {
+          if (pendingDeleteAccount) coa.deleteAccount(pendingDeleteAccount.id);
+          setPendingDeleteAccount(null);
+        }}
       />
     </section>
   );

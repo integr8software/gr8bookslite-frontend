@@ -321,6 +321,9 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow, cashAdvan
   return (
     <>
       <CashVoucherDetailsFields
+        cashAccountCode={voucherAction.cashAccountCode}
+        cashAccountOptions={voucherAction.cashAccountOptions}
+        onCashAccountChange={voucherAction.handleCashAccountChange}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddProjectName={voucherAction.projectStore.permissions.canCreate}
         currencyOptions={voucherAction.currencyOptions}

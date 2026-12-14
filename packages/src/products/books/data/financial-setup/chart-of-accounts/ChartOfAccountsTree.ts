@@ -105,12 +105,9 @@ export function moveOrReorderAccount(
   );
 }
 
+/** By level, not by code: uploaded and custom-format codes do not end in 000. */
 export function isSpecificAccount(account: ChartAccount): boolean {
-  return !account.accountNumber.endsWith("000");
-}
-
-export function isSpecificAccountNumber(accountNumber: string) {
-  return !accountNumber.endsWith("000");
+  return account.accountLevel === "SPECIFIC";
 }
 
 export function isSpecificAccountLevel(account: ChartAccount) {

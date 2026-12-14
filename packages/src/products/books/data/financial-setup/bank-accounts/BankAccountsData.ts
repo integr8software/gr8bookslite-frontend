@@ -344,7 +344,7 @@ export async function downloadBankImportTemplate() {
     downloadBlob(
       new Blob(
         [
-          `${BankImportTemplateHeaders.join(",")}\nBDO,Makati,1234567890,Checking,PHP,1.00,,,\n`,
+          `${BankImportTemplateHeaders.join(",")}\nBDO,Makati,1234567890,Checking,PHP,1.00,,,,,Active\n`,
           `${BankImportTemplateHeaders.join(",")}\n${BankImportTemplateSampleRow.join(",")}\n`,
         ],
         { type: "text/csv;charset=utf-8" },

@@ -1,10 +1,8 @@
 import type {
   CollectionTypeAccountOptionResponseDto,
   CreateCollectionTypeDto,
-  CreateCollectionTypeDtoAccountSetupMode,
   CreateCollectionTypeDtoStatus,
   CollectionTypeResponseDto,
-  CollectionTypeResponseDtoAccountSetupMode,
   CollectionTypeResponseDtoStatus,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
@@ -100,9 +98,7 @@ function mapApiCollectionType(account: CollectionTypeResponseDto): CollectionTyp
     collectionTypeName: account.defaultAccountName,
     description: account.description ?? "",
     status: mapStatusFromApi(account.status),
-    accountSetupMode: mapSetupModeFromApi(account.accountSetupMode),
     revenueCoaId: account.revenueCoaId ?? account.generatedAccounts.find((generated) => generated.role === "REVENUE")?.chartAccountId ?? "",
-    expenseParentCoaId: account.expenseParentCoaId ?? undefined,
     generatedAccounts: account.generatedAccounts,
     createdBy: account.createdBy,
     createdAt: account.createdAt,
@@ -132,18 +128,9 @@ function toApiPayload(account: CollectionType | CollectionTypeFormValues): Creat
     defaultAccountName: account.collectionTypeName.trim(),
     description: account.description.trim(),
     status: mapStatusToApi(account.status),
-    accountSetupMode: mapSetupModeToApi(account.accountSetupMode),
-    revenueCoaId: account.type === "COLLECTION" && account.accountSetupMode === "Existing" ? account.revenueCoaId || undefined : undefined,
-    expenseParentCoaId: account.type === "EXPENSE" ? account.expenseParentCoaId || undefined : undefined,
+    accountSetupMode: "EXISTING",
+    revenueCoaId: account.revenueCoaId || "",
   };
-}
-
-function mapSetupModeFromApi(value: CollectionTypeResponseDtoAccountSetupMode): CollectionType["accountSetupMode"] {
-  return value === "EXISTING" ? "Existing" : "Auto";
-}
-
-function mapSetupModeToApi(value: CollectionType["accountSetupMode"]): CreateCollectionTypeDtoAccountSetupMode {
-  return value === "Existing" ? "EXISTING" : "AUTO";
 }
 
 function mapStatusFromApi(value: CollectionTypeResponseDtoStatus): CollectionTypeStatus {

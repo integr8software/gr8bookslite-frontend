@@ -25,6 +25,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import {
   getDuplicateAccountNameError,
+  getTypedAccountCodeError,
   isAccountInformationIncomplete,
 } from "@gr8books/frontend/products/books/validations/financial-setup/chart-of-accounts/ChartOfAccountsValidation";
 import { ChartOfAccountsForm } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsForm";
@@ -33,6 +34,8 @@ import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/Modul
 import { getModuleSavePendingLabel } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { AnimatedPendingLabel, AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { useChartAccountCodeSettings } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountCodeSettings";
+import { isCodeEditable } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsCodeFormat";
 
 export function ChartOfAccountsDrawer({
   account,
@@ -85,12 +88,25 @@ function DrawerPanel({
   const [values, setValues] = useState<ChartAccountFormValues>(initialValues);
   const [submitted, setSubmitted] = useState(false);
   const [isAccountCodeLoading, setIsAccountCodeLoading] = useState(false);
-  const [accountCodeError, setAccountCodeError] = useState("");
+  const [accountCodeFetchError, setAccountCodeError] = useState("");
+  const codeSettings = useChartAccountCodeSettings();
+  const codeMode = codeSettings?.codeMode;
+  const isCodeTyped = codeSettings ? isCodeEditable(codeSettings) : false;
+  const segmentDigits = codeSettings?.segmentDigits;
+  const accountCodeError =
+    accountCodeFetchError || (isCodeTyped && codeSettings ? getTypedAccountCodeError(values.accountNumber, codeSettings) : undefined) || "";
+  const subGroupOptions =
+    values.accountLevel === "SUB1" && codeSettings
+      ? codeSettings.subGroups.filter((group) => group.accountType === values.accountType).map((group) => group.name)
+      : [];
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isSaveConfirmPending, setIsSaveConfirmPending] = useState(false);
   const handledSaveResetToken = useRef(saveResetToken);
   const hasSeenSavingFromDialog = useRef(false);
-  const availableAccountLevels = useMemo(() => getAvailableAccountLevels(accounts, values.parentId), [accounts, values.parentId]);
+  const availableAccountLevels = useMemo(
+    () => getAvailableAccountLevels(accounts, values.parentId, segmentDigits),
+    [accounts, values.parentId, segmentDigits],
+  );
   const savePendingLabel = getModuleSavePendingLabel(mode);
   const accountNameError = getDuplicateAccountNameError(accounts, values, account);
 
@@ -107,7 +123,8 @@ function DrawerPanel({
   });
 
   useEffect(() => {
-    if (!isOpen) {
+    // Typed codes: the user enters the code, so nothing is generated or replaced.
+    if (!isOpen || codeMode !== "STRUCTURED") {
       return;
     }
 
@@ -119,6 +136,7 @@ function DrawerPanel({
       return;
     }
 
+    // A new account, or a move: the suggestion follows the parent, level and sub-group.
     const shouldRefreshCode = !account || account.parentId !== values.parentId || account.accountLevel !== values.accountLevel;
 
     if (!shouldRefreshCode) {
@@ -136,6 +154,8 @@ function DrawerPanel({
     FetchNextChartAccountCode({
       accountLevel: values.accountLevel,
       parentAccountId: values.parentId,
+      accountType: values.accountType,
+      subGroupName: values.subGroupName,
     })
       .then((accountCode) => {
         if (!isCurrent) {
@@ -167,7 +187,7 @@ function DrawerPanel({
     return () => {
       isCurrent = false;
     };
-  }, [account, availableAccountLevels, isOpen, values.accountLevel, values.parentId]);
+  }, [account, availableAccountLevels, codeMode, isOpen, values.accountLevel, values.accountType, values.parentId, values.subGroupName]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -225,7 +245,7 @@ function DrawerPanel({
             accountNumber: "",
           }
         : {}),
-      ...(key === "accountLevel" ? { accountNumber: "" } : {}),
+      ...(key === "accountLevel" || key === "accountType" ? { accountNumber: "", subGroupName: undefined } : {}),
       ...(key === "accountLevel"
         ? {
             isPostingAccount: value === SpecificAccountLevel,
@@ -246,7 +266,7 @@ function DrawerPanel({
       return;
     }
 
-    const nextLevels = getAvailableAccountLevels(accounts, parentId);
+    const nextLevels = getAvailableAccountLevels(accounts, parentId, segmentDigits);
     if (postingAccountType && !account && parentId && !nextLevels.includes(SpecificAccountLevel)) {
       setIsAccountCodeLoading(false);
       setAccountCodeError("");
@@ -371,6 +391,8 @@ function DrawerPanel({
             submitted={submitted}
             availableAccountLevels={isInvalidPostingParent ? [SpecificAccountLevel] : availableAccountLevels}
             isAccountCodeLoading={isAccountCodeLoading}
+            isAccountCodeTyped={isCodeTyped}
+            subGroupOptions={subGroupOptions}
             accountCodeError={accountCodeError}
             accountNameError={accountNameError}
             isReadOnly={mode === "view"}

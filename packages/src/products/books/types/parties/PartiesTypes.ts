@@ -555,7 +555,8 @@ export type PartyImportColumnId =
   | "defaultResponsibilityCenterName"
   | "defaultPaymentTypeName"
   | "defaultBank"
-  | "defaultBankAccountNo";
+  | "defaultBankAccountNo"
+  | "status";
 
 export type PartyImportColumnHeader = {
   className: string;
@@ -587,6 +588,8 @@ export type PartyImportMode = "all-rows" | "all-valid" | "selected-valid";
 
 export type PartiesImportDialogProps = {
   existingParties: PartyInformationRecord[];
+  /** Rows to preview on open, first row the template headers (Accounting Setup passes them from the uploaded workbook). */
+  initialRows?: string[][];
   isOpen: boolean;
   onClose: () => void;
   onImportParties: (parties: PartyInformationRecord[]) => Promise<PartyInformationRecord[]>;

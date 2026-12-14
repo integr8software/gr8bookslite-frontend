@@ -51,15 +51,19 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function usePartiesImportDialog({
   existingParties,
+  initialRows,
   onClose,
   onImportParties,
-}: Pick<PartiesImportDialogProps, "existingParties" | "onClose" | "onImportParties">) {
-  const [uploaderMode, setUploaderMode] = useState<"basic" | "detailed">("basic");
+}: Pick<PartiesImportDialogProps, "existingParties" | "initialRows" | "onClose" | "onImportParties">) {
+  // Rows from Accounting Setup can carry addresses, which only the detailed uploader shows.
+  const [uploaderMode, setUploaderMode] = useState<"basic" | "detailed">(initialRows ? "detailed" : "basic");
   const fieldOrder = uploaderMode === "basic" ? PartyImportBasicFieldOrder : PartyImportFieldOrder;
   const partyAccountOptions = usePartiesAccountOptions();
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
-  const [previewRows, setPreviewRows] = useState<PartyImportPreviewRow[]>([]);
+  const [previewRows, setPreviewRows] = useState<PartyImportPreviewRow[]>(() =>
+    initialRows ? renumberPartyImportRows(parsePartyImportText(initialRows.map((row) => row.join("\t")).join("\n"))) : [],
+  );
   const [previewPage, setPreviewPage] = useState(1);
   const [progress, setProgress] = useState<PartyImportProgress | null>(null);
   const [pristineManualRowIds, setPristineManualRowIds] = useState<Set<string>>(() => new Set());

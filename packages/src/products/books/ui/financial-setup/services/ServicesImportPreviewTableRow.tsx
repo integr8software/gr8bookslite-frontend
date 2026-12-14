@@ -1,5 +1,4 @@
 import {
-  ServicesAccountSetupModeOptions,
   ServicesServiceTypeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/services/ServicesConstants";
 import { serviceImportRowHasErrors } from "@gr8books/frontend/products/books/data/financial-setup/services/ServicesData";
@@ -70,20 +69,11 @@ export function ServicesImportPreviewTableRow({
           />
         </td>
         <td className="px-3 py-2 align-middle">
-          <ModuleImportEditableSelect
-            value={row.service.accountSetupMode}
-            errors={row.cellErrors.accountSetupMode}
-            options={ServicesAccountSetupModeOptions}
-            onChange={(value) => onUpdateCell(row.id, "accountSetupMode", value)}
-            onPaste={(text) => onPasteCell(row.id, "accountSetupMode", text)}
-          />
-        </td>
-        <td className="px-3 py-2 align-middle">
           <ModuleImportEditableCell
-            value={row.service.revenueCoaId}
-            errors={row.cellErrors.revenueCoaId}
-            onChange={(value) => onUpdateCell(row.id, "revenueCoaId", value)}
-            onPaste={(text) => onPasteCell(row.id, "revenueCoaId", text)}
+            value={row.service.accountCode}
+            errors={row.cellErrors.accountCode}
+            onChange={(value) => onUpdateCell(row.id, "accountCode", value)}
+            onPaste={(text) => onPasteCell(row.id, "accountCode", text)}
           />
         </td>
       </tr>
@@ -91,7 +81,7 @@ export function ServicesImportPreviewTableRow({
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td colSpan={5} className="px-3 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={4} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>

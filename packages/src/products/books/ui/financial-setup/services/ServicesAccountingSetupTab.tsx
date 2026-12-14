@@ -1,132 +1,38 @@
-import { ServicesAccountSetupModeOptions } from "@gr8books/frontend/products/books/constants/financial-setup/services/ServicesConstants";
-import { buildGeneratedServiceRevenueAccountTitle } from "@gr8books/frontend/products/books/data/financial-setup/services/ServicesData";
-import type {
-  ServicesAccountingSetupTabProps,
-  ServicesAccountSetupMode,
-} from "@gr8books/frontend/products/books/types/financial-setup/services/ServicesTypes";
-import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import type { ServicesAccountingSetupTabProps } from "@gr8books/frontend/products/books/types/financial-setup/services/ServicesTypes";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
 import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 
+/** A service links an existing posting account; the code fills in from the selected title. */
 export function ServicesAccountingSetupTab({
   accountOptions,
-  canAddExpenseTypeSubAccount,
   errors,
-  expenseNextAccountCode,
-  expenseParentOptions = [],
-  isAccountCodeLoading,
-  isExpenseNextAccountCodeLoading,
-  isLoadingExpenseParentOptions,
   isReadonly,
-  mode,
-  nextAccountCode,
-  nextExpenseSubAccountLevel,
   selectedService,
   values,
-  onAccountSetupModeChange,
-  onAddAccountTitle,
-  onExpenseParentChange,
-  onOpenExpenseSubAccountDialog,
-  onRevenueAccountChange,
+  onAccountChange,
 }: ServicesAccountingSetupTabProps) {
-  const isAuto = values.accountSetupMode === "Auto";
-  const isPurchase = values.serviceType === "Purchase of Service";
-  const selectedAccount = accountOptions.find((account) => account.id === values.revenueCoaId);
-  const displayedAccountTitle = isAuto
-    ? buildGeneratedServiceRevenueAccountTitle(values.serviceName || "[Name]")
-    : (selectedAccount?.accountName ?? selectedService?.revenueAccountTitle ?? "");
-  const displayedAccountCode = isAuto
-    ? mode === "add"
-      ? isPurchase
-        ? isExpenseNextAccountCodeLoading
-          ? "Loading..."
-          : expenseNextAccountCode || (values.expenseParentCoaId ? "Auto series" : "--")
-        : isAccountCodeLoading
-          ? "Loading..."
-          : nextAccountCode?.accountCode || "Auto series"
-      : (selectedService?.revenueAccountCode ?? "")
-    : (selectedAccount?.accountNumber ?? selectedService?.revenueAccountCode ?? "");
+  const selectedAccount = accountOptions.find((account) => account.id === values.accountCoaId);
+  const displayedAccountCode =
+    selectedAccount?.accountNumber ?? (selectedService?.accountCoaId === values.accountCoaId ? selectedService.accountCode : "");
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-2 sm:grid-cols-2">
-        {ServicesAccountSetupModeOptions.map((option) => (
-          <button
-            key={option}
-            type="button"
-            disabled={isReadonly}
-            onClick={() => onAccountSetupModeChange(option as ServicesAccountSetupMode)}
-            className={`rounded-lg border px-4 py-3 text-left text-sm transition ${
-              values.accountSetupMode === option
-                ? "border-skyblue bg-skyblue/10 text-darknavy shadow-sm"
-                : "border-darknavy/10 bg-white text-darknavy/70 hover:border-skyblue/40"
-            } disabled:cursor-not-allowed disabled:bg-darknavy/[0.03]`}
-          >
-            <span className="block font-semibold">
-              {option === "Existing" ? "Select Existing Account" : "Generate Account Automatically"}
-            </span>
-            <span className="mt-1 block text-xs text-darknavy/55">
-              {option === "Existing"
-                ? "Use an existing posting account."
-                : isPurchase
-                  ? "Create New Expense Account"
-                  : "Create New Service Revenue Account"}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {isPurchase && isAuto ? (
-        <FormField label="Expense Type" error={errors.expenseParentCoaId} required>
-          <AppAdvancedDropdown
-            value={values.expenseParentCoaId ?? ""}
-            disabled={isReadonly || isLoadingExpenseParentOptions}
-            readOnly={isReadonly}
-            addAction={
-              onOpenExpenseSubAccountDialog
-                ? {
-                    disabled: !canAddExpenseTypeSubAccount,
-                    label: nextExpenseSubAccountLevel ? "Add Sub Account" : "Add Expense Type",
-                    onClick: onOpenExpenseSubAccountDialog,
-                  }
-                : undefined
-            }
-            options={expenseParentOptions}
-            placeholder={isLoadingExpenseParentOptions ? "Loading expense accounts..." : "Select Expense Type"}
-            searchPlaceholder="Search expense types"
-            onChange={onExpenseParentChange ?? (() => {})}
-          />
-        </FormField>
-      ) : null}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <FormField label="Account Code">
-          <input value={displayedAccountCode} readOnly />
-        </FormField>
-        {isAuto ? (
-          <FormField label="Account Title">
-            <input value={displayedAccountTitle} readOnly />
-          </FormField>
-        ) : (
-          <FormField label="Account Title" error={errors.revenueCoaId} required>
-            <ChartAccountDropdown
-              accounts={accountOptions}
-              addAction={{
-                label: "Add Account Title",
-                onClick: onAddAccountTitle,
-              }}
-              disabled={isReadonly}
-              readOnly={isReadonly}
-              emptyMessage="No active accounts found."
-              placeholder="Select Account Title"
-              searchPlaceholder="Search account title or code"
-              value={values.revenueCoaId}
-              valueField="id"
-              onChange={onRevenueAccountChange}
-            />
-          </FormField>
-        )}
-      </div>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <FormField label="Account Title" error={errors.accountCoaId} required>
+        <ChartAccountDropdown
+          accounts={accountOptions}
+          disabled={isReadonly}
+          readOnly={isReadonly}
+          emptyMessage="No active accounts found."
+          placeholder="Select Account Title"
+          searchPlaceholder="Search account title or code"
+          value={values.accountCoaId}
+          valueField="id"
+          onChange={onAccountChange}
+        />
+      </FormField>
+      <FormField label="Account Code">
+        <input value={displayedAccountCode} readOnly />
+      </FormField>
     </div>
   );
 }

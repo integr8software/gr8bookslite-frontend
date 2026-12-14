@@ -1,4 +1,5 @@
 "use client";
+import { toVoucherLineEntryId } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
 import { getHistoricalReplenishmentAccount } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundOpeningData";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/PaymentVoucherSource";
@@ -617,7 +618,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       const vatPercent = getHydratedDisbursementVoucherVatPercent(d);
       const atcPercent = getHydratedDisbursementVoucherEwtPercent(d);
       const accountName = (d.accountTitle as string) || (d.accountName as string) || "";
-      const isCashInBankEntry = accountName === "Cash in Bank" || accountName.startsWith("Cash in Bank - ");
+      const generatedKind = typeof d.generatedKind === "string" ? d.generatedKind : null;
+      // Generated settlement lines carry the voucher's party, not their own.
+      const isCashInBankEntry = generatedKind === "credit" || generatedKind === "payment-credit";
       const taxDetails = syncTaxDetailsAmount(
         {
           ...createTaxDetails(grossAmount, "0%"),
@@ -634,7 +637,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       );
 
       return {
-        id: d.id ? String(d.id) : `entry-${index + 1}`,
+        id: d.id ? toVoucherLineEntryId({ id: d.id, generatedKind }) : `entry-${index + 1}`,
         accountCode: (d.accountCode as string) || "",
         accountName,
         disbursementTypeId: d.disbursementTypeId == null ? "" : String(d.disbursementTypeId),
@@ -1802,8 +1805,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
       return createBlankDisbursementLineEntry({
         source: { accountsPayableVoucherId: apv.id },
-        accountCode: apv.creditAccountCode || "20101010",
-        accountName: apv.creditAccountTitle || "Accounts Payable",
+        accountCode: apv.creditAccountCode,
+        accountName: apv.creditAccountTitle,
         credit: 0,
         debit: payableAmount,
         atcCode: "",
@@ -2198,8 +2201,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         return [
           createBlankDisbursementLineEntry({
         source: { pettyCashReplenishmentId: pcr.id },
-            accountCode: "1010101000",
-            accountName: "Petty Cash Fund",
+            accountCode: pcr.fundAccountCode ?? "",
+            accountName: pcr.fundAccountTitle ?? "",
             credit: 0,
             debit: disburseAmount,
             particulars,
@@ -2353,8 +2356,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         return [
           createBlankDisbursementLineEntry({
         source: { revolvingFundReplenishmentId: rfr.id },
-            accountCode: rfr.creditAccountCode || "1010102000",
-            accountName: rfr.creditAccountTitle || "Revolving Fund",
+            accountCode: rfr.creditAccountCode,
+            accountName: rfr.creditAccountTitle,
             credit: 0,
             debit: disburseAmount,
             particulars,

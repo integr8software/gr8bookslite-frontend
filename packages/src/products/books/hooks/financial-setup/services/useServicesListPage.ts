@@ -31,7 +31,7 @@ export function useServicesListPage() {
       if (statusFilter && service.status !== statusFilter) return false;
       if (!normalizedQuery) return true;
 
-      return [service.serviceName, service.description, service.revenueAccountCode, service.revenueAccountTitle, service.status]
+      return [service.serviceName, service.description, service.accountCode, service.accountTitle, service.status]
         .join(" ")
         .toLowerCase()
         .includes(normalizedQuery);

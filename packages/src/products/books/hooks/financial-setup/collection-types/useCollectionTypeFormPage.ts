@@ -23,9 +23,7 @@ const EmptyCollectionTypeFormValues: CollectionTypeFormValues = {
   collectionTypeName: "",
   description: "",
   status: "Active",
-  accountSetupMode: "Existing",
   revenueCoaId: "",
-  expenseParentCoaId: "",
 };
 
 export function useCollectionTypeFormPage({
@@ -47,9 +45,7 @@ export function useCollectionTypeFormPage({
         collectionTypeName: existingCollectionType.collectionTypeName,
         description: existingCollectionType.description,
         status: existingCollectionType.status,
-        accountSetupMode: existingCollectionType.accountSetupMode ?? "Existing",
         revenueCoaId: existingCollectionType.revenueCoaId ?? "",
-        expenseParentCoaId: existingCollectionType.expenseParentCoaId ?? "",
       }
     : {
         ...EmptyCollectionTypeFormValues,
@@ -76,21 +72,8 @@ export function useCollectionTypeFormPage({
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value } = event.target;
-    setValues((current) => ({
-      ...current,
-      [name]: value,
-      ...(name === "type" && value !== "EXPENSE" ? { expenseParentCoaId: "" } : {}),
-      ...(name === "accountSetupMode" && value === "Auto" ? { revenueCoaId: "" } : {}),
-    }));
+    setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
-  }
-
-  function handleExpenseParentChange(value: string | string[]) {
-    setValues((current) => ({
-      ...current,
-      expenseParentCoaId: Array.isArray(value) ? (value[0] ?? "") : value,
-    }));
-    setErrors((current) => ({ ...current, expenseParentCoaId: undefined }));
   }
 
   function handleStatusChange(status: CollectionTypeFormValues["status"]) {
@@ -100,19 +83,6 @@ export function useCollectionTypeFormPage({
 
     setValues((current) => ({ ...current, status }));
     setErrors((current) => ({ ...current, status: undefined }));
-  }
-
-  function handleAccountSetupModeChange(value: CollectionTypeFormValues["accountSetupMode"]) {
-    if (isReadonly) {
-      return;
-    }
-
-    setValues((current) => ({
-      ...current,
-      accountSetupMode: value,
-      ...(value === "Auto" ? { revenueCoaId: "" } : {}),
-    }));
-    setErrors((current) => ({ ...current, accountSetupMode: undefined, revenueCoaId: undefined }));
   }
 
   function handleRevenueAccountChange(value: string) {
@@ -209,17 +179,12 @@ export function useCollectionTypeFormPage({
     saveDraft: draft.saveDraft,
     accountOptions,
     errors,
-    expenseParentOptions: [],
-    handleAccountSetupModeChange,
     handleInputChange,
     handleRevenueAccountChange,
     handleStatusChange,
-    handleExpenseParentChange,
     handleSubmit,
-    isLoadingExpenseParentOptions: false,
     isReadonly,
     isSubmitting: isSubmitting || isMutating,
-    refreshExpenseParentOptions: async () => undefined,
     validateBeforeSubmit,
     values,
   };

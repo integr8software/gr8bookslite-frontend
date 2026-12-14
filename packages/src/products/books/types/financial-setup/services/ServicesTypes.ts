@@ -1,9 +1,6 @@
 import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
-import type { ServiceMaintenanceNextAccountCodeResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
-import type { AccountLevel } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
-import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export type ServicesStatus = "Active" | "Inactive";
 export type ServicesAccountSetupMode = "Auto" | "Existing";
@@ -16,9 +13,9 @@ export type Services = {
   description: string;
   status: ServicesStatus;
   accountSetupMode: ServicesAccountSetupMode;
-  revenueCoaId: string;
-  revenueAccountCode: string;
-  revenueAccountTitle: string;
+  accountCoaId: string;
+  accountCode: string;
+  accountTitle: string;
   isGeneratedRevenueAccount: boolean;
   createdBy?: string | null;
   createdAt?: string;
@@ -35,9 +32,7 @@ export type ServicesFormValues = {
   serviceType: ServicesServiceType;
   description: string;
   status: ServicesStatus;
-  accountSetupMode: ServicesAccountSetupMode;
-  revenueCoaId: string;
-  expenseParentCoaId?: string;
+  accountCoaId: string;
 };
 
 export type ServicesFormErrors = Partial<Record<keyof ServicesFormValues, string>>;
@@ -62,8 +57,8 @@ export type ServicesTableColumnKey =
   | "serviceName"
   | "serviceType"
   | "description"
-  | "revenueAccountCode"
-  | "revenueAccountTitle"
+  | "accountCode"
+  | "accountTitle"
   | "status"
   | "createdBy"
   | "createdAt"
@@ -113,24 +108,11 @@ export type ServicesFieldsProps = {
 
 export type ServicesAccountingSetupTabProps = {
   accountOptions: ModuleChartAccount[];
-  canAddExpenseTypeSubAccount?: boolean;
   errors: ServicesFormErrors;
-  expenseNextAccountCode?: string;
-  expenseParentOptions?: AppAdvancedDropdownOption[];
-  isAccountCodeLoading: boolean;
-  isExpenseNextAccountCodeLoading?: boolean;
-  isLoadingExpenseParentOptions?: boolean;
   isReadonly: boolean;
-  mode: ServicesActionMode;
-  nextAccountCode: ServiceMaintenanceNextAccountCodeResponseDto | null;
-  nextExpenseSubAccountLevel?: AccountLevel | null;
   selectedService?: Services;
   values: ServicesFormValues;
-  onAccountSetupModeChange: (value: ServicesAccountSetupMode) => void;
-  onAddAccountTitle: () => void;
-  onExpenseParentChange?: (value: string | string[]) => void;
-  onOpenExpenseSubAccountDialog?: () => void;
-  onRevenueAccountChange: (value: string) => void;
+  onAccountChange: (value: string) => void;
 };
 
 import type { ModuleFormFieldProps } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
@@ -186,7 +168,10 @@ export type ServicesCellContentProps = {
   onViewService: (service: Services) => void;
 };
 
-export type ServicesImportColumnId = "serviceName" | "serviceType" | "description" | "accountSetupMode" | "revenueCoaId";
+export type ServicesImportColumnId = "serviceName" | "serviceType" | "description" | "accountCode";
+
+/** An import row names its account by code; validation resolves it to accountCoaId. */
+export type ServicesImportValues = ServicesFormValues & { accountCode: string };
 
 export type ServicesImportColumnHeader = {
   className: string;
@@ -204,7 +189,7 @@ export type ServicesImportPreviewRow = {
   id: string;
   rowErrors: string[];
   rowNumber: number;
-  service: ServicesFormValues;
+  service: ServicesImportValues;
 };
 
 export type ServicesImportProgress = {

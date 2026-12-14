@@ -11,6 +11,7 @@ import { TakeAiAssistantCashVoucherPrefill } from "@gr8books/frontend/shared/dat
 import { isAmountEditableSourceEntry, isCashAdvanceReleaseEntry, isPaymentVoucherSourceLockedEntry, preservePaymentVoucherSourceEntries } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherCopyFromData";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -267,7 +268,18 @@ export function useCashVoucherActionPage() {
     [taxDefaultAccountOptionsQuery.data],
   );
   const defaultAccountsQuery = useCashVoucherDefaultAccounts();
+  // The voucher's Cash Account: the Cash Voucher Settings default unless the user picks another asset posting account.
+  const cashAccountLookupQuery = usePostingAccountLookup({ accountType: "ASSET" });
+  const [selectedCashAccountCode, setSelectedCashAccountCode] = useState("");
+  const cashAccountOptions = useMemo(
+    () =>
+      (cashAccountLookupQuery.data ?? []).map((account) => ({ value: account.accountCode, name: account.accountTitle, label: account.accountCode })),
+    [cashAccountLookupQuery.data],
+  );
   const cashOnHandAccount = useMemo<GeneratedAccountingAccount | undefined>(() => {
+    const selected = selectedCashAccountCode ? cashAccountOptions.find((option) => option.value === selectedCashAccountCode) : undefined;
+    if (selected) return { accountCode: selected.value, accountName: selected.name };
+
     const account = defaultAccountsQuery.data?.defaultCashAccount;
     if (!account) return undefined;
 
@@ -275,7 +287,7 @@ export function useCashVoucherActionPage() {
       accountCode: account.accountCode,
       accountName: account.accountTitle,
     };
-  }, [defaultAccountsQuery.data]);
+  }, [cashAccountOptions, defaultAccountsQuery.data, selectedCashAccountCode]);
   const partyOptions = useMemo<CashVoucherPartyDropdownOption[]>(() => {
     const optionsByCode = new Map<string, CashVoucherPartyDropdownOption>();
 
@@ -702,6 +714,36 @@ export function useCashVoucherActionPage() {
       hydratedPartyTaxDefaultsRecordIdRef.current = recordKey;
     });
   }, [cashOnHandAccount, existingVoucher, inputVatAccountsByTaxCode, mode, partyOptions, taxCodes, withholdingTaxAccountsByCode]);
+
+  // An existing voucher keeps the cash account it was saved with: its credit line to an asset posting account.
+  const savedCashAccountCode = useMemo(() => {
+    if (mode === CashVoucherFormModes.Add) return "";
+    const cashCodes = new Set(cashAccountOptions.map((option) => option.value));
+    return values.lineEntries.find((entry) => Number(entry.credit) > 0 && cashCodes.has(entry.accountCode))?.accountCode ?? "";
+  }, [cashAccountOptions, mode, values.lineEntries]);
+  const cashAccountCode = selectedCashAccountCode || savedCashAccountCode || cashOnHandAccount?.accountCode || "";
+
+  useEffect(() => {
+    if (!selectedCashAccountCode && savedCashAccountCode) {
+      queueMicrotask(() => setSelectedCashAccountCode(savedCashAccountCode));
+    }
+  }, [savedCashAccountCode, selectedCashAccountCode]);
+
+  function handleCashAccountChange(nextCode: string) {
+    const next = cashAccountOptions.find((option) => option.value === nextCode);
+    if (isReadonly || !next) return;
+    const previousCode = cashAccountCode;
+
+    setSelectedCashAccountCode(next.value);
+    setValues((current) => ({
+      ...current,
+      lineEntries: current.lineEntries.map((entry) =>
+        isPaymentCreditEntry(entry) || (previousCode && entry.accountCode === previousCode && Number(entry.credit) > 0)
+          ? { ...entry, accountCode: next.value, accountName: next.name }
+          : entry,
+      ),
+    }));
+  }
 
   useEffect(() => {
     if (!cashOnHandAccount) {
@@ -1438,8 +1480,8 @@ export function useCashVoucherActionPage() {
 
       return createBlankCashVoucherLineEntry({
         source: { accountsPayableVoucherId: apv.id },
-        accountCode: apv.creditAccountCode || "20101010",
-        accountName: apv.creditAccountTitle || "Accounts Payable",
+        accountCode: apv.creditAccountCode,
+        accountName: apv.creditAccountTitle,
         credit: 0,
         debit: payableAmount,
         atcCode: "",
@@ -1767,8 +1809,8 @@ export function useCashVoucherActionPage() {
         return [
           createBlankCashVoucherLineEntry({
         source: { pettyCashReplenishmentId: pcr.id },
-            accountCode: "1010101000",
-            accountName: "Petty Cash Fund",
+            accountCode: pcr.fundAccountCode ?? "",
+            accountName: pcr.fundAccountTitle ?? "",
             credit: 0,
             debit: disburseAmount,
             particulars,
@@ -1901,8 +1943,8 @@ export function useCashVoucherActionPage() {
         return [
           createBlankCashVoucherLineEntry({
         source: { revolvingFundReplenishmentId: rfr.id },
-            accountCode: rfr.creditAccountCode || "1010102000",
-            accountName: rfr.creditAccountTitle || "Revolving Fund",
+            accountCode: rfr.creditAccountCode,
+            accountName: rfr.creditAccountTitle,
             credit: 0,
             debit: disburseAmount,
             particulars,
@@ -2280,6 +2322,9 @@ export function useCashVoucherActionPage() {
     updateField(CashVoucherLineEntriesField, createAutomaticEntriesForPayment(values.lineEntries));
   });
   return {
+    cashAccountCode,
+    cashAccountOptions,
+    handleCashAccountChange,
     cashAdvanceReleaseGuard,
     discardDraft,
     hasDiscardableChanges: isDirty,

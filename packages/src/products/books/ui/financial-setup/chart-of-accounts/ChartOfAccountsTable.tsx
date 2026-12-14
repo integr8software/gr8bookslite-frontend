@@ -125,6 +125,7 @@ export function ChartOfAccountsTable(props: ChartOfAccountsTableProps) {
         onAddChild={props.onAddChild}
         onEdit={props.onEdit}
         onStatusChange={props.onStatusChange}
+        onDelete={props.onDelete}
         onToggleExpanded={props.onToggleExpanded}
         onView={props.onView}
       />
@@ -138,6 +139,7 @@ export function ChartOfAccountsTable(props: ChartOfAccountsTableProps) {
       props.onAddChild,
       props.onEdit,
       props.onStatusChange,
+      props.onDelete,
       props.onToggleExpanded,
       props.onView,
       props.permissions,

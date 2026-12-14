@@ -590,15 +590,7 @@ export function getHydratedDisbursementVoucherGrossAmount(detail: Record<string,
 }
 
 export function getDisbursementVoucherDisplayAmount(voucher: DisbursementVoucherRecord | undefined, fallbackAmount = 0) {
-  const cashEntry = voucher?.lineEntries?.find((entry) => {
-    const accountName = entry.accountName.trim().toLowerCase();
-
-    return (
-      entry.id.startsWith("auto-credit-") ||
-      accountName === "cash on hand" ||
-      accountName.startsWith("cash in bank")
-    );
-  });
+  const cashEntry = voucher?.lineEntries?.find((entry) => entry.id.startsWith("auto-credit-") || entry.id.startsWith("auto-payment-credit-"));
   const cashAmount = Number(cashEntry?.credit ?? 0);
   const disburseAmount = Number(voucher?.disburseAmount ?? 0);
 
@@ -768,16 +760,7 @@ function normalizeGeneratedDisbursementRemarks(entries: DisbursementLineEntry[])
 }
 
 function isGeneratedDisbursementLineEntry(entry: DisbursementLineEntry) {
-  const accountName = entry.accountName.trim().toLowerCase();
-
-  return (
-    entry.id.startsWith("auto-input-vat-") ||
-    entry.id.startsWith("auto-ewt-") ||
-    entry.id.startsWith("auto-credit-") ||
-    accountName === "input vat" ||
-    accountName === "expanded withholding tax" ||
-    accountName.startsWith("cash in bank")
-  );
+  return entry.id.startsWith("auto-input-vat-") || entry.id.startsWith("auto-ewt-") || entry.id.startsWith("auto-credit-");
 }
 
 function hasGeneratedDisbursementRemarkPrefix(remarks: string) {
@@ -906,13 +889,7 @@ function createAutoDisbursementGeneratedRemarks(headerRemarks: string, expenseNa
 }
 
 function isBankReplaceableCreditEntry(entry: DisbursementLineEntry) {
-  return (
-    entry.id.startsWith("auto-credit-") ||
-    entry.accountName === "Cash in Bank" ||
-    entry.accountName.startsWith("Cash in Bank - ") ||
-    entry.accountName === "Check Disbursement Clearing" ||
-    entry.accountName === "Online Payment Clearing"
-  );
+  return entry.id.startsWith("auto-credit-");
 }
 
 function createCreditRemarks(

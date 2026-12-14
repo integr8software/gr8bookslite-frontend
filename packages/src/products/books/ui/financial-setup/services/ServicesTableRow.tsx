@@ -55,12 +55,12 @@ function ServicesCellContent({
           {service.description}
         </span>
       );
-    case "revenueAccountCode":
-      return <span className="font-mono text-darknavy/80">{service.revenueAccountCode}</span>;
-    case "revenueAccountTitle":
+    case "accountCode":
+      return <span className="font-mono text-darknavy/80">{service.accountCode}</span>;
+    case "accountTitle":
       return (
-        <span className="block truncate text-darknavy/75" title={service.revenueAccountTitle}>
-          {service.revenueAccountTitle}
+        <span className="block truncate text-darknavy/75" title={service.accountTitle}>
+          {service.accountTitle}
         </span>
       );
     case "status":

@@ -16,8 +16,7 @@ export function useServiceInvoiceReceiptCopy(sourceId: string | null, enabled: b
     retry: false,
   });
   const invoice = query.data?.status === "Posted" ? query.data : null;
-  const receivable = invoice?.formValues?.accountingEntries.find((entry) => entry.id === "accounts-receivable") ??
-    invoice?.formValues?.accountingEntries.find((entry) => /^accounts receivable\b/i.test(entry.accountTitle));
+  const receivable = invoice?.formValues?.accountingEntries.find((entry) => entry.id === "accounts-receivable");
   const copyRecord: AppCopyFromRecord & {
     customerName?: string; partyCode?: string; grossReceipt?: string; accountCode?: string;
     accountTitle?: string; collectionType?: string; exchangeRate?: string;

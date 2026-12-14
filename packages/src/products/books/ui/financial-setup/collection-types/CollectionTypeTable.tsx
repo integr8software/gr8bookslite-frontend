@@ -45,7 +45,7 @@ export function CollectionTypeTable({
       <ModuleTable
         density="compact"
         variant="embedded"
-        emptyDescription="Add a collection type to generate linked Chart of Accounts records."
+        emptyDescription="Add a collection type and choose the account it posts to."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
         emptyTitle="No Collection Type Records Found"
         isLoading={isLoading}

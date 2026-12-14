@@ -658,8 +658,7 @@ async function resolveCollectionReceiptWorkflowHref(
   const postingAccounts = invoice.formValues?.accountEntries.filter((entry) =>
     parseMoneyNumberInput(entry.debit) > 0 || parseMoneyNumberInput(entry.credit) > 0,
   );
-  const sourceAccount = postingAccounts?.find((entry) => entry.id === "accounts-receivable") ??
-    postingAccounts?.find((entry) => /^accounts (?:receivable|payable)\b/i.test(entry.accountTitle.trim()));
+  const sourceAccount = postingAccounts?.find((entry) => entry.id === "accounts-receivable");
   const accountCode = sourceAccount?.accountCode.trim();
   const accountTitle = sourceAccount?.accountTitle.trim();
   if (!accountCode || !accountTitle) return href;

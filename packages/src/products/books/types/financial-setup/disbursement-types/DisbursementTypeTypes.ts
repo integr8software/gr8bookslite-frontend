@@ -1,7 +1,6 @@
 import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
-import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type {
   DisbursementTypeResponseDtoStatus,
   DisbursementTypeResponseDtoType,
@@ -11,7 +10,6 @@ import type {
 export type DisbursementTypeType = DisbursementTypeResponseDtoType;
 export type DisbursementTypeStatus = "Active" | "Inactive";
 export type DisbursementTypeMaintenanceKind = "disbursement" | "collection";
-export type DisbursementTypeAccountSetupMode = "Existing" | "Auto";
 
 export type GeneratedDisbursementTypeRole = GeneratedDisbursementTypeResponseDtoRole;
 
@@ -32,9 +30,7 @@ export type DisbursementType = {
   disbursementTypeName: string;
   description: string;
   status: DisbursementTypeStatus;
-  accountSetupMode?: DisbursementTypeAccountSetupMode;
   expenseCoaId?: string;
-  expenseParentCoaId?: string;
   generatedAccounts: GeneratedDisbursementType[];
   createdBy?: string | null;
   createdAt?: string;
@@ -47,9 +43,7 @@ export type DisbursementTypeFormValues = {
   disbursementTypeName: string;
   description: string;
   status: DisbursementTypeStatus;
-  accountSetupMode: DisbursementTypeAccountSetupMode;
   expenseCoaId: string;
-  expenseParentCoaId: string;
 };
 
 export type DisbursementTypeFormErrors = Partial<Record<keyof DisbursementTypeFormValues, string>>;
@@ -57,22 +51,15 @@ export type DisbursementTypeFormErrors = Partial<Record<keyof DisbursementTypeFo
 export type DisbursementTypeActionMode = "add" | "edit" | "view";
 
 export type DisbursementTypeFieldsProps = {
-  canAddExpenseTypeSubAccount?: boolean;
   canCancelStatus?: boolean;
   errors: DisbursementTypeFormErrors;
   accountOptions?: ModuleChartAccount[];
-  expenseParentOptions?: AppAdvancedDropdownOption[];
   generatedAccounts?: GeneratedDisbursementType[];
   hideTypeField?: boolean;
-  isLoadingExpenseParentOptions?: boolean;
   isReadonly: boolean;
   nameLabel?: string;
   mode: DisbursementTypeActionMode;
-  nextExpenseSubAccountLevel?: string | null;
-  onAccountSetupModeChange?: (value: DisbursementTypeAccountSetupMode) => void;
-  onExpenseParentChange?: (value: string | string[]) => void;
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>;
-  onOpenExpenseSubAccountDialog?: () => void;
   onExpenseAccountChange?: (value: string) => void;
   onStatusChange?: (value: DisbursementTypeStatus) => void;
   values: DisbursementTypeFormValues;
@@ -81,16 +68,12 @@ export type DisbursementTypeFieldsProps = {
 export type DisbursementTypeAccountingSetupTabProps = {
   accountOptions?: ModuleChartAccount[];
   errors: DisbursementTypeFormErrors;
-  expenseParentOptions?: AppAdvancedDropdownOption[];
   generatedAccounts?: GeneratedDisbursementType[];
-  isLoadingExpenseParentOptions?: boolean;
   isReadonly: boolean;
   mode: DisbursementTypeActionMode;
   selectedDisbursementType?: DisbursementType;
   values: DisbursementTypeFormValues;
-  onAccountSetupModeChange: (value: DisbursementTypeAccountSetupMode) => void;
   onExpenseAccountChange: (value: string) => void;
-  onExpenseParentChange?: (value: string | string[]) => void;
 };
 
 import type { ModuleFormFieldProps } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
@@ -143,14 +126,6 @@ export type DisbursementTypeStatistics = {
   inactiveDisbursementTypes: number;
   expenseDisbursementTypes: number;
   collectionDisbursementTypes: number;
-};
-
-export type DisbursementTypeExpenseParentOption = {
-  id: string;
-  accountCode: string;
-  accountTitle: string;
-  accountLevel: string;
-  parentAccountId: string | null;
 };
 
 export type DisbursementTypeListResult = {
@@ -233,7 +208,10 @@ export type DisbursementTypeTableRowProps = {
   onViewDisbursementType?: (account: DisbursementType) => void;
 };
 
-export type DisbursementTypeImportColumnId = "disbursementTypeName" | "description";
+export type DisbursementTypeImportColumnId = "disbursementTypeName" | "accountCode" | "description";
+
+/** An import row names its account by code; validation resolves it to expenseCoaId. */
+export type DisbursementTypeImportValues = DisbursementTypeFormValues & { accountCode: string };
 
 export type DisbursementTypeImportColumnHeader = {
   className: string;
@@ -251,7 +229,7 @@ export type DisbursementTypeImportPreviewRow = {
   id: string;
   rowErrors: string[];
   rowNumber: number;
-  disbursementType: DisbursementTypeFormValues;
+  disbursementType: DisbursementTypeImportValues;
 };
 
 export type DisbursementTypeImportProgress = {

@@ -460,6 +460,10 @@ export type CashVoucherActionHeaderProps = {
 };
 
 export type CashVoucherDetailsFormProps = {
+  /** The account this voucher credits; defaults to Cash Voucher Settings. */
+  cashAccountCode?: string;
+  cashAccountOptions?: AppAdvancedDropdownOption[];
+  onCashAccountChange?: (accountCode: string) => void;
   canAddPartyName: boolean;
   canAddProjectName: boolean;
   errors: CashVoucherFormErrors;

@@ -27,6 +27,7 @@ const ModuleFieldRouteCodes = [
   { route: "/books/delivery-vehicle-management/vehicle-types", moduleCode: "DVT" },
   { route: "/books/financial-setup/bank-accounts", moduleCode: "BM" },
   { route: "/books/financial-setup/chart-of-accounts", moduleCode: "COA" },
+  { route: "/books/financial-setup/account-defaults", moduleCode: "DFA" },
   { route: "/books/financial-setup/collection-types", moduleCode: "CTM" },
   { route: "/books/financial-setup/disbursement-types", moduleCode: "DTM" },
   { route: "/books/financial-setup/disbursement-types", moduleCode: "DTM" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { BankAccountsAccountTypeOptions } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
+import { BankAccountsAccountTypeOptions, BankImportStatusOptions } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import type {
   BankImportColumnId,
   BankImportPreviewRow,
@@ -52,12 +52,13 @@ export function BankImportRow({ row, selected, disabled, onToggle, onUpdate, onP
         <EditableCell row={row} field="seriesEnd" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="seriesDigits" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="accountCode" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
+        <EditableSelect row={row} field="status" options={BankImportStatusOptions} disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
       </tr>
       {row.rowErrors.length > 0 ? (
         <tr className="bg-coralpink/[0.025]">
           <td />
           <td />
-          <td colSpan={10} className="px-2 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={11} className="px-2 pb-3 text-xs font-semibold text-coralpink">
             <span className="inline-flex items-start gap-1.5">
               <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{row.rowErrors.join(" ")}</span>
@@ -121,7 +122,7 @@ function EditableSelect({
   onPasteCell,
 }: {
   row: BankImportPreviewRow;
-  field: "accountType";
+  field: "accountType" | "status";
   options: readonly string[];
   disabled: boolean;
   onUpdate: (rowId: string, field: BankImportColumnId, value: string | boolean) => void;

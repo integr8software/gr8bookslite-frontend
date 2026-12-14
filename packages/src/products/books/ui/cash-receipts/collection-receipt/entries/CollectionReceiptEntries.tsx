@@ -1,3 +1,4 @@
+import { useReceiptTaxAccounts } from "@gr8books/frontend/products/books/data/cash-receipts/ReceiptTaxAccountsData";
 import { useEffect, useMemo } from "react";
 import { CollectionTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/collection-types/CollectionTypeDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterDrawer";
@@ -59,6 +60,7 @@ export function CollectionReceiptEntries({
   }, [entryView, lookup.collectionTypeOptions, onRowsChange, rows]);
   const totals = useMemo(() => calculateCollectionReceiptTotals(rows), [rows]);
   const variance = Math.abs(totals.debit - totals.credit);
+  const taxAccounts = useReceiptTaxAccounts();
   const accountingRows = useMemo(() => createCollectionReceiptAccountingRows(
     rows.map((row) => {
       // A copied line keeps its own account (accountId); only lookup-chosen types are re-synced.
@@ -67,12 +69,13 @@ export function CollectionReceiptEntries({
       return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
     }),
     settlementAccount,
-  ), [lookup.collectionTypeOptions, rows, settlementAccount]);
+    taxAccounts,
+  ), [lookup.collectionTypeOptions, rows, settlementAccount, taxAccounts]);
   const displayedAccountingRows = useMemo(
     () => accountingRows.length ? accountingRows : [createBlankCollectionReceiptLineEntry({
       id: "collection-receipt-empty-accounting",
       accountCode: settlementAccount?.accountCode ?? "",
-      accountTitle: settlementAccount?.accountTitle ?? "Cash in Bank",
+      accountTitle: settlementAccount?.accountTitle ?? "",
     })],
     [accountingRows, settlementAccount],
   );

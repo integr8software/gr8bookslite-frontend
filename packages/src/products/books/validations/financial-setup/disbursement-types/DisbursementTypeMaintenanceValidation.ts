@@ -23,31 +23,7 @@ export const DisbursementTypeFormValidationSchema = z.object({
   status: z.enum(DisbursementTypeStatusOptions, {
     message: "Status is required.",
   }),
-  accountSetupMode: z.enum(["Existing", "Auto"], {
-    message: "Account setup is required.",
-  }),
-  expenseCoaId: z.string(),
-  expenseParentCoaId: z.string(),
-}).superRefine((values, context) => {
-  if (values.type !== "EXPENSE") {
-    return;
-  }
-
-  if (values.accountSetupMode === "Existing" && !values.expenseCoaId.trim()) {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Account Title is required.",
-      path: ["expenseCoaId"],
-    });
-  }
-
-  if (values.accountSetupMode === "Auto" && !values.expenseParentCoaId.trim()) {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "Sub Account is required.",
-      path: ["expenseParentCoaId"],
-    });
-  }
+  expenseCoaId: z.string().trim().min(1, "Account Title is required."),
 });
 
 export function validateDisbursementTypeForm(values: DisbursementTypeFormValues): DisbursementTypeFormErrors {

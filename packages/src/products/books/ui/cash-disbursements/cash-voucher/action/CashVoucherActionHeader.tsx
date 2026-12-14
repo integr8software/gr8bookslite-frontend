@@ -113,7 +113,6 @@ export function CashVoucherActionHeader({
                   : undefined}
               >
                 <CashVoucherStatusActions
-                  canDecideApproval={approval.canDecide}
                   hasApprovalSetup={hasApprovalSetup}
                   transaction={transaction}
                   voucher={voucher}

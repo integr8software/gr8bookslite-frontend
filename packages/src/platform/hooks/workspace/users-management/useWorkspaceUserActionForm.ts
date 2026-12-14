@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { WorkspaceUsersManagementHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
 import { InitialWorkspaceCompanyUserFormValues } from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanyData";
@@ -16,6 +16,10 @@ import {
 	GetAddOnQuote,
 	RunAddOnDraft,
 } from "@gr8books/frontend/platform/services/billing/AddOnBillingApi";
+import {
+	AddOnBillingQueryKeys,
+	InvalidateAddOnBillingQueries,
+} from "@gr8books/frontend/platform/services/billing/AddOnBillingQueryKeys";
 import { WorkspaceCompanyQueryKeys } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyQueryKeys";
 import { WorkspaceUserQueryKeys } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserQueryKeys";
 import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
@@ -153,61 +157,51 @@ export function useWorkspaceUserActionForm(
 					.map((assignment) => assignment.companyId)
 					.join(",")
 			: "";
-	// Bumped after a failed save so the quotes reload and pick up a payment that was made but not used.
-	const [addOnRefresh, setAddOnRefresh] = useState(0);
-	const addOnScope = addOnCompanyIds ? `${addOnCompanyIds}#${addOnRefresh}` : "";
-	const [loadedAddOns, setLoadedAddOns] = useState<{
-		failed: boolean;
-		quotes: { companyId: string; quote: AddOnQuote }[];
-		scope: string;
-	}>({ failed: false, quotes: [], scope: "" });
-	useEffect(() => {
-		if (!addOnScope) return;
-		let cancelled = false;
-		void Promise.all(
-			addOnCompanyIds.split(",").map(async (companyId) => ({
-				companyId,
-				quote: await GetAddOnQuote(companyId, "ADDITIONAL_USER"),
-			})),
-		)
-			.then((quotes) => {
-				if (!cancelled) {
-					setLoadedAddOns({
-						failed: false,
-						quotes,
-						scope: addOnScope,
-					});
-				}
-			})
-			.catch(() => {
-				if (!cancelled) {
-					setLoadedAddOns({ failed: true, quotes: [], scope: addOnScope });
-				}
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [addOnScope, addOnCompanyIds]);
-	const isCheckingAddOns =
-		Boolean(addOnScope) && loadedAddOns.scope !== addOnScope;
+	// Quotes live in the query cache (not kept after unmount) so creating a user, or a failed save that left
+	// a payment unused, refreshes them through InvalidateAddOnBillingQueries without a page reload.
+	const addOnQuoteState = useQueries({
+		queries: (addOnCompanyIds ? addOnCompanyIds.split(",") : []).map((companyId) => ({
+			gcTime: 0,
+			queryKey: AddOnBillingQueryKeys.quote(companyId, "ADDITIONAL_USER"),
+			queryFn: () => GetAddOnQuote(companyId, "ADDITIONAL_USER"),
+		})),
+		combine: (results) => {
+			const isChecking = results.some((result) => result.isPending || result.isFetching);
+
+			return {
+				failed: !isChecking && results.some((result) => result.isError),
+				isChecking,
+				quotes: results.map((result) => result.data),
+			};
+		},
+	});
+	const isCheckingAddOns = addOnQuoteState.isChecking;
+	const hasAddOnQuoteError = addOnQuoteState.failed;
 	const addOnSummaryQuotes = useMemo<AddOnCompanyQuote[]>(
 		() =>
-			loadedAddOns.scope === addOnScope
-				? loadedAddOns.quotes.map((entry) => ({
-						...entry,
-						companyName:
-							companies.find((company) => company.id === entry.companyId)
-								?.name ?? "Company",
-					}))
+			addOnCompanyIds && !addOnQuoteState.isChecking && !addOnQuoteState.failed
+				? addOnCompanyIds.split(",").flatMap((companyId, index) => {
+						const quote = addOnQuoteState.quotes[index];
+
+						return quote
+							? [
+									{
+										companyId,
+										companyName:
+											companies.find((company) => company.id === companyId)
+												?.name ?? "Company",
+										quote,
+									},
+								]
+							: [];
+					})
 				: [],
-		[addOnScope, companies, loadedAddOns],
+		[addOnCompanyIds, addOnQuoteState, companies],
 	);
 	const addOnQuotes = useMemo(
 		() => addOnSummaryQuotes.filter((entry) => entry.quote.requiresPayment),
 		[addOnSummaryQuotes],
 	);
-	const hasAddOnQuoteError =
-		loadedAddOns.scope === addOnScope && loadedAddOns.failed;
 
 	const availableCompanies = useMemo(
 		() =>
@@ -221,8 +215,12 @@ export function useWorkspaceUserActionForm(
 		[companies, values.companyAssignments],
 	);
 	const [selectedCompanyId, setSelectedCompanyId] = useState("");
-	const effectiveSelectedCompanyId =
-		selectedCompanyId || availableCompanies[0]?.id || "";
+	// No default pick: the user chooses a company explicitly before adding it.
+	const effectiveSelectedCompanyId = availableCompanies.some(
+		(company) => company.id === selectedCompanyId,
+	)
+		? selectedCompanyId
+		: "";
 
 
 
@@ -290,10 +288,7 @@ export function useWorkspaceUserActionForm(
 			],
 		}));
 		setErrors((current) => ({ ...current, companyAssignments: undefined }));
-		setSelectedCompanyId(
-			availableCompanies.find((company) => company.id !== pendingCompanyId)
-				?.id ?? "",
-		);
+		setSelectedCompanyId("");
 		setPendingCompanyId(null);
 	}
 
@@ -527,7 +522,8 @@ export function useWorkspaceUserActionForm(
 			return true;
 		} catch (error) {
 			if (addOnQuotes.length > 0) {
-				setAddOnRefresh((count) => count + 1);
+				// Reload the quotes so a payment that was made but not used is picked up on retry.
+				InvalidateAddOnBillingQueries(queryClient);
 			}
 
 			if (isWorkspaceUserEmailError(error)) {
@@ -556,6 +552,7 @@ export function useWorkspaceUserActionForm(
 		void queryClient.invalidateQueries({
 			queryKey: WorkspaceCompanyQueryKeys.managementSummaries(),
 		});
+		InvalidateAddOnBillingQueries(queryClient);
 		toast.success(message);
 		options.onSaved?.();
 

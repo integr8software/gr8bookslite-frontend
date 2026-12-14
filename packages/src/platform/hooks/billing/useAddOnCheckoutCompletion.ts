@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ClearAddOnPendingCheckoutDraft,
   ReadAddOnPendingCheckoutDraft,
 } from "@gr8books/frontend/platform/data/billing/AddOnPendingCheckoutData";
 import { CompleteAddOnCheckoutDraft } from "@gr8books/frontend/platform/services/billing/AddOnBillingApi";
+import { InvalidateAddOnBillingQueries } from "@gr8books/frontend/platform/services/billing/AddOnBillingQueryKeys";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 type AddOnCompletionStatus = "idle" | "creating" | "created" | "redirecting" | "failed";
@@ -18,6 +20,7 @@ export function useAddOnCheckoutCompletion(input: {
   paymentAttemptId: string | null;
 }) {
   const { isAddOn, isPaid, isTerminal, paymentAttemptId } = input;
+  const queryClient = useQueryClient();
   const hasStartedRef = useRef(false);
   const [status, setStatus] = useState<AddOnCompletionStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +55,7 @@ export function useAddOnCheckoutCompletion(input: {
         .then((result) => {
           if (result === "created") {
             ClearAddOnPendingCheckoutDraft();
+            InvalidateAddOnBillingQueries(queryClient);
           }
           setStatus(result === "created" ? "created" : "redirecting");
         })
@@ -60,7 +64,7 @@ export function useAddOnCheckoutCompletion(input: {
           setError(getApiErrorMessage(cause, "Could not finish after payment confirmation."));
         });
     }, 0);
-  }, [isAddOn, isPaid, isTerminal, paymentAttemptId]);
+  }, [isAddOn, isPaid, isTerminal, paymentAttemptId, queryClient]);
 
   return { error, status };
 }

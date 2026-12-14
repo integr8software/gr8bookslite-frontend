@@ -306,10 +306,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
                 <RevolvingFundApprovalDetail
                   hasApprovalSetup={hasApprovalSetup}
                   isActionPending={approvalActions.isPending}
-                  onRequestConfirmation={(action, remarks) => {
-                    if (remarks !== undefined) setApprovalRemarks(remarks);
-                    setConfirmation(action);
-                  }}
                   status={page.values.status as RevolvingFundStatus}
                   transaction={approvalTransaction}
                 />

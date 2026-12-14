@@ -1,6 +1,7 @@
 import { responsibilityCentersControllerFindOptionsV1 } from "@gr8books/frontend/shared/generated/api/responsibility-centers/responsibility-centers";
 import { unitOfMeasurementControllerFindOptionsV1 } from "@gr8books/frontend/shared/generated/api/unit-of-measurement/unit-of-measurement";
 import axios from "axios";
+import { ApiClientError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import {
   itemsControllerCreateV1,
   itemsControllerCreateQuickEntryV1,
@@ -32,7 +33,20 @@ export async function createItemsQuickEntry(rows: ItemQuickEntryRow[], taxPercen
         taxTreatment: row.taxTreatment,
       })),
   };
-  return itemsControllerCreateQuickEntryV1(payload);
+  return itemsControllerCreateQuickEntryV1(payload, { timeout: ItemsQuickEntryTimeoutMs });
+}
+
+/** Bulk quick entry can create up to 50 items in one transaction, so allow longer than the default 15s. */
+const ItemsQuickEntryTimeoutMs = 60000;
+
+/**
+ * True when the request may have reached the server even though no response came back
+ * (timeout, dropped connection, gateway error), so the items may already be saved.
+ */
+export function isItemSaveOutcomeUnknown(error: unknown) {
+  if (!(error instanceof ApiClientError)) return false;
+  if (error.code === "ECONNABORTED" || error.code === "ERR_NETWORK" || error.code === "ETIMEDOUT") return true;
+  return error.status === undefined || error.status === 502 || error.status === 503 || error.status === 504;
 }
 
 export async function fetchItems(): Promise<ItemRecord[]> {

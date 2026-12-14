@@ -79,6 +79,27 @@ export function getInitialFormValues(account: ChartAccount | null, parentAccount
   };
 }
 
+/**
+ * Restoring an "Add under <parent>" draft keeps the placement prefilled from the parent (parent, type, level, nature,
+ * section, generated code). An older draft could hold a cleared parent, which stalled the generated code.
+ */
+export function restoreChildAccountDraft(
+  draftValues: ChartAccountFormValues,
+  currentValues: ChartAccountFormValues,
+): ChartAccountFormValues {
+  return {
+    ...draftValues,
+    accountLevel: currentValues.accountLevel,
+    accountNumber: currentValues.accountNumber,
+    accountType: currentValues.accountType,
+    isPostingAccount: currentValues.isPostingAccount,
+    normalBalance: currentValues.normalBalance,
+    parentId: currentValues.parentId,
+    statementGroup: currentValues.statementGroup,
+    statementSection: currentValues.statementSection,
+  };
+}
+
 function findAccountById(accounts: ChartAccount[], accountId: string): ChartAccount | null {
   for (const account of accounts) {
     if (account.id === accountId) {

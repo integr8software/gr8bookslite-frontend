@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { AppDialogProps } from "@gr8books/frontend/shared/types/app/AppDialogTypes";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
 const BillingNoticeTargetTypes = {
@@ -20,7 +21,11 @@ export type BillingNoticeDialogProps = {
 	confirmLabel?: string;
 	confirmationPhrase?: string;
 	content?: ReactNode;
-	description?: string;
+	contentPosition?: AppDialogProps["contentPosition"];
+	description?: ReactNode;
+	iconTone?: AppDialogProps["iconTone"];
+	maxWidthClassName?: string;
+	statusIcon?: ReactNode;
 	isOpen: boolean;
 	isPending?: boolean;
 	pendingLabel?: string;
@@ -36,8 +41,12 @@ export function BillingNoticeDialog({
 	confirmLabel,
 	confirmationPhrase,
 	content,
+	contentPosition,
 	description,
+	iconTone,
 	isOpen,
+	maxWidthClassName,
+	statusIcon,
 	isPending = false,
 	pendingLabel = "Saving...",
 	targetName,
@@ -73,6 +82,10 @@ export function BillingNoticeDialog({
 			pendingLabel={pendingLabel}
 			cancelLabel={cancelLabel}
 			content={content}
+			contentPosition={contentPosition}
+			iconTone={iconTone}
+			maxWidthClassName={maxWidthClassName}
+			statusIcon={statusIcon}
 			tone="default"
 			onCancel={onCancel}
 			onConfirm={onConfirm}
@@ -124,7 +137,7 @@ function BillingNoticeDescription({
 	message,
 }: {
 	confirmationPhrase?: string;
-	message: string;
+	message: ReactNode;
 }) {
 	if (!confirmationPhrase) {
 		return message;

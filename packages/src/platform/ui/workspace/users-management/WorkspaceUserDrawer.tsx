@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Edit3, LoaderCircle, Save } from "lucide-react";
+import { CreditCard, Edit3, LoaderCircle, Save } from "lucide-react";
 import { WorkspaceUsersManagementHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
 import {
 	useWorkspaceUserActionForm,
@@ -73,6 +73,30 @@ function WorkspaceUserDrawerPanel({
 			: form.mode === "edit"
 				? "Edit User"
 				: "Add User";
+
+	// A paid add gets an itemized payment summary to review before typing the confirmation.
+	const paidUserDialogProps =
+		form.addOnQuotes.length > 0
+			? {
+					title: "Pay to add this user",
+					description: (
+						<>
+							Adding{" "}
+							<span className="font-semibold text-darknavy">
+								{form.values.name.trim() || form.values.email.trim() || "this user"}
+							</span>{" "}
+							needs a prorated payment. Review the charge before you continue.
+						</>
+					),
+					confirmLabel: "Proceed to Payment",
+					pendingLabel: "Processing payment...",
+					content: <AddOnPaymentNotice quotes={form.addOnQuotes} />,
+					contentPosition: "beforeConfirmation" as const,
+					iconTone: "info" as const,
+					maxWidthClassName: "max-w-lg",
+					statusIcon: <CreditCard strokeWidth={2.2} />,
+				}
+			: {};
 
 	async function handleConfirmSaveUser() {
 		await form.submit();
@@ -216,9 +240,7 @@ function WorkspaceUserDrawerPanel({
 				isPending={form.isSaving}
 				targetType="user"
 				targetName={form.values.name || form.values.email}
-				confirmLabel={form.addOnQuotes.length > 0 ? "Proceed to Payment" : undefined}
-				pendingLabel={form.addOnQuotes.length > 0 ? "Processing payment..." : undefined}
-				content={form.addOnQuotes.length > 0 ? <AddOnPaymentNotice quotes={form.addOnQuotes} /> : undefined}
+				{...paidUserDialogProps}
 				onCancel={() => setIsSaveUserConfirmOpen(false)}
 				onConfirm={handleConfirmSaveUser}
 			/>

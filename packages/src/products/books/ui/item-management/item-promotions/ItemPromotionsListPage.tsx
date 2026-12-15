@@ -34,7 +34,7 @@ export function ItemPromotionsListPage() {
 						className={moduleHeaderActionClassNames.primary}
 					>
 						<Plus className="h-4 w-4" aria-hidden="true" />
-						Add Promotion
+						New Item Promotion
 					</Link>
 				}
 			/>
@@ -46,13 +46,13 @@ export function ItemPromotionsListPage() {
 			<AppDialog
 				isOpen={Boolean(page.pendingStatusRow)}
 				isPending={page.isMutating}
-				title={`Set promotion ${page.nextPendingStatus.toLowerCase()}?`}
+				title={page.nextPendingStatus === "Inactive" ? "Deactivate item promotion?" : "Activate item promotion?"}
 				description={
 					page.pendingStatusRow
 						? `${page.pendingStatusRow.name} will be marked as ${page.nextPendingStatus}.`
 						: ""
 				}
-				confirmLabel={`Set ${page.nextPendingStatus}`}
+				confirmLabel={page.nextPendingStatus === "Inactive" ? "Deactivate" : "Activate"}
 				tone={
 					page.nextPendingStatus === "Inactive" ? "deactivate" : "activate"
 				}

@@ -216,9 +216,9 @@ export function ItemsFormPage() {
       <AppDialog
         isOpen={page.isStatusDialogOpen}
         isPending={page.isMutating}
-        title={page.nextStatus === ItemInactiveStatus ? "Set item inactive?" : "Reactivate item?"}
+        title={page.nextStatus === ItemInactiveStatus ? "Deactivate item?" : "Activate item?"}
         description={`This will mark ${page.existingItem?.name ?? "the selected item"} as ${page.nextStatus.toLowerCase()}.`}
-        confirmLabel={page.nextStatus === ItemInactiveStatus ? "Set Inactive" : "Reactivate"}
+        confirmLabel={page.nextStatus === ItemInactiveStatus ? "Deactivate" : "Activate"}
         tone={page.nextStatus === ItemInactiveStatus ? "deactivate" : "activate"}
         onCancel={() => page.setIsStatusDialogOpen(false)}
         onConfirm={page.handleConfirmStatusChange}

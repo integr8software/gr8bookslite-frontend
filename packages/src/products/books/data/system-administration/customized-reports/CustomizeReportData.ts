@@ -13,22 +13,22 @@ import type {
 import { DefaultTableColumns } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import { PurchaseOrderStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PurchaseOrderStandardDocumentPreset";
 import { AccountsPayableVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/AccountsPayableVoucherStandardDocumentPreset";
-import { PettyCashVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
-import { PettyCashReplenishmentStandardDocumentPreset as PettyCashReplenishmentModulePreset } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
-import { RevolvingFundStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundStandardDocumentPreset";
-import { RevolvingFundReplenishmentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
-import { CashVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherStandardDocumentPreset";
+import { PettyCashVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+import { PettyCashReplenishmentStandardDocumentPreset as PettyCashReplenishmentModulePreset } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
+import { RevolvingFundStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund/RevolvingFundStandardDocumentPreset";
+import { RevolvingFundReplenishmentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentStandardDocumentPreset";
+import { CashVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import {
   isPcfRfCountSheetReportId,
   PcfRfCountSheetStandardDocumentPreset,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
-import { PcfRfCountSheetReports } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { PcfRfCountSheetReports } from "@gr8books/frontend/products/books/constants/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { DisbursementVoucherStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import { SalesQuotationStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/SalesQuotationStandardDocumentPreset";
-import { CashAdvanceStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
-import { RequestForPaymentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentStandardDocumentPreset";
-import { AdvancesToSuppliersStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursement/advances-to-suppliers/AdvancesToSuppliersStandardDocumentPreset";
+import { CashAdvanceStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceStandardDocumentPreset";
+import { RequestForPaymentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentStandardDocumentPreset";
+import { AdvancesToSuppliersStandardDocumentPreset } from "@gr8books/frontend/products/books/data/cash-disbursements/advances-to-suppliers/AdvancesToSuppliersStandardDocumentPreset";
 
 /** PCF/RF Count Sheet report id; the Count Sheet and Petty Cash Count Sheet ids are kept for saved layouts. */
 export { isPcfRfCountSheetReportId };
@@ -120,10 +120,10 @@ export const CustomizeReportDefaultPageSetup: CustomizeReportPageSetup = {
 };
 
 export const ReceiptCustomizeReportModuleIds = [
-  "cash-receipt-official-receipt",
-  "cash-receipt-collection-receipt",
-  "cash-receipt-acknowledgement-receipt",
-  "cash-receipt-provisional-receipt",
+  "cash-receipts-official-receipt",
+  "cash-receipts-collection-receipt",
+  "cash-receipts-acknowledgement-receipt",
+  "cash-receipts-provisional-receipt",
 ] as const;
 
 const ReceiptCustomizeReportGroupId = "receipt-default";
@@ -3380,41 +3380,41 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
   if (reportId === "sales-sales-quotation") {
     return SalesQuotationStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-disbursement-voucher") {
+  if (reportId === "cash-disbursements-disbursement-voucher") {
     return DisbursementVoucherStandardDocumentPreset;
   }
 
   if (reportId && ReceiptCustomizeReportModuleIds.includes(reportId as (typeof ReceiptCustomizeReportModuleIds)[number])) {
     return ReceiptCustomizeReportLayout;
   }
-  if (reportId === "cash-disbursement-disbursement-voucher") {
+  if (reportId === "cash-disbursements-disbursement-voucher") {
     return DisbursementVoucherStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-cash-voucher") {
+  if (reportId === "cash-disbursements-cash-voucher") {
     return CashVoucherStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-petty-cash-voucher") {
+  if (reportId === "cash-disbursements-petty-cash-voucher") {
     return PettyCashVoucherStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-petty-cash-replenishment") {
+  if (reportId === "cash-disbursements-petty-cash-replenishment") {
     return PettyCashReplenishmentModulePreset;
   }
   if (isPcfRfCountSheetReportId(reportId)) {
     return PcfRfCountSheetStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-revolving-fund") {
+  if (reportId === "cash-disbursements-revolving-fund") {
     return RevolvingFundStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-revolving-fund-replenishment") {
+  if (reportId === "cash-disbursements-revolving-fund-replenishment") {
     return RevolvingFundReplenishmentStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-cash-advance") {
+  if (reportId === "cash-disbursements-cash-advance") {
     return CashAdvanceStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-request-for-payment") {
+  if (reportId === "cash-disbursements-request-for-payment") {
     return RequestForPaymentStandardDocumentPreset;
   }
-  if (reportId === "cash-disbursement-advances-to-suppliers") {
+  if (reportId === "cash-disbursements-advances-to-suppliers") {
     return AdvancesToSuppliersStandardDocumentPreset;
   }
 
@@ -3430,7 +3430,7 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
     return AccountsPayableVoucherStandardDocumentPreset;
   }
 
-  if (reportId === "cash-disbursement-petty-cash-replenishment") {
+  if (reportId === "cash-disbursements-petty-cash-replenishment") {
     return PettyCashReplenishmentModulePreset;
   }
 
@@ -3443,7 +3443,7 @@ export function getDefaultCustomizeReportLayout(reportId?: string | null): Custo
 
 export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
   {
-    id: "cash-receipt-official-receipt",
+    id: "cash-receipts-official-receipt",
     label: "Official Receipt",
     moduleCode: "OR",
     category: "Cash Receipt",
@@ -3451,7 +3451,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "OR",
   },
   {
-    id: "cash-receipt-collection-receipt",
+    id: "cash-receipts-collection-receipt",
     label: "Collection Receipt",
     moduleCode: "CR",
     category: "Cash Receipt",
@@ -3459,7 +3459,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "CR",
   },
   {
-    id: "cash-receipt-acknowledgement-receipt",
+    id: "cash-receipts-acknowledgement-receipt",
     label: "Acknowledgement Receipt",
     moduleCode: "AR",
     category: "Cash Receipt",
@@ -3467,7 +3467,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "AR",
   },
   {
-    id: "cash-receipt-provisional-receipt",
+    id: "cash-receipts-provisional-receipt",
     label: "Provisional Receipt",
     moduleCode: "PVR",
     category: "Cash Receipt",
@@ -3475,7 +3475,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "PVR",
   },
   {
-    id: "cash-disbursement-disbursement-voucher",
+    id: "cash-disbursements-disbursement-voucher",
     label: "Disbursement Voucher",
     moduleCode: "DV",
     category: "Cash Disbursement",
@@ -3483,7 +3483,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "DV",
   },
   {
-    id: "cash-disbursement-cash-voucher",
+    id: "cash-disbursements-cash-voucher",
     label: "Cash Voucher",
     moduleCode: "CV",
     category: "Cash Disbursement",
@@ -3491,7 +3491,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "CV",
   },
   {
-    id: "cash-disbursement-cash-advance",
+    id: "cash-disbursements-cash-advance",
     label: "Cash Advance",
     moduleCode: "CA",
     category: "Cash Disbursement",
@@ -3499,7 +3499,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "CA",
   },
   {
-    id: "cash-disbursement-petty-cash-voucher",
+    id: "cash-disbursements-petty-cash-voucher",
     label: "Petty Cash Voucher",
     moduleCode: "PCV",
     category: "Cash Disbursement",
@@ -3507,7 +3507,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "PCV",
   },
   {
-    id: "cash-disbursement-petty-cash-replenishment",
+    id: "cash-disbursements-petty-cash-replenishment",
     label: "Petty Cash Replenishment",
     moduleCode: "PCR",
     category: "Cash Disbursement",
@@ -3523,7 +3523,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "PRCS",
   })),
   {
-    id: "cash-disbursement-revolving-fund",
+    id: "cash-disbursements-revolving-fund",
     label: "Revolving Fund",
     moduleCode: "RF",
     category: "Cash Disbursement",
@@ -3531,7 +3531,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "RF",
   },
   {
-    id: "cash-disbursement-revolving-fund-replenishment",
+    id: "cash-disbursements-revolving-fund-replenishment",
     label: "Revolving Fund Replenishment",
     moduleCode: "RFR",
     category: "Cash Disbursement",
@@ -3539,7 +3539,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "RFR",
   },
   {
-    id: "cash-disbursement-request-for-payment",
+    id: "cash-disbursements-request-for-payment",
     label: "Request For Payment",
     moduleCode: "RFP",
     category: "Cash Disbursement",
@@ -3547,7 +3547,7 @@ export const CustomizeReportModuleOptions: CustomizeReportModuleOption[] = [
     documentPrefix: "RFP",
   },
   {
-    id: "cash-disbursement-advances-to-suppliers",
+    id: "cash-disbursements-advances-to-suppliers",
     label: "Advances To Suppliers",
     moduleCode: "ATS",
     category: "Cash Disbursement",
@@ -4710,7 +4710,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
           description: "Sales quotation with customer details, item prices, tax summary, remarks, and approvals.",
           layout: SalesQuotationStandardDocumentPreset,
         }
-      : template.id === "standard-document" && reportId === "cash-disbursement-disbursement-voucher"
+      : template.id === "standard-document" && reportId === "cash-disbursements-disbursement-voucher"
       ? {
           ...template,
           description: "DV document using the Purchase Request layout with payee and payment information, accounting entries, totals, approvals, and PR reference.",
@@ -4723,7 +4723,7 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
             "APV document using the Purchase Request layout with supplier and payment details, expense and accounting entries, totals, approvals, and PR reference.",
           layout: AccountsPayableVoucherStandardDocumentPreset,
         }
-      : template.id === "standard-document" && reportId === "cash-disbursement-petty-cash-replenishment"
+      : template.id === "standard-document" && reportId === "cash-disbursements-petty-cash-replenishment"
       ? {
           ...template,
           description: "Landscape replenishment report with voucher details, tax totals, signatures, and summary.",
@@ -4758,9 +4758,9 @@ export function getCustomizeReportPresetTemplates(reportId: string): CustomizeRe
     "purchasing-purchase-order",
     PurchaseRequestReportId,
     "accounts-payable-accounts-payable-voucher",
-    "cash-disbursement-petty-cash-replenishment",
+    "cash-disbursements-petty-cash-replenishment",
     ...Object.values(PcfRfCountSheetReports).map((report) => report.reportId),
-    "cash-disbursement-disbursement-voucher",
+    "cash-disbursements-disbursement-voucher",
   ]);
 
   if (!standardDocumentFirstReportIds.has(reportId)) {

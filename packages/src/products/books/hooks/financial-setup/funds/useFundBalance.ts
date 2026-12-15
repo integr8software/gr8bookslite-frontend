@@ -1,0 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
+import { fetchFundBalance, FundsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+
+export function useFundBalance(fundId: string | undefined) {
+  const activeCompanyId = useAppStore((state) => state.activeCompanyId);
+  const result = useQuery({
+    queryKey: FundsQueryKeys.balance(activeCompanyId, fundId ?? ""),
+    queryFn: () => fetchFundBalance(fundId!),
+    enabled: Boolean(fundId) && activeCompanyId !== null,
+  });
+  return { balance: result.data ?? null, isLoading: result.isLoading };
+}

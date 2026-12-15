@@ -70,7 +70,7 @@ export const pettyCashVoucherControllerFindAllV1 = (
 
 
       return OrvalApiClient<PettyCashVoucherListResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher`, method: 'GET',
         params, signal
     },
       options);
@@ -81,7 +81,7 @@ export const pettyCashVoucherControllerFindAllV1 = (
 
 export const getPettyCashVoucherControllerFindAllV1QueryKey = (params?: PettyCashVoucherControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-voucher`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/petty-cash-voucher`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -163,7 +163,7 @@ export const pettyCashVoucherControllerCreateV1 = (
 
 
       return OrvalApiClient<PettyCashVoucherResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createPettyCashVoucherDto, signal
     },
@@ -226,7 +226,7 @@ export const pettyCashVoucherControllerFindCopyFromCandidatesV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/copy-from/candidates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/copy-from/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -237,7 +237,7 @@ export const pettyCashVoucherControllerFindCopyFromCandidatesV1 = (
 
 export const getPettyCashVoucherControllerFindCopyFromCandidatesV1QueryKey = (params?: PettyCashVoucherControllerFindCopyFromCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-voucher/copy-from/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/petty-cash-voucher/copy-from/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -319,7 +319,7 @@ export const pettyCashVoucherControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -329,7 +329,7 @@ export const pettyCashVoucherControllerGetApprovalHistoryV1 = (
 
 export const getPettyCashVoucherControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-voucher/${id}/approval-history`
+    `/api/v1/cash-disbursements/petty-cash-voucher/${id}/approval-history`
     ] as const;
     }
 
@@ -412,7 +412,7 @@ export const pettyCashVoucherControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}/audit-trail`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}/audit-trail`, method: 'GET',
         params, signal
     },
       options);
@@ -424,7 +424,7 @@ export const pettyCashVoucherControllerGetAuditTrailV1 = (
 export const getPettyCashVoucherControllerGetAuditTrailV1QueryKey = (id: string,
     params?: PettyCashVoucherControllerGetAuditTrailV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-voucher/${id}/audit-trail`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/petty-cash-voucher/${id}/audit-trail`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -512,7 +512,7 @@ export const pettyCashVoucherControllerRecordViewV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}/view`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}/view`, method: 'POST',
         params, signal
     },
       options);
@@ -574,7 +574,7 @@ export const pettyCashVoucherControllerFindOneV1 = (
 
 
       return OrvalApiClient<PettyCashVoucherResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -584,7 +584,7 @@ export const pettyCashVoucherControllerFindOneV1 = (
 
 export const getPettyCashVoucherControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/petty-cash-voucher/${id}`
+    `/api/v1/cash-disbursements/petty-cash-voucher/${id}`
     ] as const;
     }
 
@@ -667,7 +667,7 @@ export const pettyCashVoucherControllerUpdatePutV1 = (
 
 
       return OrvalApiClient<PettyCashVoucherResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updatePettyCashVoucherDto, signal
     },
@@ -731,7 +731,7 @@ export const pettyCashVoucherControllerUpdateV1 = (
 
 
       return OrvalApiClient<PettyCashVoucherResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updatePettyCashVoucherDto, signal
     },
@@ -794,7 +794,7 @@ export const pettyCashVoucherControllerRemoveV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}`, method: 'DELETE', signal
     },
       options);
     }
@@ -856,7 +856,7 @@ export const pettyCashVoucherControllerReleaseV1 = (
 
 
       return OrvalApiClient<PettyCashVoucherResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}/release`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}/release`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: releaseFundVoucherDto, signal
     },
@@ -920,7 +920,7 @@ export const pettyCashVoucherControllerUndoReleaseV1 = (
 
 
       return OrvalApiClient<PettyCashVoucherResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}/release/undo`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}/release/undo`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: undoFundVoucherReleaseDto, signal
     },
@@ -984,7 +984,7 @@ export const pettyCashVoucherControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<PettyCashVoucherResponseDto>(
-      {url: `/api/v1/cash-disbursement/petty-cash-voucher/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/petty-cash-voucher/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updatePettyCashVoucherStatusDto, signal
     },

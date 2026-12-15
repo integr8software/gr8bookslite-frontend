@@ -11,7 +11,7 @@ import {
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { CreditDebitMaintenanceQueryKeys } from "@gr8books/frontend/products/books/constants/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceConstants";
+import { CreditDebitTypesQueryKeys } from "@gr8books/frontend/products/books/constants/financial-setup/credit-debit-types/CreditDebitTypesConstants";
 import { DebitMemoHref } from "@gr8books/frontend/products/books/constants/general-journal/debit-memo/DebitMemoConstants";
 import {
   createDebitMemoAccountingEntry,
@@ -21,7 +21,7 @@ import {
   renumberDebitMemoAccountingEntries,
   updateDebitMemoFromForm,
 } from "@gr8books/frontend/products/books/data/general-journal/debit-memo/DebitMemoData";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
 import {
   useAccountsPayableVoucherPartyOptions,
   useAccountsPayableVoucherResponsibilityCenterOptions,
@@ -31,8 +31,8 @@ import {
   useDebitMemoNumberSuggestion,
   useDebitMemoStore,
 } from "@gr8books/frontend/products/books/hooks/general-journal/debit-memo/useDebitMemo";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
-import { fetchCreditDebitMaintenance } from "@gr8books/frontend/products/books/services/financial-maintenance/credit-debit-maintenance/CreditDebitMaintenanceApi";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { fetchCreditDebitTypeOptions } from "@gr8books/frontend/products/books/services/financial-setup/credit-debit-types/CreditDebitTypesApi";
 import type { AccountsPayableVoucherLookupParty } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type {
   ModuleDataEntryClearAction,
@@ -119,13 +119,13 @@ export function useDebitMemoFormPage() {
   }, [values.projectCode, values.projectName, projectRecords]);
 
   const memoTypesQuery = useQuery({
-    queryKey: CreditDebitMaintenanceQueryKeys.byKind("Debit"),
-    queryFn: fetchCreditDebitMaintenance,
+    queryKey: CreditDebitTypesQueryKeys.byKind("Debit"),
+    queryFn: fetchCreditDebitTypeOptions,
     staleTime: 5 * 60 * 1000,
   });
 
   const memoTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const records = memoTypesQuery.data?.records ?? [];
+    const records = memoTypesQuery.data ?? [];
     const debitRecords = records.filter(
       (r) => r.memoKind === "Debit" && r.status === "Active",
     );
@@ -212,7 +212,6 @@ export function useDebitMemoFormPage() {
   }
 
   const hasAppliedNumberSuggestionRef = useRef(false);
-  // "Create Debit Memo" from a Sales Invoice opens /add?source=sales-invoice&siNo=...&partyCode=...
   const searchParams = useSearchParams();
   const sourceInvoiceNo = mode === "add" && searchParams.get("source") === "sales-invoice" ? searchParams.get("siNo")?.trim() ?? "" : "";
   const sourcePartyCode = sourceInvoiceNo ? searchParams.get("partyCode")?.trim() ?? "" : "";
@@ -241,12 +240,10 @@ export function useDebitMemoFormPage() {
 
   useEffect(() => {
     if (!sourceInvoiceNo || hasAppliedSalesInvoiceSourceRef.current) return;
-    // Wait for the party list so the address and contact fill in with the customer.
     if (sourcePartyCode && partyOptionsQuery.isLoading) return;
     hasAppliedSalesInvoiceSourceRef.current = true;
     setValues((current) => ({ ...current, referenceNo: sourceInvoiceNo }));
     if (sourcePartyCode) handleSelectParty(sourcePartyCode);
-    // handleSelectParty is recreated each render; this runs once per source.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partyOptionsQuery.isLoading, sourceInvoiceNo, sourcePartyCode]);
 
@@ -479,7 +476,7 @@ export function useDebitMemoFormPage() {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please fix the highlighted fields before saving.");
+      toast.error("Please fill in all required fields correctly.");
       return;
     }
 

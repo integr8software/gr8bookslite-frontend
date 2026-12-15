@@ -7,14 +7,14 @@ import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOpt
 export function VehicleTypesFields({ errors, isReadonly, values, onFieldChange }: VehicleTypeFieldsProps) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <FormField label="Type Code" error={errors.code} required>
+      <FormField label="Plate No." error={errors.code} required>
         <input
           name="code"
           value={values.code}
           maxLength={50}
           onChange={(event) => onFieldChange("code", event.target.value)}
           readOnly={isReadonly}
-          placeholder="e.g. VAN"
+          placeholder="e.g. ABC 1234"
         />
       </FormField>
 

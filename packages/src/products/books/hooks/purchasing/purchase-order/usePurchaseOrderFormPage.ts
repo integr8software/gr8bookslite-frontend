@@ -1,6 +1,6 @@
 "use client";
 
-import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@gr8books/frontend/products/books/data/party-management/PartyPurchaseTypeData";
+import { formatPurchaseTypesFromSelection, parsePurchaseTypesToSelection } from "@gr8books/frontend/products/books/data/parties/PartyPurchaseTypeData";
 import { isAxiosError } from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -32,9 +32,9 @@ import {
   getPurchaseRequestOrderedQuantities,
   isCopyablePurchaseRequest,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermDropdownOptions";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/useTermDropdownOptions";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { getPartyDefaultEwtCode } from "@gr8books/frontend/shared/data/tax/PartyTaxDefaultsData";
 import { getEwtPercentFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { useAlphanumericTaxCodes } from "@gr8books/frontend/shared/hooks/tax/useAlphanumericTaxCodeOptions";
@@ -61,8 +61,8 @@ import type { CanvassFormItem, CanvassFormRecord } from "@gr8books/frontend/prod
 import type { PurchaseRequestItem, PurchaseRequestRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import { fetchServicesMaintenanceOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/services-maintenance/ServicesMaintenanceApi";
-import { ServicesMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/services-maintenance/ServicesMaintenanceQueryKeys";
+import { fetchServicesOptions } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesApi";
+import { ServicesQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesQueryKeys";
 import { validatePurchaseOrderForm } from "@gr8books/frontend/products/books/validations/purchasing/purchase-order/PurchaseOrderValidation";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import {
@@ -86,7 +86,7 @@ export function usePurchaseOrderFormPage() {
   const companyId = authProfileQuery.data?.activeCompanyId ?? null;
   const queryClient = useQueryClient();
   const { requests: purchaseRequests, isLoading: purchaseRequestsLoading, isRefreshing: purchaseRequestsRefreshing } = usePurchaseRequestStore();
-  const { records: partyRecords } = usePartyManagementStore();
+  const { records: partyRecords } = usePartiesStore();
   const { terms: termRecords } = useTermDropdownOptions();
   const taxCodesQuery = useAlphanumericTaxCodes();
   const taxCodes = useMemo(() => taxCodesQuery.data ?? [], [taxCodesQuery.data]);
@@ -121,8 +121,8 @@ export function usePurchaseOrderFormPage() {
   const autoCopiedPurchaseRequestIdRef = useRef<string | null>(null);
   const assistantPurchaseOrderPrefillAppliedRef = useRef(false);
   const serviceOptionsQuery = useQuery({
-    queryKey: ServicesMaintenanceQueryKeys.options(companyId),
-    queryFn: () => fetchServicesMaintenanceOptions("Purchases"),
+    queryKey: ServicesQueryKeys.options(companyId),
+    queryFn: () => fetchServicesOptions("Purchases"),
     enabled: Boolean(companyId),
     retry: false,
   });

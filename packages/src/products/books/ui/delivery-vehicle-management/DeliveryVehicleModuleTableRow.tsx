@@ -78,7 +78,7 @@ function DeliveryVehicleModuleCellContent({
   onViewRecord: (record: DeliveryVehicleModuleRecord) => void;
 }) {
   const nextStatus = record.status === "Active" ? "Inactive" : "Active";
-  const statusActionLabel = record.status === "Active" ? "Disable" : "Enable";
+  const statusActionLabel = record.status === "Active" ? "Deactivate" : "Activate";
 
   if (columnId === "actions") {
     return (

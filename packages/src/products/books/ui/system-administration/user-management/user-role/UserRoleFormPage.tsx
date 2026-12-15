@@ -19,6 +19,7 @@ import {
 import { useUserRoleFormPage } from "@gr8books/frontend/products/books/hooks/system-administration/user-management/user-role/useUserRoleFormPage";
 import { UserRoleForm } from "@gr8books/frontend/products/books/ui/system-administration/user-management/user-role/UserRoleForm";
 import { UserRoleNotFound } from "@gr8books/frontend/products/books/ui/system-administration/user-management/user-role/UserRoleNotFound";
+import { SuperAdminDeactivatedMessage } from "@gr8books/frontend/products/books/constants/user-management/UserManagementConstants";
 import {
   ModuleHeader,
   moduleHeaderActionClassNames,
@@ -41,6 +42,7 @@ function UserRoleFormPageInner() {
     ? getNextUserStatus(page.existingUserRole.status)
     : "Inactive";
   const StatusIcon = nextStatus === "Active" ? CheckCircle2 : CircleOff;
+  const isActivationLocked = nextStatus === "Active" && Boolean(page.existingUserRole?.isDeactivatedBySuperAdmin);
 
   if (page.needsRecord && !page.existingUserRole) {
     return <UserRoleNotFound href={UserRoleHref} title="User Role Not Found" />;
@@ -56,9 +58,13 @@ function UserRoleFormPageInner() {
             ? "View User Role"
             : page.mode === "edit"
               ? "Edit User Role"
-              : "Add User Role"
+              : "New User Role"
         }
-        description="Maintain access roles and permissions."
+        description={
+          page.existingUserRole?.isDefaultRole
+            ? "Maintain access roles and permissions. This role was added from the Super Admin's default roles. Your changes apply to this company, but a Super Admin sync will replace them."
+            : "Maintain access roles and permissions."
+        }
         eyebrow={
           <>
             <UserCog className="h-3.5 w-3.5" aria-hidden="true" />
@@ -98,10 +104,12 @@ function UserRoleFormPageInner() {
               <button
                 type="button"
                 onClick={() => setIsStatusDialogOpen(true)}
+                disabled={isActivationLocked}
+                title={isActivationLocked ? SuperAdminDeactivatedMessage : undefined}
                 className={
                   nextStatus === "Inactive"
                     ? `${moduleHeaderActionClassNames.danger} max-sm:w-full`
-                    : `${moduleHeaderActionClassNames.secondary} max-sm:w-full`
+                    : `${moduleHeaderActionClassNames.secondary} max-sm:w-full disabled:cursor-not-allowed disabled:opacity-40`
                 }
               >
                 <StatusIcon className="h-4 w-4" aria-hidden="true" />
@@ -112,7 +120,7 @@ function UserRoleFormPageInner() {
               <button
                 type="button"
                 disabled={!page.canSave}
-                onClick={() => setIsSaveDialogOpen(true)}
+                onClick={() => page.validateBeforeSave() && setIsSaveDialogOpen(true)}
                 className={`${moduleHeaderActionClassNames.primary} max-sm:w-full disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
@@ -188,7 +196,7 @@ function SaveConfirmDialog({
           ? `This will update the selected ${noun} with your latest changes.`
           : `This will create a new ${noun} using the details you entered.`
       }
-      confirmLabel={isEditMode ? "Save Changes" : "Save"}
+      confirmLabel="Save"
       pendingLabel={pendingLabel}
       iconTone="question"
       tone="default"
@@ -220,10 +228,10 @@ function StatusConfirmDialog({
     <AppDialog
       isOpen={isOpen}
       isPending={isPending}
-      title={`Set ${noun} as ${nextStatus.toLowerCase()}?`}
+      title={`${nextStatus === "Inactive" ? "Deactivate" : "Activate"} ${noun}?`}
       description={`This will mark ${entityName ?? `the selected ${noun}`} as ${nextStatus.toLowerCase()}.`}
       confirmLabel={
-        nextStatus === "Inactive" ? "Set as Inactive" : "Set as Active"
+        nextStatus === "Inactive" ? "Deactivate" : "Activate"
       }
       tone={nextStatus === "Inactive" ? "deactivate" : "activate"}
       onCancel={onCancel}

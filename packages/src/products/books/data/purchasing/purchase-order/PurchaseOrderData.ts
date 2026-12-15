@@ -7,7 +7,7 @@ import type {
   PurchaseOrderRecord,
   PurchaseOrderStatus,
 } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 
 export const purchaseOrderSeedRecords: PurchaseOrderRecord[] = [
   {

@@ -6,8 +6,8 @@ import Image from "next/image";
 import { ArrowLeft, Check, CircleCheck, Loader2, Menu, RotateCcw, SendHorizontal, SquarePen, Volume2, VolumeX, X } from "lucide-react";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
-import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/disbursement-type/DisbursementTypeDrawer";
-import { CashAdvanceTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-maintenance/cash-advance-type/CashAdvanceTypeDrawer";
+import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/disbursement-types/DisbursementTypeDrawer";
+import { CashAdvanceTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/cash-advance-types/CashAdvanceTypeDrawer";
 import {
   AiAssistantInputPlaceholder,
   AiAssistantLauncherDragClickThresholdPx,
@@ -27,7 +27,7 @@ import type { AiAssistantLauncherCorner as AiAssistantLauncherCornerType } from 
 import { AiAssistantVoiceControl } from "@gr8books/frontend/shared/ui/ai-assistant/AiAssistantVoiceControl";
 import { AiAssistantGuidedProgress } from "@gr8books/frontend/shared/ui/ai-assistant/AiAssistantGuidedProgress";
 import { AiAssistantCheckLinePrefix } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantGuidedProgressData";
-import { PartyClassificationOptions } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
+import { PartyClassificationOptions } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
 
 export function AiAssistantChat() {
   const {
@@ -462,7 +462,7 @@ export function AiAssistantChat() {
                     disabled={isSending}
                     className="rounded-full border border-[color-mix(in_srgb,var(--skyblue)_40%,transparent)] bg-[var(--background)] px-3 py-1.5 text-left text-xs font-medium text-[var(--foreground)] transition hover:bg-[color-mix(in_srgb,var(--skyblue)_12%,var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Add “{guidedLookupSearchText.trim()}” to Party Management
+                    Add “{guidedLookupSearchText.trim()}” to Parties
                   </button>
                 ) : null}
                 {projectCreateOptionVisible && !isMissingProjectFormActive ? (
@@ -549,7 +549,7 @@ export function AiAssistantChat() {
               </div>
             ) : suggestedChoices.length > 0 ? (
               <div className="flex flex-wrap gap-2 pl-1" role="group" aria-label="Suggested replies">
-                {suggestedChoices.slice(0, 8).map((choice) => (
+                {suggestedChoices.map((choice) => (
                   <button
                     key={`${choice.value}-${choice.label}`}
                     type="button"
@@ -1090,7 +1090,7 @@ export function AiAssistantChat() {
                 className="space-y-2 rounded-lg border border-[color-mix(in_srgb,var(--skyblue)_28%,transparent)] bg-[color-mix(in_srgb,var(--skyblue)_7%,var(--background))] p-3"
               >
                 <div>
-                  <h3 className="text-xs font-semibold">Add {isDvPartyPickerActive ? "party" : "vendor"} to Party Management</h3>
+                  <h3 className="text-xs font-semibold">Add {isDvPartyPickerActive ? "party" : "vendor"} to Parties</h3>
                   <p className="mt-0.5 text-[11px] text-[color-mix(in_srgb,var(--foreground)_62%,transparent)]">
                     Review the details before saving. The new active party will be selected for this draft.
                   </p>

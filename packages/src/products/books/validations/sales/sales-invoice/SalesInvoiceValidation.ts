@@ -83,7 +83,7 @@ export function validateSalesInvoiceDiscounts(
   }
   if (!controls.allowManual) {
     const manual = changed.find((line) => !line.discountMaintenanceId && !line.sourceDeliveryReceiptLineId);
-    if (manual) return { isValid: false, message: `${label(manual)} has a manual discount; choose a discount from Discount Maintenance.` };
+    if (manual) return { isValid: false, message: `${label(manual)} has a manual discount; choose a discount from Discounts.` };
   }
   return { isValid: true };
 }

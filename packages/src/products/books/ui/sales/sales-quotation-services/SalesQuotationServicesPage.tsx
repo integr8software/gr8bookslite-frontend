@@ -32,14 +32,17 @@ import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/t
 import { ServiceInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/service-invoice/ServiceInvoiceConstants";
 import { useServiceInvoiceStore } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoice";
 import { useServiceInvoiceLinkedReceipts } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoiceLinkedReceipts";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/provisional-receipt/ProvisionalReceiptConstants";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
+import { useProjectMaintenanceLookup, useProjectMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/project-maintenance/ProjectMaintenanceDrawer";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
@@ -52,8 +55,9 @@ import { emptySalesQuotationItem, getSalesQuotationItemUpdates } from "@gr8books
 import type { SalesQuotationItem } from "@gr8books/frontend/products/books/types/sales/sales-quotation/SalesQuotationTypes";
 import { useSalesQuotationServiceOptions } from "@gr8books/frontend/products/books/hooks/sales/sales-quotation-services/useSalesQuotationServiceOptions";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
-import { DiscountMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/discount-maintenance/DiscountMaintenanceConstants";
+import { getMissingQuotationServiceMessage, quotationLineHasService } from "@gr8books/frontend/products/books/validations/sales/sales-quotation-services/SalesQuotationServicesValidation";
+import { useDiscountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscounts";
+import { DiscountsStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
 import { getSalesQuotationItemEwtAmount, getSalesQuotationItemGrossAmount, recalculateSalesQuotationItem } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { createSalesQuotationServices as createPersistedServiceQuotation, fetchSalesQuotationServices, fetchSalesQuotationServicesById, updateSalesQuotationServices as updatePersistedServiceQuotation } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesApi";
@@ -116,14 +120,18 @@ function SalesQuotationServicesActionPage() {
 	const linkedServiceInvoice = serviceInvoices.find((invoice) => invoice.referenceNo === values.transNo);
 	const linkedReceipts = useServiceInvoiceLinkedReceipts(linkedServiceInvoice?.transactionNo ?? "");
 	const [lineEntries, setLineEntries] = useState<BillingInvoiceLineEntry[]>([createSalesQuotationServicesLineEntry()]);
-	const partyStore = usePartyManagementStore();
+	const [lineError, setLineError] = useState("");
+	const partyStore = usePartiesStore();
 	const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
+	const projectStore = useProjectMaintenanceStore();
+	const projectQuery = useProjectMaintenanceLookup();
+	const [isProjectDrawerOpen, setIsProjectDrawerOpen] = useState(false);
 	const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 	const [cwtEnabled, setCwtEnabled] = useState(false);
 	const activeBranchId = useAppStore((state) => state.activeBranchId);
 	const serviceOptions = useSalesQuotationServiceOptions();
-	const { discounts } = useDiscountMaintenanceStore();
-	const discountOptions = useMemo(() => discounts.filter((discount) => discount.type === "Sales" && discount.status === DiscountMaintenanceStatuses.Active), [discounts]);
+	const { discounts } = useDiscountsStore();
+	const discountOptions = useMemo(() => discounts.filter((discount) => discount.type === "Sales" && discount.status === DiscountsStatuses.Active), [discounts]);
 	const quotationItems = useMemo(() => lineEntries.map((entry) => billingLineToQuotationItem(entry, serviceOptions)), [lineEntries, serviceOptions]);
 
 	useEffect(() => {
@@ -185,6 +193,10 @@ function SalesQuotationServicesActionPage() {
 		}
 		return options;
 	}, [partyStore.records, values.partyCode, values.partyName]);
+	const projectOptions = useMemo(
+		() => createProjectNameLookupOptions({ currentProjectCode: values.projectCode, currentProjectName: values.projectName, options: projectQuery.data ?? [] }),
+		[projectQuery.data, values.projectCode, values.projectName],
+	);
 	const totals = useMemo(() => calculateBillingInvoiceTotals(lineEntries), [lineEntries]);
 
 	function updateField<TKey extends keyof SalesQuotationServicesFormValues>(key: TKey, value: SalesQuotationServicesFormValues[TKey]) { if (!isReadonly) setValues((current) => ({ ...current, [key]: value })); }
@@ -194,15 +206,27 @@ function SalesQuotationServicesActionPage() {
 		updateField("partyCode", partyCode);
 		updateField("partyName", party ? getPartyDisplayName(party) : partyName || partyCode);
 		updateField("partyAddress", address ? [address.addressLine1, address.addressLine2, address.barangay, address.cityMunicipality, address.province, address.region].map((part) => part.trim()).filter(Boolean).join(", ") : "");
+		updateField("contactPerson", party?.contactPerson.trim() ?? "");
+		updateField("contactNo", party?.contactNo.trim() ?? "");
+	}
+	function selectProject(projectName: string) {
+		updateField("projectName", projectName);
+		updateField("projectCode", projectOptions.find((option) => option.value === projectName)?.label ?? "");
 	}
 	async function save(navigateToView = true) {
 		if (mode !== "add" && !loadedRecord) { toast.error("Wait for the Service Quotation to load before saving."); return null; }
 		if (loadedRecord?.formValues.status === SalesQuotationServicesApprovedStatus) { toast.error("Approved Service Quotations are read-only."); return null; }
+		const missingServiceMessage = getMissingQuotationServiceMessage(lineEntries);
+		setLineError(missingServiceMessage);
+		if (missingServiceMessage) { toast.error(missingServiceMessage); return null; }
 		if (!values.partyName.trim() || !lineEntries.some((entry) => entry.itemName.trim() || entry.itemNo.trim())) { toast.error("Enter a customer and at least one service before saving."); return null; }
 		if (activeBranchId == null) { toast.error("Select an active branch before saving the Service Quotation."); return null; }
 		const savedValues = { ...values, transNo: values.transNo.trim() || transactionNumberPreview };
 		setValues(savedValues);
-		const draft = createSalesQuotationServicesRecord(savedValues, lineEntries, loadedRecord?.id);
+		// Lines without a service have no amount at this point, so they are empty rows.
+		const savedLineEntries = lineEntries.filter(quotationLineHasService);
+		setLineEntries(savedLineEntries);
+		const draft = createSalesQuotationServicesRecord(savedValues, savedLineEntries, loadedRecord?.id);
 		try {
 			const next = loadedRecord && /^\d+$/.test(loadedRecord.id)
 				? await updatePersistedServiceQuotation(draft, activeBranchId)
@@ -267,9 +291,9 @@ function SalesQuotationServicesActionPage() {
 					} };
 			}) },
 		]} />
-		<SalesQuotationServicesDetailsForm isReadonly={isReadonly} isTransactionNumberReadonly={false} partyOptions={partyOptions} values={values} onAddParty={!isReadonly && partyStore.permissions.canCreate ? () => setIsPartyDrawerOpen(true) : undefined} onSelectParty={(code, name) => selectParty(code, name)} onUpdateField={updateField} />
+		<SalesQuotationServicesDetailsForm isReadonly={isReadonly} isTransactionNumberReadonly={false} partyOptions={partyOptions} values={values} onAddParty={!isReadonly && partyStore.permissions.canCreate ? () => setIsPartyDrawerOpen(true) : undefined} onSelectParty={(code, name) => selectParty(code, name)} projectOptions={projectOptions} projectEmptyMessage={projectQuery.isLoading ? "Loading Project Name options..." : "No Project Name options found."} onOpenProjectLookup={() => void projectQuery.refetch()} onAddProject={!isReadonly && projectStore.permissions.canCreate ? () => setIsProjectDrawerOpen(true) : undefined} onSelectProject={selectProject} onUpdateField={updateField} />
 		<TransactionSection number={3} title="Quotation Services" collapsible flush>
-			<SalesQuotationEntrySection title="Services" requiredItemType="Services" itemSource="services-maintenance" isReadonly={isReadonly} isCwtRateFromParty={false} cwtEnabled={cwtEnabled} itemOptions={serviceOptions} discountOptions={discountOptions} rows={quotationItems} onCwtEnabledChange={setCwtEnabled} onRowsChange={(rows) => setLineEntries(rows.map((row) => quotationItemToBillingLine(row, serviceOptions)))} />
+			<SalesQuotationEntrySection error={lineError || undefined} title="Services" requiredItemType="Services" itemSource="services" isReadonly={isReadonly} isCwtRateFromParty={false} cwtEnabled={cwtEnabled} itemOptions={serviceOptions} discountOptions={discountOptions} rows={quotationItems} onCwtEnabledChange={setCwtEnabled} onRowsChange={(rows) => { setLineError(""); setLineEntries(rows.map((row) => quotationItemToBillingLine(row, serviceOptions))); }} />
 		</TransactionSection>
 		<TransactionTotalsSummary customizationKey="service-quotation:visible-totals" title="Service Quotation Totals" rows={[
 			{ label: "Service Quantity", value: lineEntries.reduce((sum, entry) => sum + Number(entry.quantity || 0), 0).toLocaleString("en-US", { maximumFractionDigits: 6 }) },
@@ -281,7 +305,8 @@ function SalesQuotationServicesActionPage() {
 		<TransactionSection number={4} title="Attachments, Approval & Audit" collapsible flush>
 			<ModuleApprovalAuditPanel isUnsaved={!loadedRecord} compact layout="three-column" attachments={<TransactionFileAttachmentFields attachments={values.attachments} inputId="service-quotation-attachments" inputName="service-quotation-attachments" isReadonly={isReadonly} compact uploadTitle="Attach Service Quotation Files" onAttachmentsChange={(attachments) => updateField("attachments", attachments)} />} />
 		</TransactionSection>
-		{isPartyDrawerOpen ? <PartyManagementDrawer isOpen isPending={partyStore.isMutating} records={partyStore.records} suggestedPartyType="Customer" onAddRecord={partyStore.addRecord} onClose={() => setIsPartyDrawerOpen(false)} onCreateParty={(party) => { selectParty(party.partyCodeNo, getPartyDisplayName(party), party); setIsPartyDrawerOpen(false); }} /> : null}
+		{isPartyDrawerOpen ? <PartiesDrawer isOpen isPending={partyStore.isMutating} records={partyStore.records} suggestedPartyType="Customer" onAddRecord={partyStore.addRecord} onClose={() => setIsPartyDrawerOpen(false)} onCreateParty={(party) => { selectParty(party.partyCodeNo, getPartyDisplayName(party), party); setIsPartyDrawerOpen(false); }} /> : null}
+		<ProjectMaintenanceDrawer isOpen={!isReadonly && isProjectDrawerOpen} mode="add" onClose={() => setIsProjectDrawerOpen(false)} onSaved={(project) => { updateField("projectCode", project.projectCode); updateField("projectName", project.projectName); }} />
 		<ReportPreviewDrawer isOpen={isPreviewOpen} eyebrow="Sales document" title="Service Quotation Preview" description="Review the customer, service, and amount details before printing." onClose={() => setIsPreviewOpen(false)}>
 			<article className="mx-auto min-h-[760px] w-[min(100%,800px)] bg-white p-8 text-slate-900 shadow-sm sm:p-12">
 				<header className="border-b-2 border-slate-800 pb-5 text-center"><h2 className="text-2xl font-bold uppercase tracking-wide">Service Quotation</h2><p className="mt-2 text-sm">{values.transNo} · {values.prDate}</p></header>
@@ -298,7 +323,7 @@ function formatQuotationMoney(amount: number, currency: string) {
 	return new Intl.NumberFormat("en-US", { style: "currency", currency: currency || "PHP", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number.isFinite(amount) ? amount : 0);
 }
 
-/** Services Maintenance options have no code, so blank codes/names must never match. */
+/** Services options have no code, so blank codes/names must never match. */
 function findQuotationService(services: ItemRecord[], code: string, name: string) {
 	const trimmedCode = code.trim();
 	const trimmedName = name.trim().toLowerCase();

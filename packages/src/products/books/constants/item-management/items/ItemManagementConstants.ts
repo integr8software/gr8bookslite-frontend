@@ -149,7 +149,7 @@ export const ItemCategoryTableColumns: Array<
 
 export const ItemsFormPageCopy = {
   add: {
-    title: "Add Item",
+    title: "New Item",
     description:
       "Create an item master record for products, services, assets, and tracked inventory.",
   },

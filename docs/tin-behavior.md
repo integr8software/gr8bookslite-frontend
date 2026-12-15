@@ -1,6 +1,6 @@
 # TIN input, validation, and API behavior
 
-This document describes the TIN behavior implemented across onboarding, workspace companies and branches, and Books Party Management. It covers the user interface, validation boundaries, API contract, storage, and related Party tax defaults. It describes the current code; it does not establish that a TIN is registered with the Bureau of Internal Revenue (BIR).
+This document describes the TIN behavior implemented across onboarding, workspace companies and branches, and Books Parties. It covers the user interface, validation boundaries, API contract, storage, and related Party tax defaults. It describes the current code; it does not establish that a TIN is registered with the Bureau of Internal Revenue (BIR).
 
 ## 1. Accepted formats
 
@@ -57,12 +57,12 @@ The shared invalid-format message is:
 | --- | --- | --- |
 | Onboarding company details | Yes | Zod requires a nonempty TIN, then applies `isValidTin`. An empty value shows `TIN is required.` |
 | Workspace company create/edit | Yes | Zod uses the same required and format rules. |
-| Books Party Management | No | An empty value is allowed. A nonempty value must pass `isValidTin`. The Tax Information tab shows a format error after the field is touched or after form validation supplies an error. |
+| Books Parties | No | An empty value is allowed. A nonempty value must pass `isValidTin`. The Tax Information tab shows a format error after the field is touched or after form validation supplies an error. |
 | Books branch management, nonsatellite branch | Yes | A missing TIN shows `TIN is required for a branch.`; a nonempty malformed TIN shows the shared format message. A satellite branch uses a linked main branch instead of its own editable TIN in this form. |
 | Master subscriber branch form | Yes | Zod requires a value and applies `isValidTin`; its empty-field message is `Required.` |
 | Party import preview | No | Imported TIN text is formatted first. A nonempty incomplete or malformed result receives the shared format error in the TIN cell. |
 
-The relevant form validators are [`OnboardingValidation.ts`](../packages/src/platform/validations/onboarding/OnboardingValidation.ts), [`WorkspaceCompanyValidation.ts`](../packages/src/platform/validations/workspace/companies/WorkspaceCompanyValidation.ts), [`PartyManagementValidation.ts`](../packages/src/products/books/validations/party-management/PartyManagementValidation.ts), [`BranchManagementValidation.ts`](../packages/src/products/books/validations/system-administration/branch-management/BranchManagementValidation.ts), and [`MasterSubscriberManagementValidation.ts`](../packages/src/platform/validations/master/subscriber-management/MasterSubscriberManagementValidation.ts).
+The relevant form validators are [`OnboardingValidation.ts`](../packages/src/platform/validations/onboarding/OnboardingValidation.ts), [`WorkspaceCompanyValidation.ts`](../packages/src/platform/validations/workspace/companies/WorkspaceCompanyValidation.ts), [`PartiesValidation.ts`](../packages/src/products/books/validations/parties/PartiesValidation.ts), [`BranchManagementValidation.ts`](../packages/src/products/books/validations/system-administration/branch-management/BranchManagementValidation.ts), and [`MasterSubscriberManagementValidation.ts`](../packages/src/platform/validations/master/subscriber-management/MasterSubscriberManagementValidation.ts).
 
 ## 4. API validation and storage
 
@@ -83,11 +83,11 @@ Accepting the two unformatted representations preserves the existing API contrac
 | [`CreateWorkspaceCompanyDto`](../../gr8bookslite-backend/src/core/workspace/companies/dto/create-workspace-company.dto.ts) | Required |
 | [`UpdateWorkspaceCompanyDto`](../../gr8bookslite-backend/src/core/workspace/companies/dto/update-workspace-company.dto.ts) | Optional when the field is omitted |
 | [`CreateCompanyUnitDto`](../../gr8bookslite-backend/src/core/workspace/companies/dto/create-company-unit.dto.ts) and [`UpdateCompanyUnitDto`](../../gr8bookslite-backend/src/core/workspace/companies/dto/update-company-unit.dto.ts) | Optional at the API boundary; the branch UI imposes its own required rule for a nonsatellite branch |
-| [`CreatePartyDto`](../../gr8bookslite-backend/src/books/maintenance/party-maintenance/dto/create-party.dto.ts) | Optional; the frontend sends `null` for an empty Party TIN |
+| [`CreatePartyDto`](../../gr8bookslite-backend/src/books/parties/dto/create-party.dto.ts) | Optional; the frontend sends `null` for an empty Party TIN |
 
 The service layer stores TIN text as supplied after its existing trim/optional normalization; it does not check BIR registration or force an API caller's unformatted value into display format. When legacy records are loaded for editing, the frontend form mappers format the value for display. Party TIN is stored in the Books Party model as a nullable string (`VarChar(20)`), and no TIN schema migration is part of this behavior.
 
-For Party API payloads, [`normalizeOptionalText`](../packages/src/products/books/services/party-management/PartyManagementApi.ts) turns an empty TIN into `null`. Do the same for a new client of this optional field: `@IsOptional()` permits an omitted or null value, while an empty string sent to `@Matches` is still malformed. Company and branch APIs should continue to send strings, not numbers.
+For Party API payloads, [`normalizeOptionalText`](../packages/src/products/books/services/parties/PartiesApi.ts) turns an empty TIN into `null`. Do the same for a new client of this optional field: `@IsOptional()` permits an omitted or null value, while an empty string sent to `@Matches` is still malformed. Company and branch APIs should continue to send strings, not numbers.
 
 ## 5. Party Tax Information and EWT treatment
 

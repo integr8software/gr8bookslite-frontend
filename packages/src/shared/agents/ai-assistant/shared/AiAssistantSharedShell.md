@@ -60,7 +60,7 @@ There is no separate chat history yet, so the previous conversation is discarded
 
 Implemented on 2026-11-20. Choosing "Start blank APV" runs the same chat steps as a Purchase Order:
 
-1. **Vendor picker** (`PurchaseOrderSupplier`). It includes search, "Type my own", and "Add … to Party Management". An APV, like a PO, needs an active Vendor.
+1. **Vendor picker** (`PurchaseOrderSupplier`). It includes search, "Type my own", and "Add … to Parties". An APV, like a PO, needs an active Vendor.
 2. **Project picker** (`Project`). It includes search, "Type my own", "Skip project", and "Add … to Project Maintenance".
 3. **APV expense lines form** (`ApvLines`).
 
@@ -227,7 +227,7 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 **Tests**
 
 - `packages/src/products/books/data/purchasing/purchase-journal/PurchaseJournalAssistantPrefill.test.ts`
-- `packages/src/products/books/data/cash-disbursement/cash-voucher/CashVoucherAssistantPrefill.test.ts`
+- `packages/src/products/books/data/cash-disbursements/cash-voucher/CashVoucherAssistantPrefill.test.ts`
 - The tracker cases in `AiAssistantGuidedProgressData.test.ts`.
 
 ## Cash Advance chain: CA → DV/CV → JV
@@ -292,8 +292,10 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 **Payment: CV or DV from a Request for Payment (process assist)**
 
 - The DV and CV source steps offer "Copy from Request for Payment" (`__choose_rfp__`).
-- The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification and Allow Partial Payments).
-- Choosing one opens the voucher with `?sourceRfpId=&sourceRfpNo=` (`createRequestForPaymentVoucherQuery`), the same hand-off as the RFP's process tracker. The voucher form's existing auto-copy fills it.
+- The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification).
+- Choosing one asks how much to pay (step `rfp_payment_amount`): "Pay full balance" or a typed partial amount, which must not exceed the request's available amount.
+- The chat then opens the voucher with `?sourceRfpId=&sourceRfpNo=` (`createRequestForPaymentVoucherQuery`), the same hand-off as the RFP's process tracker, plus `&sourceRfpAmount=` for a partial payment. The voucher form's existing auto-copy fills it.
+- A partial amount is applied to the request lines in order: each line pays up to its remaining balance until the amount is used, and later lines stay open for another voucher (`getRequestForPaymentVoucherCopyLines`). Gross, VAT and EWT scale by the share paid. The backend still checks each line against its remaining balance.
 
 ## Cash Advance Settlement: Exact, Return Fund, Reimbursement
 

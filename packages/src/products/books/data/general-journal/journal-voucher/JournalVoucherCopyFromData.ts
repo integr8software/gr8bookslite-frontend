@@ -1,6 +1,6 @@
 import type { JournalVoucherCopyFromCandidate } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
-import type { CashVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
-import type { DisbursementVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/disbursement-voucher/DisbursementVoucherTypes";
+import type { CashVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-voucher/CashVoucherTypes";
+import type { DisbursementVoucherRecord } from "@gr8books/frontend/products/books/types/cash-disbursements/disbursement-voucher/DisbursementVoucherTypes";
 import type { JournalVoucherCashAdvanceCopyFromRecord, JournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/types/general-journal/journal-voucher/JournalVoucherTypes";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { getJournalVoucherPaymentSourceBalance } from "./JournalVoucherData";

@@ -11,7 +11,7 @@ import {
   CreateManualCheckout,
 } from "@gr8books/frontend/platform/services/billing/ManualBillingApi";
 import { createWorkspaceCompanyUnit } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyUnitApi";
-import { CreateWorkspaceUser } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserApi";
+import { AddExistingWorkspaceUser, CreateWorkspaceUser } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserApi";
 import type {
   AddOnCheckoutDraft,
   AddOnPayable,
@@ -110,7 +110,11 @@ export async function CompleteAddOnCheckoutDraft(
     return RunAddOnDraft(next);
   }
 
-  await CreateWorkspaceUser(draft.values, payments);
+  if (draft.values.accountType === "existing") {
+    await AddExistingWorkspaceUser(draft.values, payments);
+  } else {
+    await CreateWorkspaceUser(draft.values, payments);
+  }
 
   return "created";
 }

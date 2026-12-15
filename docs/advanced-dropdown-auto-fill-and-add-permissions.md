@@ -72,7 +72,7 @@ Selecting a row-level lookup should not update the header lookup fields.
 
 ## Party Lookup Auto-fill Details
 
-Party lookup options are richer than the visible Party Name and Party Code. A complete party option can carry defaults maintained in `party-management`, and a `<module>` may use those defaults to fill available fields after selection.
+Party lookup options are richer than the visible Party Name and Party Code. A complete party option can carry defaults maintained in `parties`, and a `<module>` may use those defaults to fill available fields after selection.
 
 At minimum, selecting a Party option should fill:
 
@@ -122,7 +122,7 @@ Employee-side Party defaults commonly include:
 - `cashAdvanceLimit`
 - `cashAdvanceBalance`
 
-Party Management itself stores these defaults through advanced dropdowns:
+Parties itself stores these defaults through advanced dropdowns:
 
 - Default Responsibility Center stores both `defaultResponsibilityCenterId` and `defaultResponsibilityCenterName`.
 - Default Payment Type stores both `defaultPaymentTypeId` and `defaultPaymentTypeName`.

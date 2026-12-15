@@ -46,7 +46,7 @@ export function PriceListsListPage() {
             onClick={page.openAddDrawer}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Item Price List
+            New Item Price List
           </button>
         }
       />
@@ -91,12 +91,12 @@ export function PriceListsListPage() {
         minWidthClassName="min-w-0"
         paginationStorageKey={PriceListsPaginationStorageKey}
         table={page.table}
-        tableTitle="Item Price List"
+        tableTitle="Item Price Lists"
         toolbar={
           <ModuleTableToolbar>
             <ModuleTableSearch
               label="Search Item Price List"
-              placeholder="Search item price lists"
+              placeholder="Search Item Price Lists"
               value={page.query}
               onChange={page.setQuery}
             />

@@ -1,9 +1,9 @@
-import { createBlankCashVoucherLineEntry } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-voucher/CashVoucherData";
+import { createBlankCashVoucherLineEntry } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherData";
 import type {
   CashVoucherFormValues,
   CashVoucherLineEntry,
   CashVoucherPartyDropdownOption,
-} from "@gr8books/frontend/products/books/types/cash-disbursement/cash-voucher/CashVoucherTypes";
+} from "@gr8books/frontend/products/books/types/cash-disbursements/cash-voucher/CashVoucherTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import {
   canApplyOcrDate,

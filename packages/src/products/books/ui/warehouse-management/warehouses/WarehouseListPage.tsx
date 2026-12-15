@@ -43,7 +43,7 @@ export function WarehouseListPage() {
           label="Search warehouses"
           value={page.query}
           onChange={page.handleQueryChange}
-          placeholder="Search warehouse name, code, or location"
+          placeholder="Search Warehouses"
         />
         <ModuleTableFilterSelect
           label="Branch"
@@ -122,7 +122,7 @@ export function WarehouseListPage() {
         actions={page.permissions.canCreate ? (
           <button type="button" onClick={() => setDrawerState({ mode: "add" })} className={moduleHeaderActionClassNames.primary}>
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Warehouse
+            New Warehouse
           </button>
         ) : undefined}
       />
@@ -194,13 +194,13 @@ export function WarehouseListPage() {
       <AppDialog
         isOpen={Boolean(page.pendingDeleteWarehouse)}
         isPending={page.isMutating}
-        title={`Set warehouse ${page.pendingDeleteWarehouse?.status === "Inactive" ? "active" : "inactive"}?`}
+        title={page.pendingDeleteWarehouse?.status === "Inactive" ? "Activate warehouse?" : "Deactivate warehouse?"}
         description={
           page.pendingDeleteWarehouse?.status === "Inactive"
             ? `${page.pendingDeleteWarehouse.name} will become available for normal selection.`
             : `${page.pendingDeleteWarehouse?.name ?? "The selected warehouse"} will remain in history and references, but will no longer be active for normal selection.`
         }
-        confirmLabel={page.pendingDeleteWarehouse?.status === "Inactive" ? "Set Active" : "Set Inactive"}
+        confirmLabel={page.pendingDeleteWarehouse?.status === "Inactive" ? "Activate" : "Deactivate"}
         tone={page.pendingDeleteWarehouse?.status === "Inactive" ? "activate" : "deactivate"}
         onCancel={() => page.setPendingDeleteWarehouse(null)}
         onConfirm={page.handleConfirmDelete}

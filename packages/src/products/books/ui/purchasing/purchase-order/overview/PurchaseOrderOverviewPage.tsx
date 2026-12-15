@@ -142,6 +142,7 @@ export function PurchaseOrderOverviewPage() {
         description={`This will remove PO ${pendingDeleteOrder?.transNo ?? "the selected order"}.`}
         confirmLabel="Delete Order"
         tone="danger"
+        iconTone="cancel"
         onCancel={() => setPendingDeleteOrder(null)}
         onConfirm={handleConfirmDelete}
       />

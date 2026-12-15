@@ -60,17 +60,17 @@ Route availability is mostly expressed by filesystem routes, while in-app module
 The primary `(modules)` route families found are:
 
 - `accounts-payable`
-- `cash-disbursement`
-- `cash-receipt`
+- `cash-disbursements`
+- `cash-receipts`
 - `dashboard`
 - `delivery-vehicle-management`
-- `financial-maintenance`
+- `financial-setup`
 - `general-journal`
 - `inventory`
 - `item-management`
 - `others`
-- `party-management`
-- `financial-maintenance/project-maintenance` (nested under Financial Maintenance)
+- `parties`
+- `financial-setup/project-maintenance` (nested under Financial Setup)
 - `purchasing`
 - `sales`
 - `system-administration`

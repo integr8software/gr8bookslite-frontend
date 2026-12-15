@@ -1,14 +1,14 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { TermsMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/terms-maintenance/TermsMaintenanceConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { PaymentTermsStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/payment-terms/PaymentTermsConstants";
 import { UnitOfMeasurementActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
-import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/responsibility-center/useResponsibilityCenterLookup";
-import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/responsibility-centers/useResponsibilityCenterLookup";
+import { usePaymentTermsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/usePaymentTerms";
 import { PickListHref } from "@gr8books/frontend/products/books/constants/inventory/pick-list/PickListConstants";
 import { usePickListStore } from "@gr8books/frontend/products/books/hooks/inventory/pick-list/usePickList";
 import { useVehicleTypeOptions } from "@gr8books/frontend/products/books/hooks/delivery-vehicle-management/vehicle-types/useVehicleTypeStore";
@@ -21,9 +21,9 @@ import type { DeliveryReceiptFormValues } from "@gr8books/frontend/products/book
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export function useDeliveryReceiptPageLookups(values: DeliveryReceiptFormValues) {
-  const parties = usePartyManagementStore((state) => state.records);
+  const parties = usePartiesStore((state) => state.records);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
-  const { terms } = useTermsMaintenanceStore();
+  const { terms } = usePaymentTermsStore();
   const { vehicleTypeOptions: vehicleTypes, canCreate: canCreateVehicleType } = useVehicleTypeOptions();
   const pickLists = usePickListStore((state) => state.pickLists);
   const linkedPickList = values.plNo.trim() ? pickLists.find((pickList) => pickList.transactionNo === values.plNo.trim()) : undefined;
@@ -70,7 +70,7 @@ export function useDeliveryReceiptPageLookups(values: DeliveryReceiptFormValues)
   const termOptions = useMemo<AppAdvancedDropdownOption[]>(
     () => [
       { name: "--Select Terms--", value: "" },
-      ...terms.filter((term) => term.status === TermsMaintenanceStatuses.Active).map((term) => ({ name: term.name, value: term.name })),
+      ...terms.filter((term) => term.status === PaymentTermsStatuses.Active).map((term) => ({ name: term.name, value: term.name })),
     ],
     [terms],
   );

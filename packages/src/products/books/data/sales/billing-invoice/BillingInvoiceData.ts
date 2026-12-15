@@ -1,6 +1,6 @@
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { resolveDeliveryReceiptPartyAddresses } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type {
   BillingInvoiceAccountEntry,
   BillingInvoiceFormValues,

@@ -1168,13 +1168,13 @@ select.app-select-control:not(:disabled) {
   color: var(--input-text-muted) !important;
 }
 
-.charts-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] {
+.chart-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] {
   background-color: #ffffff !important;
   border-color: var(--input-border) !important;
   color: #000000 !important;
 }
 
-.charts-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] * {
+.chart-of-accounts-readonly-dropdown .app-advanced-dropdown-control[aria-readonly="true"] * {
   color: #000000 !important;
 }
 
@@ -1221,6 +1221,11 @@ select.app-select-control:not(:disabled) {
   background-color: #0d1117 !important;
   border-color: #30363d !important;
   color: #c9d1d9 !important;
+}
+
+:root[data-app-theme="midnight-dark"] .app-advanced-dropdown-pinned-option {
+  background-color: #0d1117 !important;
+  border-color: #30363d !important;
 }
 
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-control[aria-disabled="true"] {

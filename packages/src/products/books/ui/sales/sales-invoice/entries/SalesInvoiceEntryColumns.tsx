@@ -1,7 +1,7 @@
 import { getSalesInvoiceItemAmounts, getSalesInvoiceLineVatRate } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { SalesInvoiceEwtTypeOptions } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceOptions";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { Discount } from "@gr8books/frontend/products/books/types/financial-maintenance/discount-maintenance/DiscountMaintenanceTypes";
+import type { Discount } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import type { SalesInvoiceAccountEntry, SalesInvoiceLineItem } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import {
   getSalesInvoiceItemPricing,
@@ -253,7 +253,7 @@ const discountDropdownClassName =
 
 /**
  * Discount, Disc. Type, Disc. Rate % and Disc. Amount. Without "Allow manual line discounts" only the
- * Discount Maintenance pick is editable, and lines copied from a Delivery Receipt keep the Sales Order discount.
+ * Discounts pick is editable, and lines copied from a Delivery Receipt keep the Sales Order discount.
  */
 function discountColumns(
   isReadonly: boolean,

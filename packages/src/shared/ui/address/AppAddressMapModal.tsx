@@ -12,6 +12,7 @@ import {
 import toast from "react-hot-toast";
 import "leaflet/dist/leaflet.css";
 import type {
+  Circle as LeafletCircle,
   LeafletMouseEvent,
   Map as LeafletMap,
   Marker as LeafletMarker,
@@ -47,6 +48,22 @@ export type AppAddressMapModalProps = {
 const DEFAULT_CENTER = { lat: 14.5995, lng: 120.9842 };
 const DEFAULT_ZOOM = 12;
 const SEARCH_DEBOUNCE_MS = 500;
+// Device fixes less precise than this (Wi-Fi/IP based, common on desktops)
+// are treated as approximate: no close zoom, an accuracy circle, and a warning.
+const LOCATE_ME_MAX_ACCURACY_M = 500;
+
+function getZoomForAccuracy(accuracyMeters: number): number {
+  if (accuracyMeters <= LOCATE_ME_MAX_ACCURACY_M) return 16;
+  if (accuracyMeters <= 2000) return 14;
+  if (accuracyMeters <= 10000) return 12;
+  return 10;
+}
+
+function formatAccuracy(accuracyMeters: number): string {
+  return accuracyMeters >= 1000
+    ? `${(accuracyMeters / 1000).toFixed(1)} km`
+    : `${Math.round(accuracyMeters)} m`;
+}
 
 export function AppAddressMapModal({
   isOpen,
@@ -70,30 +87,58 @@ export function AppAddressMapModal({
   const [showDropdown, setShowDropdown] = useState(false);
   const [activeResultIndex, setActiveResultIndex] = useState(-1);
 
+  const leafletRef = useRef<typeof import("leaflet") | null>(null);
+  const accuracyCircleRef = useRef<LeafletCircle | null>(null);
+  const positionRequestRef = useRef(0);
+
   const [isLoadingLocation, setIsLoadingLocation] = useState(false);
   const [isLocatingUser, setIsLocatingUser] = useState(false);
+  const [isApproximateLocation, setIsApproximateLocation] = useState(false);
+  const [hasLookupFailed, setHasLookupFailed] = useState(false);
   const [geocodeResult, setGeocodeResult] = useState<OsmReverseGeocodeResult | null>(null);
   const [psgcMatch, setPsgcMatch] = useState<AddressAutocompleteItem | null>(null);
 
-  // Position change & reverse geocode handler
+  const clearAccuracyCircle = useCallback(() => {
+    accuracyCircleRef.current?.remove();
+    accuracyCircleRef.current = null;
+  }, []);
+
+  // Position change & reverse geocode handler. Only the latest pin's result is
+  // kept, and a failed lookup clears the previous address so Apply cannot
+  // write an address that belongs to an older pin.
   const handlePositionChange = useCallback(async (lat: number, lng: number) => {
+    const requestId = ++positionRequestRef.current;
     setIsLoadingLocation(true);
+    setHasLookupFailed(false);
+    setGeocodeResult(null);
+    setPsgcMatch(null);
 
     try {
       const osmResult = await reverseGeocodeOsm(lat, lng);
-      if (osmResult) {
-        setGeocodeResult(osmResult);
-        const match = await matchWithPsgcAddress({
-          barangay: osmResult.barangay,
-          cityMunicipality: osmResult.cityMunicipality,
-          province: osmResult.province,
-        });
-        setPsgcMatch(match);
+      if (requestId !== positionRequestRef.current) return;
+      if (!osmResult) {
+        setHasLookupFailed(true);
+        return;
       }
+      const match = await matchWithPsgcAddress({
+        barangay: osmResult.barangay,
+        cityMunicipality: osmResult.cityMunicipality,
+        province: osmResult.province,
+      });
+      if (requestId !== positionRequestRef.current) return;
+      setGeocodeResult(osmResult);
+      setPsgcMatch(match);
     } finally {
-      setIsLoadingLocation(false);
+      if (requestId === positionRequestRef.current) setIsLoadingLocation(false);
     }
   }, []);
+
+  // A manual pin move means the user has confirmed the spot themselves.
+  const handleManualPinMove = useCallback((lat: number, lng: number) => {
+    clearAccuracyCircle();
+    setIsApproximateLocation(false);
+    void handlePositionChange(lat, lng);
+  }, [clearAccuracyCircle, handlePositionChange]);
 
   // Initialize and render Leaflet map
   useEffect(() => {
@@ -105,6 +150,7 @@ export function AppAddressMapModal({
       if (!mapContainerRef.current) return;
 
       const L = (await import("leaflet")).default;
+      leafletRef.current = L;
 
       // Ensure container isn't already initialized
       if (mapInstanceRef.current) {
@@ -152,14 +198,14 @@ export function AppAddressMapModal({
       // Handle marker drag
       marker.on("dragend", () => {
         const position = marker.getLatLng();
-        handlePositionChange(position.lat, position.lng);
+        handleManualPinMove(position.lat, position.lng);
       });
 
       // Handle map click to reposition pin
       map.on("click", (event: LeafletMouseEvent) => {
         const { lat, lng } = event.latlng;
         marker.setLatLng([lat, lng]);
-        handlePositionChange(lat, lng);
+        handleManualPinMove(lat, lng);
       });
 
       // Initial reverse geocoding if initial values exist or for default center
@@ -196,12 +242,15 @@ export function AppAddressMapModal({
 
     return () => {
       isMounted = false;
+      positionRequestRef.current += 1;
+      clearAccuracyCircle();
+      setIsApproximateLocation(false);
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
     };
-  }, [handlePositionChange, initialBarangay, initialCity, initialProvince, isOpen]);
+  }, [clearAccuracyCircle, handleManualPinMove, handlePositionChange, initialBarangay, initialCity, initialProvince, isOpen]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -233,6 +282,8 @@ export function AppAddressMapModal({
 
   // Smoothly move map and marker to coordinates
   function flyToCoordinates(lat: number, lng: number, zoom = 16) {
+    clearAccuracyCircle();
+    setIsApproximateLocation(false);
     if (mapInstanceRef.current && markerInstanceRef.current) {
       mapInstanceRef.current.setView([lat, lng], zoom);
       markerInstanceRef.current.setLatLng([lat, lng]);
@@ -316,8 +367,28 @@ export function AppAddressMapModal({
         setIsLocatingUser(false);
         if (!activeMap || mapInstanceRef.current !== activeMap) return;
         const { latitude, longitude, accuracy } = position.coords;
-        flyToCoordinates(latitude, longitude, 16);
-        toast.success(`Device location detected (accuracy: about ${Math.round(accuracy)} m). Adjust the pin if needed.`);
+        flyToCoordinates(latitude, longitude, getZoomForAccuracy(accuracy));
+        if (accuracy <= LOCATE_ME_MAX_ACCURACY_M) {
+          toast.success(`Device location detected (accuracy: about ${formatAccuracy(accuracy)}). Adjust the pin if needed.`);
+          return;
+        }
+        // Imprecise fix: show how far off it may be and ask the user to confirm.
+        const L = leafletRef.current;
+        if (L) {
+          accuracyCircleRef.current = L.circle([latitude, longitude], {
+            radius: accuracy,
+            color: "#57c4e5",
+            weight: 1,
+            fillColor: "#57c4e5",
+            fillOpacity: 0.12,
+            interactive: false,
+          }).addTo(activeMap);
+        }
+        setIsApproximateLocation(true);
+        toast(`Your device location is approximate (about ${formatAccuracy(accuracy)}). Drag the pin to the exact spot or search the address before applying.`, {
+          icon: "⚠️",
+          duration: 7000,
+        });
       },
       (error) => {
         setIsLocatingUser(false);
@@ -580,12 +651,27 @@ export function AppAddressMapModal({
                   ) : null}
                 </div>
 
+                {!psgcMatch ? (
+                  <p className="rounded-md border border-darknavy/10 bg-offwhite px-3 py-2 text-[11px] leading-relaxed text-darknavy/70">
+                    Barangay and city could not be matched to the address list. Only the province and street will be filled in; select the rest manually.
+                  </p>
+                ) : null}
+              </div>
+            ) : hasLookupFailed ? (
+              <div className="my-auto py-8 text-center text-xs text-coralpink">
+                Address not found for this pin. Move the pin or search the address.
               </div>
             ) : (
               <div className="my-auto py-8 text-center text-xs text-darknavy/40">
                 Click anywhere on the map to detect address details.
               </div>
             )}
+
+            {isApproximateLocation && geocodeResult && !isLoadingLocation ? (
+              <p className="mt-3 rounded-md border border-coralpink/30 bg-coralpink/5 px-3 py-2 text-[11px] font-medium leading-relaxed text-darknavy">
+                Approximate location — confirm the pin before applying.
+              </p>
+            ) : null}
 
             {/* Bottom Actions */}
             <div className="mt-4 flex gap-2 border-t border-darknavy/10 pt-4">

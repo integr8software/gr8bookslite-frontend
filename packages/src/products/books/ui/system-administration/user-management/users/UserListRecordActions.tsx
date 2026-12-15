@@ -38,7 +38,7 @@ export function UserListRecordActions({
 			<ModuleTableActionButton
 				variant={nextStatus === "Inactive" ? "inactive" : "active"}
 				onClick={onStatusChange}
-				label={`Set ${name} as ${nextStatus.toLowerCase()}`}
+				label={`${nextStatus === "Inactive" ? "Deactivate" : "Activate"} ${name}`}
 			/>
 		</ModuleTableActions>
 	);

@@ -26,12 +26,15 @@ import type {
 
 import type {
   CashAdvanceSettingsLayersResponseDto,
+  CashVoucherSettingsResponseDto,
   EmployeeCashAdvanceLimitListResponseDto,
   ModuleSettingsControllerGetCashAdvanceV1Params,
   ModuleSettingsControllerListV1Params,
   ModuleSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
   SaveCashAdvanceSettingsResponseDto,
+  SaveCashVoucherSettingsDto,
+  SaveCashVoucherSettingsResponseDto,
   SaveEmployeeCashAdvanceLimitDto,
   SaveEmployeeCashAdvanceLimitResponseDto,
   SavePurchaseRequestSettingsDto,
@@ -597,6 +600,161 @@ export const useModuleSettingsControllerSaveSalesInvoiceV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getModuleSettingsControllerSaveSalesInvoiceV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get Cash Voucher settings
+ */
+export const cashVoucherSettingsControllerGetSettingsV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CashVoucherSettingsResponseDto>(
+      {url: `/api/v1/system-administration/module-settings/cash-voucher`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getCashVoucherSettingsControllerGetSettingsV1QueryKey = () => {
+    return [
+    `/api/v1/system-administration/module-settings/cash-voucher`
+    ] as const;
+    }
+
+
+export const getCashVoucherSettingsControllerGetSettingsV1QueryOptions = <TData = Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCashVoucherSettingsControllerGetSettingsV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>> = ({ signal }) => cashVoucherSettingsControllerGetSettingsV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CashVoucherSettingsControllerGetSettingsV1QueryResult = NonNullable<Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>>
+export type CashVoucherSettingsControllerGetSettingsV1QueryError = unknown
+
+
+export function useCashVoucherSettingsControllerGetSettingsV1<TData = Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>,
+          TError,
+          Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashVoucherSettingsControllerGetSettingsV1<TData = Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>,
+          TError,
+          Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCashVoucherSettingsControllerGetSettingsV1<TData = Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Cash Voucher settings
+ */
+
+export function useCashVoucherSettingsControllerGetSettingsV1<TData = Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerGetSettingsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCashVoucherSettingsControllerGetSettingsV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Save Cash Voucher settings
+ */
+export const cashVoucherSettingsControllerSaveSettingsV1 = (
+    saveCashVoucherSettingsDto: SaveCashVoucherSettingsDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveCashVoucherSettingsResponseDto>(
+      {url: `/api/v1/system-administration/module-settings/cash-voucher`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: saveCashVoucherSettingsDto, signal
+    },
+      options);
+    }
+
+
+
+export const getCashVoucherSettingsControllerSaveSettingsV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: SaveCashVoucherSettingsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: SaveCashVoucherSettingsDto}, TContext> => {
+
+const mutationKey = ['cashVoucherSettingsControllerSaveSettingsV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, {data: SaveCashVoucherSettingsDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  cashVoucherSettingsControllerSaveSettingsV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CashVoucherSettingsControllerSaveSettingsV1MutationResult = NonNullable<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>>
+    export type CashVoucherSettingsControllerSaveSettingsV1MutationBody = SaveCashVoucherSettingsDto
+    export type CashVoucherSettingsControllerSaveSettingsV1MutationError = unknown
+
+    /**
+ * @summary Save Cash Voucher settings
+ */
+export const useCashVoucherSettingsControllerSaveSettingsV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: SaveCashVoucherSettingsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>,
+        TError,
+        {data: SaveCashVoucherSettingsDto},
+        TContext
+      > => {
+      return useMutation(getCashVoucherSettingsControllerSaveSettingsV1MutationOptions(options), queryClient);
     }
     /**
  * Saves the company default or a branch override when branchUnitId is provided.

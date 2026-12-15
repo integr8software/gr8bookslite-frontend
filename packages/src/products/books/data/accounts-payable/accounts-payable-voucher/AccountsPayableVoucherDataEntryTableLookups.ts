@@ -3,7 +3,7 @@ import type {
   AccountsPayableVoucherExpenseLine,
   AccountsPayableVoucherLookupAccount,
 } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
-import type { DisbursementTypeLookupOption } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeLookupTypes";
+import type { DisbursementTypeLookupOption } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeLookupTypes";
 
 export function mergeLookupAccountOptions(...groups: Array<Array<AccountsPayableVoucherLookupAccount | null | undefined>>) {
   const mergedAccounts: AccountsPayableVoucherLookupAccount[] = [];
@@ -121,7 +121,7 @@ export function getLookupAccountEmptyMessage(query: { isError: boolean; isFetchi
 
 const DisbursementTypeLookupIdPrefix = "disbursement-type:";
 
-// Payable Details "Account / Allocation" choices come from Expense/Disbursement Type Maintenance.
+// Payable Details "Account / Allocation" choices come from Disbursement Types.
 // Each option keeps its own id so several types linked to one GL account all stay selectable.
 export function createDisbursementTypeLookupAccounts(
   options: DisbursementTypeLookupOption[],

@@ -34,7 +34,7 @@ import { DeliveryReceiptQueryKeys } from "@gr8books/frontend/products/books/serv
 import { SalesOrderQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-order/SalesOrderQueryKeys";
 import { WarehouseInventoryStockQueryKeys } from "@gr8books/frontend/products/books/services/warehouse-management/warehouse-inventory-stock/WarehouseInventoryStockQueryKeys";
 import type { SalesOrderRecord } from "@gr8books/frontend/products/books/types/sales/sales-order/SalesOrderTypes";
-import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { PartyInformationRecord } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import { compareSalesFlowSources, earlierOpenSources } from "@gr8books/frontend/products/books/data/sales/SalesFlowFifo";
 import {
 	findDeliveryReceiptSalesOrders,
@@ -45,7 +45,7 @@ import { DeliveryReceiptStatusFilters } from "@gr8books/frontend/products/books/
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
-import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
+import { usePaymentTermsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/usePaymentTerms";
 import {
 	getNextPurchaseTransactionNumberPreview,
 	getPurchaseTransactionNumberSetup,
@@ -182,7 +182,7 @@ export function useDeliveryReceiptActionForm(
 ) {
 	const receiptStore = useDeliveryReceiptStore();
 	const items = useItemManagementStore((state) => state.items);
-	const terms = useTermsMaintenanceStore((state) => state.terms);
+	const terms = usePaymentTermsStore((state) => state.terms);
 	const lastAutomaticAccountingAmountRef = useRef<number | null>(null);
 	const transactionNumberState = useTransactionNumberSetupStore();
 	const activeBranchId = useAppStore((state) => state.activeBranchId);

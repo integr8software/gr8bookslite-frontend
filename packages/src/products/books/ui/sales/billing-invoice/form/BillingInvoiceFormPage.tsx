@@ -2,12 +2,12 @@
 
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { createBillingInvoicePartyDetails } from "@gr8books/frontend/products/books/data/sales/billing-invoice/BillingInvoiceData";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
 import { BillingInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/billing-invoice/BillingInvoiceConstants";
 import { useBillingInvoiceActionForm } from "@gr8books/frontend/products/books/hooks/sales/billing-invoice/useBillingInvoice";
 import type {
@@ -30,8 +30,8 @@ import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.uti
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
-import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipt/collection-receipt/useCollectionReceipt";
+import { CollectionReceiptHref, CollectionReceiptStatuses } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { useCollectionReceiptStore } from "@gr8books/frontend/products/books/hooks/cash-receipts/collection-receipt/useCollectionReceipt";
 import {
   createBillingInvoiceCollectionReceiptHref,
   findBillingInvoiceCollectionReceipts,
@@ -39,9 +39,9 @@ import {
 } from "@gr8books/frontend/products/books/data/sales/billing-invoice/BillingInvoiceCollectionData";
 import toast from "react-hot-toast";
 import { ReceiptText } from "lucide-react";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/provisional-receipt/ProvisionalReceiptConstants";
 
 export function BillingInvoiceFormPage() {
   const params = useParams<{ recordId?: string }>();
@@ -52,7 +52,7 @@ export function BillingInvoiceFormPage() {
   const recordId = typeof params.recordId === "string" ? params.recordId : undefined;
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
-  const partyStore = usePartyManagementStore();
+  const partyStore = usePartiesStore();
   const projectQuery = useProjectMaintenanceLookup();
   const invoiceForm = useBillingInvoiceActionForm(mode, recordId, () => {
     router.push(BillingInvoiceHref);
@@ -283,7 +283,7 @@ export function BillingInvoiceFormPage() {
         onClose={() => setIsReportPreviewOpen(false)}
         onGeneratePdf={() => openBillingInvoicePdf(invoiceForm.values)}
       />
-      <PartyManagementDrawer
+      <PartiesDrawer
         isOpen={!isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}

@@ -10,26 +10,26 @@ import {
 } from "react";
 import toast from "react-hot-toast";
 import { useQuery } from "@tanstack/react-query";
-import { createPettyCashReplenishmentFormValues } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentData";
+import { createPettyCashReplenishmentFormValues } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentData";
 import { createSalesQuotationReportData } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/SalesQuotationReportData";
 import { SalesQuotationStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/SalesQuotationStandardDocumentPreset";
 import { createPettyCashReplenishmentReportData } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { PettyCashReplenishmentStandardDocumentPreset } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PettyCashReplenishmentStandardDocumentPreset";
 import { fetchSalesQuotations } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationApi";
 import { SalesQuotationQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation/SalesQuotationQueryKeys";
-import { fetchPettyCashReplenishmentById, fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
-import { PettyCashReplenishmentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
-import { fetchPettyCashVoucherById, fetchPettyCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
-import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { fetchPettyCashReplenishmentById, fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { PettyCashReplenishmentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentQueryKeys";
+import { fetchPettyCashVoucherById, fetchPettyCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherApi";
+import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherQueryKeys";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
-import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/party-management/usePartyLookup";
+import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/parties/usePartyLookup";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
-import { createDisbursementVoucherFormValues } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherData";
-import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
+import { createDisbursementVoucherFormValues } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherData";
+import { fetchDisbursementVoucherById, fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherApi";
 import { CustomizeReportQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportQueryKeys";
-import { createDisbursementVoucherCustomizeReportData } from "@gr8books/frontend/products/books/ui/cash-disbursement/disbursement-voucher/reports/DisbursementVoucherCustomizedReport";
+import { createDisbursementVoucherCustomizeReportData } from "@gr8books/frontend/products/books/ui/cash-disbursements/disbursement-voucher/reports/DisbursementVoucherCustomizedReport";
 import {
   AccountsPayableVoucherStandardDocumentPreset,
   getAccountsPayableVoucherPostTableTemplate,
@@ -41,7 +41,7 @@ import {
   createPcfRfCountSheetSampleReportData,
   getPcfRfCountSheetReportFundType,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
-import { PcfRfCountSheetReports } from "@gr8books/frontend/products/books/constants/cash-disbursement/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import { PcfRfCountSheetReports } from "@gr8books/frontend/products/books/constants/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import { DisbursementVoucherStandardDocumentPreset, getDisbursementVoucherTableSetup } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/DisbursementVoucherStandardDocumentPreset";
 import {
   DefaultCustomizeReportModuleId,
@@ -71,9 +71,9 @@ import {
   migratePurchaseRequestCustomizeReportFields,
   isPcfRfCountSheetReportId,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
-import { normalizeCashAdvanceLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceStandardDocumentPreset";
-import { normalizePettyCashVoucherLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
-import { normalizePettyCashReplenishmentLayout } from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
+import { normalizeCashAdvanceLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceStandardDocumentPreset";
+import { normalizePettyCashVoucherLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
+import { normalizePettyCashReplenishmentLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentStandardDocumentPreset";
 import { useCustomizeReportPdfPreview } from "@gr8books/frontend/products/books/hooks/system-administration/customized-reports/useCustomizeReportPdfPreview";
 import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportCodeUtils";
 import type {
@@ -81,6 +81,7 @@ import type {
   AlignDistributionAction,
   CanvasSelectionRect,
   CanvasSelectionState,
+  CustomizeReportPendingConfirmAction,
   DragState,
   LayoutHistory,
   SelectedElementKey,
@@ -133,23 +134,23 @@ const CustomizeReportTableElementId = "items-table";
 const PurchaseRequestReportId = "purchasing-purchase-request";
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
-const PettyCashVoucherReportId = "cash-disbursement-petty-cash-voucher";
-const PettyCashReplenishmentReportId = "cash-disbursement-petty-cash-replenishment";
-const DisbursementVoucherReportId = "cash-disbursement-disbursement-voucher";
+const PettyCashVoucherReportId = "cash-disbursements-petty-cash-voucher";
+const PettyCashReplenishmentReportId = "cash-disbursements-petty-cash-replenishment";
+const DisbursementVoucherReportId = "cash-disbursements-disbursement-voucher";
 const SalesQuotationReportId = "sales-sales-quotation";
 const BackendReportModuleCodes: Partial<Record<string, string>> = {
   [SalesQuotationReportId]: "SQ",
   [DisbursementVoucherReportId]: "DV",
   "accounts-payable-accounts-payable-voucher": "APV",
-  "cash-disbursement-cash-voucher": "CV",
-  "cash-disbursement-cash-advance": "CA",
-  "cash-disbursement-petty-cash-voucher": "PCV",
-  "cash-disbursement-petty-cash-replenishment": "PCR",
+  "cash-disbursements-cash-voucher": "CV",
+  "cash-disbursements-cash-advance": "CA",
+  "cash-disbursements-petty-cash-voucher": "PCV",
+  "cash-disbursements-petty-cash-replenishment": "PCR",
   ...Object.fromEntries(Object.values(PcfRfCountSheetReports).map((report) => [report.reportId, report.layoutCode])),
-  "cash-disbursement-revolving-fund": "RF",
-  "cash-disbursement-revolving-fund-replenishment": "RFR",
-  "cash-disbursement-request-for-payment": "RFP",
-  "cash-disbursement-advances-to-suppliers": "ATS",
+  "cash-disbursements-revolving-fund": "RF",
+  "cash-disbursements-revolving-fund-replenishment": "RFR",
+  "cash-disbursements-request-for-payment": "RFP",
+  "cash-disbursements-advances-to-suppliers": "ATS",
   "purchasing-purchase-request": "PR",
   "purchasing-purchase-order": "PO",
 };
@@ -253,6 +254,8 @@ export function useCustomizeReportDesigner() {
   const [isToolsDialogOpen, setIsToolsDialogOpen] = useState(false);
   const [isPageSetupDialogOpen, setIsPageSetupDialogOpen] = useState(false);
   const [deleteTargetType, setDeleteTargetType] = useState<CustomizeReportElementType | null>(null);
+  const [pendingConfirmAction, setPendingConfirmAction] = useState<CustomizeReportPendingConfirmAction | null>(null);
+  const [savedLayoutSignature, setSavedLayoutSignature] = useState<string | null>(null);
   const [clipboardElement, setClipboardElement] = useState<ClipboardElement | null>(null);
   const [layoutHistory, setLayoutHistory] = useState<LayoutHistory>({
     past: [],
@@ -265,6 +268,25 @@ export function useCustomizeReportDesigner() {
 
   const canUndo = layoutHistory.past.length > 0;
   const canRedo = layoutHistory.future.length > 0;
+  const hasUnsavedChanges = useMemo(
+    () =>
+      savedLayoutSignature !== null &&
+      getLayoutSignature({ fields, lines, pageSetup, tableSetup, marginSetup }) !== savedLayoutSignature,
+    [fields, lines, marginSetup, pageSetup, savedLayoutSignature, tableSetup],
+  );
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) {
+      return;
+    }
+
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   function getPreviewOffset(atEndOfReport?: boolean) {
     return atEndOfReport ? getReportEndSectionPreviewOffset(fields, lines, tableSetup) : 0;
@@ -320,16 +342,16 @@ export function useCustomizeReportDesigner() {
   }
 
   function normalizeLayoutForSelectedReport(layout: CustomizeReportLayout): CustomizeReportLayout {
-    if (selectedReportId === "cash-disbursement-cash-advance") {
+    if (selectedReportId === "cash-disbursements-cash-advance") {
       return normalizeCashAdvanceLayout(layout);
     }
-    if (selectedReportId === "cash-disbursement-petty-cash-replenishment") {
+    if (selectedReportId === "cash-disbursements-petty-cash-replenishment") {
       return normalizePettyCashReplenishmentLayout(layout);
     }
-    if (selectedReportId === "cash-disbursement-revolving-fund") {
+    if (selectedReportId === "cash-disbursements-revolving-fund") {
       return normalizePettyCashVoucherLayout(layout, false);
     }
-    if (selectedReportId === "cash-disbursement-revolving-fund-replenishment") {
+    if (selectedReportId === "cash-disbursements-revolving-fund-replenishment") {
       return normalizePettyCashReplenishmentLayout(layout);
     }
     if (selectedReportId === PurchaseRequestReportId) {
@@ -357,7 +379,7 @@ export function useCustomizeReportDesigner() {
       };
     }
 
-    if (selectedReportId !== "cash-disbursement-petty-cash-voucher" || !layout.tableSetup) {
+    if (selectedReportId !== "cash-disbursements-petty-cash-voucher" || !layout.tableSetup) {
       return layout;
     }
 
@@ -517,18 +539,28 @@ export function useCustomizeReportDesigner() {
     }));
   }
 
-  function restoreLayoutSnapshot(layout: CustomizeReportLayout) {
+  function restoreLayoutSnapshot(layout: CustomizeReportLayout): CustomizeReportLayout {
     const sourceLayout =
       selectedReportId === AccountsPayableVoucherReportId && isLegacyAccountsPayableVoucherLayout(layout)
         ? AccountsPayableVoucherStandardDocumentPreset
         : layout;
     const nextLayout = cloneLayout(normalizeLayoutForSelectedReport(sourceLayout));
+    const appliedPageSetup = getPageSetupWithDefaults(nextLayout.pageSetup);
+    const appliedTableSetup = getSelectedReportTableSetup(nextLayout.tableSetup);
+    const appliedMarginSetup = getMarginSetupWithDefaults(nextLayout.marginSetup);
+    const appliedLayout: CustomizeReportLayout = {
+      fields: nextLayout.fields,
+      lines: nextLayout.lines,
+      pageSetup: appliedPageSetup,
+      tableSetup: appliedTableSetup,
+      marginSetup: appliedMarginSetup,
+    };
 
     setFields(nextLayout.fields);
     setLines(nextLayout.lines);
-    setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
-    setTableSetup(getSelectedReportTableSetup(nextLayout.tableSetup));
-    setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
+    setPageSetup(appliedPageSetup);
+    setTableSetup(appliedTableSetup);
+    setMarginSetup(appliedMarginSetup);
     setAlignmentGuides([]);
 
     if (selectedElementType === CustomizeReportElementTypes.Line && selectedLineId) {
@@ -538,7 +570,7 @@ export function useCustomizeReportDesigner() {
         setSelectedLineId(restoredLine.id);
         setSelectedElementType(CustomizeReportElementTypes.Line);
         setSelectedElementKeys([getSelectedElementKey(CustomizeReportElementTypes.Line, restoredLine.id)]);
-        return;
+        return appliedLayout;
       }
     }
 
@@ -548,6 +580,7 @@ export function useCustomizeReportDesigner() {
     setSelectedLineId(null);
     setSelectedElementType(CustomizeReportElementTypes.Field);
     setSelectedElementKeys(restoredField ? [getSelectedElementKey(CustomizeReportElementTypes.Field, restoredField.id)] : []);
+    return appliedLayout;
   }
 
   function handleUndoLayout() {
@@ -641,12 +674,24 @@ export function useCustomizeReportDesigner() {
           ? AccountsPayableVoucherStandardDocumentPreset
           : defaultLayout;
       const nextLayout = normalizeLayoutForSelectedReport(sourceLayout);
+      const loadedPageSetup = getPageSetupWithDefaults(nextLayout.pageSetup);
+      const loadedTableSetup = getSelectedReportTableSetup(nextLayout.tableSetup);
+      const loadedMarginSetup = getMarginSetupWithDefaults(nextLayout.marginSetup);
 
       setFields(nextLayout.fields);
       setLines(nextLayout.lines);
-      setPageSetup(getPageSetupWithDefaults(nextLayout.pageSetup));
-      setTableSetup(getSelectedReportTableSetup(nextLayout.tableSetup));
-      setMarginSetup(getMarginSetupWithDefaults(nextLayout.marginSetup));
+      setPageSetup(loadedPageSetup);
+      setTableSetup(loadedTableSetup);
+      setMarginSetup(loadedMarginSetup);
+      setSavedLayoutSignature(
+        getLayoutSignature({
+          fields: nextLayout.fields,
+          lines: nextLayout.lines,
+          pageSetup: loadedPageSetup,
+          tableSetup: loadedTableSetup,
+          marginSetup: loadedMarginSetup,
+        }),
+      );
       setSelectedFieldId(nextLayout.fields[0]?.id || CustomizeReportFields[0].id);
       setSelectedLineId(null);
       setSelectedElementType(CustomizeReportElementTypes.Field);
@@ -841,7 +886,7 @@ export function useCustomizeReportDesigner() {
       };
     }
 
-    if (selectedReport?.id === "cash-disbursement-petty-cash-replenishment") {
+    if (selectedReport?.id === "cash-disbursements-petty-cash-replenishment") {
       return {
         ...data,
         companyLogo: companyLogoUrl || "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
@@ -1422,6 +1467,69 @@ export function useCustomizeReportDesigner() {
     selectElement(type, id, event.shiftKey);
   }
 
+  function scrollCanvasToElement(type: CustomizeReportElementType, id: string) {
+    const scrollContainer = canvasScrollRef.current;
+
+    if (!scrollContainer) {
+      return;
+    }
+
+    const field = type === CustomizeReportElementTypes.Field ? fields.find((item) => item.id === id) : undefined;
+    const line = type === CustomizeReportElementTypes.Line ? lines.find((item) => item.id === id) : undefined;
+    const target = field ?? line ?? (type === CustomizeReportElementTypes.Table ? tableSetup : undefined);
+
+    if (!target) {
+      return;
+    }
+
+    const scale = zoom / 100;
+    const canvasPadding = 16;
+    const previewOffset = getPreviewOffset(field?.atEndOfReport || line?.atEndOfReport);
+    const targetTop = (target.y + previewOffset) * scale + canvasPadding;
+    const targetLeft = target.x * scale + canvasPadding;
+
+    scrollContainer.scrollTo({
+      behavior: "smooth",
+      left: Math.max(0, targetLeft - scrollContainer.clientWidth / 3),
+      top: Math.max(0, targetTop - scrollContainer.clientHeight / 3),
+    });
+  }
+
+  function handleListElementSelect(event: ReactMouseEvent<HTMLElement>, type: CustomizeReportElementType, id: string) {
+    selectElement(type, id, event.shiftKey);
+    scrollCanvasToElement(type, id);
+  }
+
+  function handleSelectTable() {
+    selectElement(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
+    scrollCanvasToElement(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
+  }
+
+  function handleFitZoom() {
+    const scrollContainer = canvasScrollRef.current;
+
+    if (!scrollContainer || pageSetup.width <= 0) {
+      return;
+    }
+
+    const canvasPadding = 32;
+    const availableWidth = scrollContainer.clientWidth - canvasPadding;
+    const fittedZoom = Math.floor(((availableWidth / pageSetup.width) * 100) / ZoomStep) * ZoomStep;
+
+    setZoom(clamp(fittedZoom, MinZoom, MaxZoom));
+  }
+
+  function handleToggleSelectedVisibility() {
+    if (selectedElementType === CustomizeReportElementTypes.Line && selectedLine) {
+      handleToggleLineVisibility(selectedLine.id);
+      return;
+    }
+
+    if (selectedElementType === CustomizeReportElementTypes.Field && selectedField) {
+      handleToggleFieldVisibility(selectedField.id);
+    }
+  }
+
   function getSelectedGroupOrigins(activeKey: SelectedElementKey) {
     const { type, id } = parseSelectedElementKey(activeKey);
     const groupedKeys = getElementGroupSelectionKeys(type, id);
@@ -1995,6 +2103,7 @@ export function useCustomizeReportDesigner() {
       try {
         await SaveCustomizedReportLayout(backendModuleCode, activeBranchId, layout);
         window.localStorage.setItem(getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId || selectedReport.id === SalesQuotationReportId ? activeBranchId : undefined), JSON.stringify(layout));
+        setSavedLayoutSignature(getLayoutSignature(layout));
         toast.success(`${selectedReport.label} layout saved to the database.`);
       } catch (error) {
         toast.error(getApiErrorMessage(error, "Unable to save the report layout."));
@@ -2003,6 +2112,7 @@ export function useCustomizeReportDesigner() {
     }
 
     window.localStorage.setItem(getReportStorageKey(selectedReport.id), JSON.stringify(layout));
+    setSavedLayoutSignature(getLayoutSignature(layout));
     toast.success(`${selectedReport.label} layout saved.`);
   }
 
@@ -2033,8 +2143,54 @@ export function useCustomizeReportDesigner() {
     const storageKey = getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId || selectedReport.id === SalesQuotationReportId ? activeBranchId : undefined);
     window.localStorage.removeItem(storageKey);
     window.localStorage.setItem(storageKey, JSON.stringify(defaultLayout));
-    restoreLayoutSnapshot(defaultLayout);
+    setSavedLayoutSignature(getLayoutSignature(restoreLayoutSnapshot(defaultLayout)));
     toast.success(`${selectedReport.label} layout reset.`);
+  }
+
+  function requestResetLayout() {
+    setPendingConfirmAction({ kind: "reset" });
+  }
+
+  function requestApplyPresetTemplate() {
+    setPendingConfirmAction({ kind: "template" });
+  }
+
+  function requestSelectedReportChange(reportId: string) {
+    if (reportId === selectedReportId) {
+      return;
+    }
+
+    if (hasUnsavedChanges) {
+      setPendingConfirmAction({ kind: "switchReport", reportId });
+      return;
+    }
+
+    setSelectedReportId(reportId);
+  }
+
+  function cancelPendingConfirmAction() {
+    setPendingConfirmAction(null);
+  }
+
+  async function confirmPendingConfirmAction() {
+    const action = pendingConfirmAction;
+    setPendingConfirmAction(null);
+
+    if (!action) {
+      return;
+    }
+
+    if (action.kind === "reset") {
+      await handleResetLayout();
+      return;
+    }
+
+    if (action.kind === "template") {
+      handleApplyPresetTemplate();
+      return;
+    }
+
+    setSelectedReportId(action.reportId);
   }
 
   function handleApplyPresetTemplate() {
@@ -2711,6 +2867,8 @@ export function useCustomizeReportDesigner() {
     canUndo,
     canUngroupSelection,
     canvasSelectionRect,
+    cancelPendingConfirmAction,
+    confirmPendingConfirmAction,
     deleteTargetType,
     fields,
     gridSize,
@@ -2727,6 +2885,10 @@ export function useCustomizeReportDesigner() {
     handleDuplicateSelectedElement,
     handleElementSelect,
     handleFieldInlineEditStart,
+    handleFitZoom,
+    handleListElementSelect,
+    handleSelectTable,
+    handleToggleSelectedVisibility,
     handleGroupSelectedElements,
     handleLayerSelectedElement,
     handleLinePointerDown,
@@ -2748,6 +2910,7 @@ export function useCustomizeReportDesigner() {
     handleUngroupSelectedElements,
     handleUndoLayout,
     hasMultiSelection,
+    hasUnsavedChanges,
     isElementsPanelOpen,
     isPageSetupDialogOpen,
     isRendering,
@@ -2755,7 +2918,11 @@ export function useCustomizeReportDesigner() {
     lines,
     marginSetup,
     pageSetup,
+    pendingConfirmAction,
     reportData,
+    requestApplyPresetTemplate,
+    requestResetLayout,
+    requestSelectedReportChange,
     selectedElementKeys,
     selectedElementSet,
     selectedElementType,
@@ -2787,4 +2954,14 @@ export function useCustomizeReportDesigner() {
     updateTableSetup,
     zoom,
   };
+}
+
+function getLayoutSignature(layout: CustomizeReportLayout) {
+  return JSON.stringify({
+    fields: layout.fields,
+    lines: layout.lines,
+    pageSetup: layout.pageSetup,
+    tableSetup: layout.tableSetup,
+    marginSetup: layout.marginSetup,
+  });
 }

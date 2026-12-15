@@ -25,7 +25,7 @@ export function WarehouseRecordActions({ permissions, warehouse, onDeleteWarehou
         <ModuleTableActionButton
           variant={warehouse.status === "Active" ? "inactive" : "active"}
           onClick={() => onDeleteWarehouse(warehouse)}
-          label={`Set ${warehouse.name} ${warehouse.status === "Active" ? "inactive" : "active"}`}
+          label={`${warehouse.status === "Active" ? "Deactivate" : "Activate"} ${warehouse.name}`}
         />
       ) : null}
     </ModuleTableActions>

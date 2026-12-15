@@ -48,8 +48,8 @@ function ItemPromotionCellContent({
       return <span className="block truncate text-darknavy/70" title={record.item}>{record.item}</span>;
     case "valueLabel":
       return <span className="block truncate font-semibold" title={record.valueLabel}>{record.valueLabel}</span>;
-    case "discountMaintenanceRule":
-      return <span className="block truncate text-darknavy/70" title={record.discountMaintenanceRule}>{record.discountMaintenanceRule}</span>;
+    case "discountsRule":
+      return <span className="block truncate text-darknavy/70" title={record.discountsRule}>{record.discountsRule}</span>;
     case "validity":
       return <span className="block truncate text-darknavy/70" title={record.validity}>{record.validity}</span>;
     case "status":
@@ -69,7 +69,7 @@ function ItemPromotionCellContent({
           <ModuleTableActionLink variant="edit" href={`${ItemPromotionsHref}/edit/${record.id}`} label={`Edit ${record.name}`} />
           <ModuleTableActionButton
             variant={record.status === "Active" ? "inactive" : "active"}
-            label={record.status === "Active" ? `Set ${record.name} inactive` : `Set ${record.name} active`}
+            label={record.status === "Active" ? `Deactivate ${record.name}` : `Activate ${record.name}`}
             onClick={() => onStatusChange(record)}
           />
         </ModuleTableActions>

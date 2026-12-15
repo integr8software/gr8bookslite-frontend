@@ -63,7 +63,7 @@ export function ItemPromotionsFormPage() {
                 className={moduleHeaderActionClassNames.primary}
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
-                Save Promotion
+                Save
               </button>
             ) : null}
           </>
@@ -129,7 +129,7 @@ export function ItemPromotionsFormPage() {
               ))}
             </select>
           </Field>
-          <Field label="Discount Maintenance Rule">
+          <Field label="Discounts Rule">
             <AppAdvancedDropdown
               menuPortal
               options={page.discountOptions}

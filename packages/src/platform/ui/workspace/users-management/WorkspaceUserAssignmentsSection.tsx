@@ -126,7 +126,11 @@ export function WorkspaceUserAssignmentsSection({
 							<option value="">
 								All active companies have been added
 							</option>
-						) : null}
+						) : (
+							<option value="" disabled>
+								Select a company
+							</option>
+						)}
 						{availableCompanies.map((company) => (
 							<option key={company.id} value={company.id}>
 								{company.name}
@@ -138,7 +142,9 @@ export function WorkspaceUserAssignmentsSection({
 					type="button"
 					onClick={onAddCompany}
 					disabled={
-						isReadonly || availableCompanies.length === 0
+						isReadonly ||
+						availableCompanies.length === 0 ||
+						!selectedCompanyId
 					}
 					className="theme-accent-contrast-text inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-skyblue px-4 text-sm font-semibold transition hover:bg-skyblue/85 disabled:cursor-not-allowed disabled:bg-skyblue/35 disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
 				>

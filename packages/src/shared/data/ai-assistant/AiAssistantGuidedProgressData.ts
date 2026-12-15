@@ -420,13 +420,55 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
       },
     ],
   },
+  pcf_rf_count_sheet: {
+    title: "PCF/RF Count Sheet",
+    stages: [
+      {
+        key: "fundType",
+        label: "Fund type",
+        hint: "Petty Cash or Revolving Fund.",
+        steps: ["count_fund_type"],
+        getValue: (flow) => (flow.countFundType === "REVOLVING_FUND" ? "Revolving Fund" : flow.countFundType ? "Petty Cash" : ""),
+      },
+      {
+        key: "fund",
+        label: "Fund",
+        hint: "Choose the fund to count.",
+        steps: ["select_pc_fund"],
+        getValue: (flow) => flow.fundName ?? "",
+      },
+      {
+        key: "next",
+        label: "Next step",
+        hint: "Open a sheet that needs action, or start a new count.",
+        steps: ["count_sheet_action"],
+        // Opening a sheet leaves the chat, so a later stage is only reached through New count.
+        getValue: () => "New count",
+      },
+      {
+        key: "purpose",
+        label: "Purpose",
+        hint: "Regular, Surprise, Turnover or Closure.",
+        steps: ["count_purpose"],
+        getValue: (flow) => (flow.countPurpose ? flow.countPurpose.charAt(0) + flow.countPurpose.slice(1).toLowerCase() : ""),
+      },
+      {
+        key: "incomingCustodian",
+        label: "Incoming custodian",
+        hint: "For a Turnover: the employee taking over the fund.",
+        steps: ["count_incoming_custodian"],
+        getValue: (flow) => (flow.countPurpose === "TURNOVER" ? flow.partyName ?? "" : ""),
+      },
+      { key: "review", label: "Review", hint: "Check the details and open the count sheet form.", steps: ["count_sheet_confirm"] },
+    ],
+  },
 };
 
 /** Skipped label for a finished optional stage that has no answer. */
 export const AiAssistantGuidedSkippedValue = "Skipped";
 
 /**
- * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, CA Settlement, RFP, JV, PCV, PCR, Petty Cash Process, RF, RFR or Revolving Fund Process).
+ * Builds the step tracker shown at the top of the chat for a guided draft flow (PR, PO, APV, DV, PJ, CV, CA, CA Settlement, RFP, JV, PCV, PCR, Petty Cash Process, RF, RFR, Revolving Fund Process or PCF/RF Count Sheet).
  * Stages before the current one are done, the stage holding the current step is current,
  * and the rest are still to do. Returns null for a flow the tracker doesn't cover.
  */

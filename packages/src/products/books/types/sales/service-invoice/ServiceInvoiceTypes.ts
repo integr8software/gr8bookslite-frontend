@@ -33,6 +33,9 @@ export type ServiceInvoiceRecord = {
 	documentDate: string;
 	formValues?: ServiceInvoiceFormValues;
 	invoiceNo: string;
+	/** Receivable account the saved invoice posts to; receipts copied from the invoice credit it. */
+	receivableAccountCode?: string;
+	receivableAccountTitle?: string;
 	referenceNo: string;
 	status: ServiceInvoiceStatus;
 	transactionNo: string;
@@ -103,7 +106,6 @@ export type ServiceInvoiceFormValues = {
 	discountAmount: string;
 	grossAmount: string;
 	salesAssociate: string;
-	residentCustomerCode: string;
 	residentCustomerName: string;
 	recoupment: string;
 	donation: string;
@@ -113,7 +115,7 @@ export type ServiceInvoiceFormValues = {
 	documentDate: string;
 	sjNo: string;
 	joNo: string;
-	poNo: string;
+	customerPoNo: string;
 	invoiceNo: string;
 	referenceNo: string;
 	businessStyle: string;
@@ -121,7 +123,6 @@ export type ServiceInvoiceFormValues = {
 	projectRef: string;
 	projectCode: string;
 	projectName: string;
-	soNo: string;
 	lineEntries: ServiceInvoiceLineEntry[];
 	accountingEntries: ServiceInvoiceAccountingEntry[];
 };

@@ -6,6 +6,7 @@ export type AppAdvancedDropdownOption = {
 	href?: string;
 	label?: string;
 	name: string;
+	pinned?: boolean;
 	selectedDetails?: string;
 	showTooltip?: boolean;
 	value: string;

@@ -14,7 +14,7 @@ export type ModuleSettingsPanelProps = { branches: ModuleSettingsBranchResponseD
 export const ModuleSettingsRegistry: Partial<Record<string, ComponentType<ModuleSettingsPanelProps>>> = {
   CA: dynamic(
     () =>
-      import("@gr8books/frontend/products/books/ui/cash-disbursement/cash-advance/settings/CashAdvanceSettingsPanel").then(
+      import("@gr8books/frontend/products/books/ui/cash-disbursements/cash-advance/settings/CashAdvanceSettingsPanel").then(
         (module) => module.CashAdvanceSettingsPanel,
       ),
     { loading: () => <div className="p-6">Loading Cash Advance settings...</div> },

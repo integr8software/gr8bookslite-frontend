@@ -10,7 +10,7 @@
 | Output VAT | Tax Maintenance default account (`output-sales`) | Posting account titled `Output VAT` |
 | Creditable Withholding Tax | Tax Maintenance default account (`sales-cwt`) | Title match |
 | Sales | Item primary category effective Sales account | Posting `VAT Sales` for VATable lines; otherwise blank |
-| Sales Discount | The line's Discount Maintenance account (`discountMaintenanceId`, copied from the SO line) | Blank, for the user to pick |
+| Sales Discount | The line's Discounts account (`discountMaintenanceId`, copied from the SO line) | Blank, for the user to pick |
 
 - Lines with different Sales or Discount accounts produce one entry per account (`sales:<code>`, `sales-discount:<code>`). The largest entry absorbs rounding, so the entries stay balanced.
 - A code already on the same entry, picked by the user or resolved earlier, is kept. Configured accounts fill only blank codes.
@@ -31,7 +31,7 @@ Regression: none automated for the factories. `SalesInvoiceFactories.test.ts` wa
 
 - Rule (2026-11-23): Due Date = SI Date + payment terms. Example: 17 Nov 2026 + 120 Days = 17 Mar 2027. Month and Year terms clamp to the month end.
 - Frontend: `calculateSalesInvoiceDueDate` recalculates on SI Date, Terms, customer and DR copy. The Due Date field is read-only while Terms is set (helper text "SI Date + terms") and editable only when Terms is blank.
-- Backend: `SalesInvoiceService.resolveHeaderReferences` recomputes `due_date` from `invoiceDate` and the matched term with `calculateTermDueDate` (`gr8bookslite-backend` `src/books/maintenance/terms-maintenance/terms-due-date.util.ts`). Without a matched term it keeps the submitted due date.
+- Backend: `SalesInvoiceService.resolveHeaderReferences` recomputes `due_date` from `invoiceDate` and the matched term with `calculateTermDueDate` (`gr8bookslite-backend` `src/books/financial-setup/payment-terms/terms-due-date.util.ts`). Without a matched term it keeps the submitted due date.
 - Tests: backend `sales-invoice.service.spec.ts` and `terms-due-date.util.spec.ts`.
 
 ## DR Qty / Unserved DR Qty
@@ -85,8 +85,8 @@ Regression: none automated for the factories. `SalesInvoiceFactories.test.ts` wa
 ## Line discounts
 
 - 2026-11-23. Line fields: `discountMaintenanceId`, `discountValueType` ("Percentage" | "Fixed"; older lines count as Fixed), `discountRate` (%), `discount` (amount). Percentage computes the amount as gross × rate (capped at gross) in `getSalesInvoiceItemAmounts`; net, VAT, totals and accounting entries recompute from it.
-- Grid columns: Discount (Discount Maintenance, Sales), Disc. Type, Disc. Rate %, Disc. Amount (`discountColumns` in `ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns.tsx`).
-- Controls (Module Settings > Sales Invoice): "Allow manual line discounts" (off means only the Discount Maintenance pick is editable, and DR-copied lines keep the SO discount read-only) and "Max line discount %" (0 = no limit). `validateSalesInvoiceDiscounts` runs on every save; the backend `assertDiscountsAllowed` checks the same. Lines unchanged from the saved invoice are accepted.
+- Grid columns: Discount (Discounts, Sales), Disc. Type, Disc. Rate %, Disc. Amount (`discountColumns` in `ui/sales/sales-invoice/entries/SalesInvoiceEntryColumns.tsx`).
+- Controls (Module Settings > Sales Invoice): "Allow manual line discounts" (off means only the Discounts pick is editable, and DR-copied lines keep the SO discount read-only) and "Max line discount %" (0 = no limit). `validateSalesInvoiceDiscounts` runs on every save; the backend `assertDiscountsAllowed` checks the same. Lines unchanged from the saved invoice are accepted.
 - Copy From DR keeps a percentage SO discount as Percentage with the same rate; a fixed one is prorated.
 - Tests: `SalesInvoiceValidation.test.ts`, backend `sales-invoice.service.spec.ts`.
 
@@ -121,3 +121,13 @@ Regression: none automated for the factories. `SalesInvoiceFactories.test.ts` wa
 - Adjusted Balance = SI net amount − posted CMs + posted DMs. Draft and For Approval memos are listed but do not change the balance.
 - "Create Credit Memo" / "Create Debit Memo" (shown on saved invoices when the user can create memos) open `/add?source=sales-invoice&siNo=<SI No>&partyCode=<customer>`. `useCreditMemoFormPage` / `useDebitMemoFormPage` set Reference No and select the customer once.
 - Test: none automated (frontend factory test removed 2026-11-23).
+
+## Receipts after the Sales Invoice: CR, OR, AR or PR (2026-12-07)
+
+The sales flow is SQ > SO > DR > SI > receipt, and the receipt can be a Collection Receipt, Official Receipt, Acknowledgement Receipt or Provisional Receipt. OR, AR and PR collect the invoice the same way the CR does. They do not copy from the Sales Quotation directly.
+
+- The SI workflow tracker's Receipts dropdown opens OR, AR and PR at `/add?source=sales-invoice&sourceId=<id>&sourceNo=<transNo>`. In add or edit mode, the item saves and submits the SI first, the same as the CR step (`continueToReceiptRef`). It then opens the receipt if the SI is Posted, or shows `showApprovalRequiredToast` (module `SI`) with the receipt as `returnTo`. In view mode, a Posted SI opens the receipt; any other status shows the approval toast.
+- `useSalesInvoiceReceiptCopy` (`packages/src/products/books/hooks/cash-receipts/official-receipt/`) reads `GET /sales/sales-invoice/:id/receipt-balance`. It builds one copy record with the unpaid balance, the customer, the currency and the receivable account. Each receipt page applies that record once in add mode.
+- The copied line keeps the SI number in `referenceNo`. `ReceiptWorkflowTracker` then shows SQ > SO > DR > SI > Receipts. In add mode it uses `sourceSalesInvoiceId` from the URL until Copy From fills `referenceNo`.
+- CR, OR, AR and PR share one SI balance, which the backend enforces. Rules: `gr8bookslite-backend` `docs/modules/sales/sales-invoice-receipts.md`.
+- Reference Information on OR, AR and PR lists the SI chain (Sales Quotation, Sales Order, Delivery Receipt(s), Sales Invoice) with dates and View links, the same as the Collection Receipt. It uses `useReceiptSalesInvoiceReferenceRows`, and the rows are built by `buildReceiptSalesInvoiceReferenceRows` (`packages/src/products/books/data/cash-receipts/official-receipt/ReceiptSalesInvoiceReferenceData.ts`). Other references keep the single-row fallback.

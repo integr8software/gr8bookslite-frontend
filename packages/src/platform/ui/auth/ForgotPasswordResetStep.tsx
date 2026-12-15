@@ -5,7 +5,10 @@ import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 import { AuthActionStatuses, type AuthActionState } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 import { AuthField } from "@gr8books/frontend/platform/ui/auth/AuthField";
-import { AuthPasswordRequirements } from "@gr8books/frontend/platform/ui/auth/AuthPasswordRequirements";
+import {
+  AuthPasswordMatchHint,
+  AuthPasswordRequirements,
+} from "@gr8books/frontend/platform/ui/auth/AuthPasswordRequirements";
 
 type ForgotPasswordResetStepProps = {
   state: AuthActionState;
@@ -69,18 +72,21 @@ export function ForgotPasswordResetStep({ state, formAction, pending, isResetCom
 
       <AuthPasswordRequirements password={password} />
 
-      <AuthField
-        label="Confirm Password"
-        id="confirm-new-password"
-        name="confirmPassword"
-        type="password"
-        autoComplete="off"
-        placeholder="Please re-enter your new password for confirmation..."
-        value={confirmPassword}
-        onChange={(event) => setConfirmPassword(event.target.value)}
-        errors={state.errors?.confirmPassword}
-        required
-      />
+      <div>
+        <AuthField
+          label="Confirm Password"
+          id="confirm-new-password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="off"
+          placeholder="Please re-enter your new password for confirmation..."
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          errors={state.errors?.confirmPassword}
+          required
+        />
+        <AuthPasswordMatchHint password={password} confirmPassword={confirmPassword} />
+      </div>
 
       <button
         type="submit"

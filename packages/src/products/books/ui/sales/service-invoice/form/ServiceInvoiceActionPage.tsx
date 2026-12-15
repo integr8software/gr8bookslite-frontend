@@ -5,23 +5,24 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { ReceiptText } from "lucide-react";
-import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
-import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/project-maintenance/useProjectMaintenance";
-import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceLookupData";
+import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
+import { createBillingInvoicePartyDetails } from "@gr8books/frontend/products/books/data/sales/billing-invoice/BillingInvoiceData";
+import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { createProjectNameLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
 import { useBillingMaintenanceOptions } from "@gr8books/frontend/products/books/hooks/sales/shared/useBillingMaintenanceOptions";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
-import { PartyManagementDrawer } from "@gr8books/frontend/products/books/ui/party-management/dialogs/PartyManagementDrawer";
+import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
 import { ServiceInvoiceHref } from "@gr8books/frontend/products/books/constants/sales/service-invoice/ServiceInvoiceConstants";
 import { SalesQuotationServicesApprovedStatus, SalesQuotationServicesHref } from "@gr8books/frontend/products/books/constants/sales/sales-quotation-services/SalesQuotationServicesConstants";
 import { fetchSalesQuotationServices, fetchSalesQuotationServicesById } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesApi";
 import { SalesQuotationServicesQueryKeys } from "@gr8books/frontend/products/books/services/sales/sales-quotation-services/SalesQuotationServicesQueryKeys";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/provisional-receipt/ProvisionalReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { ProvisionalReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/provisional-receipt/ProvisionalReceiptConstants";
 import { useServiceInvoiceLinkedReceipts } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoiceLinkedReceipts";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { useServiceInvoiceActionForm } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoice";
@@ -57,8 +58,8 @@ function ServiceInvoiceActionContent() {
   const appliedQuotationId = useRef<string | null>(null);
   const [isReportPreviewOpen, setIsReportPreviewOpen] = useState(false);
   const [isPartyDrawerOpen, setIsPartyDrawerOpen] = useState(false);
-  const partyStore = usePartyManagementStore();
-  const partyQuery = useQuery({ queryKey: PartyManagementQueryKeys.customerOptions("sales-service-invoice"), queryFn: () => fetchPartyOptions("Customer") });
+  const partyStore = usePartiesStore();
+  const partyQuery = useQuery({ queryKey: PartiesQueryKeys.customerOptions("sales-service-invoice"), queryFn: () => fetchPartyOptions("Customer") });
   const projectQuery = useProjectMaintenanceLookup();
   const { responsibilityCenterOptions, termOptions } = useBillingMaintenanceOptions({
     responsibilityCenterFallbackOptions: EmptyLookupOptions,
@@ -109,14 +110,16 @@ function ServiceInvoiceActionContent() {
   const invoiceNo = invoiceForm.values.transactionNo;
   const linkedReceipts = useServiceInvoiceLinkedReceipts(invoiceNo);
   useEffect(() => {
-    if (!sourceQuotationId || !sourceQuotationQuery.isFetched || appliedQuotationId.current === sourceQuotationId) return;
+    // Wait for parties too: the copy takes contact details from the party when the quotation has none.
+    if (!sourceQuotationId || !sourceQuotationQuery.isFetched || partyStore.isLoading || appliedQuotationId.current === sourceQuotationId) return;
     appliedQuotationId.current = sourceQuotationId;
     if (!sourceQuotationQuery.data || sourceQuotationQuery.data.formValues.status !== SalesQuotationServicesApprovedStatus) {
       toast.error("The Service Quotation must be approved before it can be copied into a Service Invoice.");
       return;
     }
-    invoiceForm.copyFromServiceQuotation(sourceQuotationQuery.data);
-  }, [sourceQuotationId, sourceQuotationQuery.data, sourceQuotationQuery.isFetched, invoiceForm.copyFromServiceQuotation]);
+    const { partyCode } = sourceQuotationQuery.data.formValues;
+    invoiceForm.copyFromServiceQuotation(sourceQuotationQuery.data, partyStore.records.find((record) => record.partyCodeNo === partyCode));
+  }, [sourceQuotationId, sourceQuotationQuery.data, sourceQuotationQuery.isFetched, partyStore.isLoading, partyStore.records, invoiceForm.copyFromServiceQuotation]);
   const continueToReceipt = useCallback((code: string) => {
     const receipt = linkedReceipts[code as keyof typeof linkedReceipts]?.find((candidate) => candidate.status !== "Posted");
     if (receipt) {
@@ -157,6 +160,11 @@ function ServiceInvoiceActionContent() {
     },
     [invoiceForm.values.code, invoiceForm.values.name, partyQuery.data],
   );
+  // A saved term stays visible even when it is no longer active.
+  const selectableTermOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
+    const savedTerm = invoiceForm.values.terms;
+    return !savedTerm || termOptions.some((option) => option.value === savedTerm) ? termOptions : [{ name: savedTerm, value: savedTerm }, ...termOptions];
+  }, [invoiceForm.values.terms, termOptions]);
   const projectOptions = useMemo(
     () => createProjectNameLookupOptions({ currentProjectName: invoiceForm.values.projectName, options: projectQuery.data ?? [] }),
     [invoiceForm.values.projectName, projectQuery.data],
@@ -183,16 +191,26 @@ function ServiceInvoiceActionContent() {
     return <ServiceInvoiceNotFound />;
   }
 
+  function fillPartyDetails(partyCode: string, knownParty?: Parameters<typeof createBillingInvoicePartyDetails>[0]) {
+    const party = knownParty ?? (partyCode ? partyStore.records.find((record) => record.partyCodeNo === partyCode) : null);
+    const details = createBillingInvoicePartyDetails(party);
+    invoiceForm.updateField("address", details.address);
+    invoiceForm.updateField("contactPerson", details.contactPerson);
+    invoiceForm.updateField("contactNo", details.contactNo);
+  }
+
   return (
     <>
       <section className="grid gap-5">
         <ServiceInvoiceFormHeader
           mode={mode}
           copyFromRecords={quotationCopyRecords}
-          isCopyFromLoading={availableQuotationsQuery.isFetching}
+          isCopyFromLoading={availableQuotationsQuery.isFetching || partyStore.isLoading}
           onCopyFrom={(ids) => {
             const quotation = approvedQuotations.find((candidate) => candidate.id === ids[0]);
-            if (quotation) invoiceForm.copyFromServiceQuotation(quotation);
+            if (quotation) {
+              invoiceForm.copyFromServiceQuotation(quotation, partyStore.records.find((record) => record.partyCodeNo === quotation.formValues.partyCode));
+            }
           }}
           onPreview={() => setIsReportPreviewOpen(true)}
           onSaveDraft={invoiceForm.saveAsDraft}
@@ -218,14 +236,16 @@ function ServiceInvoiceActionContent() {
         ]} />
         <ServiceInvoiceCustomerFields
           isReadonly={isReadonly}
+          isTransactionNoEditable={invoiceForm.isTransactionNoManual}
+          quotationHref={linkedQuotation ? `${SalesQuotationServicesHref}/view/${linkedQuotation.id}` : undefined}
           values={invoiceForm.values}
           partyOptions={partyOptions}
           customerEmptyMessage={customerEmptyMessage}
           projectOptions={projectOptions}
-          responsibilityCenterOptions={responsibilityCenterOptions}
-          termOptions={termOptions}
+          termOptions={selectableTermOptions}
           canAddParty={partyStore.permissions.canCreate}
           onOpenPartyDrawer={() => setIsPartyDrawerOpen(true)}
+          onPartySelect={fillPartyDetails}
           onUpdateField={invoiceForm.updateField}
         />
         <ModuleReferenceTable
@@ -241,8 +261,6 @@ function ServiceInvoiceActionContent() {
                   href: linkedQuotation ? `${SalesQuotationServicesHref}/view/${linkedQuotation.id}` : undefined,
                 }]
               : []),
-            ...(invoiceForm.values.soNo.trim() ? [{ moduleRefNo: invoiceForm.values.soNo, sourceModule: "Sales Order" }] : []),
-            ...(invoiceForm.values.poNo.trim() ? [{ moduleRefNo: invoiceForm.values.poNo, sourceModule: "Purchase Order" }] : []),
           ]}
         />
         <TransactionSection number={4} title="Service Invoice Details" collapsible flush className="overflow-hidden">
@@ -305,7 +323,7 @@ function ServiceInvoiceActionContent() {
         onClose={() => setIsReportPreviewOpen(false)}
         onGeneratePdf={() => openServiceInvoicePdf(invoiceForm.values)}
       />
-      <PartyManagementDrawer
+      <PartiesDrawer
         isOpen={!isReadonly && isPartyDrawerOpen}
         isPending={partyStore.isMutating}
         records={partyStore.records}
@@ -315,6 +333,7 @@ function ServiceInvoiceActionContent() {
         onCreateParty={(record) => {
           invoiceForm.updateField("name", getPartyDisplayName(record));
           invoiceForm.updateField("code", record.partyCodeNo);
+          fillPartyDetails(record.partyCodeNo, record);
           setIsPartyDrawerOpen(false);
         }}
       />

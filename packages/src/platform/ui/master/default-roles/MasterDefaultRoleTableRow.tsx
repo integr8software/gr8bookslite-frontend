@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Edit3, Eye, RefreshCw, ToggleLeft, ToggleRight } from "lucide-react";
+import { Edit3, Eye, RefreshCw, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import type { Row } from "@tanstack/react-table";
 import {
 	getMasterDefaultRoleEditHref,
@@ -16,12 +16,14 @@ import {
 import { ModuleActionMenu } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 
 export type MasterDefaultRoleTableRowProps = {
+	onDelete?: (record: MasterDefaultRoleRecord) => void;
 	onSyncToCompanies?: (record: MasterDefaultRoleRecord) => void;
 	onToggleStatus: (record: MasterDefaultRoleRecord) => void;
 	row: Row<MasterDefaultRoleRecord>;
 };
 
 export function MasterDefaultRoleTableRow({
+	onDelete,
 	onSyncToCompanies,
 	onToggleStatus,
 	row,
@@ -38,6 +40,7 @@ export function MasterDefaultRoleTableRow({
 					<MasterDefaultRoleCellContent
 						columnId={cell.column.id}
 						record={row.original}
+						onDelete={onDelete}
 						onSyncToCompanies={onSyncToCompanies}
 						onToggleStatus={onToggleStatus}
 					/>
@@ -53,11 +56,13 @@ function isCenteredColumn(columnId: string): boolean {
 
 function MasterDefaultRoleCellContent({
 	columnId,
+	onDelete,
 	onSyncToCompanies,
 	onToggleStatus,
 	record,
 }: {
 	columnId: string;
+	onDelete?: (record: MasterDefaultRoleRecord) => void;
 	onSyncToCompanies?: (record: MasterDefaultRoleRecord) => void;
 	onToggleStatus: (record: MasterDefaultRoleRecord) => void;
 	record: MasterDefaultRoleRecord;
@@ -170,6 +175,13 @@ function MasterDefaultRoleCellContent({
 								icon: StatusIcon,
 								tone: isCurrentlyActive ? "danger" : "primary",
 								onSelect: () => onToggleStatus(record),
+							},
+							{
+								type: "button",
+								label: "Delete",
+								icon: Trash2,
+								tone: "danger",
+								onSelect: () => onDelete?.(record),
 							},
 						]}
 					/>

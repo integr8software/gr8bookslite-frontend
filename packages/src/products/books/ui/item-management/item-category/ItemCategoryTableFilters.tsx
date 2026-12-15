@@ -44,7 +44,7 @@ export function ItemCategoryTableFilters({
 					label="Search item categories"
 					value={query}
 					onChange={onQueryChange}
-					placeholder="Search category, parent, status, or accounting setup"
+					placeholder="Search Item Categories"
 				/>
 				<ModuleTableFilterSelect
 					label="Accounting Setup"
@@ -90,7 +90,7 @@ export function ItemCategoryTableFilters({
 						filteredRows={exportFilteredRows}
 						isFiltered={hasActiveFilters}
 						table={table}
-						title="Item Category"
+						title="Item Categories"
 					/>
 				) : (
 					<span aria-hidden="true" />

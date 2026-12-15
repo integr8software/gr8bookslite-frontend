@@ -1,4 +1,5 @@
 import {
+  workspaceUsersControllerAddExistingV1,
   workspaceUsersControllerCancelInvitationV1,
   workspaceUsersControllerCreateV1,
   workspaceUsersControllerFindAvailableEmployeePartiesV1,
@@ -74,6 +75,29 @@ export async function CreateWorkspaceUser(
   const response = await workspaceUsersControllerCreateV1(
     {
       ...MapWorkspaceUserFormToRequest(values),
+      addOnPayments: addOnPayments?.map((payment) => ({
+        companyId: Number(payment.companyId),
+        paymentAttemptId: Number(payment.paymentAttemptId),
+      })),
+    },
+    {
+      timeout: WorkspaceUserMutationTimeoutMs,
+    },
+  );
+
+  return MapWorkspaceUserApiRecord(response);
+}
+
+export async function AddExistingWorkspaceUser(
+  values: WorkspaceCompanyUserFormValues,
+  addOnPayments?: { companyId: string; paymentAttemptId: string | number }[],
+) {
+  const { companyAssignments, email, partyAssignments } = MapWorkspaceUserFormToRequest(values);
+  const response = await workspaceUsersControllerAddExistingV1(
+    {
+      companyAssignments,
+      email,
+      partyAssignments,
       addOnPayments: addOnPayments?.map((payment) => ({
         companyId: Number(payment.companyId),
         paymentAttemptId: Number(payment.paymentAttemptId),
@@ -183,6 +207,7 @@ export function MapWorkspaceUserApiRecord(
       : "Not yet signed in",
     name: user.name,
     profileImageUrl: user.profileImageUrl ?? undefined,
+    isSharedAccount: "isSharedAccount" in user ? Boolean(user.isSharedAccount) : false,
     status: GetWorkspaceUserStatus(user.status),
   };
 }

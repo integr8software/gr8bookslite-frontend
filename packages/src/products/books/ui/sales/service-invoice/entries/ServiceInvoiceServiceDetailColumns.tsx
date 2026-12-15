@@ -205,7 +205,7 @@ function EntryDropdown({
 	);
 }
 
-/** Service line picker backed by Services Maintenance; keeps a saved value visible even if that service is no longer active. */
+/** Service line picker backed by Services; keeps a saved value visible even if that service is no longer active. */
 function ServiceDropdown({
 	id,
 	name,

@@ -1,74 +1,92 @@
 "use client";
 
 import { PurchaseJournalHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-journal/PurchaseJournalConstants";
-import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-voucher/CashVoucherConstants";
-import { CashAdvanceAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/cash-advance/CashAdvanceConstants";
-import { RequestForPaymentAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/request-for-payment/RequestForPaymentConstants";
+import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
+import { CashAdvanceAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-advance/CashAdvanceConstants";
+import { RequestForPaymentAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
 import {
   fetchRequestForPaymentVoucherCandidates,
   RequestForPaymentVoucherSourceQueryKeys,
   type RequestForPaymentVoucherCandidate,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/request-for-payment/RequestForPaymentVoucherSourceService";
-import { createRequestForPaymentVoucherQuery } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentProcessData";
-import { createRequestForPaymentAssistantDisbursementTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/request-for-payment/RequestForPaymentAssistantPrefillData";
-import { fetchDisbursementTypeLookupOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeLookupApi";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentVoucherSourceService";
+import { createRequestForPaymentVoucherQuery } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentProcessData";
+import { createRequestForPaymentAssistantDisbursementTypeOptions } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentAssistantPrefillData";
+import { fetchDisbursementTypeLookupOptions } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeLookupApi";
 import { JournalVoucherHref } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
-import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/acknowledgement-receipt/AcknowledgementReceiptConstants";
-import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/collection-receipt/CollectionReceiptConstants";
-import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipt/official-receipt/OfficialReceiptConstants";
+import { AcknowledgementReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptConstants";
+import { CollectionReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/collection-receipt/CollectionReceiptConstants";
+import { OfficialReceiptHref } from "@gr8books/frontend/products/books/constants/cash-receipts/official-receipt/OfficialReceiptConstants";
 import {
   fetchCashAdvanceCopyFromCandidates,
   fetchCashAdvanceSettlementCandidates,
   type CashAdvanceCopyFromCandidate,
   type CashAdvanceSettlementCandidate,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
-import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceQueryKeys";
-import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherQueryKeys";
-import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundQueryKeys";
-import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceApi";
-import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-advance/CashAdvanceSettlementApi";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
+import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceQueryKeys";
+import { PettyCashVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherQueryKeys";
+import { RevolvingFundQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund/RevolvingFundQueryKeys";
+import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
+import { fetchCashAdvanceSettlement } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceSettlementApi";
 import {
   describeCashAdvanceSettlement,
   type CashAdvanceAssistantSettlementAction,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/cash-advance/CashAdvanceAssistantSettlementData";
+} from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceAssistantSettlementData";
 import {
   describeFundProcess,
   NewFundVoucherActionValue,
   PettyCashFundProcess,
   type FundProcessConfig,
   type PettyCashAssistantAction,
-} from "@gr8books/frontend/products/books/data/cash-disbursement/petty-cash-voucher/PettyCashAssistantFundData";
-import { RevolvingFundProcess } from "@gr8books/frontend/products/books/data/cash-disbursement/revolving-fund/RevolvingFundAssistantFundData";
+} from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashAssistantFundData";
+import { RevolvingFundProcess } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund/RevolvingFundAssistantFundData";
+import {
+  createCountSheetAddLink,
+  describeCountSheetFollowUps,
+  getAllowedCountPurposes,
+  NewCountSheetActionValue,
+  PcfRfCountPurposeChoices,
+  type PcfRfCountSheetAssistantAction,
+} from "@gr8books/frontend/products/books/data/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetAssistantData";
+import { fetchPcfRfCountSheetList } from "@gr8books/frontend/products/books/services/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetApi";
+import {
+  PcfRfCountSheetFundTypeLabels,
+  PcfRfCountSheetHref,
+  PcfRfTurnoverCountPurpose,
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import type {
+  PcfRfCountPurpose,
+  PcfRfCountSheetFundType,
+} from "@gr8books/frontend/products/books/types/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetTypes";
 import {
   fetchRevolvingFundCopyFromCandidates,
   fetchRevolvingFundList,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund/RevolvingFundApi";
-import { fetchRevolvingFundReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
-import { RevolvingFundAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/revolving-fund/RevolvingFundConstants";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund/RevolvingFundApi";
+import { fetchRevolvingFundReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
+import { RevolvingFundAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/revolving-fund/RevolvingFundConstants";
 import {
   fetchFundBalance,
   fetchFundOptions,
-  FundMaintenanceQueryKeys,
+  FundsQueryKeys,
   type FundReference,
-} from "@gr8books/frontend/products/books/services/financial-maintenance/fund-maintenance/FundMaintenanceApi";
+} from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
 import {
   fetchPettyCashVoucherCopyFromCandidates,
   fetchPettyCashVoucherList,
-} from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-voucher/PettyCashVoucherApi";
-import { fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursement/petty-cash-replenishment/PettyCashReplenishmentApi";
-import { FundMaintenanceHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/fund-maintenance/FundMaintenanceConstants";
-import { PettyCashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursement/petty-cash-voucher/PettyCashVoucherConstants";
-import type { CashAdvanceRecord } from "@gr8books/frontend/products/books/types/cash-disbursement/cash-advance/CashAdvanceTypes";
-import { fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherApi";
-import { fetchCashAdvanceTypes, type CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-maintenance/cash-advance-type/CashAdvanceTypeApi";
-import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-maintenance/useCashAdvanceMaintenanceAccess";
-import { fetchCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursement/cash-voucher/CashVoucherApi";
+} from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-voucher/PettyCashVoucherApi";
+import { fetchPettyCashReplenishmentList } from "@gr8books/frontend/products/books/services/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentApi";
+import { FundsHref } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
+import { PettyCashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-voucher/PettyCashVoucherConstants";
+import type { CashAdvanceRecord } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceTypes";
+import { fetchDisbursementVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherApi";
+import { fetchCashAdvanceTypes, type CashAdvanceType } from "@gr8books/frontend/products/books/services/financial-setup/cash-advance-types/CashAdvanceTypeApi";
+import { useCashAdvanceMaintenanceAccess } from "@gr8books/frontend/products/books/hooks/financial-setup/useCashAdvanceMaintenanceAccess";
+import { fetchCashVoucherList } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
 import { fetchJournalVoucherPaymentSourceUsage } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
 import { JournalVoucherQueryKeys } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherQueryKeys";
 import { isJournalVoucherPaymentSourceAvailable } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherData";
 import {
   CashAdvanceTypeResponseDtoStatus,
-  type FundMaintenanceControllerFindOptionsV1StatusesItem,
+  type FundsControllerFindOptionsV1StatusesItem,
   PartyAccountingAccountOptionResponseDtoStatus,
   ResponsibilityCenterClassificationResponseDtoStatus,
   ResponsibilityCenterTypeResponseDtoStatus,
@@ -112,7 +130,7 @@ import { SendAiAssistantMessage } from "@gr8books/frontend/shared/services/ai-as
 import {
   DisbursementVoucherAddLink,
   DisbursementVoucherCopyFromTarget,
-} from "@gr8books/frontend/products/books/constants/cash-disbursement/disbursement-voucher/DisbursementVoucherConstants";
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
 import { AccountsPayableVoucherHref } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
 import {
   PurchaseOrderHref,
@@ -126,30 +144,30 @@ import {
   ItemActiveStatus,
   ItemTypeOptions,
 } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
-import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/payment-type/PaymentTypeConstants";
-import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/project-maintenance/ProjectMaintenanceConstants";
-import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-maintenance/responsibility-center/ResponsibilityCenterConstants";
+import { PaymentTypeStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/payment-methods/PaymentTypeConstants";
+import { PartyInformationActiveStatus } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceConstants";
+import { ResponsibilityCenterStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/responsibility-centers/ResponsibilityCenterConstants";
 import {
   fetchPartyLookupOptions,
   fetchVendorLookupOptions,
-} from "@gr8books/frontend/products/books/services/party-management/PartyLookupApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+} from "@gr8books/frontend/products/books/services/parties/PartyLookupApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import {
   PartyInformationInitialFormValues,
   applyPartyDefaultAccountingAccounts,
   createPartyInformationRecord,
   getPartyDisplayName,
-} from "@gr8books/frontend/products/books/data/party-management/PartyManagementData";
-import { fetchPartyManagementAccountingOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyEntityTypeOptions } from "@gr8books/frontend/products/books/constants/party-management/PartyManagementConstants";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+} from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { fetchPartiesAccountingOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartyEntityTypeOptions } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import {
-  getPartyManagementNumberSetup,
+  getPartiesNumberSetup,
   getNextPartyCodePreview,
   isPartyCodeAutoGenerated,
-} from "@gr8books/frontend/products/books/services/party-management/PartyManagementNumbering";
+} from "@gr8books/frontend/products/books/services/parties/PartiesNumbering";
 import { ItemInitialFormValues, createItemRecord } from "@gr8books/frontend/products/books/data/item-management/items/ItemManagementData";
 import { ItemCategoryHref, ItemsHref } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import {
@@ -172,23 +190,23 @@ import {
   getNextItemCodePreview,
   isItemCodeAutoGenerated,
 } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementNumbering";
-import { fetchPaymentTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeApi";
-import { PaymentTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/payment-type/PaymentTypeQueryKeys";
+import { fetchPaymentTypes } from "@gr8books/frontend/products/books/services/financial-setup/payment-methods/PaymentTypeApi";
+import { PaymentTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/payment-methods/PaymentTypeQueryKeys";
 import {
   createResponsibilityCenter,
   fetchResponsibilityCenterClassifications,
   fetchResponsibilityCenterTypes,
   fetchResponsibilityCenters,
-} from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterApi";
-import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/responsibility-center/ResponsibilityCenterData";
-import { validateResponsibilityCenterForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/responsibility-center/ResponsibilityCenterValidation";
-import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/responsibility-center/ResponsibilityCenterQueryKeys";
+} from "@gr8books/frontend/products/books/services/financial-setup/responsibility-centers/ResponsibilityCenterApi";
+import { ResponsibilityCenterInitialFormValues } from "@gr8books/frontend/products/books/data/financial-setup/responsibility-centers/ResponsibilityCenterData";
+import { validateResponsibilityCenterForm } from "@gr8books/frontend/products/books/validations/financial-setup/responsibility-centers/ResponsibilityCenterValidation";
+import { ResponsibilityCenterQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/responsibility-centers/ResponsibilityCenterQueryKeys";
 import { fetchJournalVoucherMaintenanceTypes } from "@gr8books/frontend/products/books/services/general-journal/journal-voucher/JournalVoucherService";
-import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursement/disbursement-voucher/DisbursementVoucherQueryKeys";
-import { createPaymentVoucherMaintenanceTypeAccountOptions } from "@gr8books/frontend/products/books/data/cash-disbursement/disbursement-voucher/DisbursementVoucherMaintenanceTypeData";
-import { fetchDisbursementTypes } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeApi";
-import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/disbursement-type/DisbursementTypeQueryKeys";
-import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-maintenance/disbursement-type/DisbursementTypeTypes";
+import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherQueryKeys";
+import { createPaymentVoucherMaintenanceTypeAccountOptions } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherMaintenanceTypeData";
+import { fetchDisbursementTypes } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeApi";
+import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeQueryKeys";
+import type { DisbursementType } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 import {
   applyAssistantDvDisbursementType,
@@ -203,12 +221,12 @@ import { validateAssistantDvLineDrafts } from "@gr8books/frontend/shared/validat
 import type {
   ResponsibilityCenter,
   ResponsibilityCenterFormValues,
-} from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+} from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import {
   fetchAccountsPayableVoucherCopyFromCandidates,
   fetchAccountsPayableVoucherPostingAccountOptions,
 } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
-import { ChartsOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-maintenance/charts-of-accounts/ChartsOfAccountsConstants";
+import { ChartOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { GetAuthProfileAccess, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import {
@@ -228,10 +246,10 @@ import { fetchPurchaseRequests } from "@gr8books/frontend/products/books/service
 import { getPurchaseOrderUsedSourceNos } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { PurchaseRequestQueryKeys } from "@gr8books/frontend/products/books/services/purchasing/purchase-request/PurchaseRequestQueryKeys";
 import type { PurchaseRequestRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
-import { createProject, fetchProjectOptions } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceApi";
-import { ProjectMaintenanceInitialFormValues } from "@gr8books/frontend/products/books/data/financial-maintenance/project-maintenance/ProjectMaintenanceData";
-import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-maintenance/project-maintenance/ProjectMaintenanceValidation";
-import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-maintenance/project-maintenance/ProjectMaintenanceQueryKeys";
+import { createProject, fetchProjectOptions } from "@gr8books/frontend/products/books/services/financial-setup/project-maintenance/ProjectMaintenanceApi";
+import { ProjectMaintenanceInitialFormValues } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceData";
+import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-setup/project-maintenance/ProjectMaintenanceValidation";
+import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/project-maintenance/ProjectMaintenanceQueryKeys";
 import type { PurchaseOrderRecord } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import type {
@@ -242,18 +260,18 @@ import type {
   AiAssistantSuggestedChoice,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/party-management/PartyLookupTypes";
-import type { PartyInformationFormValues, PartyType } from "@gr8books/frontend/products/books/types/party-management/PartyManagementTypes";
+import type { PartyLookupOption } from "@gr8books/frontend/products/books/types/parties/PartyLookupTypes";
+import type { PartyInformationFormValues, PartyType } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import type { ItemFormValues, ItemType } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-maintenance/payment-type/PaymentTypeTypes";
+import type { PaymentTypeRecord } from "@gr8books/frontend/products/books/types/financial-setup/payment-methods/PaymentTypeTypes";
 import type {
   ProjectMaintenanceFormValues,
   ProjectMaintenanceLookupOption,
-} from "@gr8books/frontend/products/books/types/financial-maintenance/project-maintenance/ProjectMaintenanceTypes";
+} from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
-  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement / Petty Cash / Revolving Fund Process", value: "prepare_purchase_documents", document: "choose_purchase_document" },
+  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement / Petty Cash / Revolving Fund Process / Count Sheet", value: "prepare_purchase_documents", document: "choose_purchase_document" },
   { label: "Open Purchase Request", value: "Open Purchase Request" },
   { label: "Open Disbursement Voucher", value: "Open Disbursement Voucher" },
 ];
@@ -276,6 +294,7 @@ const GuidedDocuments = {
   RevolvingFund: "revolving_fund",
   RevolvingFundReplenishment: "revolving_fund_replenishment",
   RevolvingFundProcess: "revolving_fund_process",
+  PcfRfCountSheet: "pcf_rf_count_sheet",
 } as const;
 
 const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
@@ -307,6 +326,11 @@ const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
     label: "Revolving Fund Process (Fund / Spend / Replenish / Pay / Count / Close)",
     value: "check_revolving_fund",
     document: GuidedDocuments.RevolvingFundProcess,
+  },
+  {
+    label: "PCF/RF Count Sheet (Count / Approve / Settle)",
+    value: "prepare_pcf_rf_count_sheet",
+    document: GuidedDocuments.PcfRfCountSheet,
   },
 ];
 
@@ -342,6 +366,7 @@ const GuidedSteps = {
   PjLines: "pj_lines",
   SelectCashAdvance: "select_cash_advance",
   SelectRequestForPayment: "select_request_for_payment",
+  RfpPaymentAmount: "rfp_payment_amount",
   SelectCaToSettle: "select_ca_to_settle",
   CaSettlementAction: "ca_settlement_action",
   CaType: "ca_type",
@@ -359,6 +384,11 @@ const GuidedSteps = {
   PettyCashVoucherConfirm: "petty_cash_voucher_confirm",
   SelectPcvForPcr: "select_pcv_for_pcr",
   PcFundAction: "pc_fund_action",
+  CountFundType: "count_fund_type",
+  CountSheetAction: "count_sheet_action",
+  CountPurpose: "count_purpose",
+  CountIncomingCustodian: "count_incoming_custodian",
+  CountSheetConfirm: "count_sheet_confirm",
 } as const;
 
 type RequestedItem = { name: string; quantity?: number };
@@ -403,6 +433,8 @@ type GuidedFlow = {
   amount?: number;
   purpose?: string;
   receiptType?: GuidedReceiptType;
+  /** RFP to pay from a CV/DV: the chosen request and what is left of it. */
+  rfpSource?: { id: string; transactionNo: string; availableAmount: number; currency: string };
   /** Liquidation JV source: a posted Cash Voucher or Disbursement Voucher release. */
   jvSourceKind?: "CV" | "DV";
   /** CA settlement: the chosen Cash Advance, where it stands, and the next steps the chat can open. */
@@ -414,6 +446,11 @@ type GuidedFlow = {
   fundName?: string;
   pcMessage?: string;
   pcActions?: PettyCashAssistantAction[];
+  /** PCF/RF Count Sheet: the fund type and purpose, the fund's sheets that need action, and the incoming custodian (partyId/partyName) of a Turnover. */
+  countFundType?: PcfRfCountSheetFundType;
+  countPurpose?: PcfRfCountPurpose;
+  countMessage?: string;
+  countActions?: PcfRfCountSheetAssistantAction[];
 };
 
 type GuidedSourceRecord = NonNullable<AiAssistantSuggestedChoice["record"]>;
@@ -482,7 +519,7 @@ export function useAiAssistantChat() {
   const [dvLinesError, setDvLinesError] = useState("");
   // Line waiting for a Disbursement Type created from the chat; null when the drawer is closed.
   const [dvTypeDrawerLineKey, setDvTypeDrawerLineKey] = useState<string | null>(null);
-  const partyManagement = usePartyManagementStore();
+  const parties = usePartiesStore();
   const transactionNumberSetup = useTransactionNumberSetupStore();
   const itemNumberSetup = useMemo(
     () => getItemNumberSetup(transactionNumberSetup.setups, activeBranchId),
@@ -490,7 +527,7 @@ export function useAiAssistantChat() {
   );
   const itemCodeAutoGenerated = isItemCodeAutoGenerated(itemNumberSetup);
   const partyNumberSetup = useMemo(
-    () => getPartyManagementNumberSetup(transactionNumberSetup.setups, activeBranchId),
+    () => getPartiesNumberSetup(transactionNumberSetup.setups, activeBranchId),
     [activeBranchId, transactionNumberSetup.setups],
   );
   const partyCodeAutoGenerated = isPartyCodeAutoGenerated(partyNumberSetup);
@@ -510,9 +547,12 @@ export function useAiAssistantChat() {
   const isProjectPickerActive = guidedFlow?.step === GuidedSteps.Project;
   const isResponsibilityCenterPickerActive = guidedFlow?.step === GuidedSteps.ResponsibilityCenter;
   // The CA's Advance Recipient uses the payee picker, limited to employees.
+  // A Turnover count's incoming custodian uses it too.
+  const isCountCustodianPickerActive = guidedFlow?.step === GuidedSteps.CountIncomingCustodian;
   const isDvPartyPickerActive =
-    (isDvLikeDocument(guidedFlow?.document) || guidedFlow?.document === GuidedDocuments.CashAdvance) && guidedFlow?.step === GuidedSteps.DvPayee;
-  const payeePartyType = guidedFlow?.document === GuidedDocuments.CashAdvance ? "EMPLOYEE" : "ALL";
+    ((isDvLikeDocument(guidedFlow?.document) || guidedFlow?.document === GuidedDocuments.CashAdvance) && guidedFlow?.step === GuidedSteps.DvPayee) ||
+    isCountCustodianPickerActive;
+  const payeePartyType = guidedFlow?.document === GuidedDocuments.CashAdvance || isCountCustodianPickerActive ? "EMPLOYEE" : "ALL";
   const isCaTypePickerActive = guidedFlow?.document === GuidedDocuments.CashAdvance && guidedFlow.step === GuidedSteps.CaType;
   const isCashAdvanceSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectCashAdvance;
   // A liquidation JV's settlement: a reimbursement for a DV/CV, or a refund (return fund) for a receipt.
@@ -529,10 +569,14 @@ export function useAiAssistantChat() {
   const isCaSettlementPickerActive = guidedFlow?.step === GuidedSteps.SelectCaToSettle;
   const isPcFundPickerActive = guidedFlow?.step === GuidedSteps.SelectPcFund;
   const isPcvForPcrPickerActive = guidedFlow?.step === GuidedSteps.SelectPcvForPcr;
-  const fundProcess = getFundProcess(guidedFlow?.document);
-  // A new PCV/RF needs an active fund; the fund status covers every fund that is not closed.
-  const pcFundStatuses: FundMaintenanceControllerFindOptionsV1StatusesItem[] =
-    guidedFlow && isFundVoucherDocument(guidedFlow.document) ? ["ACTIVE"] : ["PENDING", "ACTIVE", "SUSPENDED", "FOR_CLOSURE"];
+  const fundProcess = getFlowFundProcess(guidedFlow);
+  // A new PCV/RF needs an active fund; a count takes the funds the count sheet form accepts; the fund status covers every fund that is not closed.
+  const pcFundStatuses: FundsControllerFindOptionsV1StatusesItem[] =
+    guidedFlow && isFundVoucherDocument(guidedFlow.document)
+      ? ["ACTIVE"]
+      : guidedFlow?.document === GuidedDocuments.PcfRfCountSheet
+        ? ["ACTIVE", "SUSPENDED", "FOR_CLOSURE"]
+        : ["PENDING", "ACTIVE", "SUSPENDED", "FOR_CLOSURE"];
   const cashAdvanceSourceTarget = guidedFlow?.document === GuidedDocuments.CashVoucher ? "cash-voucher" : DisbursementVoucherCopyFromTarget;
   const isPaymentMethodPickerActive =
     (guidedFlow?.document === GuidedDocuments.DisbursementVoucher || guidedFlow?.document === GuidedDocuments.RequestForPayment) &&
@@ -690,7 +734,7 @@ export function useAiAssistantChat() {
   });
   const fundsQuery = useQuery({
     queryKey: [
-      ...FundMaintenanceQueryKeys.options(activeCompanyId, { classification: fundProcess.fundType, branchUnitId: activeBranchId, statuses: pcFundStatuses }),
+      ...FundsQueryKeys.options(activeCompanyId, { classification: fundProcess.fundType, branchUnitId: activeBranchId, statuses: pcFundStatuses }),
       "ai-assistant",
     ],
     queryFn: () => fetchFundOptions({ classification: fundProcess.fundType, branchUnitId: activeBranchId, statuses: pcFundStatuses }),
@@ -717,10 +761,10 @@ export function useAiAssistantChat() {
     staleTime: 30_000,
     retry: false,
   });
-  // Same default accounts as Party Management's drawer, so a party added in the chat gets its required accounts.
+  // Same default accounts as Parties's drawer, so a party added in the chat gets its required accounts.
   const partyAccountingOptionsQuery = useQuery({
-    queryKey: PartyManagementQueryKeys.accountingOptions(),
-    queryFn: fetchPartyManagementAccountingOptions,
+    queryKey: PartiesQueryKeys.accountingOptions(),
+    queryFn: fetchPartiesAccountingOptions,
     enabled: isMissingPartyFormActive && activeCompanyId !== null,
     retry: false,
     staleTime: 5 * 60 * 1000,
@@ -750,7 +794,7 @@ export function useAiAssistantChat() {
   );
   const vendorLookupQuery = useQuery({
     queryKey: [
-      ...PartyManagementQueryKeys.lookups({
+      ...PartiesQueryKeys.lookups({
         detail: "complete",
         partyType: "VENDOR",
         search: guidedLookupSearchText.trim(),
@@ -764,7 +808,7 @@ export function useAiAssistantChat() {
   });
   const dvPartyLookupQuery = useQuery({
     queryKey: [
-      ...PartyManagementQueryKeys.lookups({
+      ...PartiesQueryKeys.lookups({
         detail: "complete",
         partyType: payeePartyType,
         search: guidedLookupSearchText.trim(),
@@ -1063,6 +1107,8 @@ export function useAiAssistantChat() {
     if (isDvPartyPickerActive) {
       return (dvPartyLookupQuery.data ?? [])
         .filter((party) => party.status === PartyInformationActiveStatus)
+        // A Turnover hands the fund to someone else, so the current custodian is not offered.
+        .filter((party) => !isCountCustodianPickerActive || party.partyId !== guidedFlow?.fund?.custodian.id)
         .filter(
           (party) =>
             !search ||
@@ -1149,6 +1195,8 @@ export function useAiAssistantChat() {
     guidedFlow?.defaultPaymentTypeName,
     guidedLookupSearchText,
     isDvPartyPickerActive,
+    isCountCustodianPickerActive,
+    guidedFlow?.fund?.custodian.id,
     isCaTypePickerActive,
     activeCashAdvanceTypes,
     isPaymentMethodPickerActive,
@@ -1215,6 +1263,7 @@ export function useAiAssistantChat() {
     );
   const canOfferPartyCreation =
     (isDvPartyPickerActive || isPartyPickerActive) &&
+    !isCountCustodianPickerActive &&
     searchedPartyName.length > 1 &&
     !partyLookupSource.some((party) =>
       [party.partyName, party.partyCode, party.name, party.value].some(
@@ -1801,6 +1850,8 @@ export function useAiAssistantChat() {
                   ? { document, step: GuidedSteps.SelectPcvForPcr }
                   : isFundProcessDocument(document)
                   ? { document, step: GuidedSteps.SelectPcFund }
+                  : document === GuidedDocuments.PcfRfCountSheet
+                  ? { document, step: GuidedSteps.CountFundType }
                   : { document, step: GuidedSteps.DvSourceChoice };
     const assistantMessage = getGuidedQuestion(nextFlow);
     const progressTitle = getAssistantGuidedProgress(nextFlow)?.title;
@@ -1901,6 +1952,11 @@ export function useAiAssistantChat() {
 
     if (activeFlow.document === GuidedDocuments.CashAdvanceSettlement) {
       void handleCashAdvanceSettlementGuidedResponse(activeFlow, normalized, matchingSource, appendAssistant);
+      return;
+    }
+
+    if (activeFlow.document === GuidedDocuments.PcfRfCountSheet) {
+      void handleCountSheetGuidedResponse(activeFlow, normalized, matchingSource, matchingParty, appendAssistant);
       return;
     }
 
@@ -2580,7 +2636,7 @@ export function useAiAssistantChat() {
         if (!party) {
           if (typed && !typed.startsWith("__")) {
             openMissingPartyForm(typed);
-            appendAssistant(`“${typed}” isn’t an active employee yet. Fill in the form below to add it to Party Management.`);
+            appendAssistant(`“${typed}” isn’t an active employee yet. Fill in the form below to add it to Parties.`);
             return;
           }
           appendAssistant("Choose an active employee from the suggestions. Search by name or code.");
@@ -2855,6 +2911,167 @@ export function useAiAssistantChat() {
   }
 
   /**
+   * PCF/RF Count Sheet: choose the fund type and fund, see the fund's sheets that need action, or prepare a new count
+   * (purpose, and the incoming custodian of a Turnover). The chat only opens forms; the user counts and saves.
+   */
+  async function handleCountSheetGuidedResponse(
+    flow: GuidedFlow,
+    normalized: string,
+    source: GuidedSourceRecord | undefined,
+    selectedParty: GuidedParty | undefined,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    let nextFlow: GuidedFlow;
+
+    switch (flow.step) {
+      case GuidedSteps.CountFundType: {
+        const fundType = (["PETTY_CASH", "REVOLVING_FUND"] as const).find(
+          (candidate) => candidate.toLowerCase() === normalized || PcfRfCountSheetFundTypeLabels[candidate].toLowerCase() === normalized,
+        );
+        if (!fundType) {
+          appendAssistant("Choose Petty Cash or Revolving Fund.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setSourceSearchText("");
+        nextFlow = { document: flow.document, step: GuidedSteps.SelectPcFund, countFundType: fundType };
+        break;
+      }
+      case GuidedSteps.SelectPcFund: {
+        const fund = source?.kind === "fund" ? fundsQuery.data?.find((candidate) => candidate.id === source.id) : undefined;
+        if (!fund) {
+          appendAssistant(
+            `Choose a ${getFlowFundProcess(flow).fundLabel} from the results. Search by fund code, name or custodian.`,
+            getGuidedQuestion(flow).choices,
+          );
+          return;
+        }
+        setSourceSearchText("");
+        await showCountSheetStatus(flow, fund, appendAssistant);
+        return;
+      }
+      case GuidedSteps.CountSheetAction: {
+        if (normalized === "__choose_other_fund__") {
+          setSourceSearchText("");
+          nextFlow = { document: flow.document, step: GuidedSteps.SelectPcFund, countFundType: flow.countFundType };
+          break;
+        }
+        const action = flow.countActions?.find((candidate) => candidate.value.toLowerCase() === normalized);
+        if (!action || !flow.fund) {
+          appendAssistant("Choose one of the options below, or choose another fund.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        if (action.value === NewCountSheetActionValue) {
+          const purposes = getAllowedCountPurposes(flow.fund.status);
+          nextFlow =
+            purposes.length === 1
+              ? { ...flow, countPurpose: purposes[0], step: GuidedSteps.CountSheetConfirm }
+              : { ...flow, countPurpose: undefined, step: GuidedSteps.CountPurpose };
+          break;
+        }
+        setGuidedFlow(null);
+        appendAssistant(action.reply);
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(action.href);
+        return;
+      }
+      case GuidedSteps.CountPurpose: {
+        const purpose = flow.fund
+          ? getAllowedCountPurposes(flow.fund.status).find(
+              (candidate) =>
+                candidate.toLowerCase() === normalized ||
+                PcfRfCountPurposeChoices.find((choice) => choice.purpose === candidate)?.label.toLowerCase() === normalized,
+            )
+          : undefined;
+        if (!purpose) {
+          appendAssistant("Choose the purpose of the count.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        nextFlow =
+          purpose === PcfRfTurnoverCountPurpose
+            ? { ...flow, countPurpose: purpose, step: GuidedSteps.CountIncomingCustodian }
+            : { ...flow, countPurpose: purpose, partyId: undefined, partyName: undefined, step: GuidedSteps.CountSheetConfirm };
+        break;
+      }
+      case GuidedSteps.CountIncomingCustodian: {
+        if (!selectedParty) {
+          appendAssistant("Choose an active employee from the suggestions. Search by name or code.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        if (selectedParty.id === flow.fund?.custodian.id) {
+          appendAssistant(`${selectedParty.name} is already the custodian. Choose the employee taking over the fund.`, getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedLookupSearchText("");
+        nextFlow = { ...flow, partyId: selectedParty.id, partyCode: selectedParty.code, partyName: selectedParty.name, step: GuidedSteps.CountSheetConfirm };
+        break;
+      }
+      case GuidedSteps.CountSheetConfirm: {
+        if (normalized === "__restart__") {
+          startGuidedSession(GuidedDocuments.PcfRfCountSheet, "Start a new PCF/RF Count Sheet");
+          return;
+        }
+        if (normalized !== "__prepare__" || !flow.fund || !flow.countFundType || !flow.countPurpose) {
+          appendAssistant("Choose whether to open the form, start over, or cancel.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant(
+          `I’ll open a ${PcfRfCountSheetFundTypeLabels[flow.countFundType]} count sheet for ${flow.fund.fundName}. Count the cash by denomination, review the variance, then save or submit.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(
+          createCountSheetAddLink(PcfRfCountSheetHref, {
+            fundType: flow.countFundType,
+            fundId: flow.fund.id,
+            countPurpose: flow.countPurpose,
+            incomingCustodianPartyId: flow.partyId,
+          }),
+        );
+        return;
+      }
+      default:
+        return;
+    }
+
+    setGuidedFlow(nextFlow);
+    const nextPrompt = getGuidedQuestion(nextFlow);
+    appendAssistant(nextPrompt.message, nextPrompt.choices);
+  }
+
+  /** Lists the fund's count sheets that still need action, read fresh, and offers a new count. */
+  async function showCountSheetStatus(
+    flow: GuidedFlow,
+    fund: FundReference,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    const chatSession = chatSessionRef.current;
+    try {
+      const branch = activeBranchId ? { branchUnitId: activeBranchId } : {};
+      // shortcut: the count sheet list has no fund filter, so the latest 100 per status are filtered here; add a server fundId filter if funds outgrow it.
+      const results = await Promise.all([
+        ...(["DRAFT", "FOR_APPROVAL", "DISAPPROVED"] as const).map((status) => fetchPcfRfCountSheetList({ status, limit: 100, ...branch })),
+        ...(["UNSETTLED", "PARTIAL"] as const).map((settlementStatus) => fetchPcfRfCountSheetList({ settlementStatus, limit: 100, ...branch })),
+      ]);
+      if (chatSession !== chatSessionRef.current) return;
+      const { message, actions } = describeCountSheetFollowUps(
+        fund,
+        results.flatMap((result) => result.records),
+        {
+          canCreate: fundPermissions.canCreateCountSheet,
+          countSheetHref: PcfRfCountSheetHref,
+          money: (value) => formatCurrency(value, fund.currencyCode || "PHP"),
+        },
+      );
+      const nextFlow: GuidedFlow = { ...flow, fund, fundName: fund.fundName, step: GuidedSteps.CountSheetAction, countMessage: message, countActions: actions };
+      setGuidedFlow(nextFlow);
+      appendAssistant(message, getGuidedQuestion(nextFlow).choices);
+    } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
+      appendAssistant(getApiErrorMessage(error, `Unable to load the count sheets of ${fund.fundName}.`), getGuidedQuestion(flow).choices);
+    }
+  }
+
+  /**
    * Petty Cash and Revolving Fund processes, same pattern as the Cash Advance flows: a PCV/RF draft paid from a fund, a
    * PCR/RFR copying a released voucher, or a fund's status from the server fund balance with the next steps. The chat
    * only opens forms; the user saves.
@@ -2876,10 +3093,10 @@ export function useAiAssistantChat() {
         if (normalized === "__new_fund__") {
           setGuidedFlow(null);
           appendAssistant(
-            `I’ll open Fund Maintenance. Add the fund with its custodian, Responsibility Center and fund account. It starts Pending; come back to the ${process.processLabel} and I’ll prepare the funding voucher.`,
+            `I’ll open Funds. Add the fund with its custodian, Responsibility Center and fund account. It starts Pending; come back to the ${process.processLabel} and I’ll prepare the funding voucher.`,
           );
           window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
-          router.push(FundMaintenanceHref);
+          router.push(FundsHref);
           return;
         }
         const fund = source?.kind === "fund" ? fundsQuery.data?.find((candidate) => candidate.id === source.id) : undefined;
@@ -2994,7 +3211,7 @@ export function useAiAssistantChat() {
       // shortcut: PCV/PCR and RF/RFR lists have no fund filter, so the latest 100 per status are filtered here; add a server fundId filter if funds outgrow it.
       const [balance, replenishable, pcvsForApproval, approvedPcvs, pcrsForApproval, approvedPcrs] = await Promise.all([
         queryClient.fetchQuery({
-          queryKey: FundMaintenanceQueryKeys.balance(activeCompanyId, fund.id),
+          queryKey: FundsQueryKeys.balance(activeCompanyId, fund.id),
           queryFn: () => fetchFundBalance(fund.id),
           staleTime: 0,
         }),
@@ -3220,18 +3437,56 @@ export function useAiAssistantChat() {
           break;
         }
         const documentLabel = getGuidedDocumentLabel(flow.document);
-        if (source?.kind !== GuidedDocuments.RequestForPayment) {
+        const request =
+          source?.kind === GuidedDocuments.RequestForPayment
+            ? sourceRequestForPaymentCandidatesQuery.data?.find((candidate) => candidate.id === source.id)
+            : undefined;
+        if (!request) {
           appendAssistant(`Choose a Request for Payment from the results, or start a blank ${documentLabel}.`, getGuidedQuestion(flow).choices);
           return;
         }
+        nextFlow = {
+          ...flow,
+          rfpSource: {
+            id: request.id,
+            transactionNo: request.transactionNo,
+            availableAmount: Number(request.availableAmount) || 0,
+            currency: request.currency || "PHP",
+          },
+          step: GuidedSteps.RfpPaymentAmount,
+        };
+        break;
+      }
+      case GuidedSteps.RfpPaymentAmount: {
+        const request = flow.rfpSource;
+        if (!request) {
+          nextFlow = { ...flow, step: GuidedSteps.SelectRequestForPayment };
+          break;
+        }
+        const amount = normalized === "__pay_full__" ? undefined : parseAssistantAmount(value);
+        if (amount === null) {
+          appendAssistant("Type an amount greater than zero, for example 5000 or 5,000.50, or pay the full balance.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        if (amount !== undefined && amount > request.availableAmount) {
+          appendAssistant(
+            `${request.transactionNo} has only ${request.currency} ${formatSourceAmount(request.availableAmount)} left to pay. Type a smaller amount, or pay the full balance.`,
+            getGuidedQuestion(flow).choices,
+          );
+          return;
+        }
+        const documentLabel = getGuidedDocumentLabel(flow.document);
+        const isPartial = amount !== undefined && amount < request.availableAmount;
         setGuidedFlow(null);
         appendAssistant(
-          `I’ll prepare a ${documentLabel} that pays ${source.transactionNo}. Review the copied payee, lines and amount in the form before saving.`,
+          isPartial
+            ? `I’ll prepare a ${documentLabel} that pays ${request.currency} ${formatSourceAmount(amount)} of ${request.transactionNo}; ${request.currency} ${formatSourceAmount(request.availableAmount - amount)} will remain. The amount is applied to the request lines in order. Review the copied payee, lines and amount in the form before saving.`
+            : `I’ll prepare a ${documentLabel} that pays the ${request.currency} ${formatSourceAmount(request.availableAmount)} left on ${request.transactionNo}. Review the copied payee, lines and amount in the form before saving.`,
         );
         window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
-        // Same hand-off as the RFP's process tracker: the voucher form copies the request's remaining balance.
+        // Same hand-off as the RFP's process tracker; sourceRfpAmount makes the voucher form copy only part of the balance.
         router.push(
-          `${flow.document === GuidedDocuments.CashVoucher ? CashVoucherAddLink : DisbursementVoucherAddLink}?${createRequestForPaymentVoucherQuery({ id: source.id, transactionNo: source.transactionNo })}`,
+          `${flow.document === GuidedDocuments.CashVoucher ? CashVoucherAddLink : DisbursementVoucherAddLink}?${createRequestForPaymentVoucherQuery(request, isPartial ? amount : undefined)}`,
         );
         return;
       }
@@ -3290,7 +3545,7 @@ export function useAiAssistantChat() {
         if (!party) {
           if (value.trim() && !value.trim().startsWith("__")) {
             openMissingPartyForm(value.trim());
-            appendAssistant(`“${value.trim()}” isn’t an active Party yet. Fill in the form below to add it to Party Management.`);
+            appendAssistant(`“${value.trim()}” isn’t an active Party yet. Fill in the form below to add it to Parties.`);
             return;
           }
           appendAssistant("Choose an active Party from the suggestions. Search by its name or code.");
@@ -3495,7 +3750,7 @@ export function useAiAssistantChat() {
     try {
       vendors = await queryClient.fetchQuery({
         queryKey: [
-          ...PartyManagementQueryKeys.lookups({ detail: "complete", partyType: "VENDOR", search: typedName }),
+          ...PartiesQueryKeys.lookups({ detail: "complete", partyType: "VENDOR", search: typedName }),
           activeCompanyId,
         ],
         queryFn: () => fetchVendorLookupOptions({ search: typedName }),
@@ -3523,11 +3778,11 @@ export function useAiAssistantChat() {
       setGuidedLookupSearchText("");
       setGuidedFlow(nextFlow);
       const nextPrompt = getGuidedQuestion(nextFlow);
-      appendAssistant(`I selected ${vendorParty.name} from Party Management. ${nextPrompt.message}`, nextPrompt.choices);
+      appendAssistant(`I selected ${vendorParty.name} from Parties. ${nextPrompt.message}`, nextPrompt.choices);
       return;
     }
 
-    // New supplier: show the in-chat Party form. Saving it creates the Vendor in Party Management.
+    // New supplier: show the in-chat Party form. Saving it creates the Vendor in Parties.
     if (
       flow.document === GuidedDocuments.PurchaseOrder ||
       flow.document === GuidedDocuments.AccountsPayableVoucher ||
@@ -3536,14 +3791,14 @@ export function useAiAssistantChat() {
       setGuidedFlow({ ...flow, supplierId: undefined, supplierCode: undefined, supplierName: typedName, step: GuidedSteps.PurchaseOrderSupplierCustom });
       openMissingPartyForm(typedName);
       appendAssistant(
-        `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Party Management. ${getGuidedDocumentLabel(flow.document)} needs an active Vendor.`,
+        `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Parties. ${getGuidedDocumentLabel(flow.document)} needs an active Vendor.`,
       );
       return;
     }
     setGuidedFlow({ ...flow, supplierId: undefined, supplierCode: undefined, supplierName: typedName, step: GuidedSteps.SupplierCustom });
     openMissingPartyForm(typedName);
     appendAssistant(
-      `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Party Management, or use it as a supplier suggestion only.`,
+      `“${typedName}” isn’t an active Vendor yet. Fill in the form below to add it to Parties, or use it as a supplier suggestion only.`,
       [
         { label: "Use as suggestion only", value: "__use_supplier_suggestion__" },
         { label: "Skip supplier", value: "__skip_supplier__" },
@@ -3809,7 +4064,7 @@ export function useAiAssistantChat() {
       setMissingPartyError("Enter a party code because party numbering is set to manual.");
       return;
     }
-    if (!partyManagement.permissions.canCreate) {
+    if (!parties.permissions.canCreate) {
       setMissingPartyError("You do not have permission to create Party records.");
       return;
     }
@@ -3832,13 +4087,13 @@ export function useAiAssistantChat() {
         defaultTaxTreatment: missingPartyType === "Vendor" ? "Inclusive" : "None",
         employeePayableAccount: missingPartyType === "Employee" ? missingPartyEmployeePayableAccount : "",
       };
-      // Fill the party type's other required accounts from the company defaults, like Party Management does.
+      // Fill the party type's other required accounts from the company defaults, like Parties does.
       const accountingAccounts = applyPartyDefaultAccountingAccounts(
         formValues,
         [missingPartyType],
         partyAccountingOptionsQuery.data?.defaultAccounts,
       );
-      const createdParty = await partyManagement.addRecord(createPartyInformationRecord({ ...formValues, ...accountingAccounts }));
+      const createdParty = await parties.addRecord(createPartyInformationRecord({ ...formValues, ...accountingAccounts }));
       if (chatSession !== chatSessionRef.current) return;
       const party: GuidedParty = {
         id: createdParty.id,
@@ -3875,8 +4130,8 @@ export function useAiAssistantChat() {
       const nextPrompt = getGuidedQuestion(nextFlow);
       setMessages((current) => [
         ...current,
-        { role: "user", content: `Add ${party.name} to Party Management` },
-        { role: "assistant", content: `${party.name} was added to Party Management and selected for this draft. ${nextPrompt.message}` },
+        { role: "user", content: `Add ${party.name} to Parties` },
+        { role: "assistant", content: `${party.name} was added to Parties and selected for this draft. ${nextPrompt.message}` },
       ]);
       setSuggestedChoices(nextPrompt.choices);
     } catch (error) {
@@ -3974,6 +4229,8 @@ export function useAiAssistantChat() {
               ? "Search or type a Responsibility Center..."
             : guidedFlow?.step === GuidedSteps.CaAmount
               ? "Type the amount, for example 2500..."
+            : guidedFlow?.step === GuidedSteps.RfpPaymentAmount
+              ? "Type a partial amount, for example 5000..."
             : guidedFlow?.step === GuidedSteps.CaPurpose
               ? "Type the purpose of the advance..."
             : guidedFlow?.step === GuidedSteps.ProjectCustom
@@ -4041,7 +4298,7 @@ export function useAiAssistantChat() {
     openDisbursementTypeDrawer: (lineKey: string) => setDvTypeDrawerLineKey(lineKey),
     closeDisbursementTypeDrawer: () => setDvTypeDrawerLineKey(null),
     handleDisbursementTypeSaved,
-    chartOfAccountsHref: ChartsOfAccountsHref,
+    chartOfAccountsHref: ChartOfAccountsHref,
     guidedLookupChoices,
     guidedLookupSearchText,
     guidedLookupSearchPlaceholder,
@@ -4143,8 +4400,8 @@ export function useAiAssistantChat() {
     missingPartyEntityType,
     setMissingPartyEntityType,
     partyEntityTypeOptions: PartyEntityTypeOptions.filter((option) => option.classificationScope === missingPartyClassification),
-    partyRegistrationCanCreate: partyManagement.permissions.canCreate,
-    partyRegistrationBusy: isCreatingParty || partyManagement.isMutating,
+    partyRegistrationCanCreate: parties.permissions.canCreate,
+    partyRegistrationBusy: isCreatingParty || parties.isMutating,
     partyRegistrationError: missingPartyError,
     partyRegistrationCodeRequired: partyNumberSetup?.inputMode === "Manual",
     partyRegistrationCodePreview: partyCodePreview,
@@ -4196,9 +4453,9 @@ export function useAiAssistantChat() {
       : isCaSettlementPickerActive
       ? "Search posted Cash Advances by CA number or employee"
       : isPcFundPickerActive
-      ? "Search petty cash funds by code, name or custodian"
+      ? `Search ${fundProcess.fundLabel}s by code, name or custodian`
       : isPcvForPcrPickerActive
-      ? "Search released PCVs by number"
+      ? `Search released ${fundProcess.voucherCode}s by number`
       : isJvSourcePickerActive
       ? `Search posted ${jvSourceKind}s by voucher number or payee`
       : isJvSettlementPickerActive
@@ -4350,7 +4607,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
       };
     case GuidedSteps.SupplierCustom:
       return {
-        message: "Type the supplier name. If it isn’t in Party Management yet, I’ll show a form to add it.",
+        message: "Type the supplier name. If it isn’t in Parties yet, I’ll show a form to add it.",
         choices: [{ label: "Skip supplier", value: "__skip_supplier__" }],
       };
     case GuidedSteps.ProjectCustom:
@@ -4365,7 +4622,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
       };
     case GuidedSteps.PurchaseOrderSupplierCustom:
       return {
-        message: "Type the Vendor name. If it isn’t in Party Management yet, I’ll show a form to add it.",
+        message: "Type the Vendor name. If it isn’t in Parties yet, I’ll show a form to add it.",
         choices: [],
       };
     case GuidedSteps.Project:
@@ -4452,9 +4709,16 @@ function getGuidedQuestion(flow: GuidedFlow) {
           };
     case GuidedSteps.SelectRequestForPayment:
       return {
-        message: `Choose an approved Request for Payment that still has a balance to pay. I’ll copy its payee, lines and remaining amount into the ${getGuidedDocumentShortLabel(flow.document)}. Search by RFP number or payee.`,
+        message: `Choose an approved Request for Payment that still has a balance to pay. I’ll copy its payee and lines into the ${getGuidedDocumentShortLabel(flow.document)}, then ask how much to pay. Search by RFP number or payee.`,
         choices: [{ label: `Start blank ${getGuidedDocumentShortLabel(flow.document)}`, value: "__blank_dv__" }],
       };
+    case GuidedSteps.RfpPaymentAmount: {
+      const balance = flow.rfpSource ? `${flow.rfpSource.currency} ${formatSourceAmount(flow.rfpSource.availableAmount)}` : "";
+      return {
+        message: `${flow.rfpSource?.transactionNo ?? "This request"} has ${balance} left to pay. Pay it in full, or type a partial amount; I’ll apply it to the request lines in order.`,
+        choices: [{ label: `Pay full balance (${balance})`, value: "__pay_full__" }],
+      };
+    }
     case GuidedSteps.SelectCashAdvance:
       return {
         message: `Choose an approved Cash Advance that still has an amount to release. I’ll copy its employee, advance account and amount into the ${getGuidedDocumentShortLabel(flow.document)}. Search by CA number or employee.`,
@@ -4525,7 +4789,13 @@ function getGuidedQuestion(flow: GuidedFlow) {
         choices: [],
       };
     case GuidedSteps.SelectPcFund: {
-      const { fundLabel } = getFundProcess(flow.document);
+      const { fundLabel } = getFlowFundProcess(flow);
+      if (flow.document === GuidedDocuments.PcfRfCountSheet) {
+        return {
+          message: `Which ${fundLabel} are you counting? I’ll list its count sheets that need action and prepare a new count. Search by fund code, name or custodian.`,
+          choices: [],
+        };
+      }
       return {
         message: isFundVoucherDocument(flow.document)
           ? `Which ${fundLabel} pays this expense? The voucher takes the fund’s custodian, Responsibility Center and Project. Search by fund code, name or custodian.`
@@ -4564,6 +4834,52 @@ function getGuidedQuestion(flow: GuidedFlow) {
         choices: [],
       };
     }
+    case GuidedSteps.CountFundType:
+      return {
+        message: "Which fund are you counting?",
+        choices: [
+          { label: PcfRfCountSheetFundTypeLabels.PETTY_CASH, value: "PETTY_CASH" },
+          { label: PcfRfCountSheetFundTypeLabels.REVOLVING_FUND, value: "REVOLVING_FUND" },
+        ],
+      };
+    case GuidedSteps.CountSheetAction:
+      return {
+        message: flow.countMessage ?? "Choose the next step.",
+        choices: [
+          ...(flow.countActions ?? []).map((action) => ({ label: action.label, value: action.value })),
+          { label: "Choose another fund", value: "__choose_other_fund__" },
+        ],
+      };
+    case GuidedSteps.CountPurpose: {
+      const allowed = getAllowedCountPurposes(flow.fund?.status ?? "");
+      return {
+        message: `Why are you counting ${flow.fundName ?? "the fund"}?`,
+        choices: PcfRfCountPurposeChoices.filter((choice) => allowed.includes(choice.purpose)).map((choice) => ({
+          label: `${choice.label}: ${choice.description}`,
+          value: choice.purpose,
+        })),
+      };
+    }
+    case GuidedSteps.CountIncomingCustodian:
+      return {
+        message: `Who takes over ${flow.fundName ?? "the fund"} from ${flow.fund?.custodian.name ?? "the current custodian"}? Search active employees by name or code.`,
+        choices: [],
+      };
+    case GuidedSteps.CountSheetConfirm:
+      return {
+        message: formatAssistantGuidedSummary({
+          heading: "Here’s your count:",
+          details: [
+            ["Fund type", flow.countFundType ? PcfRfCountSheetFundTypeLabels[flow.countFundType] : undefined],
+            ["Fund", flow.fund ? `${flow.fund.fundName} (${flow.fund.fundCode})` : undefined],
+            ["Custodian", flow.fund?.custodian.name],
+            ["Purpose", PcfRfCountPurposeChoices.find((choice) => choice.purpose === flow.countPurpose)?.label],
+            ["Incoming custodian", flow.countPurpose === PcfRfTurnoverCountPurpose ? flow.partyName : undefined],
+          ],
+          question: "Should I open the PCF/RF Count Sheet form?",
+        }),
+        choices: getConfirmChoices(),
+      };
     case GuidedSteps.PcFundAction:
       return {
         message: flow.pcMessage ?? "Choose the next step.",
@@ -4717,6 +5033,7 @@ function getGuidedDocumentShortLabel(document: GuidedDocument | undefined) {
   if (document === GuidedDocuments.RevolvingFund) return "RF";
   if (document === GuidedDocuments.RevolvingFundReplenishment) return "RFR";
   if (document === GuidedDocuments.RevolvingFundProcess) return "Revolving Fund Process";
+  if (document === GuidedDocuments.PcfRfCountSheet) return "Count Sheet";
   if (document === GuidedDocuments.RequestForPayment) return "RFP";
   if (document === GuidedDocuments.JournalVoucher) return "JV";
   if (document === GuidedDocuments.CashReceipt) return "Receipt";
@@ -4744,6 +5061,7 @@ function getGuidedDocumentLabel(document: GuidedDocument) {
   if (document === GuidedDocuments.RevolvingFund) return "Revolving Fund";
   if (document === GuidedDocuments.RevolvingFundReplenishment) return "Revolving Fund Replenishment";
   if (document === GuidedDocuments.RevolvingFundProcess) return "Revolving Fund Process";
+  if (document === GuidedDocuments.PcfRfCountSheet) return "PCF/RF Count Sheet";
   if (document === GuidedDocuments.RequestForPayment) return "Request for Payment";
   if (document === GuidedDocuments.JournalVoucher) return "Journal Voucher";
   if (document === GuidedDocuments.CashReceipt) return "Cash Receipt";
@@ -4851,6 +5169,8 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
         : { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.SelectRequestForPayment:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
+    case GuidedSteps.RfpPaymentAmount:
+      return { ...flow, rfpSource: undefined, step: GuidedSteps.SelectRequestForPayment };
     case GuidedSteps.SelectCashAdvance:
       return { ...flow, step: GuidedSteps.DvSourceChoice };
     case GuidedSteps.JvSourceChoice:
@@ -4870,8 +5190,26 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.CaAmount:
       return { ...flow, step: GuidedSteps.CaType };
     case GuidedSteps.SelectPcFund:
+      return flow.document === GuidedDocuments.PcfRfCountSheet ? { document: flow.document, step: GuidedSteps.CountFundType } : null;
     case GuidedSteps.SelectPcvForPcr:
+    case GuidedSteps.CountFundType:
       return null;
+    case GuidedSteps.CountSheetAction:
+      return { document: flow.document, step: GuidedSteps.SelectPcFund, countFundType: flow.countFundType };
+    case GuidedSteps.CountPurpose:
+      return { ...flow, step: GuidedSteps.CountSheetAction };
+    case GuidedSteps.CountIncomingCustodian:
+      return { ...flow, step: GuidedSteps.CountPurpose };
+    case GuidedSteps.CountSheetConfirm:
+      return {
+        ...flow,
+        step:
+          flow.countPurpose === PcfRfTurnoverCountPurpose
+            ? GuidedSteps.CountIncomingCustodian
+            : getAllowedCountPurposes(flow.fund?.status ?? "").length === 1
+              ? GuidedSteps.CountSheetAction
+              : GuidedSteps.CountPurpose,
+      };
     case GuidedSteps.PcvAmount:
     case GuidedSteps.PcFundAction:
       return { document: flow.document, step: GuidedSteps.SelectPcFund };
@@ -5181,6 +5519,14 @@ function getFundProcess(document: GuidedDocument | undefined): FundProcessConfig
     document === GuidedDocuments.RevolvingFundProcess
     ? RevolvingFundProcess
     : PettyCashFundProcess;
+}
+
+/** The count sheet flow takes its fund type from the chosen type; the fund processes from their document. */
+function getFlowFundProcess(flow: GuidedFlow | null): FundProcessConfig {
+  if (flow?.document === GuidedDocuments.PcfRfCountSheet) {
+    return flow.countFundType === "REVOLVING_FUND" ? RevolvingFundProcess : PettyCashFundProcess;
+  }
+  return getFundProcess(flow?.document);
 }
 
 function getFundVoucherDocument(process: FundProcessConfig) {

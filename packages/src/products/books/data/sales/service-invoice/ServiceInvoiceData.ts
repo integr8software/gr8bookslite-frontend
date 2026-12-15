@@ -189,7 +189,6 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 		discountAmount: "0.00",
 		grossAmount: "0.00",
 		salesAssociate: "",
-		residentCustomerCode: "",
 		residentCustomerName: "",
 		recoupment: "0.00",
 		donation: "0.00",
@@ -200,7 +199,7 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 		documentDate: today,
 		sjNo: "",
 		joNo: "",
-		poNo: "",
+		customerPoNo: "",
 		invoiceNo: "",
 		referenceNo: "",
 		businessStyle: "",
@@ -208,7 +207,6 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 		projectRef: "",
 		projectCode: "",
 		projectName: "",
-		soNo: "",
 		lineEntries,
 	};
 
@@ -282,7 +280,7 @@ export function createServiceInvoiceRecordFromForm(
 			lineEntries: values.lineEntries.map((entry) => ({ ...entry })),
 		},
 		invoiceNo: values.invoiceNo || values.transactionNo,
-		referenceNo: values.referenceNo || values.poNo || values.joNo,
+		referenceNo: values.referenceNo || values.joNo,
 		status: normalizeServiceInvoiceStatus(values.status),
 		transactionNo: values.transactionNo,
 	};
@@ -320,7 +318,7 @@ export type ServiceInvoiceAccount = { accountCode: string; accountTitle: string 
  * - accountsReceivable: customer's Default Receivable Account, else posting "Accounts Receivable - Trade".
  * - outputVat: Tax Maintenance `output-sales` default, else posting "Output VAT".
  * - salesDiscount: posting "Sales Discount - Trade" / "Sales Discount".
- * - revenueAccountFor: the line service's Services Maintenance revenue account, else posting "Service Revenue".
+ * - revenueAccountFor: the line service's Services revenue account, else posting "Service Revenue".
  */
 export type ServiceInvoiceAccountContext = {
 	accountsReceivable?: ServiceInvoiceAccount;
@@ -361,7 +359,7 @@ function createServiceInvoiceAccountingEntry(
 }
 
 export function createServiceInvoiceAccountingEntries(
-	{ lineEntries }: Pick<ServiceInvoiceFormValues, "lineEntries">,
+	{ code, lineEntries, name }: Pick<ServiceInvoiceFormValues, "lineEntries"> & Partial<Pick<ServiceInvoiceFormValues, "code" | "name">>,
 	context: ServiceInvoiceAccountContext = {},
 	existingEntries: ServiceInvoiceAccountingEntry[] = [],
 ): ServiceInvoiceAccountingEntry[] {
@@ -371,7 +369,7 @@ export function createServiceInvoiceAccountingEntries(
 	const vatAmount = roundServiceInvoiceMoney(Math.max(0, totals.vatAmount));
 	const revenueAmount = roundServiceInvoiceMoney(Math.max(0, receivableAmount + discountAmount - vatAmount));
 
-	// Revenue is split per Services Maintenance revenue account; rounding remainder goes to the largest group.
+	// Revenue is split per Services revenue account; rounding remainder goes to the largest group.
 	const revenueGroups = new Map<string, ServiceInvoiceAccount & { amount: number }>();
 	for (const line of lineEntries) {
 		const amount = getServiceInvoiceLineRevenue(line);
@@ -424,10 +422,12 @@ export function createServiceInvoiceAccountingEntries(
 		const previous = existingEntries.find((candidate) => candidate.id === entry.id);
 		// A resolved account wins; otherwise keep an account the user picked on the same row.
 		const keepsPrevious = !entry.accountCode && Boolean(previous?.accountCode.trim());
-		return createServiceInvoiceAccountingEntry(
+		const row = createServiceInvoiceAccountingEntry(
 			keepsPrevious ? { ...entry, accountCode: previous!.accountCode, accountTitle: previous!.accountTitle } : entry,
 			previous,
 		);
+		// Every journal line carries the invoice customer, as in Sales Invoice.
+		return name === undefined ? row : { ...row, partyCode: code ?? "", partyName: name };
 	});
 }
 

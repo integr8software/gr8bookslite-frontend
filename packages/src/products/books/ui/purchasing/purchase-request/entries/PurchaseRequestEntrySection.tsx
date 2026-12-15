@@ -10,7 +10,7 @@ import type {
   PurchaseRequestItem,
 } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-maintenance/responsibility-center/ResponsibilityCenterTypes";
+import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import type { ServiceMaintenanceOptionResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { PurchasingAccountingColumnId, PurchasingEntryTab } from "@gr8books/frontend/products/books/types/purchasing/PurchasingAccountingTypes";
 import {
@@ -23,9 +23,14 @@ import {
 import toast from "react-hot-toast";
 import { ItemActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import { ItemMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/item-management/items/form/ItemMaintenanceDrawer";
+import { PurchaseRequestInvalidServiceMessage } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
+import { ServicesStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/services/ServicesConstants";
+import { useSalesEntryMaintenance } from "@gr8books/frontend/products/books/hooks/sales/useSalesEntryMaintenance";
+import { ServicesDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/services/ServicesDrawer";
 import {
   createPurchaseRequestLineColumns,
   getPurchaseRequestItemUpdates,
+  getPurchaseRequestServiceUpdatesFromService,
 } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/entries/PurchaseRequestLineColumns";
 import {
   createPurchasingAccountingEntryColumns,
@@ -69,6 +74,8 @@ export function PurchaseRequestEntrySection({
   ]);
   const [visibleLineColumnIds, setVisibleLineColumnIds] = useState<string[] | null>(null);
   const [addItemRowId, setAddItemRowId] = useState<string | null>(null);
+  const [addServiceRowId, setAddServiceRowId] = useState<string | null>(null);
+  const { canCreateService } = useSalesEntryMaintenance();
   const isServices = purchaseType?.toLowerCase() === "services";
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<PurchaseRequestItem>) => {
@@ -95,8 +102,9 @@ export function PurchaseRequestEntrySection({
         responsibilityCenters,
         { id: defaultCenterId, name: defaultCenterName },
         setAddItemRowId,
+        canCreateService ? setAddServiceRowId : undefined,
       ),
-    [defaultCenterId, defaultCenterName, isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
+    [canCreateService, defaultCenterId, defaultCenterName, isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
   );
   const defaultVisibleLineColumnIds = useMemo(() => columns.filter((column) => column.id !== "lotNo").map((column) => column.id), [columns]);
   const visibleColumns = useMemo(
@@ -300,6 +308,21 @@ export function PurchaseRequestEntrySection({
               toast("Only active, purchasable items can be selected here.");
             }
             setAddItemRowId(null);
+          }}
+        />
+      ) : null}
+      {addServiceRowId && !isReadonly ? (
+        <ServicesDrawer
+          isOpen
+          mode="add"
+          onClose={() => setAddServiceRowId(null)}
+          onSaved={(service) => {
+            if (service.status === ServicesStatuses.Active && service.serviceType === "Purchase of Service") {
+              updateEntry(addServiceRowId, getPurchaseRequestServiceUpdatesFromService(service.id, service.serviceName));
+            } else {
+              toast(PurchaseRequestInvalidServiceMessage);
+            }
+            setAddServiceRowId(null);
           }}
         />
       ) : null}

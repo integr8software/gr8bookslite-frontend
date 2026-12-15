@@ -7,7 +7,7 @@ import {
   canEditJournalVoucherStatus,
 } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { JournalVoucherCopySources, formatCopyFromAmount } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherCopyFromData";
-import { FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-maintenance/fund-maintenance/FundDocumentCopyFromData";
+import { FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundDocumentCopyFromData";
 import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/books/hooks/general-journal/journal-voucher/useJournalVoucherFormPage";
 import {
   ModuleHeader,
@@ -160,6 +160,7 @@ export function JournalVoucherActionHeader({
       title="Choose a Cash Advance release"
       description={`${releaseChoice?.sourceNo ?? "Cash Advance"} requires a separate Journal Voucher for each release.`}
       confirmLabel="Copy release"
+      iconTone="question"
       isConfirmDisabled={!selectedReleaseKey}
       content={<fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium">Available CV and DV releases</legend>

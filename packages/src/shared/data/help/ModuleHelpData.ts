@@ -105,7 +105,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-maintenance",
     "Maintenance",
-    "/books/financial-maintenance/charts-of-accounts",
+    "/books/financial-setup/chart-of-accounts",
     "Maintain reusable company setup records used by transactions and reports.",
     [
       "Maintenance stores master files such as accounts, banks, discounts, terms, items, warehouses, parties, approvals, users, and mail setup.",
@@ -116,26 +116,26 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-maintenance-financial",
     "Accounting Process",
-    "/books/financial-maintenance",
+    "/books/financial-setup",
     "Set up accounts, record transactions, then review journals and financial reports.",
     [
-      "1. Set up Charts of Accounts, parties, payment terms, payment types, banks, and transaction numbering before entering documents. Open only the setup modules available to your company and role.",
+      "1. Set up Chart of Accounts, parties, payment terms, payment types, banks, and transaction numbering before entering documents. Open only the setup modules available to your company and role.",
       "2. Record supplier purchases and obligations through Purchasing and Accounts Payable. Use Cash Disbursement for payment requests, vouchers, advances, and fund activity when those modules are enabled.",
       "3. Record customer sales and billing in Sales, then record incoming payments in Cash Receipt. Use General Journal for manual adjustments and journal vouchers.",
       "4. Review the available accounting books, receivables, payables, cash, tax, and financial reports. Check document status and approvals before relying on totals; available actions depend on your permissions.",
     ],
-    ["help-charts-of-accounts", "help-purchasing", "help-accounts-payable", "help-cash-disbursement", "help-sales", "help-cash-receipt", "help-general-journal"],
+    ["help-chart-of-accounts", "help-purchasing", "help-accounts-payable", "help-cash-disbursement", "help-sales", "help-cash-receipt", "help-general-journal"],
   ),
   article(
-    "help-charts-of-accounts",
-    "Charts of Accounts",
-    "/books/financial-maintenance/charts-of-accounts",
+    "help-chart-of-accounts",
+    "Chart of Accounts",
+    "/books/financial-setup/chart-of-accounts",
     "Maintain the account structure used for posting and reporting.",
     [
-      "Charts of Accounts defines the account codes and classifications used by journal entries, vouchers, sales, purchases, and reports.",
+      "Chart of Accounts defines the account codes and classifications used by journal entries, vouchers, sales, purchases, and reports.",
       "Keep account names, account types, and posting behavior aligned with the company's reporting requirements.",
     ],
-    ["help-general-journal", "help-charts-of-accounts"],
+    ["help-general-journal", "help-chart-of-accounts"],
   ),
   article(
     "help-currency",
@@ -150,19 +150,19 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   ),
   article(
     "help-discount",
-    "Discount Maintenance",
-    "/books/financial-maintenance/discount-maintenance",
+    "Discounts",
+    "/books/financial-setup/discounts",
     "Maintain reusable discounts for sales, purchases, and inventory-related documents.",
     [
-      "Discount Maintenance defines discount labels and rules users can apply during transaction entry.",
+      "Discounts defines discount labels and rules users can apply during transaction entry.",
       "Reusable discounts improve consistency across sales quotations, sales invoices, purchasing, and related workflows.",
     ],
     ["help-sales", "help-purchasing"],
   ),
   article(
-    "help-credit-debit-maintenance",
-    "Credit & Debit Maintenance",
-    "/books/financial-maintenance/credit-debit-maintenance",
+    "help-credit-debit-types",
+    "Credit & Debit Types",
+    "/books/financial-setup/credit-debit-types",
     "Maintain credit and debit memo types, purposes, and default account suggestions.",
     [
       "Filter memo types by Credit or Debit and status. Search by type, purpose, or default account.",
@@ -173,33 +173,33 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   ),
   article(
     "help-term",
-    "Terms Maintenance",
-    "/books/financial-maintenance/terms-maintenance",
+    "Payment Terms",
+    "/books/financial-setup/payment-terms",
     "Maintain payment and billing terms.",
     [
-      "Terms Maintenance stores due-date and payment-term definitions used in receivables, payables, sales, and purchasing documents.",
+      "Payment Terms stores due-date and payment-term definitions used in receivables, payables, sales, and purchasing documents.",
       "Terms help standardize credit periods and make aging reports more reliable.",
     ],
     ["help-accounts-payable", "help-sales"],
   ),
   article(
     "help-transaction-type",
-    "Inventory Transaction Type",
+    "Inventory Transaction Types",
     "/books/item-management/inventory-transaction-type",
     "Classify goods receipt and goods issue inventory movements.",
     [
-      "Inventory Transaction Type stores reusable movement reasons such as sales return, transfer, purchase return, spoilage, damaged item, freebies, and gifts.",
+      "Inventory Transaction Types stores reusable movement reasons such as sales return, transfer, purchase return, spoilage, damaged item, freebies, and gifts.",
       "Use clear inventory transaction type names so goods receipt and goods issue lists can be filtered without ambiguity.",
     ],
     ["help-items", "help-inventory"],
   ),
   article(
     "help-payment-type",
-    "Payment Type",
-    "/books/financial-maintenance/payment-type",
+    "Payment Methods",
+    "/books/financial-setup/payment-methods",
     "Classify payment methods used by cash disbursement vouchers.",
     [
-      "Payment Type stores the payment method name, payment classification, and active status.",
+      "Payment Methods stores the payment method name, payment classification, and active status.",
       "The payment classification controls whether vouchers ask for no extra fields, bank/check details, bank transfer details, or debit memo details.",
     ],
     ["help-cash-disbursement", "help-transaction-type"],
@@ -207,13 +207,13 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-responsibility-center",
     "Responsibility Center",
-    "/books/financial-maintenance/responsibility-center",
+    "/books/financial-setup/responsibility-centers",
     "Maintain responsibility centers used for accountability and reporting.",
     [
       "Responsibility Center stores cost, profit, revenue, and investment centers used to assign accountability across financial records.",
       "Keep center ownership and status current so transactions and reports can be grouped by the right operating responsibility.",
     ],
-    ["help-charts-of-accounts", "help-general-journal"],
+    ["help-chart-of-accounts", "help-general-journal"],
   ),
   article(
     "help-maintenance-inventory",
@@ -262,11 +262,11 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   ),
   article(
     "help-maintenance-party",
-    "Party Management",
-    "/books/party-management",
+    "Parties",
+    "/books/parties",
     "Maintain customers, suppliers, and other business parties.",
     [
-      "Party Management stores the people and organizations used by sales, purchasing, receivables, payables, and reporting workflows.",
+      "Parties stores the people and organizations used by sales, purchasing, receivables, payables, and reporting workflows.",
       "Complete party records reduce repeated entry and improve customer, supplier, and statement reporting.",
     ],
     ["help-sales", "help-purchasing", "help-accounts-payable"],
@@ -274,7 +274,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-cash-receipt",
     "Cash Receipt",
-    "/books/cash-receipt",
+    "/books/cash-receipts",
     "Record collections, official receipts, acknowledgement receipts, and related cash-in activity.",
     [
       "Cash Receipt modules capture incoming payments and collection documents tied to customers, invoices, payment references, or other records.",
@@ -285,7 +285,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-cash-disbursement",
     "Cash Disbursement",
-    "/books/cash-disbursement",
+    "/books/cash-disbursements",
     "Record outgoing payments, payment requests, petty cash, and cash advance activity.",
     [
       "Cash Disbursement modules manage payment documents such as disbursement vouchers, request for payment, petty cash, replenishments, and advances.",
@@ -313,7 +313,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
       "General Journal is used for accounting adjustments and journal vouchers that are not produced by standard sales, purchasing, receipt, or disbursement workflows.",
       "Use journal entries carefully because they affect ledgers, trial balance, balance sheet, and income statement reporting.",
     ],
-    ["help-charts-of-accounts", "help-general-journal"],
+    ["help-chart-of-accounts", "help-general-journal"],
   ),
   article(
     "help-sales",
@@ -384,13 +384,13 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   article(
     "help-fixed-asset",
     "Fixed Asset",
-    "/books/others/fixed-asset",
+    "/books/other-transactions/fixed-asset",
     "Maintain fixed asset records for accounting and tracking.",
     [
       "Fixed Asset is used for asset-related records that need accounting visibility and operational tracking.",
       "Use this area for assets that should be maintained separately from normal inventory items.",
     ],
-    ["help-charts-of-accounts", "help-general-journal"],
+    ["help-chart-of-accounts", "help-general-journal"],
   ),
   article(
     "help-system-users",

@@ -69,7 +69,7 @@ export const revolvingFundReplenishmentControllerFindAllV1 = (
 
 
       return OrvalApiClient<RevolvingFundReplenishmentListResponseDto>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment`, method: 'GET',
         params, signal
     },
       options);
@@ -80,7 +80,7 @@ export const revolvingFundReplenishmentControllerFindAllV1 = (
 
 export const getRevolvingFundReplenishmentControllerFindAllV1QueryKey = (params?: RevolvingFundReplenishmentControllerFindAllV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/revolving-fund-replenishment`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/revolving-fund-replenishment`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -162,7 +162,7 @@ export const revolvingFundReplenishmentControllerCreateV1 = (
 
 
       return OrvalApiClient<RevolvingFundReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createRevolvingFundReplenishmentDto, signal
     },
@@ -225,7 +225,7 @@ export const revolvingFundReplenishmentControllerFindCopyFromCandidatesV1 = (
 
 
       return OrvalApiClient<RevolvingFundReplenishmentCopyFromCandidatesResponseDto>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/copy-from/candidates`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/copy-from/candidates`, method: 'GET',
         params, signal
     },
       options);
@@ -236,7 +236,7 @@ export const revolvingFundReplenishmentControllerFindCopyFromCandidatesV1 = (
 
 export const getRevolvingFundReplenishmentControllerFindCopyFromCandidatesV1QueryKey = (params?: RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/revolving-fund-replenishment/copy-from/candidates`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/revolving-fund-replenishment/copy-from/candidates`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -318,7 +318,7 @@ export const revolvingFundReplenishmentControllerGetApprovalHistoryV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}/approval-history`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}/approval-history`, method: 'GET', signal
     },
       options);
     }
@@ -328,7 +328,7 @@ export const revolvingFundReplenishmentControllerGetApprovalHistoryV1 = (
 
 export const getRevolvingFundReplenishmentControllerGetApprovalHistoryV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}/approval-history`
+    `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}/approval-history`
     ] as const;
     }
 
@@ -411,7 +411,7 @@ export const revolvingFundReplenishmentControllerGetAuditTrailV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}/audit-trail`, method: 'GET',
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}/audit-trail`, method: 'GET',
         params, signal
     },
       options);
@@ -423,7 +423,7 @@ export const revolvingFundReplenishmentControllerGetAuditTrailV1 = (
 export const getRevolvingFundReplenishmentControllerGetAuditTrailV1QueryKey = (id: string,
     params?: RevolvingFundReplenishmentControllerGetAuditTrailV1Params,) => {
     return [
-    `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}/audit-trail`, ...(params ? [params] : [])
+    `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}/audit-trail`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -511,7 +511,7 @@ export const revolvingFundReplenishmentControllerRecordViewV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}/view`, method: 'POST',
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}/view`, method: 'POST',
         params, signal
     },
       options);
@@ -573,7 +573,7 @@ export const revolvingFundReplenishmentControllerFindOneV1 = (
 
 
       return OrvalApiClient<RevolvingFundReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}`, method: 'GET', signal
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}`, method: 'GET', signal
     },
       options);
     }
@@ -583,7 +583,7 @@ export const revolvingFundReplenishmentControllerFindOneV1 = (
 
 export const getRevolvingFundReplenishmentControllerFindOneV1QueryKey = (id: string,) => {
     return [
-    `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}`
+    `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}`
     ] as const;
     }
 
@@ -666,7 +666,7 @@ export const revolvingFundReplenishmentControllerUpdatePutV1 = (
 
 
       return OrvalApiClient<RevolvingFundReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}`, method: 'PUT',
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: updateRevolvingFundReplenishmentDto, signal
     },
@@ -730,7 +730,7 @@ export const revolvingFundReplenishmentControllerUpdateV1 = (
 
 
       return OrvalApiClient<RevolvingFundReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateRevolvingFundReplenishmentDto, signal
     },
@@ -793,7 +793,7 @@ export const revolvingFundReplenishmentControllerRemoveV1 = (
 
 
       return OrvalApiClient<void>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}`, method: 'DELETE', signal
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}`, method: 'DELETE', signal
     },
       options);
     }
@@ -855,7 +855,7 @@ export const revolvingFundReplenishmentControllerUpdateStatusV1 = (
 
 
       return OrvalApiClient<RevolvingFundReplenishmentResponseDto>(
-      {url: `/api/v1/cash-disbursement/revolving-fund-replenishment/${id}/status`, method: 'PATCH',
+      {url: `/api/v1/cash-disbursements/revolving-fund-replenishment/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateRevolvingFundReplenishmentStatusDto, signal
     },

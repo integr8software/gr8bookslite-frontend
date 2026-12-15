@@ -16,8 +16,8 @@ import type {
 } from "@gr8books/frontend/products/books/types/sales/sales-quotation-services/SalesQuotationServicesTypes";
 
 /**
- * Adapts a Services Maintenance record to the line-option shape used by the shared quotation entry grid.
- * Services Maintenance has no item code or selling price, so the code stays blank and the rate is entered per line.
+ * Adapts a Services record to the line-option shape used by the shared quotation entry grid.
+ * Services has no item code or selling price, so the code stays blank and the rate is entered per line.
  */
 export function mapServiceToQuotationOption(service: { id: string; serviceName: string; description?: string }): ItemRecord {
 	return {

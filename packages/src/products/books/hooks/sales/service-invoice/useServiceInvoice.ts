@@ -41,6 +41,11 @@ import type {
 	ServiceInvoiceRecord,
 	ServiceInvoiceStatus,
 } from "@gr8books/frontend/products/books/types/sales/service-invoice/ServiceInvoiceTypes";
+import { calculateSalesInvoiceDueDate } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
+import { fetchTermOptions } from "@gr8books/frontend/products/books/services/financial-setup/payment-terms/PaymentTermsApi";
+import { PaymentTermsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/payment-terms/PaymentTermsQueryKeys";
+import { createBillingInvoicePartyDetails } from "@gr8books/frontend/products/books/data/sales/billing-invoice/BillingInvoiceData";
+import { quotationLineHasService, quotationLineIsMissingService } from "@gr8books/frontend/products/books/validations/sales/sales-quotation-services/SalesQuotationServicesValidation";
 import type { SalesQuotationServicesRecord } from "@gr8books/frontend/products/books/types/sales/sales-quotation-services/SalesQuotationServicesTypes";
 import {
 	validateServiceInvoiceForm,
@@ -213,6 +218,13 @@ export function useServiceInvoiceActionForm(
 		queryKey: ServiceInvoiceQueryKeys.numberSuggestion(activeCompanyId, activeBranchId),
 		retry: false,
 	});
+	const isTransactionNoManual = mode === "add" && numberSuggestionQuery.data?.inputMode.toUpperCase() === "MANUAL";
+	const termsQuery = useQuery({
+		queryFn: () => fetchTermOptions(),
+		queryKey: PaymentTermsQueryKeys.options(),
+		retry: false,
+		staleTime: 5 * 60 * 1000,
+	});
 	const suggestedTransactionNo = numberSuggestionQuery.data?.transactionNo ?? "";
 	const lastAppliedSuggestionRef = useRef("");
 	useEffect(() => {
@@ -281,7 +293,7 @@ export function useServiceInvoiceActionForm(
 		setErrors({ isValid: true });
 	}, [recordQuery.data]);
 
-	// Journal accounts come from master data (customer AR, Tax Maintenance VAT, Services Maintenance revenue).
+	// Journal accounts come from master data (customer AR, Tax Maintenance VAT, Services revenue).
 	// Re-resolve when they load, the customer changes, or lines change; view mode keeps the saved journal.
 	const accountContext = useServiceInvoiceAccountContext(values.code);
 	useEffect(() => {
@@ -290,14 +302,20 @@ export function useServiceInvoiceActionForm(
 			...current,
 			accountingEntries: createServiceInvoiceAccountingEntries(current, accountContext, current.accountingEntries),
 		}));
-	}, [accountContext, mode, values.code, values.lineEntries]);
+	}, [accountContext, mode, values.code, values.lineEntries, values.name]);
 
 	function updateField<Key extends keyof ServiceInvoiceFormValues>(
 		key: Key,
 		value: ServiceInvoiceFormValues[Key],
 	) {
 		setErrors({ isValid: true });
-		setValues((current) => ({ ...current, [key]: value }));
+		setValues((current) => {
+			const next = { ...current, [key]: value };
+			if (key !== "documentDate" && key !== "terms") return next;
+			// Due Date = SVI Date + terms; without a known term the typed date stays. The server applies the same rule on save.
+			const terms = termsQuery.data?.terms ?? [];
+			return terms.some((term) => term.name === next.terms) ? { ...next, dueDate: calculateSalesInvoiceDueDate(next, terms) } : next;
+		});
 	}
 
 	function updateLineEntries(lineEntries: ServiceInvoiceLineEntry[]) {
@@ -305,15 +323,21 @@ export function useServiceInvoiceActionForm(
 		setValues((current) => ({
 			...current,
 			...calculateHeaderAmounts(lineEntries),
-			accountingEntries: createServiceInvoiceAccountingEntries({ lineEntries }, accountContext, current.accountingEntries),
+			accountingEntries: createServiceInvoiceAccountingEntries({ ...current, lineEntries }, accountContext, current.accountingEntries),
 			lineEntries,
 		}));
 	}
 
-	function copyFromServiceQuotation(quotation: SalesQuotationServicesRecord) {
+	function copyFromServiceQuotation(
+		quotation: SalesQuotationServicesRecord,
+		party?: Parameters<typeof createBillingInvoicePartyDetails>[0],
+	) {
 		if (mode === "view" || quotation.formValues.status !== "Approved") return;
+		// The quotation's own details win; the party fills only what the quotation left blank.
+		const partyDetails = createBillingInvoicePartyDetails(party);
 		const lineEntries = quotation.lineEntries
-			.filter((line) => line.itemName.trim() || line.itemNo.trim())
+			// Keep priced lines without a service so the invoice total matches the quotation; the user picks the service here.
+			.filter((line) => quotationLineHasService(line) || quotationLineIsMissingService(line))
 			.map((line) => createBlankServiceInvoiceLineEntry({
 				description: line.itemName || line.description,
 				particulars: line.particulars || line.description,
@@ -341,18 +365,24 @@ export function useServiceInvoiceActionForm(
 			...current,
 			name: quotation.formValues.partyName,
 			code: quotation.formValues.partyCode,
-			address: quotation.formValues.partyAddress,
-			contactPerson: quotation.formValues.contactPerson,
-			contactNo: quotation.formValues.contactNo,
+			address: quotation.formValues.partyAddress?.trim() || partyDetails.address,
+			contactPerson: quotation.formValues.contactPerson?.trim() || partyDetails.contactPerson,
+			contactNo: quotation.formValues.contactNo?.trim() || partyDetails.contactNo,
 			currency: quotation.formValues.currency,
 			exchangeRate: String(quotation.formValues.exchangeRate),
 			projectName: quotation.formValues.projectName,
 			referenceNo: quotation.formValues.transNo,
 			lineEntries,
 			...calculateHeaderAmounts(lineEntries),
-			accountingEntries: createServiceInvoiceAccountingEntries({ lineEntries }, accountContext),
+			accountingEntries: createServiceInvoiceAccountingEntries(
+				{ code: quotation.formValues.partyCode, lineEntries, name: quotation.formValues.partyName },
+				accountContext,
+			),
 		}));
 		setErrors({ isValid: true });
+		if (quotation.lineEntries.some(quotationLineIsMissingService)) {
+			toast.error(`${quotation.formValues.transNo} has a line without a service. Select the service before saving.`);
+		}
 	}
 
 	function updateAccountingEntries(
@@ -394,6 +424,7 @@ export function useServiceInvoiceActionForm(
 		updateField,
 		updateLineEntries,
 		copyFromServiceQuotation,
+		isTransactionNoManual,
 		errors,
 		values,
 	};

@@ -38,7 +38,7 @@ import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/
 import { fetchItemVariationOptions } from "@gr8books/frontend/products/books/services/item-management/item-variations/ItemVariationsApi";
 import { fetchItemCategoryOptions } from "@gr8books/frontend/products/books/services/item-management/item-category/ItemCategoryApi";
 import { ItemManagementQueryKeys } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementQueryKeys";
-import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
+import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
 import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions";
 import { normalizeLowercaseWhitespace } from "@gr8books/frontend/shared/utils/string.util";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
@@ -451,7 +451,6 @@ export function useItemsFormPage(onCreated?: (item: ItemRecord) => void) {
       return;
     }
     if (onCreated) {
-      // Quick-add drawer on a transaction: hand the item back and stay on the current screen.
       onCreated(savedItem);
       return;
     }

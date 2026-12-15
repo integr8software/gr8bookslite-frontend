@@ -1,3 +1,4 @@
+import { SuperAdminDeactivatedMessage } from "@gr8books/frontend/products/books/constants/user-management/UserManagementConstants";
 import {
 	getNextUserStatus,
 	type UserStatus,
@@ -13,12 +14,14 @@ export function UserRoleRecordActions({
 	id,
 	name,
 	status,
+	isActivationLocked = false,
 	onStatusChange,
 }: {
 	baseHref: string;
 	id: string;
 	name: string;
 	status: UserStatus;
+	isActivationLocked?: boolean;
 	onStatusChange: () => void;
 }) {
 	const nextStatus = getNextUserStatus(status);
@@ -38,7 +41,10 @@ export function UserRoleRecordActions({
 			<ModuleTableActionButton
 				variant={nextStatus === "Inactive" ? "inactive" : "active"}
 				onClick={onStatusChange}
-				label={`Set ${name} as ${nextStatus.toLowerCase()}`}
+				disabled={isActivationLocked && nextStatus === "Active"}
+				title={isActivationLocked && nextStatus === "Active" ? SuperAdminDeactivatedMessage : undefined}
+				className="disabled:cursor-not-allowed disabled:opacity-40"
+				label={`${nextStatus === "Inactive" ? "Deactivate" : "Activate"} ${name}`}
 			/>
 		</ModuleTableActions>
 	);

@@ -40,15 +40,15 @@ import {
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
 import { fetchItemCategoryOptions } from "@gr8books/frontend/products/books/services/item-management/item-category/ItemCategoryApi";
 import { ItemManagementQueryKeys } from "@gr8books/frontend/products/books/services/item-management/items/ItemManagementQueryKeys";
-import { useDiscountMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/discount-maintenance/useDiscountMaintenance";
-import { useTermsMaintenanceStore } from "@gr8books/frontend/products/books/hooks/financial-maintenance/terms-maintenance/useTermsMaintenance";
+import { useDiscountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscounts";
+import { usePaymentTermsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/usePaymentTerms";
 import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
-import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-maintenance/charts-of-accounts/useChartOfAccountsLookup";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import { calculateSalesInvoiceTotals, recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { usePartyManagementStore } from "@gr8books/frontend/products/books/hooks/party-management/usePartyManagement";
+import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import {
   DefaultSalesInvoiceSettings,
   fetchModuleSettings,
@@ -188,9 +188,9 @@ export function useSalesInvoiceActionForm(mode: SalesInvoiceActionMode, recordId
     retry: false,
   });
   const accountCategories = useMemo(() => accountCategoriesQuery.data ?? [], [accountCategoriesQuery.data]);
-  const accountDiscounts = useDiscountMaintenanceStore((state) => state.discounts);
-  const terms = useTermsMaintenanceStore((state) => state.terms);
-  const partyRecords = usePartyManagementStore((state) => state.records);
+  const accountDiscounts = useDiscountsStore((state) => state.discounts);
+  const terms = usePaymentTermsStore((state) => state.terms);
+  const partyRecords = usePartiesStore((state) => state.records);
   const outputVatAccountGroups = useTaxDefaultAccountOptionGroups("output-sales");
   const cwtAccountGroups = useTaxDefaultAccountOptionGroups("sales-cwt");
   const baseAccountContext = useMemo(

@@ -20,7 +20,7 @@ export type ModuleChartAccountScope = {
 };
 
 const ModuleChartAccountAccess: Record<string, Record<string, string[]>> = {
-	"maintenance-discount-maintenance": {
+	"maintenance-discounts": {
 		default: [
 			"accounts-receivable-trade",
 			"accounts-receivable-others",
@@ -68,7 +68,7 @@ const ModuleChartAccountAccess: Record<string, Record<string, string[]>> = {
 			"expense-operating-supplies",
 		],
 	},
-	"maintenance-party-management": {
+	"maintenance-parties": {
 		default: [
 			"accounts-receivable-trade",
 			"accounts-receivable-others",

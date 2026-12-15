@@ -39,8 +39,8 @@ import {
   getNextPurchaseTransactionNumberPreview,
   getPurchaseTransactionNumberSetup,
 } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
-import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/party-management/PartyManagementApi";
-import { PartyManagementQueryKeys } from "@gr8books/frontend/products/books/services/party-management/PartyManagementQueryKeys";
+import { fetchPartyOptions } from "@gr8books/frontend/products/books/services/parties/PartiesApi";
+import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import type {
   BillingActionMode,
   BillingAccountingEntry,
@@ -182,7 +182,7 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
   const customerPartyOptionsQuery = useQuery({
     enabled: activeCompanyId !== null,
     queryFn: () => fetchPartyOptions("Customer"),
-    queryKey: PartyManagementQueryKeys.customerOptions("sales-billing"),
+    queryKey: PartiesQueryKeys.customerOptions("sales-billing"),
     retry: false,
   });
   const customerPartyOptions = useMemo(
@@ -305,6 +305,15 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
     saveMutation.mutate(values);
   }
 
+  /** Validate-only check that runs before a workflow "save first?" confirmation opens. */
+  function validateForWorkflow() {
+    const validation = validateBillingBeforeCollectionReceipt(values);
+    if (validation.isValid) return true;
+    setErrors(validation);
+    toast.error(validation.message ?? "Review the Billing details before continuing.");
+    return false;
+  }
+
   async function saveForWorkflow(): Promise<BillingRecord | undefined> {
     const validation = validateBillingBeforeCollectionReceipt(values);
 
@@ -338,6 +347,7 @@ export function useBillingActionForm(mode: BillingActionMode, recordId?: string,
   return {
     isRecordMissing: mode !== AddMode && recordQuery.isFetched && !recordQuery.isLoading && !recordQuery.data,
     saveForWorkflow,
+    validateForWorkflow,
     submitInvoice,
     responsibilityCenterOptions,
     termOptions,

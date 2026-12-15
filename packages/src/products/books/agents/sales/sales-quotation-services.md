@@ -9,7 +9,7 @@ Read before implementation:
 - `gr8bookslite-backend/docs/agents/ARCHITECTURE_MODULARITY_GUIDE.md`
 - `gr8bookslite-backend/docs/agents/BACKEND_INTEGRATION_GUIDE.md`
 - `packages/src/products/books/agents/sales/sales-quotation.md`
-- `packages/src/products/books/agents/financial-maintenance/ServicesMaintenanceAgent.md`
+- `packages/src/products/books/agents/financial-setup/ServicesAgent.md`
 - `app/books/sales/sales-quotation/`
 
 ## Purpose
@@ -54,9 +54,9 @@ The new feature owns its own:
 - quotation document-number sequence and print/PDF labels;
 - service-line validation and service option loading.
 
-Use Services Maintenance as the source of selectable services. Normal selection must show active services only. The backend must resolve the service's revenue account; the quotation frontend must not recreate revenue-account logic or generated account titles.
+Use Services as the source of selectable services. Normal selection must show active services only. The backend must resolve the service's revenue account; the quotation frontend must not recreate revenue-account logic or generated account titles.
 
-Implemented behavior: the Service grid reuses `SalesQuotationEntrySection` with `itemSource="services-maintenance"`. Options come from `useSalesQuotationServiceOptions` (active `SALES` records from `fetchServicesMaintenanceOptions`, adapted by `mapServiceToQuotationOption`). The line **Add Service** action opens `ServicesMaintenanceDrawer` (gated by the `SM` create permission) and fills the row with the saved service when it is an active Sale of Service. Item Master (`ItemMaintenanceDrawer`) remains the add action for the goods Sales Quotation. Saved lines store the service name in `itemName`; older lines that referenced Item Master services still display their stored code and name.
+Implemented behavior: the Service grid reuses `SalesQuotationEntrySection` with `itemSource="services"`. Options come from `useSalesQuotationServiceOptions` (active `SALES` records from `fetchServicesOptions`, adapted by `mapServiceToQuotationOption`). The line **Add Service** action opens `ServicesDrawer` (gated by the `SM` create permission) and fills the row with the saved service when it is an active Sale of Service. Item Master (`ItemMaintenanceDrawer`) remains the add action for the goods Sales Quotation. Saved lines store the service name in `itemName`; older lines that referenced Item Master services still display their stored code and name.
 
 ## Frontend File Layout
 
@@ -143,13 +143,13 @@ Service-line grid requirements:
 
 - Set the grid title to `Services` and the empty row label to `sales quotation service line`.
 - Replace Item Code, Barcode, Item Name, Item Category, and Item Price with Service, Description, Unit, and Service Rate.
-- The Service field must be an accessible dropdown/search control backed by active Services Maintenance records. Selecting a service fills `serviceId`, `serviceName`, and its maintained description when available.
-- `serviceRate` is the quoted rate and is editable. Services Maintenance currently owns service/account setup, not a default selling-price contract; do not invent or persist a master price until that contract exists.
+- The Service field must be an accessible dropdown/search control backed by active Services records. Selecting a service fills `serviceId`, `serviceName`, and its maintained description when available.
+- `serviceRate` is the quoted rate and is editable. Services currently owns service/account setup, not a default selling-price contract; do not invent or persist a master price until that contract exists.
 - Retain quantity, unit, gross amount, VAT amount, CWT, discount, net amount, VATable, VAT Inc., VAT Type, and Responsibility Center. Quantity and unit support hours, sessions, trips, or other service measures.
 - Preserve the existing row operations: add, insert, duplicate, move, remove, clear, export affordances, readonly mode, column visibility, and total footer.
 - Do not expose inventory-only fields such as item code, barcode, item category, stock availability, item cost, or inventory UOM options.
 - SVI step (2026-11-25): Approved goes to Service Invoice add; Disapproved shows a resubmit error; Draft and For Approval show `showApprovalRequiredToast` (moduleCode `SQS`) that opens Approval Management, same as Sales Quotation → Sales Order. A For Approval record is not re-saved. Backend already lists Draft SQS as pending (`findPendingServiceQuotations`).
-- Implemented (2026-11-25): `SalesQuotationEntrySection` with `itemSource="services-maintenance"` drops `itemCode`/`barcode`/`itemCategory` columns and relabels `itemName` → Service, `uom` → Unit, `itemPrice` → Service Rate; dropdown placeholder "Select service", header button "Add Service". Row field names (`itemName`, `itemPrice`) are unchanged. Goods Sales Quotation keeps item labels.
+- Implemented (2026-11-25): `SalesQuotationEntrySection` with `itemSource="services"` drops `itemCode`/`barcode`/`itemCategory` columns and relabels `itemName` → Service, `uom` → Unit, `itemPrice` → Service Rate; dropdown placeholder "Select service", header button "Add Service". Row field names (`itemName`, `itemPrice`) are unchanged. Goods Sales Quotation keeps item labels.
 
 Amount calculations remain the Sales Quotation calculation pattern:
 
@@ -181,6 +181,18 @@ Before creating a Service Invoice, submit the SQS record to Approval Management 
 
 The SQS tracker leads to SVI using `sourceServiceQuotationId`; the SVI add page reloads the approved quotation and copies its customer, service lines, amounts, and quotation number into the invoice. The invoice stores the quotation number in `referenceNo`. Its tracker offers Collection Receipt, Official Receipt, Acknowledgement Receipt, or Provisional Receipt (`PVR` is the module code; `PR` is Purchase Request). Receipt links carry `source=service-invoice`, `sourceId`, and `sourceNo`. Collection Receipt Copy From accepts posted SVI records and subtracts posted CR allocations from its available amount. The other three receipt pages copy a posted SVI when opened through the workflow link. Their existing receipt modules still own approval, posting, and settlement rules.
 
+SQS Project (2026-12-14): Project Name is a Project Maintenance dropdown with an **Add Project Name** action (shown with project create permission). Choosing or creating a project fills the read-only Project Code; clearing it clears both. Saved projects missing from the lookup still display.
+
+SVI receipts (2026-12-14): a receipt (CR, OR, AR, PVR) copied from an SVI starts with the invoice's Responsibility Center when every service line uses the same one; otherwise it stays blank. The line's Collection Type is the invoice's saved receivable account (not matched by title), so the receipt credits the receivable instead of recording revenue again; it is locked on CR, OR, and AR. Copied CR, OR, and AR rows keep Responsibility Center editable, along with Total Received and Particulars.
+
+Party autofill (2026-12-14): choosing a Party Name (or creating one in the drawer) fills Address, Contact Person, and Contact No. from Parties on both SQS and SVI. Changing or clearing the party replaces these fields; they stay editable. When an SQS is copied into an SVI, the quotation's values win and the party fills only the blank ones, which covers quotations saved before this change.
+
+SVI Invoice Information (2026-12-14): SVI No. shows `transactionNo` (editable only on add with manual numbering), SQ No. is the read-only `referenceNo`, and Customer PO No. is saved as `customerPoNo`. SVI has no SO No. and no header Res Center; Res Center is per service line. Terms of Payment is sent by name. When a term is set, Due Date is read-only and equals SVI Date + terms; the backend recomputes it on save.
+
+SVI accounting entries (2026-12-14): every generated row takes Party Code and Party Name from the invoice customer, as in Sales Invoice, and follows party changes. View mode keeps the saved journal.
+
+Lines without a service (2026-12-14): an SQS line with a rate must have a service; the form and the backend both reject it, and empty rows are dropped on save. Copying an older SQS that has such a line keeps it in the SVI so the totals match, and SVI Save (not Save as Draft) requires the service.
+
 Keep the legacy local-storage key only for backwards compatibility:
 
 ```text
@@ -203,7 +215,7 @@ PATCH  /api/v1/sales/service-quotation/:id
 GET    /api/v1/sales/service-quotation/:id/approval-history
 ```
 
-`service-options` must be tenant-scoped and return active Services Maintenance records suitable for quotation selection. It should include the stable service ID, name, optional description, and backend-resolved revenue-account reference needed for future posting, without making the frontend rebuild accounting rules.
+`service-options` must be tenant-scoped and return active Services records suitable for quotation selection. It should include the stable service ID, name, optional description, and backend-resolved revenue-account reference needed for future posting, without making the frontend rebuild accounting rules.
 
 Frontend API calls belong in `SalesQuotationServicesApi.ts` and must use the shared `ApiClient`. Query keys must include active company, branch/unit when applicable, filters, pagination, sorting, and record ID. Invalidate the tenant-scoped list/detail queries after creates or updates.
 
@@ -243,7 +255,7 @@ Also update the sidebar icon mapping, auth/sidebar navigation adapter compatibil
 - Confirm all list, add, edit, view, print-preview, and PDF paths work under `/sales/sales-quotation-services`.
 - Confirm the Sales sidebar shows **Service Quotation** directly above **Service Invoice**.
 - Confirm existing Sales Quotation behavior and routes remain unchanged.
-- Confirm only active Services Maintenance records appear in normal service selection.
+- Confirm only active Services records appear in normal service selection.
 - Confirm selecting a service populates service data without displaying inventory-only columns.
 - Confirm totals, VAT, CWT, discount, and net amount match the service-line calculations.
 - Confirm readonly view blocks all header and row edits.

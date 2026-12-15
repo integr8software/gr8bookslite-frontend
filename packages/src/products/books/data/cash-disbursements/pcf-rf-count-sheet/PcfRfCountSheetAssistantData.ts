@@ -10,13 +10,16 @@ export type PcfRfCountSheetAssistantAction = { label: string; value: string; hre
 
 export const NewCountSheetActionValue = "__new_count__";
 
+// Same value as PcfRfTurnoverCountPurpose; kept local so this pure helper has no runtime imports.
+const TurnoverPurpose = "TURNOVER" satisfies PcfRfCountPurpose;
+
 /** Shown per group so the chat stays short; the list page has the rest. */
 const ShownSheetLimit = 3;
 
 export const PcfRfCountPurposeChoices: { purpose: PcfRfCountPurpose; label: string; description: string }[] = [
   { purpose: "REGULAR", label: "Regular", description: "a scheduled count" },
   { purpose: "SURPRISE", label: "Surprise", description: "an unannounced count" },
-  { purpose: "TURNOVER", label: "Turnover", description: "the fund passes to a new custodian" },
+  { purpose: TurnoverPurpose, label: "Turnover", description: "the fund passes to a new custodian" },
   { purpose: "CLOSURE", label: "Closure", description: "the final count of a closing fund" },
 ];
 
@@ -26,7 +29,7 @@ export const PcfRfCountPurposeChoices: { purpose: PcfRfCountPurpose; label: stri
  */
 export function getAllowedCountPurposes(fundStatus: string): PcfRfCountPurpose[] {
   if (fundStatus === "FOR_CLOSURE") return ["CLOSURE"];
-  return ["REGULAR", "SURPRISE", "TURNOVER"];
+  return ["REGULAR", "SURPRISE", TurnoverPurpose];
 }
 
 export function createCountSheetAddLink(
@@ -34,7 +37,7 @@ export function createCountSheetAddLink(
   values: { fundType: PcfRfCountSheetFundType; fundId: string; countPurpose: PcfRfCountPurpose; incomingCustodianPartyId?: string },
 ) {
   const query = new URLSearchParams({ fundType: values.fundType, fundId: values.fundId, countPurpose: values.countPurpose });
-  if (values.countPurpose === "TURNOVER" && values.incomingCustodianPartyId) query.set("incomingCustodianPartyId", values.incomingCustodianPartyId);
+  if (values.countPurpose === TurnoverPurpose && values.incomingCustodianPartyId) query.set("incomingCustodianPartyId", values.incomingCustodianPartyId);
   return `${countSheetHref}/add?${query}`;
 }
 

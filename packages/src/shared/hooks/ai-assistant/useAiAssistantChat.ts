@@ -51,6 +51,7 @@ import { fetchPcfRfCountSheetList } from "@gr8books/frontend/products/books/serv
 import {
   PcfRfCountSheetFundTypeLabels,
   PcfRfCountSheetHref,
+  PcfRfTurnoverCountPurpose,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import type {
   PcfRfCountPurpose,
@@ -2986,7 +2987,7 @@ export function useAiAssistantChat() {
           return;
         }
         nextFlow =
-          purpose === "TURNOVER"
+          purpose === PcfRfTurnoverCountPurpose
             ? { ...flow, countPurpose: purpose, step: GuidedSteps.CountIncomingCustodian }
             : { ...flow, countPurpose: purpose, partyId: undefined, partyName: undefined, step: GuidedSteps.CountSheetConfirm };
         break;
@@ -4873,7 +4874,7 @@ function getGuidedQuestion(flow: GuidedFlow) {
             ["Fund", flow.fund ? `${flow.fund.fundName} (${flow.fund.fundCode})` : undefined],
             ["Custodian", flow.fund?.custodian.name],
             ["Purpose", PcfRfCountPurposeChoices.find((choice) => choice.purpose === flow.countPurpose)?.label],
-            ["Incoming custodian", flow.countPurpose === "TURNOVER" ? flow.partyName : undefined],
+            ["Incoming custodian", flow.countPurpose === PcfRfTurnoverCountPurpose ? flow.partyName : undefined],
           ],
           question: "Should I open the PCF/RF Count Sheet form?",
         }),
@@ -5203,7 +5204,7 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
       return {
         ...flow,
         step:
-          flow.countPurpose === "TURNOVER"
+          flow.countPurpose === PcfRfTurnoverCountPurpose
             ? GuidedSteps.CountIncomingCustodian
             : getAllowedCountPurposes(flow.fund?.status ?? "").length === 1
               ? GuidedSteps.CountSheetAction

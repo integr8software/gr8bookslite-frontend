@@ -65,7 +65,6 @@ export function useCashAdvanceTypeImportDialog({
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set());
 
   const validatedRows = useMemo(() => validateCashAdvanceTypeImportRows(previewRows, lookups), [lookups, previewRows]);
-  // Untouched blank rows added with "Add Row" stay visually clean until edited.
   const displayedRows = useMemo(
     () =>
       validatedRows.map((row) => (pristineManualRowIds.has(row.id) ? { ...row, cellErrors: {}, cellWarnings: {}, rowErrors: [] } : row)),
@@ -226,7 +225,6 @@ export function useCashAdvanceTypeImportDialog({
     }
   }
 
-  /** Spreads a multi-cell paste across columns to the right and rows below, adding rows as needed. */
   function pasteIntoPreviewCell(rowId: string, field: CashAdvanceTypeImportColumnId, text: string) {
     const pastedRows = parseCashAdvanceTypeImportTabularRows(text);
     if (pastedRows.length === 0) return;

@@ -21,10 +21,6 @@ import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTa
 import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
-/**
- * The company's Cash Payment Type: the active one classified "Cash" with the lowest sort order.
- * Cash is decided by classification only, never by the Payment Type name.
- */
 export function getCashPaymentType(paymentTypes: PaymentTypeRecord[]): PaymentTypeRecord | null {
   return (
     [...paymentTypes]
@@ -41,12 +37,10 @@ const PaymentTypeClassificationLabels: Record<string, PaymentTypeClassification>
   DEBIT_MEMO: "Debit Memo",
 };
 
-/** Maps an API classification code (CASH, CHECK, ...) to its label; empty when unknown. */
 export function toPaymentTypeClassificationLabel(code: string | null | undefined): PaymentTypeClassification | "" {
   return (code && PaymentTypeClassificationLabels[code]) || "";
 }
 
-/** True when a Payment Type classification label is Cash. Cash is never decided by the Payment Type name. */
 export function isCashPaymentClassification(classification: string | null | undefined): boolean {
   return classification === "Cash";
 }

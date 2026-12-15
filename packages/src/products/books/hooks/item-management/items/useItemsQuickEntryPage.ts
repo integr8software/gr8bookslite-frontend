@@ -43,7 +43,6 @@ export function useItemsQuickEntryPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  /** Set when a save timed out or lost connection; the next save checks the server before resending. */
   const unconfirmedSaveRef = useRef<{ rows: ItemQuickEntryRow[]; itemIdsBeforeSave: ReadonlySet<string> } | null>(null);
   const draft = useModuleDraft({
     key: 'books:items:quick-entry:add',
@@ -160,7 +159,6 @@ export function useItemsQuickEntryPage() {
         return;
       }
       unconfirmedSaveRef.current = { rows: populated, itemIdsBeforeSave };
-      // The server may still be committing, so keep the attempt pending until the next Save re-checks it.
       if (await confirmEarlierSave(false)) return;
       toast.error('The connection dropped before the server replied. Your rows are kept as a draft. Click Save again to check and retry.', { duration: 8000 });
     } finally {
@@ -168,7 +166,6 @@ export function useItemsQuickEntryPage() {
     }
   }
 
-  /** Returns true when an earlier timed-out save turns out to have been committed by the server. */
   async function confirmEarlierSave(forgetWhenNotFound = true) {
     const pending = unconfirmedSaveRef.current;
     if (!pending) return false;

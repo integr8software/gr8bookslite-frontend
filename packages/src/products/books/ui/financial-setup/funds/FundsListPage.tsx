@@ -27,7 +27,6 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/s
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-// Stable empty list: a fresh [] each render changes the table data, TanStack resets the page and re-renders forever (page freeze).
 const NoFunds: Fund[] = [];
 
 export function FundsListPage() {

@@ -20,7 +20,6 @@ export function useCashAdvanceTypesTable(types: CashAdvanceType[], query: string
     defaultColumnSizing: CashAdvanceTypeDefaultColumnSizing,
     defaultColumnVisibility: CashAdvanceTypeDefaultColumnVisibility,
     defaultSorting: CashAdvanceTypeDefaultSorting,
-    // Start the requested five-column layout without restoring older visibility settings.
     moduleKey: "system-administration:cash-advance-types:v4",
     storageKey: "gr8booksneo:cash-advance-types:table-preferences:v3",
   });
@@ -43,7 +42,6 @@ export function useCashAdvanceTypesTable(types: CashAdvanceType[], query: string
     defaultColumn: { minSize: 80, maxSize: 1200 },
     enableColumnResizing: true,
     columnResizeMode: "onChange",
-    // The column menu's "Default" resets to initialState, so it must hold the module defaults.
     initialState: {
       columnOrder: CashAdvanceTypeDefaultColumnOrder,
       columnSizing: CashAdvanceTypeDefaultColumnSizing,

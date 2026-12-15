@@ -88,10 +88,6 @@ export function PartiesDrawer({
     [editRecord, records, suggestedPartyType],
   );
   const [values, setValues] = useState<PartyInformationFormValues>(initialValues);
-  // The drawer stays mounted while closed, so useState above only captured the defaults of the first
-  // render. Re-seed the add form each time it opens so caller defaults (e.g. suggestedPartyType
-  // "Vendor" -> Non-Individual + Vendor) apply. Declared before useModuleDraft so a stored draft
-  // restored on open still takes precedence.
   const wasOpenRef = useRef(isOpen);
   useEffect(() => {
     if (isOpen && !wasOpenRef.current && !editRecord) setValues(initialValues);
@@ -595,7 +591,6 @@ export function PartiesDrawer({
       else onCreateParty(savedRecord);
       onClose();
     } catch {
-      // The save mutation displays the server error.
     }
   }
 

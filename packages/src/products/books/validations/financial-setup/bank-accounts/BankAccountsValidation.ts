@@ -20,7 +20,6 @@ import type {
 const DigitsOnlyPattern = /^\d+$/;
 const BankAccountsAccountTypeSchema = z.enum(BankAccountsAccountTypeOptions);
 const BankAccountsStatusSchema = z.enum(BankAccountsStatusOptions);
-// Base currency autofills 1.00; a foreign currency autofills from Multi-Currency Setup and may be edited.
 const BankAccountsExchangeRateSchema = z
   .string()
   .trim()
@@ -125,7 +124,6 @@ export function isBlankBankImportRow(row: BankImportPreviewRow) {
 }
 
 function getBankKey(bank: Pick<BankAccountsFormValues, "bankName" | "branch" | "accountNumber">) {
-  // Dashes are display-only, so "1234-5678" and "12345678" are the same account.
   return [bank.bankName, bank.branch, getBankAccountDigits(bank.accountNumber)].map((value) => value.trim().toLowerCase()).join("|");
 }
 

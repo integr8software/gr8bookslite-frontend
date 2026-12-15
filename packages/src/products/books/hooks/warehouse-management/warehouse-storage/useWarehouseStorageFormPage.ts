@@ -43,7 +43,6 @@ export function useWarehouseStorageFormPage() {
 		.map((location) => location.locationCode) ?? [];
 	const generatedStorageCode = createStorageCodeFromForm(form);
 
-	/** Runs before the save confirmation opens (validation first, then confirmation). */
 	function validateBeforeSave(nextForm: WarehouseModuleFormValues = form) {
 		const validationErrors = getValidationErrors(nextForm);
 		if (Object.keys(validationErrors).length === 0) return true;

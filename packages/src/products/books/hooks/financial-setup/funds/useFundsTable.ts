@@ -13,7 +13,6 @@ import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-prefe
 
 export function useFundsTable(funds: Fund[], filters: { query: string; classification: string; status: string }) {
   const preferences = useTablePreferences({
-    // No defaultColumnSizing: an inline {} is a new object each render, re-runs the preferences load effect forever and freezes the page.
     defaultColumnOrder: FundsDefaultColumnOrder,
     defaultColumnVisibility: FundsDefaultColumnVisibility,
     defaultSorting: FundsDefaultSorting,
@@ -30,7 +29,6 @@ export function useFundsTable(funds: Fund[], filters: { query: string; classific
     );
   }, [funds, filters.query, filters.classification, filters.status]);
 
-  // Fixed column widths: saved column sizing with resizing froze the PCF/RF Count Sheet list (open ICM issue), so this list does not resize.
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
   return useReactTable({
     data: filteredFunds,

@@ -19,7 +19,6 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
   tin?: string;
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
-  /** Party payment terms; the lookup API already returns them. */
   termId?: string;
   termName?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;

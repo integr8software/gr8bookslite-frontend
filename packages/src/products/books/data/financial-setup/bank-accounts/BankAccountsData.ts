@@ -57,7 +57,6 @@ export function createCheckNumberFromBank(
   return "";
 }
 
-// Same padding rule as createCheckNumberFromBank, so the preview matches issued check numbers.
 export function buildBankCheckNumberPreview(bank: { seriesStart: string; seriesEnd: string; seriesDigits: string }): string {
   const digits = Number.parseInt(bank.seriesDigits, 10);
   const minimumDigits = Number.isFinite(digits) && digits > 0 ? digits : bank.seriesStart.length || 1;

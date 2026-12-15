@@ -41,7 +41,6 @@ export function CashAdvanceTypeTableRow({
           ) : cell.column.id === "status" ? (
             <ModuleStatusBadge status={type.status === "ACTIVE" ? "Active" : "Inactive"} />
           ) : cell.column.id === "dueDateBasis" ? (
-            // Blank when the type inherits the Module Settings default.
             type.dueDateBasis ? formatCashAdvanceTypeDueDateBasis(type.dueDateBasis) : ""
           ) : cell.column.id === "limit" ? (
             formatMoneyNumberDisplayValue(type.limit)

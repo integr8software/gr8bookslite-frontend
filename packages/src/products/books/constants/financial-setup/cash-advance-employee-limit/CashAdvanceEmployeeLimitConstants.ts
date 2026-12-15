@@ -4,7 +4,6 @@ import type { EmployeeCashAdvanceLimit } from "@gr8books/frontend/products/books
 
 export const CashAdvanceEmployeeLimitHref = MODULE_ROUTE_MAP.CAEL;
 
-// Limits are edited inline per row; checked rows can get one limit at once from the "Set Limit" dialog.
 export const EmployeeCashAdvanceLimitTableColumns: ColumnDef<EmployeeCashAdvanceLimit>[] = [
   {
     id: "select",

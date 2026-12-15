@@ -169,7 +169,6 @@ export function usePartiesAction() {
     ? `${PartiesHref}/view/${existingRecord.id}`
     : PartiesHref;
   const cancelHref = mode === "edit" && openedFromView ? viewHref : PartiesHref;
-  // Edit and status changes need PM:update; the backend enforces it too.
   const canUpdate = parties.permissions.canUpdate;
   const editHref = existingRecord && canUpdate
     ? `${PartiesHref}/edit/${existingRecord.id}?${PartiesEditFromViewQuery}`

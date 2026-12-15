@@ -47,14 +47,9 @@ const cellClassName = "px-3 py-2 text-sm text-darknavy";
 const headClassName = "px-3 py-2 text-left text-xs font-semibold uppercase text-darknavy/60";
 const dateTime = (value?: string | null) => formatDateTime(value ?? undefined, { emptyValue: "", locale: "en-US" });
 
-/**
- * Fund lifecycle (decision 2026-11-28, round 2): balance, history, custodian periods, counts and the controlled actions
- * (closure, turnover, responsibility center reassignment). The server enforces every gate; the buttons only follow status.
- */
 export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund; canUpdate: boolean; onChanged: (fund: Fund) => void }) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const queryClient = useQueryClient();
-  // A Pending fund opens on its setup (New Fund or Existing Fund opening).
   const [tab, setTab] = useState<Tab>(fund.status === "PENDING" ? "opening" : "balance");
   const [action, setAction] = useState<Action | null>(null);
   const [remarks, setRemarks] = useState("");
@@ -292,7 +287,6 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
   );
 }
 
-/** Small read-only table; rows are [key, ...cells]. Cells from `numericFrom` on are right-aligned amounts. */
 function HistoryTable({
   headers,
   rows,

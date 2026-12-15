@@ -6,7 +6,6 @@ import {
 } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 
-/** Funds a transaction can pick (ACTIVE by default on the server). */
 export function useFundOptions(query: FundOptionsQuery, enabled = true) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const result = useQuery({

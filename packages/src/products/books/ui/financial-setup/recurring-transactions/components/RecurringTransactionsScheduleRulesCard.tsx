@@ -69,9 +69,7 @@ export function RecurringTransactionsScheduleRulesCard({
         <h2 className="text-sm font-bold text-darknavy">Schedule Rules</h2>
       </div>
 
-      {/* Row 1: Frequency, Repeat Every, Day of Month, Start Date, End Date, No End Date */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto] items-start">
-        {/* Frequency */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-darknavy">
             Frequency <span className="text-red-500">*</span>
@@ -92,7 +90,6 @@ export function RecurringTransactionsScheduleRulesCard({
           </div>
         </div>
 
-        {/* Repeat Every */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-darknavy">
             Repeat Every <span className="text-red-500">*</span>
@@ -119,7 +116,6 @@ export function RecurringTransactionsScheduleRulesCard({
           </div>
         </div>
 
-        {/* Day of Month */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-darknavy">
             Day of Month <span className="text-red-500">*</span>
@@ -140,7 +136,6 @@ export function RecurringTransactionsScheduleRulesCard({
           </div>
         </div>
 
-        {/* Start Date */}
         <div className="flex flex-col gap-1">
           <label htmlFor="recurring-startDate" className="text-xs font-semibold text-darknavy">
             Start Date <span className="text-red-500">*</span>
@@ -163,7 +158,6 @@ export function RecurringTransactionsScheduleRulesCard({
           {errors.startDate && <span role="alert" className="text-[11px] text-red-600">{errors.startDate}</span>}
         </div>
 
-        {/* End Date */}
         <div className="flex flex-col gap-1">
           <label htmlFor="recurring-endDate" className="text-xs font-semibold text-darknavy">End Date</label>
           <div
@@ -191,7 +185,6 @@ export function RecurringTransactionsScheduleRulesCard({
           {errors.endDate && <span role="alert" className="text-[11px] text-red-600">{errors.endDate}</span>}
         </div>
 
-        {/* No End Date */}
         <div className="flex flex-col items-center gap-1 xl:px-2">
           <label className="text-xs font-semibold text-darknavy text-center whitespace-nowrap">
             No End Date
@@ -217,9 +210,7 @@ export function RecurringTransactionsScheduleRulesCard({
         </div>
       </div>
 
-      {/* Row 2: Next Run Date, Skip Weekends / Holidays, Auto Pause After Failed Runs */}
       <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-12 xl:items-end">
-        {/* Next Run Date */}
         <div className="flex flex-col gap-1 xl:col-span-3">
           <label className="text-xs font-semibold text-darknavy">Next Run Date</label>
           <input
@@ -230,7 +221,6 @@ export function RecurringTransactionsScheduleRulesCard({
           />
         </div>
 
-        {/* Skip Weekends / Holidays */}
         <div className="flex items-center gap-3 xl:col-span-4 xl:h-10 xl:self-end">
           <button
             type="button"
@@ -259,7 +249,6 @@ export function RecurringTransactionsScheduleRulesCard({
           </div>
         </div>
 
-        {/* Auto Pause After Failed Runs */}
         <div className="flex items-center gap-3 xl:col-span-5 xl:h-10 xl:self-end">
           <button
             type="button"

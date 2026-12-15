@@ -16,7 +16,6 @@ export async function saveCashAdvanceType(
   value: Pick<CashAdvanceType, "advanceAccountId" | "name" | "description" | "liquidationTermId" | "limit" | "dueDateBasis" | "defaultPaymentTypeId" | "defaultDisbursementMethod"> & { code?: string },
   id?: string,
 ): Promise<CashAdvanceType> {
-  // Cash and a Payment Type are mutually exclusive; always send both so the backend clears the other.
   const isCash = value.defaultDisbursementMethod === "CASH";
   const payload = {
     ...value,

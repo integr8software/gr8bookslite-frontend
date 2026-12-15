@@ -21,7 +21,6 @@ export function FundsTableRow({
   onToggleStatus: (fund: Fund) => void;
 }) {
   const fund = row.original;
-  // Only an active fund can be suspended and only a suspended fund reactivated.
   const canToggle = canEdit && (fund.status === "ACTIVE" || fund.status === "SUSPENDED");
   return (
     <tr className="module-table-row">

@@ -29,7 +29,6 @@ import type {
 export function RecurringTransactionsCreateFromTransactionPage() {
   const router = useRouter();
 
-  // Source Transaction state
   const [sourceData, setSourceData] = useState({
     transactionType: "Accounts Payable Voucher",
     sourceNo: "APV-000006",
@@ -40,7 +39,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
     moduleStatus: "Approved",
   });
 
-  // Recurring Setup state
   const [templateName, setTemplateName] = useState("Monthly Office Supplies APV");
   const [status, setStatus] = useState("Active");
   const [frequency, setFrequency] = useState("Monthly");
@@ -53,7 +51,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
   const [autoCopyAttachments, setAutoCopyAttachments] = useState(true);
   const [autoCalcTaxes, setAutoCalcTaxes] = useState(true);
 
-  // Tabs on preview card
   const [previewTab, setPreviewTab] = useState<"lines" | "schedule">("lines");
 
   const handleSave = (asDraft = false) => {
@@ -147,7 +144,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
 
   return (
     <section className="books-compact-page grid gap-5 text-darknavy">
-      {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-darknavy">
@@ -159,7 +155,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
           </p>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -190,9 +185,7 @@ export function RecurringTransactionsCreateFromTransactionPage() {
         </div>
       </div>
 
-      {/* Top 2-Card Grid: Source Transaction & Recurring Setup */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Card 1: Source Transaction */}
         <div className="flex flex-col justify-between rounded-md border border-darknavy/10 bg-white p-6 shadow-sm">
           <div>
             <div className="flex items-center gap-2 border-b border-darknavy/10 pb-3">
@@ -259,7 +252,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
           </div>
         </div>
 
-        {/* Card 2: Recurring Setup */}
         <div className="rounded-md border border-darknavy/10 bg-white p-6 shadow-sm">
           <div className="flex items-center gap-2 border-b border-darknavy/10 pb-3">
             <Settings className="h-4 w-4 text-blue-600" />
@@ -270,7 +262,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
-            {/* Template Name */}
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="font-semibold text-darknavy">
                 Template Name <span className="text-red-500">*</span>
@@ -283,7 +274,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               />
             </div>
 
-            {/* Status */}
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="font-semibold text-darknavy">
                 Status <span className="text-red-500">*</span>
@@ -298,7 +288,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </select>
             </div>
 
-            {/* Frequency */}
             <div className="flex flex-col gap-1">
               <label className="font-semibold text-darknavy">
                 Frequency <span className="text-red-500">*</span>
@@ -315,7 +304,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </select>
             </div>
 
-            {/* Repeat Every */}
             <div className="flex flex-col gap-1">
               <label className="font-semibold text-darknavy">
                 Repeat Every <span className="text-red-500">*</span>
@@ -334,7 +322,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </div>
             </div>
 
-            {/* Day of Month */}
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="font-semibold text-darknavy">
                 Day of Month <span className="text-red-500">*</span>
@@ -352,7 +339,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </select>
             </div>
 
-            {/* Start Date */}
             <div className="flex flex-col gap-1">
               <label className="font-semibold text-darknavy">
                 Start Date <span className="text-red-500">*</span>
@@ -368,7 +354,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </div>
             </div>
 
-            {/* End Date */}
             <div className="flex flex-col gap-1">
               <label className="font-semibold text-darknavy">End Date</label>
               <div className="relative flex items-center">
@@ -382,7 +367,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </div>
             </div>
 
-            {/* Next Run Date */}
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="font-semibold text-darknavy">Next Run Date</label>
               <div className="relative flex items-center">
@@ -396,7 +380,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </div>
             </div>
 
-            {/* Generation Mode */}
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="font-semibold text-darknavy">
                 Generation Mode <span className="text-red-500">*</span>
@@ -412,9 +395,7 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </select>
             </div>
 
-            {/* Toggles */}
             <div className="flex items-center gap-3 sm:col-span-2 pt-2">
-              {/* Toggle 1: Auto-copy attachments */}
               <div className="flex flex-1 items-center justify-between rounded-md border border-darknavy/10 bg-darknavy/[0.02] p-2.5">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-darknavy">Auto-copy attachments</span>
@@ -438,7 +419,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
                 </button>
               </div>
 
-              {/* Toggle 2: Auto-calculate taxes */}
               <div className="flex flex-1 items-center justify-between rounded-md border border-darknavy/10 bg-darknavy/[0.02] p-2.5">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-darknavy">
@@ -468,9 +448,7 @@ export function RecurringTransactionsCreateFromTransactionPage() {
         </div>
       </div>
 
-      {/* Bottom 2-Card Grid: Template Preview (Left) & Generated Transactions Preview (Right) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column (8 cols): Template Preview */}
         <div className="rounded-md border border-darknavy/10 bg-white p-6 shadow-sm lg:col-span-8 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 border-b border-darknavy/10 pb-3">
@@ -478,7 +456,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               <h2 className="text-sm font-bold text-darknavy">Template Preview</h2>
             </div>
 
-            {/* Sub-tabs: Transaction Lines / Schedule Preview */}
             <div className="mt-3 border-b border-darknavy/10">
               <nav className="-mb-px flex space-x-6 text-xs">
                 <button
@@ -506,7 +483,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
               </nav>
             </div>
 
-            {/* Lines Table */}
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
@@ -539,7 +515,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
                     <td className="px-3 py-2.5 text-darknavy/70">WC 120 (2%)</td>
                     <td className="px-3 py-2.5 text-darknavy/70">Corporate Office</td>
                   </tr>
-                  {/* Total Row */}
                   <tr className="border-t border-darknavy/10 bg-slate-50/50 font-bold">
                     <td colSpan={3} className="px-3 py-2.5 text-right text-darknavy/70">
                       Total:
@@ -554,7 +529,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
             </div>
           </div>
 
-          {/* Bottom Alert Banner */}
           <div className="mt-6 flex items-center gap-3 rounded-md border border-blue-200 bg-blue-50/60 p-3 text-xs text-blue-900">
             <ShieldAlert className="h-4 w-4 shrink-0 text-blue-600" />
             <p>
@@ -564,7 +538,6 @@ export function RecurringTransactionsCreateFromTransactionPage() {
           </div>
         </div>
 
-        {/* Right Column (4 cols): Generated Transactions Preview */}
         <div className="rounded-md border border-darknavy/10 bg-white p-6 shadow-sm lg:col-span-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 border-b border-darknavy/10 pb-3">

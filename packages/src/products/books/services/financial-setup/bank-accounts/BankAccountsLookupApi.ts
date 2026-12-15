@@ -43,9 +43,6 @@ function mapBankToLookupOption(bank: BankBackendResponse): BankAccountLookupOpti
   };
 }
 
-// ISSUED: checks paid out by each bank (Cash and Disbursement Vouchers, every branch).
-// RECEIVED: payer checks deposited to each bank (the four receipt types).
-// The backend reads the same documents as its duplicate-check rule, so the next suggested number is free on save.
 export async function fetchBankUsedCheckNumbers(side: "ISSUED" | "RECEIVED"): Promise<BankUsedCheckNumbersResponseDto[]> {
   const response = await bankAccountsControllerFindUsedCheckNumbersV1({ side });
   return response.banks ?? [];

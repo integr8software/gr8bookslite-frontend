@@ -99,7 +99,6 @@ export function useWarehouseAccessRecordFormPage() {
     },
   });
 
-  /** Runs before the save confirmation opens (validation first, then confirmation). */
   function validateBeforeSave(nextForm: WarehouseModuleFormValues = form) {
     if (!nextForm.userId || !nextForm.warehouseId) {
       toast.error("Select a warehouse and user.");

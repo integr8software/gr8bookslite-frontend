@@ -177,7 +177,6 @@ export type CollectionTypeTableProps = {
   onStatusFilterChange: (value: CollectionTypeStatusFilter) => void;
   onToggleStatus: (collectionType: CollectionType) => void;
   onView: (collectionType: CollectionType) => void;
-  // Compatibility props
   query?: string;
   title?: string;
   exportFileName?: string;
@@ -203,7 +202,6 @@ export type CollectionTypeTableFiltersProps = {
   onRefresh: () => void;
   onSearchTermChange: (value: string) => void;
   onStatusFilterChange: (value: CollectionTypeStatusFilter) => void;
-  // Compatibility props
   query?: string;
   title?: string;
   exportFileName?: string;
@@ -216,7 +214,6 @@ export type CollectionTypeTableRowProps = {
   onEdit: (collectionType: CollectionType) => void;
   onToggleStatus: (collectionType: CollectionType) => void;
   onView: (collectionType: CollectionType) => void;
-  // Compatibility props
   onEditCollectionType?: (account: CollectionType) => void;
   onViewCollectionType?: (account: CollectionType) => void;
 };

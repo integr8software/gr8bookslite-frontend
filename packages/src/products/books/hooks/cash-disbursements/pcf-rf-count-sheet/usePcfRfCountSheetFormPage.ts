@@ -240,6 +240,19 @@ export function usePcfRfCountSheetFormPage() {
     },
     [employees.data],
   );
+  // Opened from the AI Assistant for a Turnover: the incoming custodian chosen in the chat, applied once.
+  const requestedIncomingCustodianId = isEdit ? "" : searchParams.get("incomingCustodianPartyId") ?? "";
+  const appliedIncomingCustodianRef = useRef(false);
+  useEffect(() => {
+    if (!requestedIncomingCustodianId || appliedIncomingCustodianRef.current || values.countPurpose !== "TURNOVER" || !employees.data) return;
+    appliedIncomingCustodianRef.current = true;
+    const employee = employees.data.find((item) => item.partyId === requestedIncomingCustodianId && item.status?.toUpperCase() === "ACTIVE");
+    if (!employee || employee.partyId === values.custodianPartyId) {
+      toast.error("The incoming custodian from the AI Assistant can no longer be chosen. Select one.");
+      return;
+    }
+    setIncomingCustodian(employee.partyId);
+  }, [requestedIncomingCustodianId, values.countPurpose, values.custodianPartyId, employees.data, setIncomingCustodian]);
 
   /** Marks a released check as found on hand (it then counts toward the fund). */
   const toggleCheckOnHand = useCallback((key: string) => {

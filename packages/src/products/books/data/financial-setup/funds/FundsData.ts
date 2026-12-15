@@ -7,7 +7,6 @@ import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/da
 export function createFundDraft(
   record: Fund | undefined,
   baseCurrencyCode: string,
-  /** Fund Type for a new fund, e.g. Revolving Fund when added from the Revolving Fund screen. */
   defaultClassification: FundDraft["classification"] = "PETTY_CASH",
 ): FundDraft {
   return {
@@ -35,7 +34,6 @@ export function createFundDraft(
   };
 }
 
-/** Preserve drafts saved before the combined overage setting was renamed. */
 export function restoreFundDraft(saved: FundDraft & {
   cashOverShortAccountId?: string;
   cashOverShortAccountCode?: string;
@@ -53,10 +51,6 @@ export function restoreFundDraft(saved: FundDraft & {
   };
 }
 
-/**
- * Default from the employee until the user deliberately selects a fund RC. Saved choices and manual
- * overrides remain independent of subsequent custodian changes (confirmed 2026-11-28).
- */
 export function applyFundCustodian(draft: FundDraft, custodian: FundCustodianChoice | null): FundDraft {
   const next = { ...draft, custodianPartyId: custodian?.partyId ?? "", custodianName: custodian?.name ?? "" };
   if (draft.responsibilityCenterOverridden || !custodian?.defaultResponsibilityCenterId) return next;
@@ -67,24 +61,15 @@ export function applyFundCustodian(draft: FundDraft, custodian: FundCustodianCho
   };
 }
 
-/** Funds that left Pending keep their custodian, center and currency; those change only through a controlled process. */
 export function isFundFundingLocked(record: Fund | undefined) {
   return Boolean(record && record.status !== "PENDING");
 }
 
-/**
- * Accounting section title of a PCV/RF (decision 2026-12-01): an imprest voucher is memo only; a fluctuating voucher
- * previews its journal until Release Cash posts it.
- */
 export function getFundVoucherAccountingTitle(accountingMethod: string | null | undefined, releaseJournal: { jeno: string; status: string } | null | undefined) {
   if (accountingMethod !== "FLUCTUATING") return "Accounting Entries (Memo Only)";
   return releaseJournal?.status === "Posted" ? `Accounting Entries · Posted (JE ${releaseJournal.jeno})` : "Accounting Entries (Preview · posts on Release Cash)";
 }
 
-/**
- * Replenishment preview for a Fluctuating fund: expenses were posted at release, so paying the replenishment
- * only restores the fund (Dr fund account / Cr cash), matching the payment journal. Imprest rows pass through.
- */
 export function toFundReplenishmentAccountingRows<T extends { id: string; accountCode: string; accountTitle: string; debit: string; credit: string }>(
   rows: T[],
   fund: { accountingMethod?: string | null; fundAccount?: { code: string; title: string } | null } | undefined,
@@ -97,11 +82,6 @@ export function toFundReplenishmentAccountingRows<T extends { id: string; accoun
   ];
 }
 
-/**
- * Fills the Reference Information row of the fund a CV/DV establishes or increases: Reference Date is the
- * fund's creation date and View opens the fund. A copied line already gives the row (its Ref ID is the
- * fund code); a saved voucher keeps only its fundId, so the row is appended then.
- */
 export function applyFundReferenceRow(
   rows: ModuleReferenceRow[],
   fund: Pick<Fund, "fundCode" | "fundName" | "classification" | "createdAt"> | null | undefined,

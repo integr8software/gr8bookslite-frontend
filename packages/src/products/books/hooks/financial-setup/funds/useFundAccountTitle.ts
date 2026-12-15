@@ -6,13 +6,11 @@ import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import type { FundDraft } from "@gr8books/frontend/products/books/types/financial-setup/funds/FundsTypes";
 
-/** Fund Account Title picker: selecting a posting account fills the Fund Account Code; admins can add a new account in place. */
 export function useFundAccountTitle({ draft, setDraft, isReadonly }: {
   draft: FundDraft;
   setDraft: Dispatch<SetStateAction<FundDraft>>;
   isReadonly: boolean;
 }) {
-  // A fund holds cash, so only asset accounts qualify (the backend rejects any other type).
   const accounts = usePostingAccountLookup({ accountType: "ASSET" }, { enabled: !isReadonly });
   const quickAdd = useChartAccountQuickAdd({
     isReadonly,
@@ -34,7 +32,6 @@ export function useFundAccountTitle({ draft, setDraft, isReadonly }: {
   });
 
   const options = (accounts.data ?? []).map((account) => ({ value: account.accountId, name: account.accountTitle, label: account.accountCode }));
-  // Keeps a saved account visible when the lookup no longer lists it.
   if (draft.fundAccountId && !options.some((option) => option.value === draft.fundAccountId)) {
     options.unshift({ value: draft.fundAccountId, name: draft.fundAccountTitle || "Selected", label: draft.fundAccountCode ?? "" });
   }

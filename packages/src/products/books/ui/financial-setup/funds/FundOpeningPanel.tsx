@@ -22,10 +22,6 @@ import { formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
 
 const dateTime = (value?: string | null) => formatDateTime(value ?? undefined, { emptyValue: "", locale: "en-US" });
 
-/**
- * Fund setup (decision 2026-12-01). A Pending fund is set up either as a New Fund (establishment CV/DV, unchanged) or as
- * an Existing Fund through an approved opening: actual cash + outstanding historical vouchers = authorized allocation.
- */
 export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; canUpdate: boolean; onChanged: () => void }) {
   const state = useFundOpening(fund, canUpdate, onChanged);
   const { opening, draft, totals, isEditable } = state;

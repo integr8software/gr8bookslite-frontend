@@ -12,7 +12,6 @@ export function useCashAdvanceMaintenanceAccess() {
   const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
   const permissions = GetAuthProfileAccess(profileQuery.data)?.permissions;
 
-  // Add and Import need CATM:create; Edit and status changes need CATM:update.
   const canCreate = isAdmin || hasCashAdvanceTypePermission(permissions, "create");
   const canEdit = isAdmin || hasCashAdvanceTypePermission(permissions, "update");
   const canView = canCreate || canEdit || hasCashAdvanceTypePermission(permissions, "view");

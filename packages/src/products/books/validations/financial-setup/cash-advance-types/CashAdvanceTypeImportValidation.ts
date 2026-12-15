@@ -39,7 +39,6 @@ export function findCashAdvanceTypeImportPaymentMethod(value: string, paymentTyp
   return paymentTypes.find((payment) => String(payment.value) === value.trim() || normalize(payment.name) === normalized);
 }
 
-/** Validates every preview row and attaches per-cell errors plus the resolved import payload for valid rows. */
 export function validateCashAdvanceTypeImportRows(
   rows: CashAdvanceTypeImportPreviewRow[],
   lookups: CashAdvanceTypeImportLookups,

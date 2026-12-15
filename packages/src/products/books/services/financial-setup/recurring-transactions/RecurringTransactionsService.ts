@@ -27,7 +27,6 @@ export function loadRecurringTemplates(): RecurringTransactionTemplate[] {
         }
       }
     } catch {
-      // ignore storage error, return memory
     }
   }
   return inMemoryTemplates;
@@ -39,7 +38,6 @@ export function saveRecurringTemplates(templates: RecurringTransactionTemplate[]
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(templates));
     } catch {
-      // ignore
     }
   }
 }

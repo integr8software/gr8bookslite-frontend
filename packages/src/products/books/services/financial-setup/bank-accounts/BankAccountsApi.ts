@@ -105,7 +105,6 @@ function mapApiBank(bank: BankAccountResponseDto): BankAccounts {
 
 function toApiBankPayload(bank: BankAccountsFormValues): CreateBankAccountDto {
   return {
-    // The form sends the selected account; import rows name it by account code.
     coaId: cleanOptional(bank.coaId),
     accountCode: bank.coaId ? undefined : cleanOptional(bank.accountCode),
     bankName: bank.bankName.trim(),
@@ -153,7 +152,6 @@ function parseExchangeRate(value: string) {
   return rate > 0 ? rate : undefined;
 }
 
-// A bank saved before rates were required has none; leave it blank so a foreign bank must enter one.
 function formatApiExchangeRate(value: number | null | undefined) {
   return value ? formatExchangeRateDisplay(value) : "";
 }

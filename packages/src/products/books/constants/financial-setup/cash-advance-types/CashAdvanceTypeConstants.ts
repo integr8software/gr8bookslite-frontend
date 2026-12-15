@@ -10,7 +10,6 @@ import type {
 
 export const CashAdvanceTypeHref = MODULE_ROUTE_MAP.CATM;
 
-/** Built-in Default Disbursement Method: Cash releases through a Cash Voucher; Payment Types release through a Disbursement Voucher. */
 export const CashAdvanceTypeCashDisbursementMethod = "CASH" as const;
 export const CashAdvanceTypeCashDisbursementMethodName = "Cash";
 
@@ -54,7 +53,6 @@ export const CashAdvanceTypeDefaultColumnVisibility: VisibilityState = {
   updatedAt: false,
 };
 export const CashAdvanceTypeDefaultColumnSizing: ColumnSizingState = {};
-// Liquidation clock start for a Cash Advance Type. Empty inherits the Module Settings default.
 export const CashAdvanceTypeDueDateBasisOptions = [
   { value: "", label: "Use Module Settings default" },
   { value: "CASH_RELEASE", label: "Fund Release" },

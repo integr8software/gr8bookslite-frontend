@@ -194,7 +194,6 @@ function getInitialWarehousePagination(): PaginationState {
       }
     }
   } catch {
-    // Use the shared table default when stored pagination is invalid.
   }
 
   return { pageIndex: 0, pageSize: 5 };

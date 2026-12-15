@@ -35,7 +35,6 @@ export function useRecurringTransactionsFormPage() {
   const [recordMissing, setRecordMissing] = useState(false);
   const [templateStatus, setTemplateStatus] = useState<RecurringTransactionTemplate["status"]>("Draft");
 
-  // Form State
   const [templateName, setTemplateName] = useState(BlankNewTemplate.templateName);
   const [generationMode, setGenerationMode] = useState<RecurringGenerationMode>(BlankNewTemplate.generationMode);
   const [transactionType, setTransactionType] = useState<RecurringTransactionType>(BlankNewTemplate.transactionType);
@@ -49,7 +48,6 @@ export function useRecurringTransactionsFormPage() {
   const [isActive, setIsActive] = useState<boolean>(BlankNewTemplate.isActive);
   const [remarks, setRemarks] = useState(BlankNewTemplate.remarks);
 
-  // Schedule Rules
   const [frequency, setFrequency] = useState<RecurringFrequency>(BlankNewTemplate.frequency);
   const [repeatEvery, setRepeatEvery] = useState<number>(BlankNewTemplate.repeatEvery);
   const [dayOfMonth, setDayOfMonth] = useState<number>(BlankNewTemplate.dayOfMonth);
@@ -59,19 +57,15 @@ export function useRecurringTransactionsFormPage() {
   const [skipWeekendsHolidays, setSkipWeekendsHolidays] = useState<boolean>(BlankNewTemplate.skipWeekendsHolidays);
   const [autoPauseOnFailure, setAutoPauseOnFailure] = useState<boolean>(BlankNewTemplate.autoPauseOnFailure);
 
-  // Validation & Notifications
   const [notifyPreparer, setNotifyPreparer] = useState<boolean>(BlankNewTemplate.notifyPreparer);
   const [routeForApproval, setRouteForApproval] = useState<boolean>(BlankNewTemplate.routeForApproval);
   const [sendAlertOnFailure, setSendAlertOnFailure] = useState<boolean>(BlankNewTemplate.sendAlertOnFailure);
 
-  // Default Line Entries
   const [entries, setEntries] = useState<RecurringTransactionEntryLine[]>(BlankNewTemplate.entries);
 
-  // Form errors
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Load existing if edit
   useEffect(() => {
     if (recordId) {
       const existing = getRecurringTemplateById(recordId);
@@ -108,13 +102,11 @@ export function useRecurringTransactionsFormPage() {
     }
   }, [recordId]);
 
-  // Preview only. The server remains responsible for authoritative execution dates.
   const upcomingSchedules = useMemo<RecurringScheduleItem[]>(() => {
     return generateUpcomingSchedules(amount, startDate, frequency, dayOfMonth, repeatEvery, noEndDate ? undefined : endDate, skipWeekendsHolidays);
   }, [amount, startDate, frequency, dayOfMonth, repeatEvery, noEndDate, endDate, skipWeekendsHolidays]);
   const nextRunDate = upcomingSchedules[0]?.transactionDate ?? "No upcoming run";
 
-  // Entry Line Handlers
   const handleAddLine = useCallback(() => {
     const newLine: RecurringTransactionEntryLine = {
       id: `line-${Date.now()}`,
@@ -174,8 +166,6 @@ export function useRecurringTransactionsFormPage() {
     [],
   );
 
-  // Navigation
-  // Save / Submit
   const handleSave = useCallback(
     (asDraft = false) => {
       const validationPayload = {

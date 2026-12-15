@@ -5,7 +5,6 @@ import { applyFundReferenceRow } from "@gr8books/frontend/products/books/data/fi
 import { fetchFund, FundsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 
-/** The fund a CV/DV establishes or increases, read by the voucher's fundId. */
 export function useFundDetail(fundId: string | null | undefined) {
   const companyId = useAppStore((state) => state.activeCompanyId);
   return useQuery({
@@ -15,10 +14,6 @@ export function useFundDetail(fundId: string | null | undefined) {
   }).data;
 }
 
-/**
- * Reference rows with the voucher's fund row filled in: Reference Date is the fund's creation date and
- * View opens the fund. The caller renders the read-only fund drawer while `isDrawerOpen`.
- */
 export function useFundReferenceRow(fundId: string | null | undefined, rows: ModuleReferenceRow[]) {
   const fund = useFundDetail(fundId);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);

@@ -8,7 +8,6 @@ export function calculateItemSuggestedPrice(cost: number, taxPercentage: number)
   return Math.round(cost * (1 + taxPercentage / 100) * 100) / 100;
 }
 
-/** Optional pricing fields left blank fall back to their defaults: 0 for amounts, 1 for wholesale quantity. */
 export function applyItemQuickEntryOptionalDefaults(row: ItemQuickEntryRow): ItemQuickEntryRow {
   const orDefault = (value: number, fallback: number) => (Number.isFinite(value) && value !== 0 ? value : fallback);
   return {
@@ -20,11 +19,6 @@ export function applyItemQuickEntryOptionalDefaults(row: ItemQuickEntryRow): Ite
   };
 }
 
-/**
- * After a save whose outcome is unknown (timeout, lost connection), decide whether the server
- * committed it. Quick entry saves all rows in one transaction, so it either created an item for
- * every row or none. Only items that did not exist before the save attempt are considered.
- */
 export function wereItemQuickEntryRowsSaved(
   rows: ItemQuickEntryRow[],
   latestItems: { id: string; code: string; name: string }[],

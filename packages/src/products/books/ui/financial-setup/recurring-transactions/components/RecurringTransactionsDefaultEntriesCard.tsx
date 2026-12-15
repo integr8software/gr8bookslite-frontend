@@ -44,7 +44,6 @@ export function RecurringTransactionsDefaultEntriesCard({
         </div>
       </div>
 
-      {/* Entries Table */}
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[950px] text-left text-xs">
           <thead>
@@ -64,10 +63,8 @@ export function RecurringTransactionsDefaultEntriesCard({
           <tbody className="divide-y divide-darknavy/5 font-medium text-darknavy">
             {entries.map((line, index) => (
               <tr key={line.id} className="hover:bg-darknavy/[0.01]">
-                {/* # */}
                 <td className="py-2.5 pr-2 text-darknavy/50">{index + 1}</td>
 
-                {/* Particulars / Item / Account */}
                 <td className="py-2.5 pr-3">
                   <select
                     value={line.accountCode}
@@ -91,10 +88,8 @@ export function RecurringTransactionsDefaultEntriesCard({
                   </select>
                 </td>
 
-                {/* Account Title */}
                 <td className="py-2.5 pr-3 text-darknavy/80">{line.accountTitle}</td>
 
-                {/* Qty */}
                 <td className="py-2.5 pr-3">
                   <input
                     type="number"
@@ -107,7 +102,6 @@ export function RecurringTransactionsDefaultEntriesCard({
                   />
                 </td>
 
-                {/* Unit Price */}
                 <td className="py-2.5 pr-3">
                   <input
                     type="number"
@@ -120,12 +114,10 @@ export function RecurringTransactionsDefaultEntriesCard({
                   />
                 </td>
 
-                {/* Amount */}
                 <td className="py-2.5 pr-3 font-semibold text-darknavy">
                   {formatCurrency(line.amount, currency)}
                 </td>
 
-                {/* VAT Type */}
                 <td className="py-2.5 pr-3">
                   <select
                     value={line.vatType}
@@ -140,7 +132,6 @@ export function RecurringTransactionsDefaultEntriesCard({
                   </select>
                 </td>
 
-                {/* EWT Code */}
                 <td className="py-2.5 pr-3">
                   <select
                     value={line.ewtCode}
@@ -155,7 +146,6 @@ export function RecurringTransactionsDefaultEntriesCard({
                   </select>
                 </td>
 
-                {/* Responsibility Center */}
                 <td className="py-2.5 pr-3">
                   <select
                     value={line.responsibilityCenter}
@@ -172,7 +162,6 @@ export function RecurringTransactionsDefaultEntriesCard({
                   </select>
                 </td>
 
-                {/* Actions */}
                 <td className="py-2.5 text-center">
                   <div className="flex items-center justify-center gap-1">
                     <button

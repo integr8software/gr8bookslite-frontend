@@ -40,7 +40,6 @@ export async function fetchTerms(): Promise<PaymentTermsListResult> {
 }
 
 export async function fetchTermOptions(includeHours = false): Promise<PaymentTermsLookupResult> {
-  // Hour terms are Cash Advance liquidation terms; credit-term pickers leave them out.
   const response = await paymentTermsControllerFindOptionsV1(includeHours ? { includeHours: "true" } : undefined);
 
   return {
@@ -123,7 +122,6 @@ function mapDateModeFromApi(value: TermResponseDtoDateMode | TermLookupOptionRes
 function mapDateModeToApi(value: PaymentTermsDatemode): CreateTermDtoDateMode {
   if (value === "Day") return "DAY";
   if (value === "Month") return "MONTH";
-  // Hour terms are elapsed-hour Cash Advance liquidation terms.
   if (value === "Hour") return "HOUR";
   return "YEAR";
 }

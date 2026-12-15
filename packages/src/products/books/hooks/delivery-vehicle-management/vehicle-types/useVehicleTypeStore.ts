@@ -87,7 +87,6 @@ export function useVehicleTypesStore() {
   }, [authProfileQuery.data, createMutation, invalidate, listQuery, statusMutation, updateMutation]);
 }
 
-/** Active vehicle types for transaction dropdowns (no DVT view permission required). */
 export function useVehicleTypeOptions() {
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });

@@ -40,7 +40,6 @@ export function useRecurringTransactionsListPage() {
   const [rowsPerPage, setRowsPerPage] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
-  // Load templates on mount
   useEffect(() => {
     const loaded = loadRecurringTemplates();
     setTemplates(loaded);
@@ -79,10 +78,8 @@ export function useRecurringTransactionsListPage() {
     setTemplates(loaded);
   }, []);
 
-  // Filter logic
   const filteredTemplates = useMemo(() => {
     return scheduledTemplates.filter((item) => {
-      // Search query
       if (filters.searchQuery.trim()) {
         const q = filters.searchQuery.toLowerCase();
         const matchesName = item.templateName.toLowerCase().includes(q);
@@ -94,17 +91,14 @@ export function useRecurringTransactionsListPage() {
         }
       }
 
-      // Transaction Type
       if (filters.transactionType !== "All Types" && item.transactionType !== filters.transactionType) {
         return false;
       }
 
-      // Frequency
       if (filters.frequency !== "All Frequencies" && item.frequency !== filters.frequency) {
         return false;
       }
 
-      // Status
       if (filters.status !== "All Statuses" && item.status !== filters.status) {
         return false;
       }
@@ -123,7 +117,6 @@ export function useRecurringTransactionsListPage() {
     });
   }, [scheduledTemplates, filters]);
 
-  // Selected template for the preview cards
   const selectedTemplate = useMemo(() => {
     return (
       filteredTemplates.find((item) => item.id === selectedTemplateId) ||
@@ -132,7 +125,6 @@ export function useRecurringTransactionsListPage() {
     );
   }, [filteredTemplates, selectedTemplateId]);
 
-  // Checkbox selection
   const handleToggleSelectRow = useCallback((id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -153,7 +145,6 @@ export function useRecurringTransactionsListPage() {
     }
   }, [filteredTemplates, selectedIds]);
 
-  // Filters change
   const setFilterField = useCallback((field: keyof RecurringTransactionsFilterValues, value: string) => {
     setFilters((prev) => ({ ...prev, [field]: value }));
     setCurrentPage(1);
@@ -182,7 +173,6 @@ export function useRecurringTransactionsListPage() {
     URL.revokeObjectURL(url);
   }, [filteredTemplates]);
 
-  // Actions
   const handleAddNew = useCallback(() => {
     router.push(RecurringTransactionsAddHref);
   }, [router]);

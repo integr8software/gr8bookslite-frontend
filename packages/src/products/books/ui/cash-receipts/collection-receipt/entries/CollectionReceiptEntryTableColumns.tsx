@@ -116,8 +116,10 @@ function renderCollectionCell(
       ) {
         return <ModuleDataEntryReadonlyCell value={row.collectionType || row.accountTitle} />;
       }
-      if (isReadonly && !row.collectionType && row.accountTitle) {
-        return <ModuleDataEntryReadonlyCell value={row.accountTitle} />;
+      // A locked or viewed line can carry an account that is not a Collection Type (e.g. a copied invoice's
+      // receivable). The dropdown would show it as blank, so show its label instead.
+      if (isReadonly && !collectionTypeOptions.some((option) => option.value === row.collectionType)) {
+        return <ModuleDataEntryReadonlyCell value={row.collectionType || row.accountTitle} />;
       }
       return (
         <CollectionReceiptEntryDropdown

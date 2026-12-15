@@ -33,6 +33,9 @@ export type ServiceInvoiceRecord = {
 	documentDate: string;
 	formValues?: ServiceInvoiceFormValues;
 	invoiceNo: string;
+	/** Receivable account the saved invoice posts to; receipts copied from the invoice credit it. */
+	receivableAccountCode?: string;
+	receivableAccountTitle?: string;
 	referenceNo: string;
 	status: ServiceInvoiceStatus;
 	transactionNo: string;

@@ -467,9 +467,7 @@ export function AppTopbar({
             <ThemeToggleIcon className="h-5 w-5" aria-hidden="true" />
           </button>
 
-          <span className={isApprovalTransactions ? "hidden md:inline-flex" : undefined}>
-            <SpotlightTutorialButton activeHref={activeHref} />
-          </span>
+          <SpotlightTutorialButton activeHref={activeHref} className={isApprovalTransactions ? "hidden md:flex" : undefined} />
 
           <button
             type="button"

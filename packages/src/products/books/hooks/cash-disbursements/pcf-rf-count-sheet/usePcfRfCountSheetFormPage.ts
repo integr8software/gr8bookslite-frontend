@@ -14,6 +14,7 @@ import {
   PcfRfCountSheetFundTypeLabels,
   PcfRfCountSheetHref,
   PcfRfCountSheetStatusLabels,
+  PcfRfTurnoverCountPurpose,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetConstants";
 import {
   computePcfRfCountSheetTotals,
@@ -48,7 +49,7 @@ import { validatePcfRfCountSheetForm } from "@gr8books/frontend/products/books/v
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 
-const CountPurposes = ["REGULAR", "SURPRISE", "TURNOVER", "CLOSURE"] as const satisfies readonly PcfRfCountPurpose[];
+const CountPurposes = ["REGULAR", "SURPRISE", PcfRfTurnoverCountPurpose, "CLOSURE"] as const satisfies readonly PcfRfCountPurpose[];
 
 export function usePcfRfCountSheetFormPage() {
   const router = useRouter();
@@ -224,7 +225,7 @@ export function usePcfRfCountSheetFormPage() {
   }, [requestedFundId, requestedCountPurpose, isRequestedFundLoading, requestedFunds, setFund]);
 
   // Turnover: the incoming custodian is an active employee other than the fund custodian (the server enforces both).
-  const employees = useEmployeeLookup({}, { enabled: values.countPurpose === "TURNOVER" && !isReadOnlyRecord });
+  const employees = useEmployeeLookup({}, { enabled: values.countPurpose === PcfRfTurnoverCountPurpose && !isReadOnlyRecord });
   const incomingCustodianOptions = useMemo(() => {
     const options = (employees.data ?? [])
       .filter((option) => option.partyId !== values.custodianPartyId && option.status?.toUpperCase() === "ACTIVE")
@@ -240,6 +241,19 @@ export function usePcfRfCountSheetFormPage() {
     },
     [employees.data],
   );
+  // Opened from the AI Assistant for a Turnover: the incoming custodian chosen in the chat, applied once.
+  const requestedIncomingCustodianId = isEdit ? "" : searchParams.get("incomingCustodianPartyId") ?? "";
+  const appliedIncomingCustodianRef = useRef(false);
+  useEffect(() => {
+    if (!requestedIncomingCustodianId || appliedIncomingCustodianRef.current || values.countPurpose !== PcfRfTurnoverCountPurpose || !employees.data) return;
+    appliedIncomingCustodianRef.current = true;
+    const employee = employees.data.find((item) => item.partyId === requestedIncomingCustodianId && item.status?.toUpperCase() === "ACTIVE");
+    if (!employee || employee.partyId === values.custodianPartyId) {
+      toast.error("The incoming custodian from the AI Assistant can no longer be chosen. Select one.");
+      return;
+    }
+    setIncomingCustodian(employee.partyId);
+  }, [requestedIncomingCustodianId, values.countPurpose, values.custodianPartyId, employees.data, setIncomingCustodian]);
 
   /** Marks a released check as found on hand (it then counts toward the fund). */
   const toggleCheckOnHand = useCallback((key: string) => {

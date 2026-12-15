@@ -94,7 +94,8 @@ export type AiAssistantSuggestedChoice = {
     | "petty_cash_fund_status"
     | "revolving_fund"
     | "revolving_fund_replenishment"
-    | "revolving_fund_process";
+    | "revolving_fund_process"
+    | "pcf_rf_count_sheet";
   item?: AiAssistantPurchaseRequestItemPrefill;
   party?: {
     id: string;
@@ -233,6 +234,8 @@ export type AiAssistantGuidedProgressFlow = {
   purpose?: string;
   receiptType?: string;
   fundName?: string;
+  countFundType?: string;
+  countPurpose?: string;
 };
 
 export type AiAssistantGuidedStageStatus = "done" | "current" | "todo";

@@ -40,6 +40,24 @@ import {
 } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashAssistantFundData";
 import { RevolvingFundProcess } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund/RevolvingFundAssistantFundData";
 import {
+  createCountSheetAddLink,
+  describeCountSheetFollowUps,
+  getAllowedCountPurposes,
+  NewCountSheetActionValue,
+  PcfRfCountPurposeChoices,
+  type PcfRfCountSheetAssistantAction,
+} from "@gr8books/frontend/products/books/data/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetAssistantData";
+import { fetchPcfRfCountSheetList } from "@gr8books/frontend/products/books/services/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetApi";
+import {
+  PcfRfCountSheetFundTypeLabels,
+  PcfRfCountSheetHref,
+  PcfRfTurnoverCountPurpose,
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetConstants";
+import type {
+  PcfRfCountPurpose,
+  PcfRfCountSheetFundType,
+} from "@gr8books/frontend/products/books/types/cash-disbursements/pcf-rf-count-sheet/PcfRfCountSheetTypes";
+import {
   fetchRevolvingFundCopyFromCandidates,
   fetchRevolvingFundList,
 } from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund/RevolvingFundApi";
@@ -253,7 +271,7 @@ import type {
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const QuickStartChoices: AiAssistantSuggestedChoice[] = [
-  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement / Petty Cash / Revolving Fund Process", value: "prepare_purchase_documents", document: "choose_purchase_document" },
+  { label: "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement / Petty Cash / Revolving Fund Process / Count Sheet", value: "prepare_purchase_documents", document: "choose_purchase_document" },
   { label: "Open Purchase Request", value: "Open Purchase Request" },
   { label: "Open Disbursement Voucher", value: "Open Disbursement Voucher" },
 ];
@@ -276,6 +294,7 @@ const GuidedDocuments = {
   RevolvingFund: "revolving_fund",
   RevolvingFundReplenishment: "revolving_fund_replenishment",
   RevolvingFundProcess: "revolving_fund_process",
+  PcfRfCountSheet: "pcf_rf_count_sheet",
 } as const;
 
 const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
@@ -307,6 +326,11 @@ const PurchaseDocumentChoices: AiAssistantSuggestedChoice[] = [
     label: "Revolving Fund Process (Fund / Spend / Replenish / Pay / Count / Close)",
     value: "check_revolving_fund",
     document: GuidedDocuments.RevolvingFundProcess,
+  },
+  {
+    label: "PCF/RF Count Sheet (Count / Approve / Settle)",
+    value: "prepare_pcf_rf_count_sheet",
+    document: GuidedDocuments.PcfRfCountSheet,
   },
 ];
 
@@ -360,6 +384,11 @@ const GuidedSteps = {
   PettyCashVoucherConfirm: "petty_cash_voucher_confirm",
   SelectPcvForPcr: "select_pcv_for_pcr",
   PcFundAction: "pc_fund_action",
+  CountFundType: "count_fund_type",
+  CountSheetAction: "count_sheet_action",
+  CountPurpose: "count_purpose",
+  CountIncomingCustodian: "count_incoming_custodian",
+  CountSheetConfirm: "count_sheet_confirm",
 } as const;
 
 type RequestedItem = { name: string; quantity?: number };
@@ -417,6 +446,11 @@ type GuidedFlow = {
   fundName?: string;
   pcMessage?: string;
   pcActions?: PettyCashAssistantAction[];
+  /** PCF/RF Count Sheet: the fund type and purpose, the fund's sheets that need action, and the incoming custodian (partyId/partyName) of a Turnover. */
+  countFundType?: PcfRfCountSheetFundType;
+  countPurpose?: PcfRfCountPurpose;
+  countMessage?: string;
+  countActions?: PcfRfCountSheetAssistantAction[];
 };
 
 type GuidedSourceRecord = NonNullable<AiAssistantSuggestedChoice["record"]>;
@@ -513,9 +547,12 @@ export function useAiAssistantChat() {
   const isProjectPickerActive = guidedFlow?.step === GuidedSteps.Project;
   const isResponsibilityCenterPickerActive = guidedFlow?.step === GuidedSteps.ResponsibilityCenter;
   // The CA's Advance Recipient uses the payee picker, limited to employees.
+  // A Turnover count's incoming custodian uses it too.
+  const isCountCustodianPickerActive = guidedFlow?.step === GuidedSteps.CountIncomingCustodian;
   const isDvPartyPickerActive =
-    (isDvLikeDocument(guidedFlow?.document) || guidedFlow?.document === GuidedDocuments.CashAdvance) && guidedFlow?.step === GuidedSteps.DvPayee;
-  const payeePartyType = guidedFlow?.document === GuidedDocuments.CashAdvance ? "EMPLOYEE" : "ALL";
+    ((isDvLikeDocument(guidedFlow?.document) || guidedFlow?.document === GuidedDocuments.CashAdvance) && guidedFlow?.step === GuidedSteps.DvPayee) ||
+    isCountCustodianPickerActive;
+  const payeePartyType = guidedFlow?.document === GuidedDocuments.CashAdvance || isCountCustodianPickerActive ? "EMPLOYEE" : "ALL";
   const isCaTypePickerActive = guidedFlow?.document === GuidedDocuments.CashAdvance && guidedFlow.step === GuidedSteps.CaType;
   const isCashAdvanceSourcePickerActive = guidedFlow?.step === GuidedSteps.SelectCashAdvance;
   // A liquidation JV's settlement: a reimbursement for a DV/CV, or a refund (return fund) for a receipt.
@@ -532,10 +569,14 @@ export function useAiAssistantChat() {
   const isCaSettlementPickerActive = guidedFlow?.step === GuidedSteps.SelectCaToSettle;
   const isPcFundPickerActive = guidedFlow?.step === GuidedSteps.SelectPcFund;
   const isPcvForPcrPickerActive = guidedFlow?.step === GuidedSteps.SelectPcvForPcr;
-  const fundProcess = getFundProcess(guidedFlow?.document);
-  // A new PCV/RF needs an active fund; the fund status covers every fund that is not closed.
+  const fundProcess = getFlowFundProcess(guidedFlow);
+  // A new PCV/RF needs an active fund; a count takes the funds the count sheet form accepts; the fund status covers every fund that is not closed.
   const pcFundStatuses: FundsControllerFindOptionsV1StatusesItem[] =
-    guidedFlow && isFundVoucherDocument(guidedFlow.document) ? ["ACTIVE"] : ["PENDING", "ACTIVE", "SUSPENDED", "FOR_CLOSURE"];
+    guidedFlow && isFundVoucherDocument(guidedFlow.document)
+      ? ["ACTIVE"]
+      : guidedFlow?.document === GuidedDocuments.PcfRfCountSheet
+        ? ["ACTIVE", "SUSPENDED", "FOR_CLOSURE"]
+        : ["PENDING", "ACTIVE", "SUSPENDED", "FOR_CLOSURE"];
   const cashAdvanceSourceTarget = guidedFlow?.document === GuidedDocuments.CashVoucher ? "cash-voucher" : DisbursementVoucherCopyFromTarget;
   const isPaymentMethodPickerActive =
     (guidedFlow?.document === GuidedDocuments.DisbursementVoucher || guidedFlow?.document === GuidedDocuments.RequestForPayment) &&
@@ -1066,6 +1107,8 @@ export function useAiAssistantChat() {
     if (isDvPartyPickerActive) {
       return (dvPartyLookupQuery.data ?? [])
         .filter((party) => party.status === PartyInformationActiveStatus)
+        // A Turnover hands the fund to someone else, so the current custodian is not offered.
+        .filter((party) => !isCountCustodianPickerActive || party.partyId !== guidedFlow?.fund?.custodian.id)
         .filter(
           (party) =>
             !search ||
@@ -1152,6 +1195,8 @@ export function useAiAssistantChat() {
     guidedFlow?.defaultPaymentTypeName,
     guidedLookupSearchText,
     isDvPartyPickerActive,
+    isCountCustodianPickerActive,
+    guidedFlow?.fund?.custodian.id,
     isCaTypePickerActive,
     activeCashAdvanceTypes,
     isPaymentMethodPickerActive,
@@ -1218,6 +1263,7 @@ export function useAiAssistantChat() {
     );
   const canOfferPartyCreation =
     (isDvPartyPickerActive || isPartyPickerActive) &&
+    !isCountCustodianPickerActive &&
     searchedPartyName.length > 1 &&
     !partyLookupSource.some((party) =>
       [party.partyName, party.partyCode, party.name, party.value].some(
@@ -1804,6 +1850,8 @@ export function useAiAssistantChat() {
                   ? { document, step: GuidedSteps.SelectPcvForPcr }
                   : isFundProcessDocument(document)
                   ? { document, step: GuidedSteps.SelectPcFund }
+                  : document === GuidedDocuments.PcfRfCountSheet
+                  ? { document, step: GuidedSteps.CountFundType }
                   : { document, step: GuidedSteps.DvSourceChoice };
     const assistantMessage = getGuidedQuestion(nextFlow);
     const progressTitle = getAssistantGuidedProgress(nextFlow)?.title;
@@ -1904,6 +1952,11 @@ export function useAiAssistantChat() {
 
     if (activeFlow.document === GuidedDocuments.CashAdvanceSettlement) {
       void handleCashAdvanceSettlementGuidedResponse(activeFlow, normalized, matchingSource, appendAssistant);
+      return;
+    }
+
+    if (activeFlow.document === GuidedDocuments.PcfRfCountSheet) {
+      void handleCountSheetGuidedResponse(activeFlow, normalized, matchingSource, matchingParty, appendAssistant);
       return;
     }
 
@@ -2854,6 +2907,167 @@ export function useAiAssistantChat() {
     } catch (error) {
       if (chatSession !== chatSessionRef.current) return;
       appendAssistant(getApiErrorMessage(error, `Unable to load the settlement of ${cashAdvance.transNo}.`), getGuidedQuestion(flow).choices);
+    }
+  }
+
+  /**
+   * PCF/RF Count Sheet: choose the fund type and fund, see the fund's sheets that need action, or prepare a new count
+   * (purpose, and the incoming custodian of a Turnover). The chat only opens forms; the user counts and saves.
+   */
+  async function handleCountSheetGuidedResponse(
+    flow: GuidedFlow,
+    normalized: string,
+    source: GuidedSourceRecord | undefined,
+    selectedParty: GuidedParty | undefined,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    let nextFlow: GuidedFlow;
+
+    switch (flow.step) {
+      case GuidedSteps.CountFundType: {
+        const fundType = (["PETTY_CASH", "REVOLVING_FUND"] as const).find(
+          (candidate) => candidate.toLowerCase() === normalized || PcfRfCountSheetFundTypeLabels[candidate].toLowerCase() === normalized,
+        );
+        if (!fundType) {
+          appendAssistant("Choose Petty Cash or Revolving Fund.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setSourceSearchText("");
+        nextFlow = { document: flow.document, step: GuidedSteps.SelectPcFund, countFundType: fundType };
+        break;
+      }
+      case GuidedSteps.SelectPcFund: {
+        const fund = source?.kind === "fund" ? fundsQuery.data?.find((candidate) => candidate.id === source.id) : undefined;
+        if (!fund) {
+          appendAssistant(
+            `Choose a ${getFlowFundProcess(flow).fundLabel} from the results. Search by fund code, name or custodian.`,
+            getGuidedQuestion(flow).choices,
+          );
+          return;
+        }
+        setSourceSearchText("");
+        await showCountSheetStatus(flow, fund, appendAssistant);
+        return;
+      }
+      case GuidedSteps.CountSheetAction: {
+        if (normalized === "__choose_other_fund__") {
+          setSourceSearchText("");
+          nextFlow = { document: flow.document, step: GuidedSteps.SelectPcFund, countFundType: flow.countFundType };
+          break;
+        }
+        const action = flow.countActions?.find((candidate) => candidate.value.toLowerCase() === normalized);
+        if (!action || !flow.fund) {
+          appendAssistant("Choose one of the options below, or choose another fund.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        if (action.value === NewCountSheetActionValue) {
+          const purposes = getAllowedCountPurposes(flow.fund.status);
+          nextFlow =
+            purposes.length === 1
+              ? { ...flow, countPurpose: purposes[0], step: GuidedSteps.CountSheetConfirm }
+              : { ...flow, countPurpose: undefined, step: GuidedSteps.CountPurpose };
+          break;
+        }
+        setGuidedFlow(null);
+        appendAssistant(action.reply);
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(action.href);
+        return;
+      }
+      case GuidedSteps.CountPurpose: {
+        const purpose = flow.fund
+          ? getAllowedCountPurposes(flow.fund.status).find(
+              (candidate) =>
+                candidate.toLowerCase() === normalized ||
+                PcfRfCountPurposeChoices.find((choice) => choice.purpose === candidate)?.label.toLowerCase() === normalized,
+            )
+          : undefined;
+        if (!purpose) {
+          appendAssistant("Choose the purpose of the count.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        nextFlow =
+          purpose === PcfRfTurnoverCountPurpose
+            ? { ...flow, countPurpose: purpose, step: GuidedSteps.CountIncomingCustodian }
+            : { ...flow, countPurpose: purpose, partyId: undefined, partyName: undefined, step: GuidedSteps.CountSheetConfirm };
+        break;
+      }
+      case GuidedSteps.CountIncomingCustodian: {
+        if (!selectedParty) {
+          appendAssistant("Choose an active employee from the suggestions. Search by name or code.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        if (selectedParty.id === flow.fund?.custodian.id) {
+          appendAssistant(`${selectedParty.name} is already the custodian. Choose the employee taking over the fund.`, getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedLookupSearchText("");
+        nextFlow = { ...flow, partyId: selectedParty.id, partyCode: selectedParty.code, partyName: selectedParty.name, step: GuidedSteps.CountSheetConfirm };
+        break;
+      }
+      case GuidedSteps.CountSheetConfirm: {
+        if (normalized === "__restart__") {
+          startGuidedSession(GuidedDocuments.PcfRfCountSheet, "Start a new PCF/RF Count Sheet");
+          return;
+        }
+        if (normalized !== "__prepare__" || !flow.fund || !flow.countFundType || !flow.countPurpose) {
+          appendAssistant("Choose whether to open the form, start over, or cancel.", getGuidedQuestion(flow).choices);
+          return;
+        }
+        setGuidedFlow(null);
+        appendAssistant(
+          `I’ll open a ${PcfRfCountSheetFundTypeLabels[flow.countFundType]} count sheet for ${flow.fund.fundName}. Count the cash by denomination, review the variance, then save or submit.`,
+        );
+        window.dispatchEvent(new Event(AiAssistantNavigationStartEvent));
+        router.push(
+          createCountSheetAddLink(PcfRfCountSheetHref, {
+            fundType: flow.countFundType,
+            fundId: flow.fund.id,
+            countPurpose: flow.countPurpose,
+            incomingCustodianPartyId: flow.partyId,
+          }),
+        );
+        return;
+      }
+      default:
+        return;
+    }
+
+    setGuidedFlow(nextFlow);
+    const nextPrompt = getGuidedQuestion(nextFlow);
+    appendAssistant(nextPrompt.message, nextPrompt.choices);
+  }
+
+  /** Lists the fund's count sheets that still need action, read fresh, and offers a new count. */
+  async function showCountSheetStatus(
+    flow: GuidedFlow,
+    fund: FundReference,
+    appendAssistant: (message: string, choices?: AiAssistantSuggestedChoice[]) => void,
+  ) {
+    const chatSession = chatSessionRef.current;
+    try {
+      const branch = activeBranchId ? { branchUnitId: activeBranchId } : {};
+      // shortcut: the count sheet list has no fund filter, so the latest 100 per status are filtered here; add a server fundId filter if funds outgrow it.
+      const results = await Promise.all([
+        ...(["DRAFT", "FOR_APPROVAL", "DISAPPROVED"] as const).map((status) => fetchPcfRfCountSheetList({ status, limit: 100, ...branch })),
+        ...(["UNSETTLED", "PARTIAL"] as const).map((settlementStatus) => fetchPcfRfCountSheetList({ settlementStatus, limit: 100, ...branch })),
+      ]);
+      if (chatSession !== chatSessionRef.current) return;
+      const { message, actions } = describeCountSheetFollowUps(
+        fund,
+        results.flatMap((result) => result.records),
+        {
+          canCreate: fundPermissions.canCreateCountSheet,
+          countSheetHref: PcfRfCountSheetHref,
+          money: (value) => formatCurrency(value, fund.currencyCode || "PHP"),
+        },
+      );
+      const nextFlow: GuidedFlow = { ...flow, fund, fundName: fund.fundName, step: GuidedSteps.CountSheetAction, countMessage: message, countActions: actions };
+      setGuidedFlow(nextFlow);
+      appendAssistant(message, getGuidedQuestion(nextFlow).choices);
+    } catch (error) {
+      if (chatSession !== chatSessionRef.current) return;
+      appendAssistant(getApiErrorMessage(error, `Unable to load the count sheets of ${fund.fundName}.`), getGuidedQuestion(flow).choices);
     }
   }
 
@@ -4239,9 +4453,9 @@ export function useAiAssistantChat() {
       : isCaSettlementPickerActive
       ? "Search posted Cash Advances by CA number or employee"
       : isPcFundPickerActive
-      ? "Search petty cash funds by code, name or custodian"
+      ? `Search ${fundProcess.fundLabel}s by code, name or custodian`
       : isPcvForPcrPickerActive
-      ? "Search released PCVs by number"
+      ? `Search released ${fundProcess.voucherCode}s by number`
       : isJvSourcePickerActive
       ? `Search posted ${jvSourceKind}s by voucher number or payee`
       : isJvSettlementPickerActive
@@ -4575,7 +4789,13 @@ function getGuidedQuestion(flow: GuidedFlow) {
         choices: [],
       };
     case GuidedSteps.SelectPcFund: {
-      const { fundLabel } = getFundProcess(flow.document);
+      const { fundLabel } = getFlowFundProcess(flow);
+      if (flow.document === GuidedDocuments.PcfRfCountSheet) {
+        return {
+          message: `Which ${fundLabel} are you counting? I’ll list its count sheets that need action and prepare a new count. Search by fund code, name or custodian.`,
+          choices: [],
+        };
+      }
       return {
         message: isFundVoucherDocument(flow.document)
           ? `Which ${fundLabel} pays this expense? The voucher takes the fund’s custodian, Responsibility Center and Project. Search by fund code, name or custodian.`
@@ -4614,6 +4834,52 @@ function getGuidedQuestion(flow: GuidedFlow) {
         choices: [],
       };
     }
+    case GuidedSteps.CountFundType:
+      return {
+        message: "Which fund are you counting?",
+        choices: [
+          { label: PcfRfCountSheetFundTypeLabels.PETTY_CASH, value: "PETTY_CASH" },
+          { label: PcfRfCountSheetFundTypeLabels.REVOLVING_FUND, value: "REVOLVING_FUND" },
+        ],
+      };
+    case GuidedSteps.CountSheetAction:
+      return {
+        message: flow.countMessage ?? "Choose the next step.",
+        choices: [
+          ...(flow.countActions ?? []).map((action) => ({ label: action.label, value: action.value })),
+          { label: "Choose another fund", value: "__choose_other_fund__" },
+        ],
+      };
+    case GuidedSteps.CountPurpose: {
+      const allowed = getAllowedCountPurposes(flow.fund?.status ?? "");
+      return {
+        message: `Why are you counting ${flow.fundName ?? "the fund"}?`,
+        choices: PcfRfCountPurposeChoices.filter((choice) => allowed.includes(choice.purpose)).map((choice) => ({
+          label: `${choice.label}: ${choice.description}`,
+          value: choice.purpose,
+        })),
+      };
+    }
+    case GuidedSteps.CountIncomingCustodian:
+      return {
+        message: `Who takes over ${flow.fundName ?? "the fund"} from ${flow.fund?.custodian.name ?? "the current custodian"}? Search active employees by name or code.`,
+        choices: [],
+      };
+    case GuidedSteps.CountSheetConfirm:
+      return {
+        message: formatAssistantGuidedSummary({
+          heading: "Here’s your count:",
+          details: [
+            ["Fund type", flow.countFundType ? PcfRfCountSheetFundTypeLabels[flow.countFundType] : undefined],
+            ["Fund", flow.fund ? `${flow.fund.fundName} (${flow.fund.fundCode})` : undefined],
+            ["Custodian", flow.fund?.custodian.name],
+            ["Purpose", PcfRfCountPurposeChoices.find((choice) => choice.purpose === flow.countPurpose)?.label],
+            ["Incoming custodian", flow.countPurpose === PcfRfTurnoverCountPurpose ? flow.partyName : undefined],
+          ],
+          question: "Should I open the PCF/RF Count Sheet form?",
+        }),
+        choices: getConfirmChoices(),
+      };
     case GuidedSteps.PcFundAction:
       return {
         message: flow.pcMessage ?? "Choose the next step.",
@@ -4767,6 +5033,7 @@ function getGuidedDocumentShortLabel(document: GuidedDocument | undefined) {
   if (document === GuidedDocuments.RevolvingFund) return "RF";
   if (document === GuidedDocuments.RevolvingFundReplenishment) return "RFR";
   if (document === GuidedDocuments.RevolvingFundProcess) return "Revolving Fund Process";
+  if (document === GuidedDocuments.PcfRfCountSheet) return "Count Sheet";
   if (document === GuidedDocuments.RequestForPayment) return "RFP";
   if (document === GuidedDocuments.JournalVoucher) return "JV";
   if (document === GuidedDocuments.CashReceipt) return "Receipt";
@@ -4794,6 +5061,7 @@ function getGuidedDocumentLabel(document: GuidedDocument) {
   if (document === GuidedDocuments.RevolvingFund) return "Revolving Fund";
   if (document === GuidedDocuments.RevolvingFundReplenishment) return "Revolving Fund Replenishment";
   if (document === GuidedDocuments.RevolvingFundProcess) return "Revolving Fund Process";
+  if (document === GuidedDocuments.PcfRfCountSheet) return "PCF/RF Count Sheet";
   if (document === GuidedDocuments.RequestForPayment) return "Request for Payment";
   if (document === GuidedDocuments.JournalVoucher) return "Journal Voucher";
   if (document === GuidedDocuments.CashReceipt) return "Cash Receipt";
@@ -4922,8 +5190,26 @@ function getPreviousGuidedFlow(flow: GuidedFlow): GuidedFlow | null {
     case GuidedSteps.CaAmount:
       return { ...flow, step: GuidedSteps.CaType };
     case GuidedSteps.SelectPcFund:
+      return flow.document === GuidedDocuments.PcfRfCountSheet ? { document: flow.document, step: GuidedSteps.CountFundType } : null;
     case GuidedSteps.SelectPcvForPcr:
+    case GuidedSteps.CountFundType:
       return null;
+    case GuidedSteps.CountSheetAction:
+      return { document: flow.document, step: GuidedSteps.SelectPcFund, countFundType: flow.countFundType };
+    case GuidedSteps.CountPurpose:
+      return { ...flow, step: GuidedSteps.CountSheetAction };
+    case GuidedSteps.CountIncomingCustodian:
+      return { ...flow, step: GuidedSteps.CountPurpose };
+    case GuidedSteps.CountSheetConfirm:
+      return {
+        ...flow,
+        step:
+          flow.countPurpose === PcfRfTurnoverCountPurpose
+            ? GuidedSteps.CountIncomingCustodian
+            : getAllowedCountPurposes(flow.fund?.status ?? "").length === 1
+              ? GuidedSteps.CountSheetAction
+              : GuidedSteps.CountPurpose,
+      };
     case GuidedSteps.PcvAmount:
     case GuidedSteps.PcFundAction:
       return { document: flow.document, step: GuidedSteps.SelectPcFund };
@@ -5233,6 +5519,14 @@ function getFundProcess(document: GuidedDocument | undefined): FundProcessConfig
     document === GuidedDocuments.RevolvingFundProcess
     ? RevolvingFundProcess
     : PettyCashFundProcess;
+}
+
+/** The count sheet flow takes its fund type from the chosen type; the fund processes from their document. */
+function getFlowFundProcess(flow: GuidedFlow | null): FundProcessConfig {
+  if (flow?.document === GuidedDocuments.PcfRfCountSheet) {
+    return flow.countFundType === "REVOLVING_FUND" ? RevolvingFundProcess : PettyCashFundProcess;
+  }
+  return getFundProcess(flow?.document);
 }
 
 function getFundVoucherDocument(process: FundProcessConfig) {

@@ -1,6 +1,7 @@
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
+  PcfRfCountPurpose,
   PcfRfCountSheetFormStatus,
   PcfRfCountSheetFundType,
   PcfRfCountSheetRecord,
@@ -190,6 +191,8 @@ export const PcfRfCountPurposeOptions = [
   { value: "TURNOVER", name: "Custodian Turnover" },
   { value: "CLOSURE", name: "Fund Closure" },
 ] as const;
+/** The purpose that hands the fund to an incoming custodian. */
+export const PcfRfTurnoverCountPurpose = "TURNOVER" satisfies PcfRfCountPurpose;
 export const PcfRfSettlementStatusLabels: Record<string, string> = {
   NOT_REQUIRED: "Not Required",
   UNSETTLED: "Unsettled",

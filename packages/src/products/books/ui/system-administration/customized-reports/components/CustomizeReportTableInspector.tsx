@@ -231,7 +231,7 @@ function CustomizeReportTableDesignerDialog({
 
               <div className="grid grid-cols-2 gap-3">
                 <FieldNumberControl
-                  label="X"
+                  label="Left"
                   value={tableSetup.x}
                   onChange={(value) =>
                     onTableSetupChange((currentSetup) => ({
@@ -241,7 +241,7 @@ function CustomizeReportTableDesignerDialog({
                   }
                 />
                 <FieldNumberControl
-                  label="Y"
+                  label="Top"
                   value={tableSetup.y}
                   onChange={(value) =>
                     onTableSetupChange((currentSetup) => ({
@@ -261,7 +261,7 @@ function CustomizeReportTableDesignerDialog({
                   }
                 />
                 <FieldNumberControl
-                  label="Font"
+                  label="Font Size"
                   value={tableSetup.fontSize}
                   onChange={(value) =>
                     onTableSetupChange((currentSetup) => ({
@@ -271,7 +271,7 @@ function CustomizeReportTableDesignerDialog({
                   }
                 />
                 <FieldNumberControl
-                  label="Rows"
+                  label="Preview Rows"
                   value={tableSetup.previewRows}
                   onChange={(value) =>
                     onTableSetupChange((currentSetup) => ({

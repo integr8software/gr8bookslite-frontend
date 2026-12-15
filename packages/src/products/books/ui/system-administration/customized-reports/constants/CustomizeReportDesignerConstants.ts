@@ -85,3 +85,4 @@ export const CustomizeReportModuleCategories = [
   "Inventory",
 ];
 
+export const CustomizeReportTipDismissedStorageKey = "customize-report-tip-dismissed";

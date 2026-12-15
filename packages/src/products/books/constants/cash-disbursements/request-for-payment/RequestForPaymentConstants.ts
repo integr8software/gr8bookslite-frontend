@@ -200,6 +200,7 @@ export function getRequestForPaymentStatusDialogCopy(
       description: "This saved draft will be deleted and removed from the active draft list.",
       title: "Delete Request for Payment Draft?",
       tone: "danger" as const,
+      iconTone: "cancel" as const,
     };
   }
 
@@ -214,6 +215,7 @@ export function getRequestForPaymentStatusDialogCopy(
       description: "This transaction will be withdrawn from approval so you can edit and submit it again.",
       title: "Return Request for Payment to Draft?",
       tone: "question" as const,
+      iconTone: "undo" as const,
     };
   }
 
@@ -227,6 +229,7 @@ export function getRequestForPaymentStatusDialogCopy(
       description: `This will return ${recordLabel} to For Approval for another review.`,
       title: "Undo Request for Payment Approval?",
       tone: "question" as const,
+      iconTone: "undo" as const,
     };
   }
 
@@ -240,6 +243,7 @@ export function getRequestForPaymentStatusDialogCopy(
       description: `This will undo the disapproval of ${recordLabel} and return it to For Approval for another review.`,
       title: "Undo Request for Payment Disapproval?",
       tone: "question" as const,
+      iconTone: "undo" as const,
     };
   }
 
@@ -250,6 +254,7 @@ export function getRequestForPaymentStatusDialogCopy(
       description: `This will approve ${recordLabel}.`,
       title: "Approve Request for Payment?",
       tone: "success" as const,
+      iconTone: "approve" as const,
     };
   }
 
@@ -260,6 +265,7 @@ export function getRequestForPaymentStatusDialogCopy(
       description: `This will mark ${recordLabel} as Disapproved.`,
       title: "Disapprove Request for Payment?",
       tone: "danger" as const,
+      iconTone: "disapprove" as const,
     };
   }
 
@@ -269,6 +275,7 @@ export function getRequestForPaymentStatusDialogCopy(
     description: "This transaction will be marked Cancelled and removed from active processing.",
     title: "Cancel Request for Payment?",
     tone: "warning" as const,
+    iconTone: "cancel" as const,
   };
 }
 

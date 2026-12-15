@@ -120,7 +120,7 @@ function UserRoleFormPageInner() {
               <button
                 type="button"
                 disabled={!page.canSave}
-                onClick={() => setIsSaveDialogOpen(true)}
+                onClick={() => page.validateBeforeSave() && setIsSaveDialogOpen(true)}
                 className={`${moduleHeaderActionClassNames.primary} max-sm:w-full disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <Save className="h-4 w-4" aria-hidden="true" />

@@ -171,6 +171,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
       toast.error("Copy from a Revolving Fund before creating a payment.");
       return;
     }
+    if (!page.isReadonly && !page.validate(RevolvingFundReplenishmentStatuses.ForApproval)) return;
     if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedRfr = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundReplenishmentStatuses.ForApproval);
     if (!savedRfr) return;

@@ -99,16 +99,22 @@ export function useWarehouseAccessRecordFormPage() {
     },
   });
 
-  function handleSave(nextForm: WarehouseModuleFormValues) {
+  /** Runs before the save confirmation opens (validation first, then confirmation). */
+  function validateBeforeSave(nextForm: WarehouseModuleFormValues = form) {
     if (!nextForm.userId || !nextForm.warehouseId) {
       toast.error("Select a warehouse and user.");
-      return;
+      return false;
     }
 
     if (nextForm.permissions.length === 0) {
       toast.error("Select at least one warehouse permission.");
-      return;
+      return false;
     }
+    return true;
+  }
+
+  function handleSave(nextForm: WarehouseModuleFormValues) {
+    if (!validateBeforeSave(nextForm)) return;
 
     if (mode === "add") {
       createMutation.mutate({
@@ -135,6 +141,7 @@ export function useWarehouseAccessRecordFormPage() {
 
   return {
     form,
+    validateBeforeSave,
     isMutating: createMutation.isPending || updateMutation.isPending,
     isLoading: warehousesLoading || recordQuery.isLoading || directoryQuery.isLoading,
     isNotFound: needsRecord && !recordQuery.isLoading && !recordQuery.data,

@@ -178,6 +178,7 @@ function CashAdvanceActionInner({ mode }: { mode: CashAdvanceActionMode }) {
   async function handleCreatePayment(kind: "CV" | "DV") {
     if (form.isSubmitting) return;
     if ((kind === "CV" && !allowsCvRelease) || (kind === "DV" && !allowsDvRelease)) return;
+    if (mode !== "view" && !form.validateForWorkflow(CashAdvanceStatuses.ForApproval)) return;
     if (mode !== "view" && !(await saveConfirmation.confirm())) return;
     // The backend decides For Approval or Saved from the approval rule matching the amount.
     const saved = mode === "view" ? form.record : await form.saveForWorkflow(CashAdvanceStatuses.ForApproval);

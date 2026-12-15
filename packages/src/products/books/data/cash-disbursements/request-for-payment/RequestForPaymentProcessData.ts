@@ -117,7 +117,15 @@ export function createRequestForPaymentTrackerSteps(input: {
   return [requestStep, payment];
 }
 
-/** Query string the CV/DV add page reads to copy the request automatically. */
-export function createRequestForPaymentVoucherQuery(record: { id: string; transactionNo: string }) {
-  return new URLSearchParams({ sourceRfpId: record.id, sourceRfpNo: record.transactionNo }).toString();
+/** Query string the CV/DV add page reads to copy the request automatically; `amount` makes it a partial payment. */
+export function createRequestForPaymentVoucherQuery(record: { id: string; transactionNo: string }, amount?: number) {
+  const query = new URLSearchParams({ sourceRfpId: record.id, sourceRfpNo: record.transactionNo });
+  if (amount !== undefined && amount > 0) query.set("sourceRfpAmount", String(amount));
+  return query.toString();
+}
+
+/** Partial payment amount from the `sourceRfpAmount` hand-off parameter; undefined pays the full balance. */
+export function parseRequestForPaymentVoucherAmount(value: string | null) {
+  const amount = Number(value);
+  return value && Number.isFinite(amount) && amount > 0 ? amount : undefined;
 }

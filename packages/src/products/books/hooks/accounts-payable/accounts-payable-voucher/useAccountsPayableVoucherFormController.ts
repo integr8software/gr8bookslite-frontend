@@ -250,6 +250,7 @@ export function useAccountsPayableVoucherFormController() {
       return;
     }
     // Every branch below saves an editable APV (payment step, or a linked step with a link).
+    if (!page.isReadonly && (isPaymentStep || step.href) && !page.validateForWorkflow()) return;
     if (!page.isReadonly && (isPaymentStep || step.href) && !(await workflowSaveConfirmation.confirm())) return;
 
     if (isPaymentStep && page.values.status !== "Posted") {

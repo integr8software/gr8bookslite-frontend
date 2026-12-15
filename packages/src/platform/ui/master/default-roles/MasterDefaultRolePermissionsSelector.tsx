@@ -339,7 +339,7 @@ export function MasterDefaultRolePermissionsSelector({
 
           {/* Responsive Desktop Table with Header Action Buttons */}
           <div className="hidden max-w-full overflow-hidden rounded-lg border border-darknavy/10 bg-white md:block shadow-xs">
-            <div className="overflow-x-auto">
+            <div className="max-h-[70vh] overflow-auto">
               <table className="w-full min-w-[62rem] table-fixed border-collapse text-left">
                 <colgroup>
                   <col className="w-[18rem]" />
@@ -348,7 +348,7 @@ export function MasterDefaultRolePermissionsSelector({
                     <col key={action.value} className="w-[6.25rem]" />
                   ))}
                 </colgroup>
-                <thead className="border-b border-darknavy/10 bg-darknavy/[0.02] text-[11px] font-semibold uppercase tracking-[0.16em] text-darknavy/45">
+                <thead className="sticky top-0 z-10 bg-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.08)] text-[11px] font-semibold uppercase tracking-[0.16em] text-darknavy/45">
                   <tr>
                     <th className="px-4 py-3">Module</th>
                     <th className="px-2 py-3 text-center">

@@ -37,14 +37,12 @@ export function EmployeeCashAdvanceLimitsTable({
   employees: EmployeeCashAdvanceLimit[];
   canEdit: boolean;
   canEditEmployee: boolean;
-  /** Standalone page only; the embedded section header already shows the title and Live status. */
   showHeading: boolean;
   isLoading: boolean;
   isRefreshing: boolean;
   lastFetchedAt: number | null;
   editing: EmployeeCashAdvanceLimitEditing;
   onRefresh: () => void;
-  /** Saves one limit for all checked employees; resolves true when the dialog can close. */
   onApplyLimit: (limit: number | null) => Promise<boolean>;
   onEditEmployee: (employee: EmployeeCashAdvanceLimit) => void;
 }) {
@@ -52,7 +50,6 @@ export function EmployeeCashAdvanceLimitsTable({
   const { isApplying, selectedIds, setSelection } = editing;
   const selectHeader = useCallback(
     ({ table }: HeaderContext<EmployeeCashAdvanceLimit, unknown>) => {
-      // Select-all covers every employee matching the current filters, across pages.
       const shownIds = table.getCoreRowModel().rows.map((row) => row.original.id);
       const shownSelectedCount = shownIds.filter((id) => selectedIds.has(id)).length;
       const isAllSelected = shownIds.length > 0 && shownSelectedCount === shownIds.length;

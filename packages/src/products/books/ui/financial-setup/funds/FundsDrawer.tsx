@@ -28,7 +28,6 @@ export function FundsDrawer({
   record?: Fund;
   branchUnitId: number | null;
   canUpdate?: boolean;
-  /** Fund Type preset for a new fund (the screen it is added from). */
   defaultClassification?: FundDraft["classification"];
   onClose: () => void;
   onSaved: (fund: Fund) => void;
@@ -46,7 +45,6 @@ export function FundsDrawer({
     enabled: !isReadonly,
     initialValues: initialDraft,
     restoreValues: restoreFundDraft,
-    // A preset Fund Type keeps its own draft, so a draft from another screen does not restore another type.
     key: createModuleDraftKey({
       mode,
       moduleId: `financial-setup:funds${defaultClassification ? `:${defaultClassification}` : ""}`,
@@ -79,14 +77,11 @@ export function FundsDrawer({
           fundAccountId: values.fundAccountId,
           cashOverAccountId: values.cashOverAccountId || null,
           cashShortAccountId: values.cashShortAccountId || null,
-          // Optional and editable after funding; an empty string clears it.
           projectId: values.projectId,
           remarks: values.remarks,
-          // Locked fields are left out once funded; the backend rejects any change to them.
           ...(isFundingLocked
             ? {}
             : {
-                // The backend also rejects a change while an opening or establishment payment is live.
                 accountingMethod: values.accountingMethod,
                 custodianPartyId: values.custodianPartyId,
                 responsibilityCenterId: values.responsibilityCenterId,

@@ -15,7 +15,6 @@ export type BankAccounts = {
   accountName: string;
   accountType: string;
   currencyCode: string;
-  /** Rate to the company base currency, as entered (e.g. "56.250000"). */
   currencyExchangeRate: string;
   isDefault: boolean;
   seriesStart: string;
@@ -33,7 +32,6 @@ export type CreateBankResult = BankAccounts & {
 };
 
 export type BankAccountsFormValues = {
-  /** Selected chart account; imports give accountCode instead. */
   coaId: string;
   accountCode: string;
   bankName: string;
@@ -41,7 +39,6 @@ export type BankAccountsFormValues = {
   accountNumber: string;
   accountType: string;
   currencyCode: string;
-  /** Rate to the company base currency, as entered (e.g. "56.250000"). */
   currencyExchangeRate: string;
   isDefault: boolean;
   seriesStart: string;

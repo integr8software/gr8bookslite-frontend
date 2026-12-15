@@ -50,7 +50,7 @@ export type RecurringTransactionTemplate = {
   partyId?: string;
   projectCostCenter?: string;
   frequency: RecurringFrequency;
-  frequencyDetail: string; // e.g. "Monthly Day 1"
+  frequencyDetail: string;
   repeatEvery: number;
   dayOfMonth: number;
   startDate: string;
@@ -68,7 +68,6 @@ export type RecurringTransactionTemplate = {
   status: RecurringTransactionStatus;
   lastGeneratedDate?: string;
   lastGeneratedStatus?: "Successful" | "Failed" | "Pending";
-  // Flags & toggles
   isActive: boolean;
   skipWeekendsHolidays: boolean;
   autoPauseOnFailure: boolean;
@@ -76,9 +75,7 @@ export type RecurringTransactionTemplate = {
   routeForApproval: boolean;
   preventDuplicates: boolean;
   sendAlertOnFailure: boolean;
-  // Detail line entries
   entries: RecurringTransactionEntryLine[];
-  // Schedule preview items
   upcomingSchedules: RecurringScheduleItem[];
   createdAt?: string;
   updatedAt?: string;

@@ -11,7 +11,6 @@ import {
   buildFundReturnCopyRecord, buildFundSettlementReceiptCopyRecords, FundReturnCopySource, FundSettlementCopySource,
 } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundDocumentCopyFromData";
 
-/** Load only the selected source, scoped to the active company and branch. */
 export function useFundDocumentCopyFrom() {
   const companyId = useAppStore((state) => state.activeCompanyId);
   const branchUnitId = useAppStore((state) => state.activeBranchId);

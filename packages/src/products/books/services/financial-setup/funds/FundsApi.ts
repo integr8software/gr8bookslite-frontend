@@ -51,18 +51,15 @@ export const FundsQueryKeys = {
   openingCandidates: (companyId: number | null, fundId: string) => [...FundsQueryKeys.all, "opening-candidates", companyId, fundId] as const,
 };
 
-/** The list is small (one row per accountable fund), so it loads in one request and filters on the client like other maintenance lists. */
 export async function fetchFunds(branchUnitId?: number | null): Promise<FundsListResponseDto> {
   return fundsControllerFindAllV1({ limit: 500, ...(branchUnitId ? { branchUnitId } : {}) });
 }
 
 export async function fetchFundOptions(query: FundOptionsQuery): Promise<FundReference[]> {
   const { branchUnitId, ...rest } = query;
-  // Repeat keys (statuses=A&statuses=B): axios's default `statuses[]=` is an unknown property the backend rejects (400).
   return (await fundsControllerFindOptionsV1({ ...rest, ...(branchUnitId ? { branchUnitId } : {}) }, { paramsSerializer: { indexes: null } })).funds;
 }
 
-/** Balance of one fund as of `asOf` (ISO date-time, default now). */
 export async function fetchFundBalance(id: string, asOf?: string): Promise<FundBalance> {
   return fundsControllerGetBalanceV1(id, asOf ? { asOf } : undefined);
 }
@@ -81,12 +78,10 @@ export async function setFundStatus(id: string, status: UpdateFundsStatusDtoStat
 
 export type FundHistory = FundHistoryResponseDto;
 
-/** Cash movements with a running balance, custodian periods and counts of one fund. */
 export async function fetchFundHistory(id: string, query?: { from?: string; to?: string; page?: number; limit?: number }): Promise<FundHistory> {
   return fundsControllerGetHistoryV1(id, query);
 }
 
-/** Completes a custodian turnover from an approved, settled TURNOVER count sheet. */
 export async function turnOverFund(id: string, countSheetId: string, remarks?: string): Promise<Fund> {
   return (await fundsControllerTurnoverV1(id, { countSheetId, ...(remarks ? { remarks } : {}) })).fund;
 }
@@ -104,12 +99,10 @@ export type FundOpeningContainer = FundOpeningContainerResponseDto;
 export type FundOpeningCandidate = FundOpeningCandidateResponseDto;
 export type FundOpeningStatusAction = UpdateFundOpeningStatusDtoAction;
 
-/** The fund's Existing Fund opening (live or latest) and every earlier one (decision 2026-12-01). */
 export async function fetchFundOpening(id: string): Promise<FundOpeningContainer> {
   return fundsControllerGetOpeningV1(id);
 }
 
-/** App vouchers the opening can adopt: released, not linked to a fund and not in any replenishment. */
 export async function fetchFundOpeningCandidates(id: string): Promise<FundOpeningCandidate[]> {
   return (await fundsControllerFindOpeningCandidatesV1(id)).candidates;
 }
@@ -118,7 +111,6 @@ export async function saveFundOpening(id: string, payload: SaveFundOpeningDto) {
   return fundsControllerSaveOpeningV1(id, payload);
 }
 
-/** Submit, recall or cancel; approval itself is decided in Approval Management. */
 export async function setFundOpeningStatus(id: string, action: FundOpeningStatusAction, reason?: string) {
   return fundsControllerUpdateOpeningStatusV1(id, { action, ...(reason ? { reason } : {}) });
 }

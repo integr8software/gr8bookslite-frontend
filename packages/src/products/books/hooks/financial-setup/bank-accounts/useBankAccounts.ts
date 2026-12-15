@@ -47,8 +47,6 @@ export type UsedBankCheckNumbers = {
   isReady: boolean;
 };
 
-// Used check numbers per bank from the backend, across all branches and document types of one side.
-// Refetched on every mount, so a check saved a moment ago is never suggested again.
 export function useUsedBankCheckNumbers(side: "ISSUED" | "RECEIVED", enabled = true): UsedBankCheckNumbers {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const query = useQuery({

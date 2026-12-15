@@ -110,9 +110,7 @@ export function RecurringTransactionsActionPage() {
       />
       {Object.keys(errors).length > 0 && <div id="recurring-form-errors" tabIndex={-1} role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-800"><strong>Review these fields:</strong> {Object.values(errors).join(" Â· ")}</div>}
 
-      {/* Main Two-Column Content Layout */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        {/* Left Column (8 of 12 columns) */}
         <div className="flex flex-col gap-3 lg:col-span-8">
           <TransactionSection number={1} title="Template Details" flush collapsible>
           <fieldset disabled={isView} className="min-w-0">
@@ -185,7 +183,6 @@ export function RecurringTransactionsActionPage() {
           </TransactionSection>
         </div>
 
-        {/* Right Column (4 of 12 columns) */}
         <div className="flex flex-col gap-3 lg:col-span-4">
           <TransactionSection number={4} title="Schedule Preview" flush collapsible>
           <RecurringTransactionsSchedulePreviewCard

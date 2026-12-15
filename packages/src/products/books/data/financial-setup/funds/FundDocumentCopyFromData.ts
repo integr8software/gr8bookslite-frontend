@@ -8,7 +8,6 @@ export const FundSettlementCopySource = "Count Sheet Settlement";
 
 export function buildFundReturnCopyRecord(fund: FundReference, balance: FundBalance): OfficialReceiptCopyFromRecord {
   const closing = fund.status === "FOR_CLOSURE";
-  // Rounded so a float residue (e.g. 1e-10) never offers a 0.00 row.
   const amount = roundCurrency(closing ? balance.expectedCashAmount : Math.max(0, balance.availableAmount - balance.pendingReturnAmount));
   return {
     id: `fund-return:${fund.id}`, source: FundReturnCopySource, sourceNo: fund.fundCode,
@@ -21,13 +20,11 @@ export function buildFundReturnCopyRecord(fund: FundReference, balance: FundBala
   };
 }
 
-/** Include live documents when offering amounts; the backend repeats the check under the fund lock. */
 export function getCountSettlementAmounts(sheet: PcfRfCountSheetRecord) {
   const direction = sheet.countResult === "SHORTAGE" ? -1 : 1;
   const resolving = sheet.settlementDocuments.reduce((sum, doc) => sum + Math.max(0, direction * doc.amount), 0);
   const restored = sheet.settlementDocuments.reduce((sum, doc) => sum + Math.max(0, -direction * doc.amount), 0);
   const postedResolved = sheet.settlementDocuments.filter((doc) => doc.status === "POSTED").reduce((sum, doc) => sum + Math.max(0, direction * doc.amount), 0);
-  // Retained excess joined the allocation, so it can no longer be returned (decision 2026-12-02).
   const retained = sheet.countResult === "OVERAGE" ? sheet.retainedAmount ?? 0 : 0;
   return {
     unresolved: roundCurrency(Math.max(0, Math.abs(sheet.overShortAmount) - resolving)),
@@ -35,12 +32,6 @@ export function getCountSettlementAmounts(sheet: PcfRfCountSheetRecord) {
   };
 }
 
-/**
- * Receipts copied from a count sheet (decision 2026-12-02):
- * - Overage recognition: Dr Fund / Cr the fund's Cash Over account.
- * - Shortage recovery (after a posted write-off): Dr Fund / Cr the write-off account, picked by the user.
- * - Excess return (after a posted recognition): Dr the receiving cash or bank / Cr Fund.
- */
 export function buildFundSettlementReceiptCopyRecords(sheet: PcfRfCountSheetRecord, fund: FundReference): OfficialReceiptCopyFromRecord[] {
   const amounts = getCountSettlementAmounts(sheet);
   const common = {

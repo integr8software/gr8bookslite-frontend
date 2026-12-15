@@ -48,8 +48,6 @@ export function BankAccountsFields({
 }: BankAccountsFieldsProps) {
   const checkNumberPreview = buildBankCheckNumberPreview(values);
 
-  // The bank decides the account number length and dash pattern. A saved bank
-  // name that is not in the list shows as "Other" with its name kept.
   const [isOtherSelected, setIsOtherSelected] = useState(false);
   const [dashPreference, setDashPreference] = useState<boolean | null>(null);
   const bankFormat = findBankAccountFormat(values.bankName);

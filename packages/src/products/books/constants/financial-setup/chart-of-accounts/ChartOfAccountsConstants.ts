@@ -13,6 +13,7 @@ import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigatio
 import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 
 export const ChartOfAccountsModuleCode = "COA";
+export const ChartOfAccountsRealtimeScope = "chart-of-accounts";
 export const ChartOfAccountsHref = getModuleRoute(ChartOfAccountsModuleCode);
 export const ChartOfAccountsAccountNamePlaceholder = `${BankAccountsCashInBankAccountTitle} - Bank Name`;
 

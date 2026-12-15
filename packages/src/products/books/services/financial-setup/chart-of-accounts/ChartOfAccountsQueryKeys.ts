@@ -3,6 +3,7 @@ import { QueryLookupScope } from "@gr8books/frontend/shared/constants/query/Quer
 const ChartOfAccountsScope = ["maintenance", "financial-management", "chart-of-accounts"] as const;
 
 export const ChartOfAccountsQueryKeys = {
+  scope: () => ChartOfAccountsScope,
   all: (companyId?: number | null) => [...ChartOfAccountsScope, companyId ?? "no-company"] as const,
   tree: (companyId?: number | null) => [...ChartOfAccountsQueryKeys.all(companyId), "tree"] as const,
   nextAccountCode: (companyId?: number | null, parentAccountId?: string | null, accountLevel?: string) =>

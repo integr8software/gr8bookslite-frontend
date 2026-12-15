@@ -24,9 +24,7 @@ import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dial
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-/** `embedded` renders inside the Module Settings "Limits" tab: compact header, no page title or statistic cards. */
 export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedded?: boolean } = {}) {
-  // Employee limits are Cash Advance settings: the backend requires CA_SETTINGS:update to read and save them.
   const access = useCashAdvanceSettingsAccess();
   const queryClient = useQueryClient();
   const partyStore = usePartiesStore();
@@ -38,7 +36,6 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
   const [editEmployee, setEditEmployee] = useState<PartyInformationRecord | null>(null);
-  // Limits are edited inline in the table; CashAdvanceEmployeeLimitDrawer is kept but no longer opened from this list.
   const editing = useEmployeeCashAdvanceLimitEditing({ employees, onSaved: applySavedLimits });
 
   const refresh = useCallback(async () => {
@@ -72,7 +69,6 @@ export function CashAdvanceEmployeeLimitListPage({ embedded = false }: { embedde
     toast.success(saved.length === 1 ? `${saved[0].name}'s Cash Advance limit saved.` : `${saved.length} employee limits saved.`);
   }
 
-  /** Returns true when every checked employee saved, so the Set Limit dialog can close. */
   async function applyLimitToSelected(limit: number | null) {
     if (!access.canEdit) return false;
     const { failed } = await editing.applyLimitToSelected(limit);

@@ -15,22 +15,18 @@ import { ChartOfAccountsQueryKeys } from "@gr8books/frontend/products/books/serv
 import type { ChartAccountFormValues } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-/** "Add Account Title" from an account picker: opens the Chart of Accounts drawer and hands the saved account id to `onSaved`. */
 export function useChartAccountQuickAdd({ isReadonly, onSaved }: {
   isReadonly: boolean;
-  /** Selects the new account in the form; returns false when the account cannot be used there. */
   onSaved: (accountId: string) => Promise<boolean>;
 }) {
   const queryClient = useQueryClient();
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const companyId = authProfileQuery.data?.activeCompanyId ?? null;
-  // Same rule as Chart of Accounts maintenance: Chart of Accounts create permission (Admin and Super Admin always).
   const canAdd = !isReadonly && HasAuthProfileModulePermission(authProfileQuery.data, ChartOfAccountsModuleCode, "create");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  // The full tree is only needed to pick a parent in the Add Account Title drawer.
   const accountTree = useQuery({
     queryKey: ChartOfAccountsQueryKeys.tree(companyId),
     queryFn: FetchChartAccountsTree,
@@ -42,7 +38,7 @@ export function useChartAccountQuickAdd({ isReadonly, onSaved }: {
     setIsSaving(true);
     try {
       const saved = await SaveChartAccount(values);
-      await queryClient.invalidateQueries({ queryKey: ChartOfAccountsQueryKeys.tree(companyId) });
+      await queryClient.invalidateQueries({ queryKey: ChartOfAccountsQueryKeys.scope() });
       setIsDialogOpen(false);
       if (await onSaved(saved.id)) toast.success("Account Title added.");
     } catch (error) {

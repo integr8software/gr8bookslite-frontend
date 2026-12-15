@@ -18,7 +18,6 @@ import type { CashAdvanceTypeDraft } from "@gr8books/frontend/products/books/typ
 import type { ChartAccountFormValues } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-/** Advance Account picker: the Cash Advance Type maps directly to a posting Chart of Accounts entry. */
 export function useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly }: {
   draft: CashAdvanceTypeDraft;
   setDraft: Dispatch<SetStateAction<CashAdvanceTypeDraft>>;
@@ -28,13 +27,11 @@ export function useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly }
   const accessToken = useAppStore((state) => state.accessToken);
   const authProfileQuery = useAuthProfileQuery({ accessToken });
   const companyId = authProfileQuery.data?.activeCompanyId ?? null;
-  // Same rule as Chart of Accounts maintenance: Chart of Accounts create permission (Admin and Super Admin always).
   const canAdd = !isReadonly && HasAuthProfileModulePermission(authProfileQuery.data, ChartOfAccountsModuleCode, "create");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const accounts = useQuery({ queryKey: CashAdvanceQueryKeys.advanceAccountOptions(), queryFn: fetchCashAdvanceAdvanceAccountOptions });
-  // The full tree is only needed to pick a parent in the Add Account Title drawer.
   const accountTree = useQuery({
     queryKey: ChartOfAccountsQueryKeys.tree(companyId),
     queryFn: FetchChartAccountsTree,
@@ -50,7 +47,6 @@ export function useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly }
     if (isReadonly) return;
     const id = String(value || "");
     const account = accounts.data?.find((item) => item.accountId === id);
-    // Preserve the saved snapshot if the existing selection is unavailable in the lookup.
     if (id && !account) return;
     setDraft((current) => ({
       ...current,

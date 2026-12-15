@@ -75,7 +75,6 @@ export function RecurringTransactionsTemplateDetailsCard({
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {/* Template Name */}
         <div className="flex flex-col gap-1">
           <label htmlFor="recurring-templateName" className="text-xs font-semibold text-darknavy">
             Template Name <span className="text-red-500">*</span>
@@ -97,7 +96,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           )}
         </div>
 
-        {/* Generation Mode */}
         <div className="flex flex-col gap-1">
           <label htmlFor="recurring-generationMode" className="text-xs font-semibold text-darknavy">
             Generation Mode <span className="text-red-500">*</span>
@@ -117,7 +115,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           {errors.generationMode && <span role="alert" className="text-[11px] text-red-600">{errors.generationMode}</span>}
         </div>
 
-        {/* Transaction Type */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-darknavy">
             Transaction Type <span className="text-red-500">*</span>
@@ -135,7 +132,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           </select>
         </div>
 
-        {/* Responsibility Center */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-darknavy">
             Responsibility Center <span className="text-red-500">*</span>
@@ -155,7 +151,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           </div>
         </div>
 
-        {/* Party / Customer / Supplier */}
         <div className="flex flex-col gap-1">
           <label htmlFor="recurring-party" className="text-xs font-semibold text-darknavy">
             Party / Customer / Supplier {transactionType !== "Journal Entry" && <span className="text-red-500">*</span>}
@@ -187,7 +182,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           {errors.party && <span role="alert" className="text-[11px] text-red-600">{errors.party}</span>}
         </div>
 
-        {/* Currency & Exchange Rate */}
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-darknavy">
@@ -218,7 +212,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           </div>
         </div>
 
-        {/* Project / Cost Center */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-darknavy">Project / Cost Center</label>
           <div className="relative flex items-center">
@@ -246,7 +239,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           </div>
         </div>
 
-        {/* Amount */}
         <div className="flex flex-col gap-1">
           <label htmlFor="recurring-amount" className="text-xs font-semibold text-darknavy">
             Amount <span className="text-red-500">*</span>
@@ -275,7 +267,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           {errors.amount && <span role="alert" className="text-[11px] text-red-600">{errors.amount}</span>}
         </div>
 
-        {/* Reference / Description */}
         <div className="flex flex-col gap-1 sm:col-span-2">
           <label htmlFor="recurring-referenceDescription" className="text-xs font-semibold text-darknavy">
             Reference / Description <span className="text-red-500">*</span>
@@ -291,7 +282,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           {errors.referenceDescription && <span role="alert" className="text-[11px] text-red-600">{errors.referenceDescription}</span>}
         </div>
 
-        {/* Remarks */}
         <div className="flex flex-col gap-1 sm:col-span-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-darknavy">Remarks</label>
@@ -307,7 +297,6 @@ export function RecurringTransactionsTemplateDetailsCard({
           />
         </div>
 
-        {/* Active Template Switch Toggle */}
         <div className="flex items-center justify-between rounded-md border border-darknavy/10 bg-darknavy/[0.02] px-3 py-1.5 sm:col-span-2">
           <div className="flex flex-wrap items-center gap-x-2">
             <span className="text-xs font-bold text-darknavy">Active Template</span>

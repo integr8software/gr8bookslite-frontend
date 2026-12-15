@@ -26,7 +26,6 @@ export function RecurringTransactionsPreviewCard({
   return (
     <div className="flex h-full flex-col justify-between rounded-md border border-darknavy/10 bg-white p-4 shadow-xs">
       <div>
-        {/* Header */}
         <div className="flex h-9 items-center justify-between border-b border-darknavy/10 pb-2">
           <h2 className="text-sm font-bold text-darknavy">Template Preview</h2>
           {onEdit ? (
@@ -49,7 +48,6 @@ export function RecurringTransactionsPreviewCard({
           )}
         </div>
 
-        {/* Template Title & Status Badge */}
         <div className="mt-2.5 flex items-center gap-2">
           <h3 className="text-sm font-bold text-darknavy">{template.templateName}</h3>
           <span
@@ -74,9 +72,7 @@ export function RecurringTransactionsPreviewCard({
           </span>
         </div>
 
-        {/* 2-column key-value grid matching screenshot columns */}
         <div className="mt-2.5 grid grid-cols-1 gap-x-8 gap-y-2.5 sm:grid-cols-2 text-xs">
-          {/* Row 1 */}
           <div>
             <span className="text-darknavy/50 font-medium">Transaction Type</span>
             <p className="mt-0.5 font-semibold text-darknavy">
@@ -88,7 +84,6 @@ export function RecurringTransactionsPreviewCard({
             <p className="mt-0.5 font-semibold text-darknavy">{template.frequencyDetail}</p>
           </div>
 
-          {/* Row 2 */}
           <div>
             <span className="text-darknavy/50 font-medium">Party</span>
             <p className="mt-0.5 font-semibold text-darknavy">{template.party}</p>
@@ -98,7 +93,6 @@ export function RecurringTransactionsPreviewCard({
             <p className="mt-0.5 font-semibold text-darknavy">{template.generationMode}</p>
           </div>
 
-          {/* Row 3 */}
           <div>
             <span className="text-darknavy/50 font-medium">Amount</span>
             <p className="mt-0.5 font-bold text-darknavy">
@@ -110,7 +104,6 @@ export function RecurringTransactionsPreviewCard({
             <p className="mt-0.5 font-semibold text-darknavy">{template.defaultAccount}</p>
           </div>
 
-          {/* Row 4 */}
           <div>
             <span className="text-darknavy/50 font-medium">Description</span>
             <p className="mt-0.5 font-medium text-darknavy">{template.referenceDescription}</p>

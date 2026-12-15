@@ -21,7 +21,6 @@ export function RecurringTransactionsUpcomingScheduleCard({
   return (
     <div className="flex h-full flex-col justify-between rounded-md border border-darknavy/10 bg-white p-4 shadow-xs">
       <div>
-        {/* Header */}
         <div className="flex h-9 items-center justify-between border-b border-darknavy/10 pb-2">
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4 text-blue-600" />
@@ -36,7 +35,6 @@ export function RecurringTransactionsUpcomingScheduleCard({
           </button>
         </div>
 
-        {/* Schedule Table */}
         <div className="mt-2.5 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>

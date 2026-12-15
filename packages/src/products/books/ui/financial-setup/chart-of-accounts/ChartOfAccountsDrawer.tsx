@@ -78,7 +78,6 @@ function DrawerPanel({
 }: ChartOfAccountsDrawerProps) {
   const initialValues = useMemo(() => {
     const values = getInitialFormValues(account, parentAccount);
-    // From a posting-account picker the only valid new account is a Specific one of the picker's type: prefill it.
     return postingAccountType && !account && !parentAccount
       ? { ...values, accountType: postingAccountType, normalBalance: getStandardNormalBalance(postingAccountType), statementSection: getStandardStatementSection(postingAccountType), accountLevel: SpecificAccountLevel, isPostingAccount: true }
       : values;
@@ -168,7 +167,6 @@ function DrawerPanel({
 
     return () => {
       isCurrent = false;
-      // A superseded request (parent or level changed) must not leave the code stuck on "Generating".
       setIsAccountCodeLoading(false);
     };
   }, [account, availableAccountLevels, isOpen, values.accountLevel, values.parentId]);
@@ -227,7 +225,6 @@ function DrawerPanel({
             statementSection: getStandardStatementSection(value as AccountType | ""),
             parentId: null,
             accountNumber: "",
-            // Posting follows the level, not the type: reset to the level default so it cannot stick.
             isPostingAccount: current.accountLevel === SpecificAccountLevel,
           }
         : {}),
@@ -240,12 +237,10 @@ function DrawerPanel({
     }));
   }
 
-  // A parent that cannot hold a posting (Specific) account is not a valid selection here: nothing is autofilled from it.
   const isInvalidPostingParent = Boolean(postingAccountType && !account && values.parentId && !availableAccountLevels.includes(SpecificAccountLevel));
 
   function updateParentAccount(parentId: string | null) {
     if (account) {
-      // Moving keeps the account level and its own settings; the backend regenerates its code and its children's.
       setIsAccountCodeLoading(false);
       setAccountCodeError("");
       setValues((current) => ({ ...current, parentId, accountNumber: parentId === account.parentId ? account.accountNumber : "" }));

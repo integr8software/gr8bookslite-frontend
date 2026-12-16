@@ -55,7 +55,6 @@ import { CollectionReceiptEntries } from "@gr8books/frontend/products/books/ui/c
 import { calculateCollectionReceiptTotals, CollectionReceiptCopySources, formatCollectionReceiptAmount, resolveReceiptWorkflowReferenceNo } from "@gr8books/frontend/products/books/data/cash-receipts/collection-receipt/CollectionReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { CollectionReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipts/collection-receipt/overview/CollectionReceiptNotFound";
-import { openCollectionReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipts/collection-receipt/reports/CollectionReceiptPdf";
 import { CollectionReceiptReportPreview } from "@gr8books/frontend/products/books/ui/cash-receipts/collection-receipt/reports/CollectionReceiptReportPreview";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
@@ -475,7 +474,6 @@ function CollectionReceiptActionInner<TReceipt>({
         isOpen={isReportPreviewOpen}
         values={receiptForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openCollectionReceiptPdf(receiptForm.values)}
       />
 
       <PaymentTypeDrawer

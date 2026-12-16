@@ -48,7 +48,6 @@ import { AcknowledgementReceiptEntries } from "@gr8books/frontend/products/books
 import { calculateAcknowledgementReceiptTotals, formatAcknowledgementReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { AcknowledgementReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipts/acknowledgement-receipt/overview/AcknowledgementReceiptNotFound";
-import { openAcknowledgementReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipts/acknowledgement-receipt/reports/AcknowledgementReceiptPdf";
 import { AcknowledgementReceiptReportPreview } from "@gr8books/frontend/products/books/ui/cash-receipts/acknowledgement-receipt/reports/AcknowledgementReceiptReportPreview";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
@@ -408,7 +407,6 @@ function AcknowledgementReceiptActionInner<TReceipt>({
         isOpen={isReportPreviewOpen}
         values={receiptForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openAcknowledgementReceiptPdf(receiptForm.values)}
       />
 
       <PaymentTypeDrawer

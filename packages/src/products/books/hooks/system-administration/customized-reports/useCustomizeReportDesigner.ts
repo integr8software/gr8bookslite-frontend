@@ -70,6 +70,7 @@ import {
   getPurchaseRequestCustomizeReportTableSetup,
   migratePurchaseRequestCustomizeReportFields,
   isPcfRfCountSheetReportId,
+  ReceiptCustomizeReportModuleIds,
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
 import { normalizeCashAdvanceLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-advance/CashAdvanceStandardDocumentPreset";
 import { normalizePettyCashVoucherLayout } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-voucher/PettyCashVoucherStandardDocumentPreset";
@@ -123,6 +124,7 @@ import {
   SaveCustomizedReportLayout,
 } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportApi";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { InventoryStandardDocumentPresets } from "@gr8books/frontend/products/books/data/inventory/shared/InventoryStandardDocumentPresets";
 
 const CustomizeReportElementTypes = {
   Field: "field",
@@ -928,6 +930,20 @@ export function useCustomizeReportDesigner() {
           referenceNo || "",
         ),
       };
+    }
+    if (
+      selectedReport?.id === "cash-disbursements-advances-to-suppliers" ||
+      selectedReport?.id === "sales-sales-invoice" ||
+      selectedReport?.id === "sales-billing-invoice" ||
+      selectedReport?.id === "sales-service-invoice" ||
+      selectedReport?.id === "purchasing-canvass-form" ||
+      Boolean(selectedReport?.id && InventoryStandardDocumentPresets[selectedReport.id]) ||
+      ReceiptCustomizeReportModuleIds.includes(selectedReport?.id as (typeof ReceiptCustomizeReportModuleIds)[number])
+    ) {
+      return { ...data, logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl };
+    }
+    if (selectedReport?.id === "cash-disbursements-cash-voucher" && (workspaceCompany?.logoUrl || companyLogoUrl)) {
+      return { ...data, companyLogo: workspaceCompany?.logoUrl || companyLogoUrl };
     }
 
     return data;

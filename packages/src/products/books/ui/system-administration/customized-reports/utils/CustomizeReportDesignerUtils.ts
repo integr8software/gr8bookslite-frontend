@@ -807,6 +807,8 @@ export function buildReportTemplate(
 ) {
   const visibleColumns = tableSetup.columns.filter((column) => column.visible);
   const isPurchaseRequestLayout = fields.some((field) => field.id === "pr-logo");
+  // Receipt layouts (OR/CR/AR/PVR) also have a "purpose" field, printed on a line without the boxed style.
+  const isReceiptLayout = fields.some((field) => field.id === "receipt-left-title");
   const pdfFooterReservedHeight = 22;
   const tableBorderCss = getTableBorderCss(tableSetup);
   const repeatedHeaderFields = fields.filter((field) => field.visible && field.repeatOnEveryPage);
@@ -852,7 +854,7 @@ export function buildReportTemplate(
       const fieldClass =
         field.id === "status"
           ? " pr-status-field"
-          : field.id === "purpose"
+          : field.id === "purpose" && !isReceiptLayout
             ? " pr-purpose-field"
             : ["pr-prepared-label", "pr-reviewed-label", "pr-approved-label", "pr-reference-label"].includes(field.id)
               ? " pr-signature-heading"

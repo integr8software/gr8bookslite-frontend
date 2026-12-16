@@ -15,6 +15,7 @@ import {
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AccountDefaultsForm } from "@gr8books/frontend/products/books/ui/financial-setup/account-defaults/AccountDefaultsForm";
 import { AccountingSetupSpotlightTutorial } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupSpotlightTutorial";
+import { accountingSetupTourId } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupSpotlightData";
 import { AccountingSetupLoading } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupLoading";
 import { AccountingSetupStepper } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepper";
 import { BankAccountsStep } from "@gr8books/frontend/products/books/ui/accounting-setup/BankAccountsStep";
@@ -55,7 +56,7 @@ export function AccountingSetupPage() {
 
   return (
     <section ref={topRef} className="accounting-setup grid min-w-0 scroll-mt-4 gap-5 text-black">
-      <AccountingSetupSpotlightTutorial />
+      <AccountingSetupSpotlightTutorial tourId={accountingSetupTourId(wizard)} />
       <div data-spotlight-id="accounting-setup-header" className="grid gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">Let&apos;s set up your books</h1>
         <p className="max-w-3xl text-sm text-black/70 sm:text-base">
@@ -168,7 +169,7 @@ export function AccountingSetupPage() {
 
       {showSteps && currentStepId === "defaultAccounts" && (
         <>
-          <div className={AccountingSetupCardClassName}>
+          <div data-spotlight-id="accounting-setup-step-intro" className={AccountingSetupCardClassName}>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-semibold">Default Accounts</h2>
               <SetupHelp title="Default Accounts">
@@ -191,23 +192,25 @@ export function AccountingSetupPage() {
                         : "Choose the account each module uses."}
             </p>
           </div>
-          <AccountDefaultsForm
-            key={showStandardSteps ? "standard-default-accounts" : `own-default-accounts-${wizard.recommendations ? "suggested" : "plain"}`}
-            // The wizard's Default Accounts step also sets Cash on Hand (edited later in Cash Voucher Settings).
-            scope="setup"
-            mode="wizard"
-            suggestedAccountIds={showOwnSteps && wizard.recommendations ? wizard.suggestedAccountIds : undefined}
-            saveLabel="Save and continue"
-            onDirtyChange={wizard.setStepDirty}
-            onMissingCountChange={wizard.setDefaultAccountsLiveMissing}
-            onSaved={() => void wizard.continueAfterDefaultAccounts()}
-            renderActions={(actions) => (
-              // No skip (decision 2026-12-16): the steps after this one open once every required account is saved.
-              <AccountingSetupStepFooter bare onBack={() => wizard.goToStepId("chart")}>
-                {actions}
-              </AccountingSetupStepFooter>
-            )}
-          />
+          <div data-spotlight-id="accounting-setup-step-table" className="min-w-0">
+            <AccountDefaultsForm
+              key={showStandardSteps ? "standard-default-accounts" : `own-default-accounts-${wizard.recommendations ? "suggested" : "plain"}`}
+              // The wizard's Default Accounts step also sets Cash on Hand (edited later in Cash Voucher Settings).
+              scope="setup"
+              mode="wizard"
+              suggestedAccountIds={showOwnSteps && wizard.recommendations ? wizard.suggestedAccountIds : undefined}
+              saveLabel="Save and continue"
+              onDirtyChange={wizard.setStepDirty}
+              onMissingCountChange={wizard.setDefaultAccountsLiveMissing}
+              onSaved={() => void wizard.continueAfterDefaultAccounts()}
+              renderActions={(actions) => (
+                // No skip (decision 2026-12-16): the steps after this one open once every required account is saved.
+                <AccountingSetupStepFooter bare onBack={() => wizard.goToStepId("chart")}>
+                  {actions}
+                </AccountingSetupStepFooter>
+              )}
+            />
+          </div>
         </>
       )}
 

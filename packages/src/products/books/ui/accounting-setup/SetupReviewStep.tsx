@@ -110,7 +110,7 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
 
   return (
     <div className={AccountingSetupCardClassName}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Review and Finish</h2>
         <SetupHelp title="Review and Finish">
           The chart, Default Accounts, bank accounts and parties are already saved. Finish creates the rows you kept in the other steps, each through
@@ -127,7 +127,7 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
         </div>
       )}
 
-      <table className="mt-4 w-full table-fixed border-collapse text-left text-sm">
+      <table data-spotlight-id="accounting-setup-step-table" className="mt-4 w-full table-fixed border-collapse text-left text-sm">
         <colgroup>
           <col style={{ width: "2.5rem" }} />
           <col style={{ width: "28%" }} />

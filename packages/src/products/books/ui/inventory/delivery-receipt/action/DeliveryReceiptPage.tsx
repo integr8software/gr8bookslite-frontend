@@ -12,7 +12,6 @@ import { DeliveryReceiptDetailsForm } from "@gr8books/frontend/products/books/ui
 import { DeliveryReceiptFormHeader } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/action/DeliveryReceiptPageHeader";
 import { DeliveryReceiptEntrySection } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/entries/DeliveryReceiptEntrySection";
 import { DeliveryReceiptNotFound } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/overview/DeliveryReceiptNotFound";
-import { openDeliveryReceiptPdf } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/reports/DeliveryReceiptPdf";
 import { DeliveryReceiptReportPreview } from "@gr8books/frontend/products/books/ui/inventory/delivery-receipt/reports/DeliveryReceiptReportPreview";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { SalesOrderApprovedStatus, SalesOrderHref } from "@gr8books/frontend/products/books/constants/sales/sales-order/SalesOrderConstants";
@@ -567,7 +566,6 @@ export function DeliveryReceiptActionPage() {
         isOpen={isReportPreviewOpen}
         values={receiptForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openDeliveryReceiptPdf(receiptForm.values)}
       />
     </>
   );

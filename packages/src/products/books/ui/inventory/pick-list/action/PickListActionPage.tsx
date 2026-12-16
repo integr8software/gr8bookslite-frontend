@@ -10,7 +10,6 @@ import { PickListDetailsForm } from "@gr8books/frontend/products/books/ui/invent
 import { PickListFormHeader } from "@gr8books/frontend/products/books/ui/inventory/pick-list/action/PickListFormHeader";
 import { PickListEntrySection } from "@gr8books/frontend/products/books/ui/inventory/pick-list/entries/PickListEntrySection";
 import { PickListNotFound } from "@gr8books/frontend/products/books/ui/inventory/pick-list/overview/PickListNotFound";
-import { openPickListPdf } from "@gr8books/frontend/products/books/ui/inventory/pick-list/reports/PickListPdf";
 import { PickListReportPreview } from "@gr8books/frontend/products/books/ui/inventory/pick-list/reports/PickListReportPreview";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 
@@ -69,7 +68,6 @@ export function PickListActionPage() {
 				isOpen={isReportPreviewOpen}
 				values={pickListForm.values}
 				onClose={() => setIsReportPreviewOpen(false)}
-				onGeneratePdf={() => openPickListPdf(pickListForm.values)}
 			/>
 		</>
 	);

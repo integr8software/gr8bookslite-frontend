@@ -48,7 +48,6 @@ import { OfficialReceiptEntries } from "@gr8books/frontend/products/books/ui/cas
 import { calculateOfficialReceiptTotals, formatOfficialReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipts/official-receipt/OfficialReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { OfficialReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipts/official-receipt/overview/OfficialReceiptNotFound";
-import { openOfficialReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipts/official-receipt/reports/OfficialReceiptPdf";
 import { OfficialReceiptReportPreview } from "@gr8books/frontend/products/books/ui/cash-receipts/official-receipt/reports/OfficialReceiptReportPreview";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
@@ -404,7 +403,6 @@ function OfficialReceiptActionInner<TReceipt>({
         isOpen={isReportPreviewOpen}
         values={receiptForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openOfficialReceiptPdf(receiptForm.values)}
       />
 
       <PaymentTypeDrawer

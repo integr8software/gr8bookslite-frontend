@@ -20,7 +20,6 @@ import {
   loadPurchaseOrders,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import { ReceivingReportHref } from "@gr8books/frontend/products/books/constants/inventory/receiving-report/ReceivingReportConstants";
-import { openReceivingReportPdf } from "@gr8books/frontend/products/books/ui/inventory/receiving-report/reports/ReceivingReportPdf";
 import { validateReceivingReport } from "@gr8books/frontend/products/books/validations/inventory/receiving-report/ReceivingReportValidation";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type {
@@ -263,15 +262,6 @@ export function useReceivingReportActionPage() {
     setIsReportPreviewOpen(false);
   }
 
-  function generatePdf() {
-    try {
-      openReceivingReportPdf(values);
-      toast.success("Receiving report PDF opened.");
-    } catch (caughtError) {
-      toast.error(getApiErrorMessage(caughtError, "Unable to open receiving report PDF."));
-    }
-  }
-
   function clearLineError() {
     setErrors((current) => {
       const nextErrors = { ...current };
@@ -308,7 +298,6 @@ export function useReceivingReportActionPage() {
     closeReportPreview,
     copyFromPurchaseOrders,
     errors,
-    generatePdf,
     handleAttachmentChange,
     getAttachmentFile: (attachmentId: string) => attachmentFilesRef.current.get(attachmentId),
     handleInputChange,

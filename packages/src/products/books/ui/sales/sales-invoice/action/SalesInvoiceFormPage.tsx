@@ -625,7 +625,6 @@ export function SalesInvoiceFormPage() {
         isOpen={isReportPreviewOpen}
         values={invoiceForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onPrint={() => window.print()}
       />
       <PartiesDrawer
         isOpen={!isReadonly && isPartyDrawerOpen}

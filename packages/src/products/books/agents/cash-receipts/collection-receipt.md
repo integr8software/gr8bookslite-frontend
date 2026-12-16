@@ -43,3 +43,7 @@ Regression: none automated. `CollectionReceiptData.test.ts` was removed with the
 ## Fund and Count Sheet links (2026-11-28)
 
 Fund Return (OR/AR/CR) and Count Sheet Settlement (OR/AR/CR/JV) reuse the existing Copy From dialogs. Preserve fund/Count Sheet IDs through draft, save, reload and edit; do not infer them from reference text. Fund and Count Sheet sources cannot be mixed with other transaction sources. Copy amounts account for live linked documents and are revalidated by the backend under the fund lock. Posting and cancellation refresh the fund and Count Sheet caches. See `packages/src/products/books/agents/financial-setup/funds/README.md`.
+
+## Print Preview from Customized Reports (2026-12-16)
+
+OR, CR, AR and Provisional Receipt Print Preview and Generate PDF render the branch's Customized Reports layout (module codes `OR`, `CR`, `AR`, `PVR`), falling back to the default receipt layout when none is saved. Shared pieces: `packages/src/products/books/ui/cash-receipts/shared/ReceiptCustomizedReportPreview.tsx` and the binding mapper `packages/src/products/books/data/cash-receipts/shared/ReceiptCustomizedReportData.ts`. Each module's `*ReportPreview.tsx` only passes its totals, module code and report id. The pdfMake `*ReceiptPdf.ts` files remain for the Approval Management preview. Customer address, TIN and business style are not in the receipt form values, so those bindings are blank.

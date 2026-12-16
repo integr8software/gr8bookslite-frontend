@@ -1,4 +1,6 @@
 "use client";
+import { useTaxDefaultAccountOptionGroups } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
+import type { TaxDefaultAccountOption } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundDocumentCopyFrom";
 import { getCountSettlementAmounts, FundSettlementCopySource } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundDocumentCopyFromData";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
@@ -146,15 +148,17 @@ export function useJournalVoucherFormPage() {
     queryFn: () => fetchModuleSettings(activeBranchId),
     enabled: activeCompanyId !== null && activeBranchId !== null && !isReadonly,
   });
+  const taxDefaultAccountOptionsQuery = useTaxDefaultAccountOptionGroups();
   const taxAccountingContext = useMemo(
     () => ({
       accounts: lookupsQuery.data?.accounts ?? [],
       taxCodes: lookupsQuery.data?.taxCodes ?? [],
+      taxAccounts: taxDefaultAccountOptionsQuery.data?.flatMap((group) => group.options) ?? [],
       parties: partyStore.records,
       maintenanceTypes: maintenanceTypesQuery.data ?? [],
       employeePayableFallbackAccountId: lookupsQuery.data?.cashAdvanceEmployeePayableAccountId ?? null,
     }),
-    [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes, lookupsQuery.data?.cashAdvanceEmployeePayableAccountId, partyStore.records, maintenanceTypesQuery.data],
+    [lookupsQuery.data?.accounts, lookupsQuery.data?.taxCodes, lookupsQuery.data?.cashAdvanceEmployeePayableAccountId, partyStore.records, maintenanceTypesQuery.data, taxDefaultAccountOptionsQuery.data],
   );
   const [values, setValues] = useState<JournalVoucherFormValues>(() => createJournalVoucherFormValues(existingRecord));
   const [initialValues, setInitialValues] = useState<JournalVoucherFormValues>(values);
@@ -253,7 +257,7 @@ export function useJournalVoucherFormPage() {
   const totals = useMemo(() => getJournalVoucherTotals(displayValues.lines), [displayValues.lines]);
   const detailTotals = useMemo(
     () => {
-      const advanceLines = getJournalVoucherAdvanceClearingLines(displayValues, getJournalVoucherAccountingSourceLines(displayValues));
+      const advanceLines = getJournalVoucherAdvanceClearingLines(displayValues, getJournalVoucherAccountingSourceLines(displayValues, taxAccountingContext.taxAccounts));
       const details = advanceLines.length
         ? displayValues.sourceDetails.filter((detail) => detail.source === "JV")
         : displayValues.sourceDetails;
@@ -1142,7 +1146,7 @@ export function useJournalVoucherFormPage() {
     isCashAdvanceExpenseFlow,
     hasPaymentSource: Boolean(paymentSourceId || paymentSourceNo),
     paymentSource,
-    isCashAdvanceLiquidation: getJournalVoucherAdvanceClearingLines(displayValues, getJournalVoucherAccountingSourceLines(displayValues)).length > 0,
+    isCashAdvanceLiquidation: getJournalVoucherAdvanceClearingLines(displayValues, getJournalVoucherAccountingSourceLines(displayValues, taxAccountingContext.taxAccounts)).length > 0,
     addLines,
     clearLines,
     fundCopyFrom,
@@ -1242,6 +1246,8 @@ export function useJournalVoucherFormPage() {
 type JournalVoucherTaxAccountingContext = {
   accounts: JournalVoucherLookupAccount[];
   taxCodes: JournalVoucherLookupTax[];
+  /** Default Accounts (Tax section): the account each tax code posts to. */
+  taxAccounts: TaxDefaultAccountOption[];
   parties: Array<{ partyCodeNo: string; employeePayableAccount: string }>;
   maintenanceTypes: JournalVoucherMaintenanceType[];
   employeePayableFallbackAccountId?: string | null;
@@ -1253,7 +1259,6 @@ type JournalVoucherTaxAccountFallback = {
 };
 
 type JournalVoucherGeneratedTaxLineConfig = {
-  accountCandidates: JournalVoucherTaxAccountFallback[];
   idPrefix: string;
   side: "credit" | "debit";
   type: "vat" | "withholding";
@@ -1268,7 +1273,7 @@ function syncJournalVoucherWithGeneratedTaxLines(
   const detailValues = suppressWithholding
     ? { ...values, sourceDetails: values.sourceDetails.map(removeJournalVoucherDetailWithholding) }
     : values;
-  const sourceLines = getJournalVoucherAccountingSourceLines(detailValues);
+  const sourceLines = getJournalVoucherAccountingSourceLines(detailValues, taxAccountingContext.taxAccounts);
 
   const nextLines: JournalVoucherLine[] = [];
 
@@ -1341,8 +1346,8 @@ function getJournalVoucherAdvanceClearingLines(values: JournalVoucherFormValues,
   return [...remaining.values()].some((amount) => amount > 0.01) ? [] : clearingLines;
 }
 
-function getJournalVoucherAccountingSourceLines(values: JournalVoucherFormValues): JournalVoucherLine[] {
-  const storedLines = getJournalVoucherTaxSourceLines(values.lines);
+function getJournalVoucherAccountingSourceLines(values: JournalVoucherFormValues, taxAccounts: TaxDefaultAccountOption[]): JournalVoucherLine[] {
+  const storedLines = getJournalVoucherTaxSourceLines(values.lines, taxAccounts);
   const manualDetails = values.sourceDetails.filter((detail) => detail.source === "JV" && (
     detail.maintenanceTypeId || detail.accountCode || detail.partyName?.trim() || Number(detail.grossAmount) !== 0
   ));
@@ -1398,7 +1403,7 @@ function ensureJournalVoucherTrailingBlankSourceLineForGeneratedTaxes(
     return values;
   }
 
-  const sourceLines = getJournalVoucherTaxSourceLines(values.lines);
+  const sourceLines = getJournalVoucherTaxSourceLines(values.lines, taxAccountingContext.taxAccounts);
   const lastSourceLine = sourceLines[sourceLines.length - 1];
 
   if (lastSourceLine && journalVoucherSourceLineIsBlank(lastSourceLine, values.remarks)) {
@@ -1416,7 +1421,7 @@ function journalVoucherHasGeneratedTaxLines(values: JournalVoucherFormValues, ta
     return false;
   }
 
-  return getJournalVoucherTaxSourceLines(values.lines).some((line) => {
+  return getJournalVoucherTaxSourceLines(values.lines, taxAccountingContext.taxAccounts).some((line) => {
     const normalizedLine = normalizeJournalVoucherSourceLineTaxValues(line, taxAccountingContext.taxCodes);
 
     return createJournalVoucherGeneratedTaxLines(values, normalizedLine, taxAccountingContext).length > 0;
@@ -1428,7 +1433,7 @@ function createJournalVoucherGeneratedTaxLines(
   sourceLine: JournalVoucherLine,
   taxAccountingContext: JournalVoucherTaxAccountingContext,
 ) {
-  if (shouldSkipJournalVoucherGeneratedTaxSourceLine(sourceLine)) {
+  if (shouldSkipJournalVoucherGeneratedTaxSourceLine(sourceLine, taxAccountingContext.taxAccounts)) {
     return [];
   }
 
@@ -1450,16 +1455,16 @@ function createJournalVoucherGeneratedTaxLines(
   ].filter((line): line is JournalVoucherLine => Boolean(line));
 }
 
-function getJournalVoucherTaxSourceLines(lines: JournalVoucherLine[]) {
-  return lines.filter((line) => !isJournalVoucherGeneratedOrPersistedTaxLine(line));
+function getJournalVoucherTaxSourceLines(lines: JournalVoucherLine[], taxAccounts: TaxDefaultAccountOption[]) {
+  return lines.filter((line) => !isJournalVoucherGeneratedOrPersistedTaxLine(line, taxAccounts));
 }
 
-function isJournalVoucherGeneratedOrPersistedTaxLine(line: JournalVoucherLine) {
-  return isJournalVoucherGeneratedTaxLine(line) || isJournalVoucherPersistedGeneratedTaxLine(line);
+function isJournalVoucherGeneratedOrPersistedTaxLine(line: JournalVoucherLine, taxAccounts: TaxDefaultAccountOption[]) {
+  return isJournalVoucherGeneratedTaxLine(line) || isJournalVoucherPersistedGeneratedTaxLine(line, taxAccounts);
 }
 
-function isJournalVoucherPersistedGeneratedTaxLine(line: JournalVoucherLine) {
-  if (!isJournalVoucherTaxAccountLine(line)) {
+function isJournalVoucherPersistedGeneratedTaxLine(line: JournalVoucherLine, taxAccounts: TaxDefaultAccountOption[]) {
+  if (!isJournalVoucherTaxAccountLine(line, taxAccounts)) {
     return false;
   }
 
@@ -1504,7 +1509,7 @@ function createJournalVoucherGeneratedTaxLine(
   }
 
   const config = getJournalVoucherGeneratedTaxLineConfig(taxCode);
-  const account = getJournalVoucherTaxAccount(taxAccountingContext.accounts, config);
+  const account = getJournalVoucherTaxAccount(taxAccountingContext.taxAccounts, taxCode);
   const isReversedDetail = values.sourceDetails.some((detail) =>
     detail.source === "JV" && Number(detail.grossAmount) < 0 && sourceLine.id === `jv-detail-line-${detail.id}`,
   );
@@ -1546,53 +1551,30 @@ function getJournalVoucherGeneratedTaxLineConfig(taxCode: JournalVoucherLookupTa
   switch (taxCode.taxType) {
     case JournalVoucherInputVatTaxType:
       return {
-        accountCandidates: [
-          { accountCode: "1010104003", accountTitle: "Input VAT" },
-          { accountCode: "2010002011", accountTitle: "Input VAT" },
-          { accountCode: "1010104007", accountTitle: "Input Tax" },
-        ],
         idPrefix: JournalVoucherGeneratedInputVatLineIdPrefix,
         side: "debit",
         type: "vat",
       };
     case JournalVoucherOutputVatTaxType:
       return {
-        accountCandidates: [
-          { accountCode: "2010002005", accountTitle: "Output VAT" },
-          { accountCode: "2010002006", accountTitle: "VAT Payable" },
-          { accountCode: "2010002004", accountTitle: "Deferred Output VAT" },
-        ],
         idPrefix: JournalVoucherGeneratedOutputVatLineIdPrefix,
         side: "credit",
         type: "vat",
       };
     case JournalVoucherCwtTaxType:
       return {
-        accountCandidates: [
-          { accountCode: "1010104008", accountTitle: "Creditable Withholding Tax" },
-          { accountCode: "1010104009", accountTitle: "Withholding Tax Receivable" },
-          { accountCode: "1010104002", accountTitle: "Bir 2307 - Creditable Withheld Taxes" },
-        ],
         idPrefix: JournalVoucherGeneratedCwtLineIdPrefix,
         side: "debit",
         type: "withholding",
       };
     case JournalVoucherFwtTaxType:
       return {
-        accountCandidates: [
-          { accountCode: "", accountTitle: "Final Withholding Tax Payable" },
-          { accountCode: "", accountTitle: "Final Withholding Tax" },
-        ],
         idPrefix: JournalVoucherGeneratedEwtLineIdPrefix,
         side: "credit",
         type: "withholding",
       };
     default:
       return {
-        accountCandidates: [
-          { accountCode: "2010002002", accountTitle: "Expanded Withholding Tax" },
-          { accountCode: "2010002001", accountTitle: "Creditable Withholding Tax" },
-        ],
         idPrefix: JournalVoucherGeneratedEwtLineIdPrefix,
         side: "credit",
         type: "withholding",
@@ -1600,79 +1582,13 @@ function getJournalVoucherGeneratedTaxLineConfig(taxCode: JournalVoucherLookupTa
   }
 }
 
-function getJournalVoucherTaxAccount(
-  accounts: JournalVoucherLookupAccount[],
-  config: JournalVoucherGeneratedTaxLineConfig,
-): JournalVoucherTaxAccountFallback {
-  const account = findJournalVoucherTaxAccount(accounts, config.accountCandidates, config.side);
-  const fallback = config.accountCandidates[0];
-
-  return {
-    accountCode: account?.accountCode ?? fallback.accountCode,
-    accountTitle: account?.accountTitle ?? fallback.accountTitle,
-  };
-}
-
-function findJournalVoucherTaxAccount(
-  accounts: JournalVoucherLookupAccount[],
-  candidates: JournalVoucherTaxAccountFallback[],
-  side: "credit" | "debit",
-) {
-  const activeAccounts = accounts.filter((account) => account.status.trim().toUpperCase() !== "INACTIVE");
-
-  return (
-    findJournalVoucherTaxAccountByPriority(activeAccounts, candidates, side, "code-and-side") ??
-    findJournalVoucherTaxAccountByPriority(activeAccounts, candidates, side, "title-and-side") ??
-    findJournalVoucherTaxAccountByPriority(activeAccounts, candidates, side, "code") ??
-    findJournalVoucherTaxAccountByPriority(activeAccounts, candidates, side, "title") ??
-    findJournalVoucherTaxAccountByPriority(activeAccounts, candidates, side, "contains-title-and-side") ??
-    findJournalVoucherTaxAccountByPriority(activeAccounts, candidates, side, "contains-title")
+/** The account Default Accounts (Tax section) sets for this tax code; blank for the user to pick when none is set. */
+function getJournalVoucherTaxAccount(taxAccounts: TaxDefaultAccountOption[], taxCode: JournalVoucherLookupTax): JournalVoucherTaxAccountFallback {
+  const option = taxAccounts.find(
+    (entry) => entry.defaultAccountCode && ((taxCode.sourceKey && entry.sourceKey === taxCode.sourceKey) || entry.taxCode === taxCode.taxCode),
   );
-}
 
-function findJournalVoucherTaxAccountByPriority(
-  accounts: JournalVoucherLookupAccount[],
-  candidates: JournalVoucherTaxAccountFallback[],
-  side: "credit" | "debit",
-  priority: "code" | "code-and-side" | "contains-title" | "contains-title-and-side" | "title" | "title-and-side",
-) {
-  for (const candidate of candidates) {
-    const account = accounts.find((row) => isJournalVoucherTaxAccountMatch(row, candidate, side, priority));
-
-    if (account) {
-      return account;
-    }
-  }
-
-  return undefined;
-}
-
-function isJournalVoucherTaxAccountMatch(
-  account: JournalVoucherLookupAccount,
-  candidate: JournalVoucherTaxAccountFallback,
-  side: "credit" | "debit",
-  priority: "code" | "code-and-side" | "contains-title" | "contains-title-and-side" | "title" | "title-and-side",
-) {
-  const candidateCode = candidate.accountCode.trim();
-  const candidateTitle = normalizeJournalVoucherAccountText(candidate.accountTitle);
-  const accountCode = account.accountCode.trim();
-  const accountTitle = normalizeJournalVoucherAccountText(account.accountTitle);
-  const sideMatches = account.accountNature.trim().toLowerCase() === side;
-
-  switch (priority) {
-    case "code-and-side":
-      return candidateCode !== "" && accountCode === candidateCode && sideMatches;
-    case "title-and-side":
-      return candidateTitle !== "" && accountTitle === candidateTitle && sideMatches;
-    case "code":
-      return candidateCode !== "" && accountCode === candidateCode;
-    case "title":
-      return candidateTitle !== "" && accountTitle === candidateTitle;
-    case "contains-title-and-side":
-      return candidateTitle !== "" && accountTitle.includes(candidateTitle) && sideMatches;
-    case "contains-title":
-      return candidateTitle !== "" && accountTitle.includes(candidateTitle);
-  }
+  return { accountCode: option?.defaultAccountCode ?? "", accountTitle: option?.defaultAccountTitle ?? "" };
 }
 
 function deductJournalVoucherVatAmountFromSourceLine(sourceLine: JournalVoucherLine, vatLine: JournalVoucherLine | undefined) {
@@ -1718,25 +1634,14 @@ function getJournalVoucherTaxOptionValue(taxCode: JournalVoucherLookupTax) {
   return taxCode.sourceKey.trim() || taxCode.id.trim() || taxCode.taxCode.trim();
 }
 
-function shouldSkipJournalVoucherGeneratedTaxSourceLine(line: JournalVoucherLine) {
-  return isJournalVoucherGeneratedTaxLine(line) || getJournalVoucherLineAmount(line) <= 0 || isJournalVoucherTaxAccountLine(line);
+function shouldSkipJournalVoucherGeneratedTaxSourceLine(line: JournalVoucherLine, taxAccounts: TaxDefaultAccountOption[]) {
+  return isJournalVoucherGeneratedTaxLine(line) || getJournalVoucherLineAmount(line) <= 0 || isJournalVoucherTaxAccountLine(line, taxAccounts);
 }
 
-function isJournalVoucherTaxAccountLine(line: JournalVoucherLine) {
-  const accountTitle = normalizeJournalVoucherAccountText(line.accountTitle);
-
-  return (
-    accountTitle === "input vat" ||
-    accountTitle === "input tax" ||
-    accountTitle === "output vat" ||
-    accountTitle === "vat payable" ||
-    accountTitle === "expanded withholding tax" ||
-    accountTitle === "final withholding tax payable" ||
-    accountTitle === "final withholding tax" ||
-    accountTitle === "creditable withholding tax" ||
-    accountTitle === "withholding tax receivable" ||
-    accountTitle === "bir 2307 creditable withheld taxes"
-  );
+/** A line on an account a tax code posts to (Default Accounts, Tax section), never matched by title. */
+function isJournalVoucherTaxAccountLine(line: JournalVoucherLine, taxAccounts: TaxDefaultAccountOption[]) {
+  const accountCode = line.accountCode.trim();
+  return accountCode !== "" && taxAccounts.some((option) => option.defaultAccountCode?.trim() === accountCode);
 }
 
 function getJournalVoucherLineAmount(line: JournalVoucherLine | null | undefined) {

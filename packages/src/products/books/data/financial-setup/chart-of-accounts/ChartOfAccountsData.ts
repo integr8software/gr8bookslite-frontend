@@ -9,7 +9,6 @@ export {
   getPointerDropPlacement,
   isSpecificAccount,
   isSpecificAccountLevel,
-  isSpecificAccountNumber,
   moveOrReorderAccount,
 } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsTree";
 

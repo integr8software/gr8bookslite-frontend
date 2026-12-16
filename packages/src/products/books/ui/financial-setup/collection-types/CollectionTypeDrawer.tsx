@@ -113,7 +113,6 @@ function CollectionTypeDrawerPanel({
             isReadonly={page.isReadonly}
             mode={mode}
             selectedCollectionType={collectionType}
-            onAccountSetupModeChange={page.handleAccountSetupModeChange}
             onRevenueAccountChange={page.handleRevenueAccountChange}
             values={page.values}
           />

@@ -16,7 +16,7 @@ export const DisbursementTypeHref = getModuleRoute("DTM");
 
 export const DisbursementTypeParentLabel = "Accounting master data";
 export const DisbursementTypeTitle = "Disbursement Types";
-export const DisbursementTypeDescription = "Maintain reusable account templates that automatically create linked Chart of Accounts records.";
+export const DisbursementTypeDescription = "Maintain reusable disbursement types, each posting to an existing Chart of Accounts account.";
 
 export const DisbursementTypeDrawerFormId = "disbursement-type-drawer-form";
 
@@ -73,17 +73,11 @@ export const DisbursementTypeDefaultColumnVisibility: VisibilityState = {
 };
 export const DisbursementTypeDefaultSorting: SortingState = [{ id: DisbursementTypeNameColumnId, desc: false }];
 
-export const DisbursementTypeTypeOptions = [
-  { value: "EXPENSE", label: "Expenses" },
-  { value: "COLLECTION", label: "Collections" },
-] as const satisfies readonly { value: DisbursementTypeType; label: string }[];
-
-export const DisbursementTypeAccountSetupModeOptions = ["Existing", "Auto"] as const;
+/** The backend accepts only EXPENSE for a disbursement type (CreateDisbursementTypeDto). */
+export const DisbursementTypeTypeOptions = [{ value: "EXPENSE", label: "Expenses" }] as const satisfies readonly { value: DisbursementTypeType; label: string }[];
 
 export const DisbursementTypeTypeLabels: Record<DisbursementTypeType, string> = {
   EXPENSE: "Expenses",
-  COLLECTION: "Collections",
-  FIXED_ASSET: "Fixed Asset",
 };
 
 export const DisbursementTypeStatuses = {
@@ -96,22 +90,24 @@ export const DisbursementTypeStatusOptions = [
   DisbursementTypeStatuses.Inactive,
 ] as const satisfies readonly DisbursementTypeStatus[];
 
-export const DisbursementTypeImportTemplateHeaders = ["Disbursement Type Name", "Description"];
+export const DisbursementTypeImportTemplateHeaders = ["Disbursement Type Name", "Account Code", "Description"];
 
 export const DisbursementTypeImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
 export const DisbursementTypeImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const DisbursementTypeImportDefaultColumnIndexes: Record<DisbursementTypeImportColumnId, number> = {
   disbursementTypeName: 0,
-  description: 1,
+  accountCode: 1,
+  description: 2,
 };
 
-export const DisbursementTypeImportFieldOrder: DisbursementTypeImportColumnId[] = [DisbursementTypeNameColumnId, "description"];
+export const DisbursementTypeImportFieldOrder: DisbursementTypeImportColumnId[] = [DisbursementTypeNameColumnId, "accountCode", "description"];
 
 export const DisbursementTypeImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const DisbursementTypeImportDefaultColumnWidths: DisbursementTypeImportColumnWidths = {
   disbursementTypeName: 240,
+  accountCode: 180,
   description: 280,
 };
 
@@ -122,6 +118,7 @@ export const DisbursementTypeImportColumnHeaders: DisbursementTypeImportColumnHe
     label: "Expense/Disbursement Type Name",
     stickyLeft: DisbursementTypeImportSelectionColumnWidth,
   },
+  { className: "px-3", id: "accountCode", label: "Account Code" },
   { className: "px-3", id: "description", label: "Description" },
 ];
 
@@ -135,15 +132,15 @@ export const DisbursementTypeImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 export const DisbursementTypeActionCopy = {
   add: {
     title: "New Disbursement Type",
-    description: "Create a reusable template and generate its linked Chart of Accounts records.",
+    description: "Create a reusable type that posts to an existing Chart of Accounts account.",
   },
   edit: {
     title: "Edit Disbursement Type",
-    description: "Update the template and keep generated Chart of Accounts titles synchronized.",
+    description: "Update the type and the account it posts to.",
   },
   view: {
     title: "View Disbursement Type",
-    description: "Review the generated accounts linked to this template.",
+    description: "Review the type and the account it posts to.",
   },
 } as const;
 

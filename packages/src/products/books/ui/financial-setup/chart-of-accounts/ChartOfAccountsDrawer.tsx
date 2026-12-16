@@ -13,6 +13,7 @@ import {
 import {
   AccountLevelLabels,
   SpecificAccountLevel,
+  Sub1AccountLevel,
 } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import { FetchNextChartAccountCode } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
@@ -26,6 +27,8 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import {
   getDuplicateAccountNameError,
+  getTitleUsedInChartError,
+  getTypedAccountCodeError,
   isAccountInformationIncomplete,
 } from "@gr8books/frontend/products/books/validations/financial-setup/chart-of-accounts/ChartOfAccountsValidation";
 import { ChartOfAccountsForm } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsForm";
@@ -34,6 +37,8 @@ import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/Modul
 import { getModuleSavePendingLabel } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { AnimatedPendingLabel, AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { useChartAccountCodeSettings } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountCodeSettings";
+import { isCodeEditable } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsCodeFormat";
 
 export function ChartOfAccountsDrawer({
   account,
@@ -43,6 +48,8 @@ export function ChartOfAccountsDrawer({
   mode = account ? "edit" : "add",
   parentAccount = null,
   postingAccountType,
+  prefill,
+  requireUniqueTitle = false,
   saveResetToken = 0,
   onClose,
   onSave,
@@ -57,6 +64,8 @@ export function ChartOfAccountsDrawer({
       mode={mode}
       parentAccount={parentAccount}
       postingAccountType={postingAccountType}
+      prefill={prefill}
+      requireUniqueTitle={requireUniqueTitle}
       saveResetToken={saveResetToken}
       onClose={onClose}
       onSave={onSave}
@@ -72,27 +81,54 @@ function DrawerPanel({
   mode = account ? "edit" : "add",
   parentAccount = null,
   postingAccountType,
+  prefill,
+  requireUniqueTitle = false,
   saveResetToken = 0,
   onClose,
   onSave,
 }: ChartOfAccountsDrawerProps) {
   const initialValues = useMemo(() => {
     const values = getInitialFormValues(account, parentAccount);
-    return postingAccountType && !account && !parentAccount
+    const typed = postingAccountType && !account && !parentAccount
       ? { ...values, accountType: postingAccountType, normalBalance: getStandardNormalBalance(postingAccountType), statementSection: getStandardStatementSection(postingAccountType), accountLevel: SpecificAccountLevel, isPostingAccount: true }
       : values;
+    if (account || !prefill) return typed;
+    const prefillType = prefill.accountType || undefined;
+    // A prefilled type brings its standard nature and section, as choosing the type in the form does.
+    return {
+      ...typed,
+      ...(prefillType ? { normalBalance: getStandardNormalBalance(prefillType), statementSection: getStandardStatementSection(prefillType) } : {}),
+      ...prefill,
+    };
+    // The prefill is read once when the drawer opens, like the other initial values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account, parentAccount, postingAccountType]);
   const [values, setValues] = useState<ChartAccountFormValues>(initialValues);
   const [submitted, setSubmitted] = useState(false);
   const [isAccountCodeLoading, setIsAccountCodeLoading] = useState(false);
-  const [accountCodeError, setAccountCodeError] = useState("");
+  const [accountCodeFetchError, setAccountCodeError] = useState("");
+  const codeSettings = useChartAccountCodeSettings();
+  const codeMode = codeSettings?.codeMode;
+  const isCodeTyped = codeSettings ? isCodeEditable(codeSettings) : false;
+  const segmentDigits = codeSettings?.segmentDigits;
+  const accountCodeError =
+    accountCodeFetchError || (isCodeTyped && codeSettings ? getTypedAccountCodeError(values.accountNumber, codeSettings) : undefined) || "";
+  const subGroupOptions =
+    values.accountLevel === Sub1AccountLevel && codeSettings
+      ? codeSettings.subGroups.filter((group) => group.accountType === values.accountType).map((group) => group.name)
+      : [];
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isSaveConfirmPending, setIsSaveConfirmPending] = useState(false);
   const handledSaveResetToken = useRef(saveResetToken);
   const hasSeenSavingFromDialog = useRef(false);
-  const availableAccountLevels = useMemo(() => getAvailableAccountLevels(accounts, values.parentId), [accounts, values.parentId]);
+  const availableAccountLevels = useMemo(
+    () => getAvailableAccountLevels(accounts, values.parentId, segmentDigits),
+    [accounts, values.parentId, segmentDigits],
+  );
   const savePendingLabel = getModuleSavePendingLabel(mode);
-  const accountNameError = getDuplicateAccountNameError(accounts, values, account);
+  // Opened from an Accounting Setup list: the title must be new in the whole chart, not only under its parent.
+  const accountNameError =
+    getDuplicateAccountNameError(accounts, values, account) ?? (requireUniqueTitle && !account ? getTitleUsedInChartError(accounts, values, account) : undefined);
 
   const draft = useModuleDraft({
     enabled: isOpen && mode !== "view",
@@ -108,7 +144,8 @@ function DrawerPanel({
   });
 
   useEffect(() => {
-    if (!isOpen) {
+    // Typed codes: the user enters the code, so nothing is generated or replaced.
+    if (!isOpen || codeMode !== "STRUCTURED") {
       return;
     }
 
@@ -120,6 +157,7 @@ function DrawerPanel({
       return;
     }
 
+    // A new account, or a move: the suggestion follows the parent, level and sub-group.
     const shouldRefreshCode = !account || account.parentId !== values.parentId || account.accountLevel !== values.accountLevel;
 
     if (!shouldRefreshCode) {
@@ -137,6 +175,8 @@ function DrawerPanel({
     FetchNextChartAccountCode({
       accountLevel: values.accountLevel,
       parentAccountId: values.parentId,
+      accountType: values.accountType,
+      subGroupName: values.subGroupName,
     })
       .then((accountCode) => {
         if (!isCurrent) {
@@ -169,7 +209,7 @@ function DrawerPanel({
       isCurrent = false;
       setIsAccountCodeLoading(false);
     };
-  }, [account, availableAccountLevels, isOpen, values.accountLevel, values.parentId]);
+  }, [account, availableAccountLevels, codeMode, isOpen, values.accountLevel, values.accountType, values.parentId, values.subGroupName]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -228,7 +268,7 @@ function DrawerPanel({
             isPostingAccount: current.accountLevel === SpecificAccountLevel,
           }
         : {}),
-      ...(key === "accountLevel" ? { accountNumber: "" } : {}),
+      ...(key === "accountLevel" || key === "accountType" ? { accountNumber: "", subGroupName: undefined } : {}),
       ...(key === "accountLevel"
         ? {
             isPostingAccount: value === SpecificAccountLevel,
@@ -247,7 +287,7 @@ function DrawerPanel({
       return;
     }
 
-    const nextLevels = getAvailableAccountLevels(accounts, parentId);
+    const nextLevels = getAvailableAccountLevels(accounts, parentId, segmentDigits);
     if (postingAccountType && !account && parentId && !nextLevels.includes(SpecificAccountLevel)) {
       setIsAccountCodeLoading(false);
       setAccountCodeError("");
@@ -372,6 +412,8 @@ function DrawerPanel({
             submitted={submitted}
             availableAccountLevels={isInvalidPostingParent ? [SpecificAccountLevel] : availableAccountLevels}
             isAccountCodeLoading={isAccountCodeLoading}
+            isAccountCodeTyped={isCodeTyped}
+            subGroupOptions={subGroupOptions}
             accountCodeError={accountCodeError}
             accountNameError={accountNameError}
             isReadOnly={mode === "view"}
@@ -441,8 +483,8 @@ function getDrawerTitle(mode: ChartOfAccountsDrawerMode, account: ChartAccount |
 function getDefaultChildAccountLevel(parentAccount: ChartAccount): AccountLevel {
   switch (parentAccount.accountLevel) {
     case "MAJOR":
-      return "SUB1";
-    case "SUB1":
+      return Sub1AccountLevel;
+    case Sub1AccountLevel:
     case "SUB2":
     case "SUB3":
     case SpecificAccountLevel:

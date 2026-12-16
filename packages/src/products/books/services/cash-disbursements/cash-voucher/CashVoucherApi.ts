@@ -41,6 +41,7 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 type ApiCashVoucherStatus = CreateCashVoucherDtoStatus | UpdateCashVoucherDtoStatus | string;
 type ApiCashVoucherLineAmountSource = CashVoucherLineEntry & {
   accountTitle?: string;
+  generatedKind?: string | null;
   disburseAmount?: number;
   grossAmount?: number;
   atcPercent?: number;
@@ -314,7 +315,7 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
     history: [],
     invoiceReferenceNo: record.invoiceReferenceNo ?? "",
     lineEntries: record.details.map((detail) => ({
-      id: detail.id,
+      id: toVoucherLineEntryId(detail),
       disbursementType: (detail as typeof detail & { disbursementType?: string | null; disbursementTypeSnapshot?: string | null }).disbursementType?.trim()
         || (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot?.trim() || undefined,
       disbursementTypeId: (detail as typeof detail & { disbursementTypeId?: string | null }).disbursementTypeId ?? undefined,
@@ -465,23 +466,20 @@ function getCashVoucherApiLineGrossAmount(entry: ApiCashVoucherLineAmountSource)
 
 export function isGeneratedCashVoucherApiLine(entry: ApiCashVoucherLineAmountSource) {
   const id = String(entry.id ?? "");
-  const accountName = String(entry.accountName || entry.accountTitle || "")
-    .trim()
-    .toLowerCase();
 
   return (
+    Boolean(entry.generatedKind) ||
     (Number(entry.credit || 0) > 0 && Number(entry.debit || 0) <= 0) ||
     id.startsWith("auto-input-vat-") ||
     id.startsWith("auto-ewt-") ||
-    id.startsWith("auto-credit-") ||
-    accountName === "input vat" ||
-    accountName === "expanded withholding tax" ||
-    accountName === "cash on hand" ||
-    accountName === "cash in bank" ||
-    accountName.startsWith("cash in bank - ") ||
-    accountName === "check cashvoucher clearing" ||
-    accountName === "online payment clearing"
+    id.startsWith("auto-credit-")
   );
+}
+
+/** Saved generated lines come back with a `generatedKind`; give them the `auto-<kind>-` id the form uses for generated lines. */
+export function toVoucherLineEntryId(detail: { id?: unknown; generatedKind?: string | null }) {
+  const id = String(detail.id ?? "");
+  return detail.generatedKind ? `auto-${detail.generatedKind}-${id}` : id;
 }
 
 function roundCashVoucherApiAmount(value: number) {

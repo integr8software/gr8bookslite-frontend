@@ -1,3 +1,4 @@
+import { useReceiptTaxAccounts } from "@gr8books/frontend/products/books/hooks/cash-receipts/useReceiptTaxAccounts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCollectionTypeStore } from "@gr8books/frontend/products/books/hooks/financial-setup/collection-types/useCollectionType";
@@ -72,18 +73,20 @@ export function ProvisionalReceiptEntries({
   }, [entryView, lookup.collectionTypeOptions, onRowsChange, rows]);
   const totals = useMemo(() => calculateProvisionalReceiptTotals(rows), [rows]);
   const variance = Math.abs(totals.debit - totals.credit);
+  const taxAccounts = useReceiptTaxAccounts();
   const accountingRows = useMemo(() => createProvisionalReceiptAccountingRows(
     rows.map((row) => {
       const account = lookup.collectionTypeOptions.find((option) => option.value === row.collectionType);
       return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
     }),
     settlementAccount,
-  ), [lookup.collectionTypeOptions, rows, settlementAccount]);
+    taxAccounts,
+  ), [lookup.collectionTypeOptions, rows, settlementAccount, taxAccounts]);
   const displayedAccountingRows = useMemo(
     () => accountingRows.length ? accountingRows : [createBlankProvisionalReceiptLineEntry({
       id: "provisional-receipt-empty-accounting",
       accountCode: settlementAccount?.accountCode ?? "",
-      accountTitle: settlementAccount?.accountTitle ?? "Cash in Bank",
+      accountTitle: settlementAccount?.accountTitle ?? "",
     })],
     [accountingRows, settlementAccount],
   );

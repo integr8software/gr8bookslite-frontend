@@ -9,12 +9,10 @@ import { useDisbursementTypeFormPage } from "@gr8books/frontend/products/books/h
 import type { DisbursementTypeDrawerProps } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
 import { DisbursementTypeAccountingSetupTab } from "@gr8books/frontend/products/books/ui/financial-setup/disbursement-types/DisbursementTypeAccountingSetupTab";
 import { DisbursementTypeFields } from "@gr8books/frontend/products/books/ui/financial-setup/disbursement-types/DisbursementTypeFields";
-import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
 import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 import { ModuleDrawer, getModuleSavePendingLabel } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
-import { getAccountLevelLabel } from "@gr8books/frontend/shared/utils/accounts.util";
 import { MaintenanceActiveStatusSwitchOption, MaintenanceInactiveStatusSwitchOption } from "@gr8books/frontend/shared/utils/status.util";
 
 const DefaultDisbursementTypeDrawerPermissions = {
@@ -69,12 +67,6 @@ function DisbursementTypeDrawerPanel({
     },
   });
   const copy = DisbursementTypeActionCopy[mode];
-  const expenseParentOptions: AppAdvancedDropdownOption[] = page.expenseParentOptions.map((account) => ({
-    value: account.id,
-    name: account.accountTitle,
-    label: account.accountCode,
-    description: getAccountLevelLabel(account.accountLevel),
-  }));
 
   function handleClose() {
     page.saveDraft();
@@ -117,15 +109,11 @@ function DisbursementTypeDrawerPanel({
           <DisbursementTypeAccountingSetupTab
             accountOptions={page.accountOptions}
             errors={page.errors}
-            expenseParentOptions={expenseParentOptions}
             generatedAccounts={disbursementType?.generatedAccounts}
-            isLoadingExpenseParentOptions={page.isLoadingExpenseParentOptions}
             isReadonly={page.isReadonly}
             mode={mode}
             selectedDisbursementType={disbursementType}
-            onAccountSetupModeChange={page.handleAccountSetupModeChange}
             onExpenseAccountChange={page.handleExpenseAccountChange}
-            onExpenseParentChange={page.handleExpenseParentChange}
             values={page.values}
           />
         </section>

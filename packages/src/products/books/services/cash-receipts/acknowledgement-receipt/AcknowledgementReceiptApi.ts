@@ -1,3 +1,4 @@
+import { fetchReceiptTaxAccounts, type ReceiptTaxAccounts } from "@gr8books/frontend/products/books/data/cash-receipts/ReceiptTaxAccountsData";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   acknowledgementReceiptControllerCreateV1,
@@ -101,7 +102,7 @@ export async function createAcknowledgementReceipt(
   values: AcknowledgementReceiptFormValues,
   branchUnitId?: number | null,
 ): Promise<AcknowledgementReceiptRecord> {
-  const response = await acknowledgementReceiptControllerCreateV1(toApiAcknowledgementReceiptPayload(values, branchUnitId));
+  const response = await acknowledgementReceiptControllerCreateV1(toApiAcknowledgementReceiptPayload(values, branchUnitId, await fetchReceiptTaxAccounts()));
 
   return mapApiAcknowledgementReceipt(response.receipt);
 }
@@ -112,7 +113,7 @@ export async function updateAcknowledgementReceipt(
 ): Promise<AcknowledgementReceiptRecord> {
   const response = await acknowledgementReceiptControllerUpdateV1(
     record.id,
-    { ...toApiAcknowledgementReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId), transactionNo: record.transactionNo ?? record.receiptNo },
+    { ...toApiAcknowledgementReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId, await fetchReceiptTaxAccounts()), transactionNo: record.transactionNo ?? record.receiptNo },
   );
 
   return mapApiAcknowledgementReceipt(response.receipt);
@@ -187,7 +188,8 @@ function createFormValuesFromApi(receipt: AcknowledgementReceiptResponseDto): Ac
 }
 
 function createLineEntriesFromApi(receipt: AcknowledgementReceiptResponseDto): AcknowledgementReceiptFormValues["lineEntries"] {
-  const revenueEntries = receipt.journalEntries.filter((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
+  const revenueEntries = // Each line posts settlement, CWT, Output VAT then its revenue credit: the revenue is the credit not followed by another credit.
+  receipt.journalEntries.filter((entry, index, entries) => entry.credit > 0 && !(entries[index + 1]?.credit > 0));
   return receipt.details.map((detail, index) => {
     const accountEntry = revenueEntries[index];
     const debit = detail.grossAmount;
@@ -225,7 +227,8 @@ function createLineEntriesFromApi(receipt: AcknowledgementReceiptResponseDto): A
 
 function toApiAcknowledgementReceiptPayload(
   values: AcknowledgementReceiptFormValues,
-  branchUnitId?: number | null,
+  branchUnitId: number | null | undefined,
+  taxAccounts: ReceiptTaxAccounts,
 ): CreateAcknowledgementReceiptDto & { cashAdvanceRefundNo?: string } {
   const syncedValues = syncAcknowledgementReceiptCheckDetails(values);
   const currencyCode = values.currency.trim();
@@ -278,7 +281,7 @@ function toApiAcknowledgementReceiptPayload(
     ewtAmount: totals.ewt,
     exchangeRate,
     grossAmount: totals.grossReceipt,
-    journalEntries: createAcknowledgementReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo),
+    journalEntries: createAcknowledgementReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo, taxAccounts),
     netAmount: Math.max(totals.grossReceipt - totals.vat, 0),
     paymentId: cleanOptional(syncedValues.paymentId),
     isMultiCheckNumber: Boolean(syncedValues.isMultiCheckNumber),
@@ -286,7 +289,7 @@ function toApiAcknowledgementReceiptPayload(
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
     receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
-    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (isCashPaymentClassification(syncedValues.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || "",
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     serviceInvoiceId: syncedValues.fundId || syncedValues.pcfRfCountSheetId ? null : cleanOptional(syncedValues.serviceInvoiceId),
@@ -303,11 +306,12 @@ function createAcknowledgementReceiptJournalEntries(
   currencyCode: string,
   exchangeRate: number,
   fallbackReferenceNo: string | null,
+  taxAccounts: ReceiptTaxAccounts,
 ): AcknowledgementReceiptJournalEntryDto[] {
   return createAcknowledgementReceiptAccountingRows(values.lineEntries, {
     accountCode: values.settlementAccountCode?.trim() || "",
-    accountTitle: values.settlementAccountTitle?.trim() || (isCashPaymentClassification(values.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
-  }).map((entry, index) => ({
+    accountTitle: values.settlementAccountTitle?.trim() || "",
+  }, taxAccounts).map((entry, index) => ({
     accountCode: entry.accountCode,
     accountTitle: entry.accountTitle,
     atcCode: cleanOptional(entry.cwtCode),

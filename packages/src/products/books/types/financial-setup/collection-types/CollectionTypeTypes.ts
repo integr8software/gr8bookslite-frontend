@@ -1,7 +1,6 @@
 import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
-import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import type {
   CollectionTypeResponseDtoStatus,
   CollectionTypeResponseDtoType,
@@ -11,7 +10,6 @@ import type {
 export type CollectionTypeType = CollectionTypeResponseDtoType;
 export type CollectionTypeStatus = "Active" | "Inactive";
 export type CollectionTypeMaintenanceKind = "disbursement" | "collection";
-export type CollectionTypeAccountSetupMode = "Existing" | "Auto";
 
 export type GeneratedCollectionTypeRole = GeneratedCollectionTypeResponseDtoRole;
 
@@ -32,9 +30,7 @@ export type CollectionType = {
   collectionTypeName: string;
   description: string;
   status: CollectionTypeStatus;
-  accountSetupMode?: CollectionTypeAccountSetupMode;
   revenueCoaId?: string;
-  expenseParentCoaId?: string;
   generatedAccounts: GeneratedCollectionType[];
   createdBy?: string | null;
   createdAt?: string;
@@ -47,9 +43,7 @@ export type CollectionTypeFormValues = {
   collectionTypeName: string;
   description: string;
   status: CollectionTypeStatus;
-  accountSetupMode: CollectionTypeAccountSetupMode;
   revenueCoaId: string;
-  expenseParentCoaId: string;
 };
 
 export type CollectionTypeFormErrors = Partial<Record<keyof CollectionTypeFormValues, string>>;
@@ -57,23 +51,16 @@ export type CollectionTypeFormErrors = Partial<Record<keyof CollectionTypeFormVa
 export type CollectionTypeActionMode = "add" | "edit" | "view";
 
 export type CollectionTypeFieldsProps = {
-  canAddExpenseTypeSubAccount?: boolean;
   canCancelStatus?: boolean;
   errors: CollectionTypeFormErrors;
   accountOptions?: ModuleChartAccount[];
-  expenseParentOptions?: AppAdvancedDropdownOption[];
   generatedAccounts?: GeneratedCollectionType[];
   hideTypeField?: boolean;
-  isLoadingExpenseParentOptions?: boolean;
   isReadonly: boolean;
   nameLabel?: string;
   mode: CollectionTypeActionMode;
-  nextExpenseSubAccountLevel?: string | null;
-  onAccountSetupModeChange?: (value: CollectionTypeAccountSetupMode) => void;
   onRevenueAccountChange?: (value: string) => void;
-  onExpenseParentChange?: (value: string | string[]) => void;
   onInputChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>;
-  onOpenExpenseSubAccountDialog?: () => void;
   onStatusChange?: (value: CollectionTypeStatus) => void;
   values: CollectionTypeFormValues;
 };
@@ -86,7 +73,6 @@ export type CollectionTypeAccountingSetupTabProps = {
   mode: CollectionTypeActionMode;
   selectedCollectionType?: CollectionType;
   values: CollectionTypeFormValues;
-  onAccountSetupModeChange: (value: CollectionTypeAccountSetupMode) => void;
   onRevenueAccountChange: (value: string) => void;
 };
 
@@ -218,7 +204,10 @@ export type CollectionTypeTableRowProps = {
   onViewCollectionType?: (account: CollectionType) => void;
 };
 
-export type CollectionTypeImportColumnId = "collectionTypeName" | "description" | "type";
+export type CollectionTypeImportColumnId = "collectionTypeName" | "accountCode" | "description" | "type";
+
+/** An import row names its account by code; validation resolves it to revenueCoaId. */
+export type CollectionTypeImportValues = CollectionTypeFormValues & { accountCode: string };
 
 export type CollectionTypeImportColumnHeader = {
   className: string;
@@ -236,7 +225,7 @@ export type CollectionTypeImportPreviewRow = {
   id: string;
   rowErrors: string[];
   rowNumber: number;
-  collectionType: CollectionTypeFormValues;
+  collectionType: CollectionTypeImportValues;
 };
 
 export type CollectionTypeImportProgress = {

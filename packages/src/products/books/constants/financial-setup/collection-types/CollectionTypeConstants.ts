@@ -5,7 +5,6 @@ import type {
   CollectionTypeImportColumnId,
   CollectionTypeImportColumnWidths,
   CollectionTypeStatus,
-  CollectionTypeAccountSetupMode,
   CollectionTypeType,
 } from "@gr8books/frontend/products/books/types/financial-setup/collection-types/CollectionTypeTypes";
 import { AppMaxFileUploadSizeBytes } from "@gr8books/frontend/shared/constants/app/AppConstants";
@@ -74,17 +73,11 @@ export const CollectionTypeDefaultColumnVisibility: VisibilityState = {
 };
 export const CollectionTypeDefaultSorting: SortingState = [{ id: CollectionTypeNameColumnId, desc: false }];
 
-export const CollectionTypeTypeOptions = [
-  { value: "EXPENSE", label: "Expenses" },
-  { value: "COLLECTION", label: "Collections" },
-] as const satisfies readonly { value: CollectionTypeType; label: string }[];
-
-export const CollectionTypeAccountSetupModeOptions = ["Existing", "Auto"] as const satisfies readonly CollectionTypeAccountSetupMode[];
+/** The backend accepts only COLLECTION for a collection type (CreateCollectionTypeDto). */
+export const CollectionTypeTypeOptions = [{ value: "COLLECTION", label: "Collections" }] as const satisfies readonly { value: CollectionTypeType; label: string }[];
 
 export const CollectionTypeTypeLabels: Record<CollectionTypeType, string> = {
-  EXPENSE: "Expenses",
   COLLECTION: "Collections",
-  FIXED_ASSET: "Fixed Asset",
 };
 
 export const CollectionTypeStatuses = {
@@ -97,23 +90,25 @@ export const CollectionTypeStatusOptions = [
   CollectionTypeStatuses.Inactive,
 ] as const satisfies readonly CollectionTypeStatus[];
 
-export const CollectionTypeImportTemplateHeaders = ["Collection Type Name", "Description", "Type"];
+export const CollectionTypeImportTemplateHeaders = ["Collection Type Name", "Account Code", "Description", "Type"];
 
 export const CollectionTypeImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
 export const CollectionTypeImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const CollectionTypeImportDefaultColumnIndexes: Record<CollectionTypeImportColumnId, number> = {
   collectionTypeName: 0,
-  description: 1,
-  type: 2,
+  accountCode: 1,
+  description: 2,
+  type: 3,
 };
 
-export const CollectionTypeImportFieldOrder: CollectionTypeImportColumnId[] = [CollectionTypeNameColumnId, "description", "type"];
+export const CollectionTypeImportFieldOrder: CollectionTypeImportColumnId[] = [CollectionTypeNameColumnId, "accountCode", "description", "type"];
 
 export const CollectionTypeImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const CollectionTypeImportDefaultColumnWidths: CollectionTypeImportColumnWidths = {
   collectionTypeName: 240,
+  accountCode: 180,
   description: 280,
   type: 176,
 };
@@ -125,6 +120,7 @@ export const CollectionTypeImportColumnHeaders: CollectionTypeImportColumnHeader
     label: "Collection Type Name",
     stickyLeft: CollectionTypeImportSelectionColumnWidth,
   },
+  { className: "px-3", id: "accountCode", label: "Account Code" },
   { className: "px-3", id: "description", label: "Description" },
   { className: "px-3", id: "type", label: "Type" },
 ];
@@ -139,15 +135,15 @@ export const CollectionTypeImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 export const CollectionTypeActionCopy = {
   add: {
     title: "New Collection Type",
-    description: "Create a reusable template and generate its linked Chart of Accounts records.",
+    description: "Create a reusable type that posts to an existing Chart of Accounts account.",
   },
   edit: {
     title: "Edit Collection Type",
-    description: "Update the template and keep generated Chart of Accounts titles synchronized.",
+    description: "Update the type and the account it posts to.",
   },
   view: {
     title: "View Collection Type",
-    description: "Review the generated accounts linked to this template.",
+    description: "Review the type and the account it posts to.",
   },
 } as const;
 

@@ -25,9 +25,10 @@ import type { BankAccountsImportDialogProps } from "@gr8books/frontend/products/
 import { BankImportRow } from "@gr8books/frontend/products/books/ui/financial-setup/bank-accounts/BankAccountsImportPreviewTableRow";
 import { downloadBankImportTemplate } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankAccountsData";
 
-export function BankAccountsImportDialog({ existingBanks, isOpen, onClose, onImportBanks }: BankAccountsImportDialogProps) {
+export function BankAccountsImportDialog({ existingBanks, initialRows, isOpen, onClose, onImportBanks }: BankAccountsImportDialogProps) {
   const importDialog = useBankAccountsImportDialog({
     existingBanks,
+    initialRows,
     onClose,
     onImportBanks,
   });

@@ -231,6 +231,8 @@ export type BankCheckTemplate = BankCheckTemplateFormValues & {
 
 export type BankAccountsImportDialogProps = {
   existingBanks: BankAccounts[];
+  /** Rows to preview on open, first row the template headers (Accounting Setup passes them from the uploaded workbook). */
+  initialRows?: string[][];
   isOpen: boolean;
   onClose: () => void;
   onImportBanks: (banks: BankAccountsFormValues[]) => Promise<BankAccounts[]>;

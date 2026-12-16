@@ -12,9 +12,10 @@ import {
 import {
   getDropPlacementMode,
   isSpecificAccountLevel,
-  isSpecificAccountNumber,
 } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsData";
 import { formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
+import { formatAccountCode } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsCodeFormat";
+import { useChartAccountCodeSettings } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountCodeSettings";
 import type {
   ChartAccount,
   ChartOfAccountsDropPlacement,
@@ -55,7 +56,7 @@ function DraggableChartOfAccountsTableRow({ account, activeDragAccount, activeDr
   const { isOver, setNodeRef: setDroppableNodeRef } = useDroppable({
     id: account.id,
   });
-  const targetIsSpecific = isSpecificAccountNumber(account.accountNumber);
+  const targetIsSpecific = isSpecificAccountLevel(account);
   const dropPlacementMode = getDropPlacementMode({
     activeDragAccount,
     placement: activeDropPlacement ?? "before",
@@ -113,9 +114,11 @@ function ChartOfAccountsTableRowView({
   onAddChild,
   onEdit,
   onStatusChange,
+  onDelete,
   onToggleExpanded,
   onView,
 }: ChartOfAccountsTableRowViewProps) {
+  const codeSettings = useChartAccountCodeSettings();
   const accountIsSpecific = isSpecificAccountLevel(account);
   const renderedColumnIds = visibleColumnIds.filter((columnId) => showParentColumn || columnId !== "parentPath");
   const firstRenderedColumnId = renderedColumnIds[0];
@@ -130,7 +133,7 @@ function ChartOfAccountsTableRowView({
         return (
           <td key={columnId} className="relative px-5 py-4 font-semibold text-darknavy">
             {showDropIndicator ? <DropPlacementIndicator mode={dropMode} accountName={account.accountName} /> : null}
-            {account.accountNumber}
+            {formatAccountCode(account.accountNumber, codeSettings)}
           </td>
         );
       case "accountName":
@@ -223,7 +226,7 @@ function ChartOfAccountsTableRowView({
       case "actions":
         return (
           <td key={columnId} className="px-5 py-4 text-center">
-            <RowActions account={account} permissions={permissions} onEdit={onEdit} onStatusChange={onStatusChange} onView={onView} />
+            <RowActions account={account} permissions={permissions} onDelete={onDelete} onEdit={onEdit} onStatusChange={onStatusChange} onView={onView} />
           </td>
         );
       default:
@@ -382,12 +385,14 @@ function AddAccountTitleButton({
 function RowActions({
   account,
   permissions,
+  onDelete,
   onEdit,
   onStatusChange,
   onView,
 }: {
   account: ChartAccount;
   permissions: Omit<ChartOfAccountsPermissions, "canExport">;
+  onDelete: (account: ChartAccount) => void;
   onEdit: (account: ChartAccount) => void;
   onStatusChange: (account: ChartAccount) => void;
   onView: (account: ChartAccount) => void;
@@ -408,6 +413,7 @@ function RowActions({
             label={`${nextStatus === AccountStatuses.Inactive ? "Deactivate" : "Activate"} ${account.accountName}`}
             onClick={() => onStatusChange(account)}
           />
+          <ModuleTableActionButton variant="delete" label={`Delete ${account.accountName}`} onClick={() => onDelete(account)} />
         </>
       ) : null}
     </ModuleTableActions>
@@ -430,6 +436,7 @@ function areChartAccountRowsEqual(previous: ChartOfAccountsTableRowProps, next: 
     previous.onAddChild === next.onAddChild &&
     previous.onEdit === next.onEdit &&
     previous.onStatusChange === next.onStatusChange &&
+    previous.onDelete === next.onDelete &&
     previous.onToggleExpanded === next.onToggleExpanded &&
     previous.onView === next.onView &&
     areStringArraysEqual(previous.visibleColumnIds, next.visibleColumnIds)

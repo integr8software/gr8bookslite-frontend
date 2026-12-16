@@ -580,7 +580,7 @@ export function AppAdvancedDropdown({
 					type="button"
 					disabled={addAction.disabled}
 					onClick={() => {
-						addAction.onClick();
+						addAction.onClick(query.trim());
 						setIsOpen(false);
 					}}
 					className="app-advanced-dropdown-add-action flex w-full items-center gap-2 border-b border-darknavy/10 bg-skyblue/8 px-3 py-2.5 text-left text-sm font-semibold text-skyblue transition hover:bg-skyblue/12 disabled:cursor-not-allowed disabled:opacity-45"

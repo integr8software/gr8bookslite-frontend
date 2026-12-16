@@ -22,6 +22,7 @@ export const ChartOfAccountsAccountTitleSeparators = ["-", "/", "&"] as const;
 export const ChartOfAccountsPageSize = 50;
 export const ChartOfAccountsAllFilterValue = "All";
 export const SpecificAccountLevel: AccountLevel = "SPECIFIC";
+export const Sub1AccountLevel: AccountLevel = "SUB1";
 
 export const AccountLevels: AccountLevel[] = ["MAJOR", "SUB1", "SUB2", "SUB3", "SPECIFIC"];
 

@@ -27,6 +27,7 @@ import {
   getPayrollPreviewSearchResults,
 } from "@gr8books/frontend/products/payroll/data/PayrollPreviewNavigationData";
 import { PayrollDashboardHref, PayrollSetupHref, getPayrollSetupTab, getPayrollSetupTabHref } from "@gr8books/frontend/products/payroll/constants/PayrollRoutes";
+import { useAccountingSetupPending } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupStatus";
 
 const HelpDialog = dynamic(() => import("@gr8books/frontend/platform/ui/app-shell/help/HelpDialog").then((mod) => mod.HelpDialog), {
   loading: () => <HelpDialogLoading />,
@@ -147,6 +148,8 @@ function AppShellContent({ children, className }: AppShellProps) {
   const isCompanyBranchAccessLoading = !isPayrollPreview && isCompanyScope && isBranchLoading;
   const shouldShowBranchContent = isPayrollPreview || !isCompanyScope || hasBranchAccess || isCompanyBranchAccessLoading;
   const isAdministrationScope = !isCompanyScope;
+  // No Books sidebar until accounting setup is complete: the setup page is the only page then.
+  const isSidebarHidden = useAccountingSetupPending(isCompanyScope && !isPayrollPreview && activeHref.startsWith("/books"));
   const isSuperAdminSidebarIdentity = currentUser.userRole === "Super Admin";
   const hasCompanySwitcher =
     !isSuperAdminSidebarIdentity && (canAccessMaster || canAccessWorkspace || canSwitchCompany || availableCompanies.length > 0);
@@ -239,9 +242,12 @@ function AppShellContent({ children, className }: AppShellProps) {
         onToggleNotifications={toggleNotifications}
         onToggleSearch={toggleSearch}
         onToggleSidebar={toggleSidebar}
+        canToggleSidebar={!isSidebarHidden}
       />
 
       <div className={joinClasses("relative flex min-h-0 flex-1 max-w-full", mobileTopbarOffsetClassName)}>
+        {isSidebarHidden ? null : (
+        <>
         <button
           type="button"
           aria-label="Close sidebar overlay"
@@ -280,13 +286,15 @@ function AppShellContent({ children, className }: AppShellProps) {
           onNavigateFromSidebar={markSidebarNavigation}
           onToggleExpandedKey={toggleDisplayedExpandedKey}
         />
+        </>
+        )}
 
         <main
           className={joinClasses(
             "isolate flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] bg-offwhite px-3 py-4 motion-reduce:transition-none sm:px-5 lg:px-6",
             isApprovalTransactions && "px-2 py-2 sm:px-5 sm:py-4 lg:px-6",
             isSidebarTransitionEnabled && "transition-[margin] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]",
-            (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-78",
+            !isSidebarHidden && (isSidebarOpen || !isSidebarTransitionEnabled) && "lg:ml-78",
           )}
         >
           <AnnouncementBanner announcements={announcementState.bannerAnnouncements} onDismiss={announcementState.markRead} />

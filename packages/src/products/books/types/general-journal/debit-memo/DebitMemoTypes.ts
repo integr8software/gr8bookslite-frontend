@@ -35,6 +35,8 @@ export type DebitMemoRecord = {
   projectCode: string;
   projectName: string;
   projectId?: string | null;
+  /** Credit & Debit Types ID; debitMemoType keeps its name. */
+  creditDebitTypeId: string;
   debitMemoType: string;
   currency: string;
   exchangeRate: number;

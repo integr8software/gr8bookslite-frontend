@@ -8,14 +8,12 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import {
   createServiceMaintenance,
-  fetchNextServiceRevenueAccountCode,
   fetchServices,
   fetchServicesAccountOptions,
   updateServiceMaintenance,
   updateServiceMaintenanceStatus,
 } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesApi";
 import { ServicesQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesQueryKeys";
-import type { ServiceMaintenanceNextAccountCodeResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   Services,
   ServicesFormValues,
@@ -33,10 +31,8 @@ type ServicesStoreState = {
   isAccountOptionsLoading: boolean;
   isLoading: boolean;
   isMutating: boolean;
-  isNextAccountCodeLoading: boolean;
   isRefreshing: boolean;
   lastSyncedAt: number;
-  nextAccountCode: ServiceMaintenanceNextAccountCodeResponseDto | null;
   permissions: ServicesPermissions;
   refreshServices: () => void;
   refreshSetup: () => void;
@@ -91,13 +87,6 @@ export function useServicesStore<TSelected = ServicesStoreState>(
     refetchOnMount: options.refetchOnMount,
     retry: false,
   });
-  const nextAccountCodeQuery = useQuery({
-    queryKey: ServicesQueryKeys.nextAccountCode(companyId),
-    queryFn: fetchNextServiceRevenueAccountCode,
-    enabled: Boolean(companyId),
-    refetchOnMount: options.refetchOnMount,
-    retry: false,
-  });
   const refreshServices = useCallback(() => {
     void queryClient.invalidateQueries({
       queryKey: ServicesQueryKeys.services(companyId),
@@ -115,14 +104,7 @@ export function useServicesStore<TSelected = ServicesStoreState>(
       void queryClient.invalidateQueries({
         queryKey: ServicesQueryKeys.all(companyId),
       });
-      if (savedService.accountSetupMode === "Auto" && savedService.revenueAccountCode) {
-        toast.success(
-          savedService.message ||
-            `Service created successfully. Saved with Account Code - Account Title: ${savedService.revenueAccountCode} - ${savedService.revenueAccountTitle}.`,
-        );
-      } else {
-        toast.success(savedService.message || "Service created successfully.");
-      }
+      toast.success(savedService.message || "Service created successfully.");
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, "Could not create service. Please try again."));
@@ -164,10 +146,8 @@ export function useServicesStore<TSelected = ServicesStoreState>(
       isAccountOptionsLoading: accountOptionsQuery.isFetching,
       isLoading: servicesQuery.isLoading,
       isMutating: addServiceMutation.isPending || updateServiceMutation.isPending || updateServiceStatusMutation.isPending,
-      isNextAccountCodeLoading: nextAccountCodeQuery.isFetching,
       isRefreshing: servicesQuery.isFetching && !servicesQuery.isLoading,
       lastSyncedAt: servicesQuery.dataUpdatedAt,
-      nextAccountCode: nextAccountCodeQuery.data ?? null,
       permissions: hasReservedRoleAccess ? ReservedRolePermissions : (servicesQuery.data?.permissions ?? EmptyPermissions),
       refreshServices,
       refreshSetup,
@@ -181,8 +161,6 @@ export function useServicesStore<TSelected = ServicesStoreState>(
     accountOptionsQuery.isFetching,
     addServiceMutation,
     authProfileQuery.data,
-    nextAccountCodeQuery.data,
-    nextAccountCodeQuery.isFetching,
     refreshServices,
     refreshSetup,
     servicesQuery.data,

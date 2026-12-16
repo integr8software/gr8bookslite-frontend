@@ -31,6 +31,7 @@ import type {
   DisbursementTypeImportPreviewRow,
   DisbursementTypeImportProgress,
 } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -51,9 +52,10 @@ export function useDisbursementTypeImportDialog({
   const [importMode, setImportMode] = useState<DisbursementTypeImportMode>("all-rows");
   const [columnWidths, setColumnWidths] = useState<DisbursementTypeImportColumnWidths>(DisbursementTypeImportDefaultColumnWidths);
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set());
+  const postingAccountsQuery = usePostingAccountLookup();
   const validatedRows = useMemo(
-    () => validateDisbursementTypeImportRows(previewRows, existingDisbursementTypes),
-    [existingDisbursementTypes, previewRows],
+    () => validateDisbursementTypeImportRows(previewRows, existingDisbursementTypes, postingAccountsQuery.data ?? []),
+    [existingDisbursementTypes, postingAccountsQuery.data, previewRows],
   );
   const displayedRows = useMemo(
     () => validatedRows.map((row) => (pristineManualRowIds.has(row.id) ? { ...row, cellErrors: {}, rowErrors: [] } : row)),

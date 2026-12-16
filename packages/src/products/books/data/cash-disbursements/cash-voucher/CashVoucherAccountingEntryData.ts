@@ -85,11 +85,11 @@ export function isPaymentCreditEntry(entry: CashVoucherLineEntry) {
 }
 
 export function isGeneratedVatEntry(entry: CashVoucherLineEntry) {
-  return entry.id.startsWith("auto-input-vat-") || entry.accountName.trim().toLowerCase() === "input vat";
+  return entry.id.startsWith("auto-input-vat-");
 }
 
 export function isGeneratedEwtEntry(entry: CashVoucherLineEntry) {
-  return entry.id.startsWith("auto-ewt-") || entry.accountName.trim().toLowerCase() === "expanded withholding tax";
+  return entry.id.startsWith("auto-ewt-");
 }
 
 export function isGeneratedAccountingEntry(entry: CashVoucherLineEntry) {

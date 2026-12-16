@@ -55,7 +55,7 @@ export const TransactionTypeNamePlaceholder =
 
 export const TransactionTypeAccountTitles = {
 	accountsPayableTrade: "Accounts Payable - Trade",
-	accountsReceivablesOthers: "Accounts Receivables - Others",
+	accountsReceivablesOthers: "Accounts Receivable - Others",
 	badOrderExpense: "Bad Order Expense",
 	costOfSalesMerchandise: "Cost of Sales - Merchandise",
 	expenseOperatingSupplies: "Expense - Operating Supplies",

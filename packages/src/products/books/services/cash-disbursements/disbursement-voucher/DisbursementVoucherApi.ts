@@ -1,3 +1,4 @@
+import { toVoucherLineEntryId } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
 import {
   type PaymentVoucherLineSource,
   isPaymentVoucherSourceModule,
@@ -38,6 +39,7 @@ type ApiDisbursementVoucherStatus = CreateDisbursementVoucherDtoStatus | UpdateD
 type ApiDisbursementVoucherLineAmountSource = Partial<DisbursementLineEntry> &
   Partial<Record<keyof PaymentVoucherLineSource, string | null>> & {
   accountTitle?: string;
+  generatedKind?: string | null;
   disburseAmount?: number;
   grossAmount?: number;
   netAmount?: number;
@@ -309,7 +311,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
     branchUnitId: record.branchUnitId,
     transactionId: record.id,
     lineEntries: rawDetails.map((detail, index) => ({
-      id: detail.id ?? `line-${index + 1}`,
+      id: detail.id ? toVoucherLineEntryId(detail) : `line-${index + 1}`,
       disbursementType: (detail as typeof detail & { disbursementType?: string | null; disbursementTypeSnapshot?: string | null }).disbursementType?.trim()
         || (detail as typeof detail & { disbursementTypeSnapshot?: string | null }).disbursementTypeSnapshot?.trim() || undefined,
       disbursementTypeId: detail.disbursementTypeId ?? undefined,
@@ -475,9 +477,6 @@ function getDisbursementVoucherApiLineDisburseAmount(entry: ApiDisbursementVouch
 
 export function isGeneratedDisbursementVoucherApiLine(entry: ApiDisbursementVoucherLineAmountSource) {
   const id = String(entry.id ?? "");
-  const accountName = String(entry.accountName || entry.accountTitle || "")
-    .trim()
-    .toLowerCase();
   const debit = Number(entry.debit || 0);
   const credit = Number(entry.credit || 0);
 
@@ -488,14 +487,8 @@ export function isGeneratedDisbursementVoucherApiLine(entry: ApiDisbursementVouc
   return (
     id.startsWith("auto-input-vat-") ||
     id.startsWith("auto-ewt-") ||
-    id.startsWith("auto-credit-") ||
-    accountName === "input vat" ||
-    accountName === "expanded withholding tax" ||
-    accountName === "cash on hand" ||
-    accountName === "cash in bank" ||
-    accountName.startsWith("cash in bank - ") ||
-    accountName === "check cashvoucher clearing" ||
-    accountName === "online payment clearing"
+    Boolean(entry.generatedKind) ||
+    id.startsWith("auto-credit-")
   );
 }
 

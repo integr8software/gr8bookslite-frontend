@@ -10,7 +10,7 @@ export function createPaymentVoucherMaintenanceTypeAccountOptions(options: Journ
     accountTitle: option.accountTitle,
     description: option.accountTitle.toLowerCase() !== option.name.toLowerCase() ? option.accountTitle : "",
     id: option.accountId,
-    maintenanceTypeId: option.source === "SERVICE" ? undefined : option.id,
+    maintenanceTypeId: option.source === "DISBURSEMENT" ? option.id : undefined,
     normalBalance: option.source === "DISBURSEMENT" ? "Debit" : "Credit",
     statementGroup: "Income Statement",
     statementSection: option.source,

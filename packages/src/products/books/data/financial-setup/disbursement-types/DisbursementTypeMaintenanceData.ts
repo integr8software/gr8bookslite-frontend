@@ -30,10 +30,9 @@ export function createBlankDisbursementTypeImportRow(rowNumber: number): Disburs
     rowNumber,
       disbursementType: {
         disbursementTypeName: "",
+        accountCode: "",
         description: "",
-        accountSetupMode: "Auto",
         expenseCoaId: "",
-        expenseParentCoaId: "",
         status: "Active",
         type: "EXPENSE",
     },
@@ -119,10 +118,9 @@ export function parseDisbursementTypeImportText(text: string, startRowNumber = 1
         rowNumber,
         disbursementType: {
           disbursementTypeName: getImportedValue(row, indexes.disbursementTypeName),
+          accountCode: getImportedValue(row, indexes.accountCode),
           description: getImportedValue(row, indexes.description),
-          accountSetupMode: "Auto",
           expenseCoaId: "",
-          expenseParentCoaId: "",
           status: "Active",
           type: "EXPENSE",
         },
@@ -130,7 +128,13 @@ export function parseDisbursementTypeImportText(text: string, startRowNumber = 1
     });
 }
 
-export function validateDisbursementTypeImportRows(rows: DisbursementTypeImportPreviewRow[], existingDisbursementTypes: DisbursementType[]) {
+/** Checks names and resolves each Account Code to an active posting account (decision 2026-12-11: no generated accounts). */
+export function validateDisbursementTypeImportRows(
+  rows: DisbursementTypeImportPreviewRow[],
+  existingDisbursementTypes: DisbursementType[],
+  postingAccounts: Array<{ accountId: string; accountCode: string }>,
+) {
+  const accountIdByCode = new Map(postingAccounts.map((account) => [account.accountCode.trim().toLowerCase(), account.accountId]));
   const existingNames = new Map(
     existingDisbursementTypes.map((account) => [normalizeDisbursementTypeName(account.disbursementTypeName), account.disbursementTypeName]),
   );
@@ -162,7 +166,16 @@ export function validateDisbursementTypeImportRows(rows: DisbursementTypeImportP
       cellErrors.disbursementTypeName = [...(cellErrors.disbursementTypeName ?? []), "Duplicate name in import."];
     }
 
-    return { ...row, cellErrors };
+    const accountCode = row.disbursementType.accountCode.trim();
+    const expenseCoaId = accountIdByCode.get(accountCode.toLowerCase()) ?? "";
+
+    if (!accountCode) {
+      cellErrors.accountCode = ["Account Code is required."];
+    } else if (!expenseCoaId) {
+      cellErrors.accountCode = [`No active posting account has code ${accountCode}.`];
+    }
+
+    return { ...row, cellErrors, disbursementType: { ...row.disbursementType, expenseCoaId } };
   });
 }
 
@@ -215,8 +228,11 @@ function getDisbursementTypeImportHeaderIndexes(row: string[]) {
 function normalizeDisbursementTypeImportHeader(value: string): DisbursementTypeImportColumnId | null {
   const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-  if (["disbursementTypeName", "defaultname", "name"].includes(normalized)) {
+  if (["disbursementtypename", "expensedisbursementtypename", "defaultname", "name"].includes(normalized)) {
     return "disbursementTypeName";
+  }
+  if (["accountcode", "code", "account"].includes(normalized)) {
+    return "accountCode";
   }
   if (["description", "remarks", "details"].includes(normalized)) {
     return "description";

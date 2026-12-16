@@ -14,6 +14,7 @@ import {
   DiscountAccountTypes,
   StandardRecordGroupLabels,
   UploadableRecordKinds,
+  SetupRowStatus,
 } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountQuickAdd";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
@@ -99,7 +100,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
     const accountTitle = wizard.postingAccounts.find((account) => account.accountId === item.accountId)?.accountTitle ?? item.accountTitle ?? "";
     if (term && !`${item.name} ${accountTitle}`.toLowerCase().includes(term)) return false;
     const selected = wizard.isRowSelected(item);
-    if (filter === "attention") return (selected && Object.keys(errorsOf(item)).length > 0) || wizard.results[item.key]?.status === "FAILED";
+    if (filter === "attention") return (selected && Object.keys(errorsOf(item)).length > 0) || wizard.results[item.key]?.status === SetupRowStatus.Failed;
     if (filter === "ticked") return selected;
     if (filter === "unticked") return !selected;
     return filter === "all" || item.source === filter;
@@ -112,7 +113,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
   const showActions = visibleRows.some((item) => !isChoiceRow(item) || Boolean(wizard.results[item.key]));
   const columnCount = columns.length + 2 + Number(showChoice) + Number(showActions);
   const selectedVisible = visibleRows.filter((item) => wizard.isRowSelected(item));
-  const removable = selectedVisible.filter((item) => (item.source === "added" || item.source === "file") && wizard.results[item.key]?.status !== "SAVED");
+  const removable = selectedVisible.filter((item) => (item.source === "added" || item.source === "file") && wizard.results[item.key]?.status !== SetupRowStatus.Saved);
 
   const [addingName, setAddingName] = useState("");
   const quickAdd = useChartAccountQuickAdd({
@@ -345,7 +346,7 @@ function Field({ error, children }: { error?: string; children: ReactNode }) {
 function RecordRow({ wizard, item, canCreate, showChoice, showActions, errors, accountOptions, accountTypeById, onAddAccount }: RecordRowProps) {
   const update = (change: Parameters<AccountingSetupWizard["updateRecord"]>[1]) => wizard.updateRecord(item.key, change);
   const result = wizard.results[item.key];
-  const saved = result?.status === "SAVED";
+  const saved = result?.status === SetupRowStatus.Saved;
   const locked = saved || !canCreate;
   const selected = wizard.isRowSelected(item);
   const label = item.name.trim() || "this row";
@@ -382,7 +383,7 @@ function RecordRow({ wizard, item, canCreate, showChoice, showActions, errors, a
     <tr
       className={joinClasses(
         !selected && "bg-black/[0.02] text-black/60",
-        (result?.status === "FAILED" || Object.keys(shown).length > 0) && "bg-red-50",
+        (result?.status === SetupRowStatus.Failed || Object.keys(shown).length > 0) && "bg-red-50",
       )}
     >
       {showChoice && (
@@ -400,7 +401,7 @@ function RecordRow({ wizard, item, canCreate, showChoice, showActions, errors, a
         </td>
       )}
       <td className={cell}>
-        <Field error={shown.name ?? (result?.status === "FAILED" ? result.message : undefined)}>
+        <Field error={shown.name ?? (result?.status === SetupRowStatus.Failed ? result.message : undefined)}>
           <div className="flex min-w-0 items-center gap-1">
             <input aria-label={`Name of ${label}`} className={`${control} font-medium`} value={item.name} disabled={locked} placeholder="Name" onChange={(event) => update({ name: event.target.value })} />
             {(item.details || item.description) && item.kind !== "creditDebitTypes" && (
@@ -448,14 +449,14 @@ function RowActions({ wizard, item, canCreate }: { wizard: AccountingSetupWizard
       </ModuleTooltip>
     );
   }
-  if (result?.status === "SAVED") return <span className="m-1 inline-flex h-6 items-center bg-emerald-50 px-2 text-xs font-semibold text-emerald-800">Saved</span>;
+  if (result?.status === SetupRowStatus.Saved) return <span className="m-1 inline-flex h-6 items-center bg-emerald-50 px-2 text-xs font-semibold text-emerald-800">Saved</span>;
   // Default and Suggested rows have no action before Finish: they are left out by unticking, never removed.
-  if (result?.status !== "FAILED" && item.source !== "added" && item.source !== "file") {
+  if (result?.status !== SetupRowStatus.Failed && item.source !== "added" && item.source !== "file") {
     return null;
   }
   return (
     <div className="flex min-h-8 flex-wrap items-center gap-2 px-2 text-xs">
-      {result?.status === "FAILED" && (
+      {result?.status === SetupRowStatus.Failed && (
         <button type="button" className="font-medium underline" onClick={() => wizard.toggleSkip(item.key, !skipped)}>
           {skipped ? "Undo skip" : "Skip"}
         </button>

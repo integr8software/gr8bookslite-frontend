@@ -9,6 +9,7 @@ import {
   RecordKindByGroup,
   SetupSteps,
   StandardRecordGroupLabels,
+  SetupRowStatus,
 } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { categoryNewAccounts, countCategoryNodes } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
@@ -27,17 +28,17 @@ const plural = formatCount;
  */
 export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
   const { status, result, results } = wizard;
-  const accounts = useItemCategoryAccountsPreview(wizard.selectedCategoryRoots.filter((node) => results[node.key]?.status !== "SAVED").map((node) => node.name));
+  const accounts = useItemCategoryAccountsPreview(wizard.selectedCategoryRoots.filter((node) => results[node.key]?.status !== SetupRowStatus.Saved).map((node) => node.name));
   // After a successful Finish the guard sends users to the dashboard, which shows the welcome dialog.
   if (!status || result?.complete) return null;
 
   const missingLabels = wizard.missingDefaultAccounts;
   const groupsReady = !wizard.standardRecordGroupsLoading && !wizard.standardRecordGroupsError;
-  const statusOf = (key: string) => (wizard.skipKeys.includes(key) && results[key]?.status === "FAILED" ? "SKIPPED" : results[key]?.status);
+  const statusOf = (key: string) => (wizard.skipKeys.includes(key) && results[key]?.status === SetupRowStatus.Failed ? SetupRowStatus.Skipped : results[key]?.status);
   const countsOf = (keys: readonly string[]) => ({
-    saved: keys.filter((key) => statusOf(key) === "SAVED").length,
-    failed: keys.filter((key) => statusOf(key) === "FAILED").length,
-    skipped: keys.filter((key) => statusOf(key) === "SKIPPED").length,
+    saved: keys.filter((key) => statusOf(key) === SetupRowStatus.Saved).length,
+    failed: keys.filter((key) => statusOf(key) === SetupRowStatus.Failed).length,
+    skipped: keys.filter((key) => statusOf(key) === SetupRowStatus.Skipped).length,
   });
   const describe = (selected: number, keys: readonly string[], incomplete: number) => {
     const { saved, failed, skipped } = countsOf(keys);
@@ -90,11 +91,11 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
     ...recordRows.slice(5),
   ];
   const labelOf = (id: SetupStepId) => SetupSteps.find((step) => step.id === id)?.label ?? id;
-  const failed = Object.entries(results).filter(([, value]) => value.status === "FAILED");
+  const failed = Object.entries(results).filter(([, value]) => value.status === SetupRowStatus.Failed);
   // A category whose new accounts are not approved would fail at Finish, so it is asked for here first.
   const newAccountsOf = (key: string, name: string) => categoryNewAccounts(accounts.previewOf(name), wizard.categoryAccounts[key]);
   const unapprovedCategories = roots.filter(
-    (node) => results[node.key]?.status !== "SAVED" && !wizard.approvedCategoryKeys.includes(node.key) && newAccountsOf(node.key, node.name).length > 0,
+    (node) => results[node.key]?.status !== SetupRowStatus.Saved && !wizard.approvedCategoryKeys.includes(node.key) && newAccountsOf(node.key, node.name).length > 0,
   );
   const newCategoryAccounts = unapprovedCategories.flatMap((node) => newAccountsOf(node.key, node.name));
   const incomplete = wizard.incompleteRecords;

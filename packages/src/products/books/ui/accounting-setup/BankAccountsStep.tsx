@@ -269,7 +269,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
             {rows.length === 0 && (
               <tr>
                 <td colSpan={columnCount} className="border border-black/10 px-2 py-6 text-center text-black/60">
-                  No bank accounts yet. Add one, import a file, or skip this step.
+                  {treeQuery.isPending ? "Loading accounts..." : "No bank accounts yet. Add one, import a file, or skip this step."}
                 </td>
               </tr>
             )}

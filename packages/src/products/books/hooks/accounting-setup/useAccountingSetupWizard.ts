@@ -38,6 +38,7 @@ import {
   setupStepIndex,
   SetupStepIds,
   UploadedRecordPageSize,
+  SetupRowStatus,
 } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { readSetupWorkbook, toWorkbookRows, toWorkbookSamples } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
 import { isSetupBankRowIncluded } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
@@ -409,7 +410,7 @@ export function useAccountingSetupWizard() {
   const selectedRecords = records.filter((item) => isRowSelected(item) && isRecordReady(item, readyAccounts));
   /** Ticked rows that still miss something: they block Finish until completed or unticked, and are never dropped silently. */
   const incompleteRecords = accountsLoaded
-    ? records.filter((item) => isRowSelected(item) && !isRecordReady(item, readyAccounts) && results[item.key]?.status !== "SAVED")
+    ? records.filter((item) => isRowSelected(item) && !isRecordReady(item, readyAccounts) && results[item.key]?.status !== SetupRowStatus.Saved)
     : [];
   const recordsOf = (group: StandardRecordGroup) => records.filter((item) => item.kind === RecordKindByGroup[group]);
 
@@ -463,7 +464,7 @@ export function useAccountingSetupWizard() {
 
   const bankIssues = bankRows.filter((row) => isSetupBankRowIncluded(row) && !row.saved && Object.keys(validateSetupBankRow(row)).length > 0).length;
   const failedKeys = Object.entries(results)
-    .filter(([key, value]) => value.status === "FAILED" && !skipKeys.includes(key))
+    .filter(([key, value]) => value.status === SetupRowStatus.Failed && !skipKeys.includes(key))
     .map(([key]) => key);
 
   // Stepper: a step not open now shows what it still needs.
@@ -830,7 +831,7 @@ export function useAccountingSetupWizard() {
 
   /** Removes draft rows the user added or uploaded; default and suggested rows can only be unticked. Saved rows stay. */
   function removeRecords(keys: readonly string[]) {
-    const next = uploadedRecords.filter((item) => !keys.includes(item.key) || results[item.key]?.status === "SAVED");
+    const next = uploadedRecords.filter((item) => !keys.includes(item.key) || results[item.key]?.status === SetupRowStatus.Saved);
     setUploadedRecords(next);
     void saveDraft({ uploadedRecords: next });
   }
@@ -895,8 +896,8 @@ export function useAccountingSetupWizard() {
           AccountingSetupWelcomeStorageKey,
           JSON.stringify({
             message: response.message,
-            saved: outcomes.filter((item) => item.status === "SAVED").length,
-            skipped: outcomes.filter((item) => item.status === "SKIPPED").length,
+            saved: outcomes.filter((item) => item.status === SetupRowStatus.Saved).length,
+            skipped: outcomes.filter((item) => item.status === SetupRowStatus.Skipped).length,
           }),
         );
         await refreshStatus();

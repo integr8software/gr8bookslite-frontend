@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountQuickAdd";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
-import { AccountingSetupCardClassName, ItemCategoryAccountRoles, StandardRecordGroupHints } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { AccountingSetupCardClassName, ItemCategoryAccountRoles, StandardRecordGroupHints, SetupRowStatus } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { categoryNewAccounts, countCategoryNodes } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
@@ -177,7 +177,7 @@ type RootRowProps = {
 
 function RootRow({ wizard, node, canCreate, open, onToggle, preview, previewLoading }: RootRowProps) {
   const result = wizard.results[node.key];
-  const saved = result?.status === "SAVED";
+  const saved = result?.status === SetupRowStatus.Saved;
   const selected = canCreate && !wizard.excludedCategoryKeys.includes(node.key);
   const locked = saved || !canCreate;
   const picks = wizard.categoryAccounts[node.key];
@@ -187,7 +187,7 @@ function RootRow({ wizard, node, canCreate, open, onToggle, preview, previewLoad
   const label = node.name.trim() || "this category";
 
   return (
-    <li className={joinClasses("py-2", !selected && "bg-black/[0.02] text-black/60", result?.status === "FAILED" && "bg-red-50")}>
+    <li className={joinClasses("py-2", !selected && "bg-black/[0.02] text-black/60", result?.status === SetupRowStatus.Failed && "bg-red-50")}>
       <div className="grid grid-cols-[2.75rem_2rem_minmax(0,1fr)_auto] items-start gap-x-2 px-2">
         <input
           type="checkbox"
@@ -211,7 +211,7 @@ function RootRow({ wizard, node, canCreate, open, onToggle, preview, previewLoad
             )}
           </p>
           {node.basedOn && node.basedOn.length > 0 && <p className="text-xs text-black/60">Based on: {node.basedOn.join(", ")}</p>}
-          {result?.status === "FAILED" && <p className="text-xs text-red-700">{result.message}</p>}
+          {result?.status === SetupRowStatus.Failed && <p className="text-xs text-red-700">{result.message}</p>}
           {selected && !saved && (
             <div className="grid gap-1 text-xs">
               {preview?.message ? (

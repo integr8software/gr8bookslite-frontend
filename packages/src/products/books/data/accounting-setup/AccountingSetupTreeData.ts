@@ -1,11 +1,11 @@
 import { BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { ItemCategoryAccountRoles } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import type { SetupItemCategoryNodeDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   ItemCategoryAccountsPreview,
   SetupBankRow,
   SetupCategoryAccountPicks,
   SetupItemCategoryNode,
-  SetupItemCategoryPayload,
   StandardRecordPreview,
 } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
@@ -39,7 +39,7 @@ export function removeCategoryNode(nodes: readonly SetupItemCategoryNode[], key:
 }
 
 /** A category as Finish sends it: names trimmed, the approved children only. */
-export const toCategoryPayload = (node: SetupItemCategoryNode): SetupItemCategoryPayload => ({
+export const toCategoryPayload = (node: SetupItemCategoryNode): SetupItemCategoryNodeDto => ({
   name: node.name.trim(),
   seedPath: node.seedPath,
   children: node.children.map(toCategoryPayload),

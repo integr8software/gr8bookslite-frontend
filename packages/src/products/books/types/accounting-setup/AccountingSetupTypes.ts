@@ -1,4 +1,4 @@
-import type { SetupItemCategoryNodeDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { SetupItemCategoryDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { AccountDefaultMapping } from "@gr8books/frontend/products/books/types/financial-setup/account-defaults/AccountDefaultsTypes";
 
 export type AccountingSetupStatusValue = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETE";
@@ -255,8 +255,6 @@ export type SetupRecordOverride = Partial<
   Pick<SetupRecordItem, "name" | "accountId" | "selected" | "description" | "accountTitle" | "discountType" | "valueType" | "value" | "memoKind" | "accountSource">
 >;
 
-/** A category as Finish sends it: the approved tree. */
-export type SetupItemCategoryPayload = SetupItemCategoryNodeDto;
 
 /** Finish payload: every row carries its stable key, so a retry never creates it twice. */
 export type SetupCompleteRecords = {
@@ -266,7 +264,7 @@ export type SetupCompleteRecords = {
   cashAdvanceTypes: Array<{ key: string; name: string; advanceAccountId: string }>;
   discounts: Array<{ key: string; name: string; description?: string; type: "SALES" | "PURCHASES"; valueType: "PERCENTAGE" | "FIXED"; value: number; chartAccountId?: string }>;
   creditDebitTypes: Array<{ key: string; memoKind: "CREDIT" | "DEBIT"; name: string; description: string; defaultCoaId: string }>;
-  itemCategories: Array<SetupItemCategoryPayload & SetupCategoryAccountPicks & { key: string; approveNewAccounts: boolean }>;
+  itemCategories: Array<SetupItemCategoryDto & { key: string; approveNewAccounts: boolean }>;
 };
 
 /** The wizard's unsaved work, kept on the server until setup is finished (decision 2026-12-14). */

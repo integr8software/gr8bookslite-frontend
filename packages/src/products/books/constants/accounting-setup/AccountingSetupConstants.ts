@@ -13,7 +13,8 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import type { ChartGroupOptions, ItemCategoryAccountField, SetupRecordKind, SetupStepId, StandardRecordGroup, WorkbookSheetKind } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import { StandardRecordGroupDtoGroup as RecordGroup } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import type { ChartGroupOptions, ItemCategoryAccountField, SetupRecordKind, SetupRowResultStatus, SetupStepId, StandardRecordGroup, WorkbookSheetKind } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 /** Where a finished setup sends users; the setup page is closed once setup is complete. */
 export const DashboardHref = "/books/dashboard";
@@ -38,15 +39,15 @@ export const StandardRecordGroupHints: Record<StandardRecordGroup, string> = {
 export const SetupSteps: ReadonlyArray<{ id: SetupStepId; label: string; icon: LucideIcon }> = [
   { id: "chart", label: "Chart of Accounts", icon: ListTree },
   { id: "defaultAccounts", label: "Default Accounts", icon: Settings2 },
-  { id: "DISBURSEMENT_TYPES", label: "Disbursement Types", icon: Receipt },
-  { id: "COLLECTION_TYPES", label: "Collection Types", icon: Wallet },
-  { id: "SERVICES", label: "Service Types", icon: BriefcaseBusiness },
-  { id: "CREDIT_DEBIT_TYPES", label: "Credit and Debit Types", icon: ArrowLeftRight },
-  { id: "CASH_ADVANCE_TYPES", label: "Cash Advance Types", icon: HandCoins },
+  { id: RecordGroup.DISBURSEMENT_TYPES, label: "Disbursement Types", icon: Receipt },
+  { id: RecordGroup.COLLECTION_TYPES, label: "Collection Types", icon: Wallet },
+  { id: RecordGroup.SERVICES, label: "Service Types", icon: BriefcaseBusiness },
+  { id: RecordGroup.CREDIT_DEBIT_TYPES, label: "Credit and Debit Types", icon: ArrowLeftRight },
+  { id: RecordGroup.CASH_ADVANCE_TYPES, label: "Cash Advance Types", icon: HandCoins },
   { id: "bankAccounts", label: "Bank Accounts", icon: Landmark },
   { id: "parties", label: "Parties", icon: Users },
-  { id: "ITEM_CATEGORIES", label: "Item Categories", icon: Shapes },
-  { id: "DISCOUNTS", label: "Discounts", icon: Percent },
+  { id: RecordGroup.ITEM_CATEGORIES, label: "Item Categories", icon: Shapes },
+  { id: RecordGroup.DISCOUNTS, label: "Discounts", icon: Percent },
   { id: "review", label: "Review and Finish", icon: CheckCheck },
 ];
 
@@ -58,8 +59,11 @@ export const setupStepIndex = (id: SetupStepId) => SetupStepIds.indexOf(id);
 /** The step before or after the given one; null at either end. */
 export const adjacentSetupStep = (id: SetupStepId, offset: 1 | -1): SetupStepId | null => SetupStepIds[setupStepIndex(id) + offset] ?? null;
 
+/** Finish result of one setup row. */
+export const SetupRowStatus = { Saved: "SAVED", Failed: "FAILED", Skipped: "SKIPPED", Pending: "PENDING" } as const satisfies Record<string, SetupRowResultStatus>;
+
 /** Record group steps shown by RecordGroupStep (Item Categories has its own tree step). */
-export const RecordGroupStepIds: readonly StandardRecordGroup[] = ["DISBURSEMENT_TYPES", "COLLECTION_TYPES", "SERVICES", "CREDIT_DEBIT_TYPES", "CASH_ADVANCE_TYPES", "DISCOUNTS"];
+export const RecordGroupStepIds: readonly StandardRecordGroup[] = [RecordGroup.DISBURSEMENT_TYPES, RecordGroup.COLLECTION_TYPES, RecordGroup.SERVICES, RecordGroup.CREDIT_DEBIT_TYPES, RecordGroup.CASH_ADVANCE_TYPES, RecordGroup.DISCOUNTS];
 
 /** Labels of the record groups, as their steps name them. */
 export const StandardRecordGroupLabels: Record<StandardRecordGroup, string> = {
@@ -79,13 +83,13 @@ export const StandardRecordGroupLabels: Record<StandardRecordGroup, string> = {
 export const LegacySetupStepIds: readonly SetupStepId[] = [
   "chart",
   "defaultAccounts",
-  "DISBURSEMENT_TYPES",
-  "CASH_ADVANCE_TYPES",
-  "COLLECTION_TYPES",
-  "SERVICES",
-  "DISCOUNTS",
-  "ITEM_CATEGORIES",
-  "CREDIT_DEBIT_TYPES",
+  RecordGroup.DISBURSEMENT_TYPES,
+  RecordGroup.CASH_ADVANCE_TYPES,
+  RecordGroup.COLLECTION_TYPES,
+  RecordGroup.SERVICES,
+  RecordGroup.DISCOUNTS,
+  RecordGroup.ITEM_CATEGORIES,
+  RecordGroup.CREDIT_DEBIT_TYPES,
   "bankAccounts",
   "parties",
   "review",
@@ -133,7 +137,7 @@ export const UploadableRecordKinds: readonly SetupRecordKind[] = ["disbursementT
 export const UploadedRecordPageSize = 100;
 
 /** Own chart: groups whose rows are suggested from its chart or read from its own lists instead of the default list. */
-export const OwnSuggestionGroups: readonly StandardRecordGroup[] = ["DISBURSEMENT_TYPES", "COLLECTION_TYPES", "SERVICES"];
+export const OwnSuggestionGroups: readonly StandardRecordGroup[] = [RecordGroup.DISBURSEMENT_TYPES, RecordGroup.COLLECTION_TYPES, RecordGroup.SERVICES];
 
 /**
  * Kinds posting to an account the user picks, with the account type to pick from. null: any active posting account

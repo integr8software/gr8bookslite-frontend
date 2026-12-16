@@ -2,14 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { previewItemCategoryAccounts } from "@gr8books/frontend/products/books/services/accounting-setup/AccountingSetupApi";
+import { AccountingSetupQueryKeys, previewItemCategoryAccounts } from "@gr8books/frontend/products/books/services/accounting-setup/AccountingSetupApi";
 
 /** The accounts each top-level category would reuse, and the ones Finish would create, by category name. */
 export function useItemCategoryAccountsPreview(names: readonly string[]) {
   const companyId = useAppStore((state) => state.activeCompanyId);
   const sorted = [...new Set(names.map((name) => name.trim()).filter(Boolean))].sort();
   const query = useQuery({
-    queryKey: ["accounting-setup", "item-category-accounts", companyId, sorted],
+    queryKey: AccountingSetupQueryKeys.itemCategoryAccounts(companyId, sorted),
     queryFn: () => previewItemCategoryAccounts(sorted),
     enabled: sorted.length > 0,
     staleTime: 60_000,

@@ -25,7 +25,6 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  AccountingSetupControllerPreviewItemCategoryAccountsV1201Item,
   AccountingSetupDraftResponseDto,
   AccountingSetupRecommendationsResponseDto,
   AccountingSetupStatusResponseDto,
@@ -36,6 +35,7 @@ import type {
   CompleteAccountingSetupResponseDto,
   ImportChartOfAccountsDto,
   ImportChartOfAccountsResponseDto,
+  ItemCategoryAccountsPreviewDto,
   NewAccountSuggestionDto,
   NewAccountSuggestionsDto,
   PreviewChartWorkbookDto,
@@ -44,6 +44,7 @@ import type {
   ResolvePartyAddressesDto,
   ResolvePartyAddressesResponseDto,
   SaveAccountingSetupDraftDto,
+  SaveAccountingSetupDraftResponseDto,
   SetupRecordsDto,
   StandardRecordGroupDto,
   SuggestItemCategoriesDto,
@@ -387,7 +388,7 @@ export const accountingSetupControllerSaveDraftV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<SaveAccountingSetupDraftResponseDto>(
       {url: `/api/v1/accounting-setup/draft`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: saveAccountingSetupDraftDto, signal
@@ -857,7 +858,7 @@ export const accountingSetupControllerPreviewItemCategoryAccountsV1 = (
 ) => {
 
 
-      return OrvalApiClient<AccountingSetupControllerPreviewItemCategoryAccountsV1201Item[]>(
+      return OrvalApiClient<ItemCategoryAccountsPreviewDto[]>(
       {url: `/api/v1/accounting-setup/item-categories/accounts`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: previewItemCategoryAccountsDto, signal

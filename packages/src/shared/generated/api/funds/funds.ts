@@ -28,6 +28,7 @@ import type {
   CreateFundsDto,
   FundBalanceResponseDto,
   FundCloseDto,
+  FundDefaultAccountsResponseDto,
   FundHistoryResponseDto,
   FundOpeningCandidatesResponseDto,
   FundOpeningContainerResponseDto,
@@ -329,7 +330,7 @@ export const fundsControllerFindDefaultAccountsV1 = (
 ) => {
 
 
-      return OrvalApiClient<void>(
+      return OrvalApiClient<FundDefaultAccountsResponseDto>(
       {url: `/api/v1/financial-setup/funds/default-accounts`, method: 'GET', signal
     },
       options);

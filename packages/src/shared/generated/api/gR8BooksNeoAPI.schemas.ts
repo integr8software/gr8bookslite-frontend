@@ -4691,6 +4691,11 @@ export interface SaveAccountingSetupDraftDto {
   draft: SaveAccountingSetupDraftDtoDraft;
 }
 
+export interface SaveAccountingSetupDraftResponseDto {
+  /** When the draft was saved (ISO date-time) */
+  savedAt: string;
+}
+
 export interface StandardRecordPreviewDto {
   seedPath?: number[];
   children?: StandardRecordPreviewDto[];
@@ -5078,6 +5083,24 @@ export interface PreviewItemCategoryAccountsDto {
      * @items.maxLength 250
      */
   names: string[];
+}
+
+export interface ItemCategoryAccountPreviewDto {
+  label: string;
+  accountTitle: string;
+  /** @nullable */
+  accountId: string | null;
+  groupTitle?: string;
+}
+
+export interface ItemCategoryAccountsPreviewDto {
+  name: string;
+  accounts: ItemCategoryAccountPreviewDto[];
+  /**
+     * Why the accounts could not be checked for this category
+     * @nullable
+     */
+  message: string | null;
 }
 
 export interface ImportChartOfAccountsDto {
@@ -8366,6 +8389,19 @@ export interface FundsReferenceResponseDto {
 
 export interface FundsOptionsResponseDto {
   funds: FundsReferenceResponseDto[];
+}
+
+export interface FundDefaultAccountResponseDto {
+  accountId: string;
+  accountCode: string;
+  accountTitle: string;
+}
+
+export interface FundDefaultAccountsResponseDto {
+  /** @nullable */
+  PETTY_CASH: FundDefaultAccountResponseDto | null;
+  /** @nullable */
+  REVOLVING_FUND: FundDefaultAccountResponseDto | null;
 }
 
 export interface FundBalanceResponseDto {
@@ -15016,8 +15052,6 @@ export interface UpdateCreditMemoStatusDto {
      * @nullable
      */
   reason?: string | null;
-  /** Credit & Debit Types ID of a new memo type (Credit), when the status update also changes it. An unchanged type is kept even if it was deactivated. */
-  creditDebitTypeId?: string;
 }
 
 export interface DebitMemoLineDto {
@@ -15264,8 +15298,6 @@ export interface UpdateDebitMemoStatusDto {
      * @nullable
      */
   reason?: string | null;
-  /** Credit & Debit Types ID of a new memo type (Debit), when the status update also changes it. An unchanged type is kept even if it was deactivated. */
-  creditDebitTypeId?: string;
 }
 
 export interface ServiceInvoiceDetailResponseDto {
@@ -28220,8 +28252,6 @@ export const ChartOfAccountsControllerFindNextCodeV1AccountLevel = {
   SUB3: 'SUB3',
   SPECIFIC: 'SPECIFIC',
 } as const;
-
-export type AccountingSetupControllerPreviewItemCategoryAccountsV1201Item = { [key: string]: unknown };
 
 export type PaymentTermsControllerFindAllV1Params = {
 /**

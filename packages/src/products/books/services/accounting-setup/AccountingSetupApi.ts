@@ -29,6 +29,9 @@ export const AccountingSetupQueryKeys = {
   recommendations: (companyId: number | null) => ["accounting-setup", "recommendations", companyId] as const,
   standardRecords: (companyId: number | null) => ["accounting-setup", "standard-records", companyId] as const,
   draft: (companyId: number | null) => ["accounting-setup", "draft", companyId] as const,
+  postingAccounts: (companyId: number | null) => ["accounting-setup", "posting-accounts", companyId] as const,
+  itemCategorySuggestions: (companyId: number | null) => ["accounting-setup", "item-category-suggestions", companyId] as const,
+  itemCategoryAccounts: (companyId: number | null, names: string[]) => ["accounting-setup", "item-category-accounts", companyId, names] as const,
 };
 
 export async function fetchAccountingSetupStatus() {

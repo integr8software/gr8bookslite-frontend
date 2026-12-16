@@ -74,9 +74,9 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
           value: account.accountId,
           name: account.accountTitle,
           label: account.accountCode,
-          description: groupIds.has(account.accountId) ? undefined : "Outside the Cash in Bank Group",
+          description: !treeQuery.data || groupIds.has(account.accountId) ? undefined : "Outside the Cash in Bank Group",
         })),
-    [accounts, groupIds],
+    [accounts, groupIds, treeQuery.data],
   );
 
   // Suggestions: each group account not listed yet. Editing one adds it to the rows.

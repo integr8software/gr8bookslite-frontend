@@ -13,6 +13,7 @@ import {
 import {
   AccountLevelLabels,
   SpecificAccountLevel,
+  Sub1AccountLevel,
 } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import { FetchNextChartAccountCode } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
@@ -113,7 +114,7 @@ function DrawerPanel({
   const accountCodeError =
     accountCodeFetchError || (isCodeTyped && codeSettings ? getTypedAccountCodeError(values.accountNumber, codeSettings) : undefined) || "";
   const subGroupOptions =
-    values.accountLevel === "SUB1" && codeSettings
+    values.accountLevel === Sub1AccountLevel && codeSettings
       ? codeSettings.subGroups.filter((group) => group.accountType === values.accountType).map((group) => group.name)
       : [];
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
@@ -482,8 +483,8 @@ function getDrawerTitle(mode: ChartOfAccountsDrawerMode, account: ChartAccount |
 function getDefaultChildAccountLevel(parentAccount: ChartAccount): AccountLevel {
   switch (parentAccount.accountLevel) {
     case "MAJOR":
-      return "SUB1";
-    case "SUB1":
+      return Sub1AccountLevel;
+    case Sub1AccountLevel:
     case "SUB2":
     case "SUB3":
     case SpecificAccountLevel:

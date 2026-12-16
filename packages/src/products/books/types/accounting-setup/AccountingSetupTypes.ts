@@ -1,3 +1,4 @@
+import type { SetupItemCategoryNodeDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { AccountDefaultMapping } from "@gr8books/frontend/products/books/types/financial-setup/account-defaults/AccountDefaultsTypes";
 
 export type AccountingSetupStatusValue = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETE";
@@ -255,7 +256,7 @@ export type SetupRecordOverride = Partial<
 >;
 
 /** A category as Finish sends it: the approved tree. */
-export type SetupItemCategoryPayload = { name: string; seedPath?: number[]; children?: SetupItemCategoryPayload[] };
+export type SetupItemCategoryPayload = SetupItemCategoryNodeDto;
 
 /** Finish payload: every row carries its stable key, so a retry never creates it twice. */
 export type SetupCompleteRecords = {
@@ -307,5 +308,8 @@ export type AccountingSetupDraft = {
   legacyCategories?: LegacyCategoryEdits;
 };
 
-/** Old flat-list item category edits: renamed or unticked default categories (by their index in the default list) and added names. */
+/**
+ * Old flat-list item category edits: renamed or unticked default categories (by their index in the default list) and added names.
+ * TODO: remove with `legacyCategories` once no saved setup draft predates 2026-12-15.
+ */
 export type LegacyCategoryEdits = { renames: Record<number, string>; excluded: number[]; added: string[] };

@@ -282,6 +282,13 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
                   </tr>
                 );
               })}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-2 py-6 text-center text-black/60">
+                    {all.length === 0 ? "No accounts yet." : "No accounts match the search or filters."}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

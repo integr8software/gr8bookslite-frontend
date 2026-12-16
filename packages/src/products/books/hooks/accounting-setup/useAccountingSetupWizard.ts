@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AccountingSetupStatusResponseDtoSetupPath } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import toast from "react-hot-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -98,6 +99,8 @@ type PendingRecordUpload = { fileName: string; sheet: WorkbookSheet; sheetCount:
 /** What the stepper is waiting to do after the user confirms: leave a step with unsaved changes, or start over. */
 type PendingAction = { kind: "leave"; stepId: SetupStepId } | { kind: "startOver" };
 
+const OwnSetupPath = AccountingSetupStatusResponseDtoSetupPath.OWN;
+
 export function useAccountingSetupWizard() {
   const queryClient = useQueryClient();
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -150,9 +153,9 @@ export function useAccountingSetupWizard() {
   const [legacyCategories, setLegacyCategories] = useState<LegacyCategoryEdits | null>(null);
 
   // Setup stays IN_PROGRESS until Finish; a reload resumes the chosen path. A chart saved before the path was stored counts as an own chart.
-  const setupPath = chosenPath ?? status?.setupPath ?? (status?.status === "IN_PROGRESS" ? "OWN" : null);
+  const setupPath = chosenPath ?? status?.setupPath ?? (status?.status === "IN_PROGRESS" ? OwnSetupPath : null);
   const inWizard = chosenPath !== null || stepId !== null;
-  const showOwnSteps = setupPath === "OWN";
+  const showOwnSteps = setupPath === OwnSetupPath;
   const showStandardSteps = setupPath === "STANDARD";
   const showSteps = showOwnSteps || showStandardSteps;
   const hasChart = (status?.chartAccountCount ?? 0) > 0;
@@ -178,11 +181,11 @@ export function useAccountingSetupWizard() {
     // Only before the user has moved; a draft is never applied over newer work.
     const draft = chosenPath === null && stepId === null ? fromAccountingSetupDraft(draftQuery.data?.draft) : null;
     // A saved chart fixes the path; without one, only the own chart's upload can be resumed.
-    const path = status.setupPath ?? (hasChart ? null : draft?.path === "OWN" ? "OWN" : null);
+    const path = status.setupPath ?? (hasChart ? null : draft?.path === OwnSetupPath ? OwnSetupPath : null);
     if (draft && path) {
       // The own chart's later steps open only once its chart is saved.
       setChosenPath(path);
-      setStepId(path === "OWN" && !hasChart ? "chart" : draft.stepId);
+      setStepId(path === OwnSetupPath && !hasChart ? "chart" : draft.stepId);
       setVisitedStepIds(draft.visitedStepIds);
       if (draft.workbook?.sheets) setWorkbook({ fileName: draft.workbook.fileName, source: draft.workbook.source, sheets: draft.workbook.sheets });
       setDraftWithoutWorkbook(Boolean(draft.workbook && !draft.workbook.sheets));
@@ -310,7 +313,7 @@ export function useAccountingSetupWizard() {
     void saveDraft({ memoAccounts: frozenMemo });
   }
   const postingAccountsQuery = useQuery({
-    queryKey: ["accounting-setup", "posting-accounts", companyId],
+    queryKey: AccountingSetupQueryKeys.postingAccounts(companyId),
     queryFn: () => fetchPostingAccountLookupOptions(),
     // Loaded as soon as a chart is saved: default rows get their accounts from it, so the stepper never warns about them early.
     enabled: showSteps && hasChart,
@@ -426,7 +429,7 @@ export function useAccountingSetupWizard() {
     [standardRecordGroups],
   );
   const categorySuggestionsQuery = useQuery({
-    queryKey: ["accounting-setup", "item-category-suggestions", companyId],
+    queryKey: AccountingSetupQueryKeys.itemCategorySuggestions(companyId),
     queryFn: () => suggestItemCategories(),
     enabled: showOwnSteps && hasChart && currentStepId === "ITEM_CATEGORIES" && categoryTree === null,
     staleTime: Infinity,
@@ -740,10 +743,10 @@ export function useAccountingSetupWizard() {
           refreshStatus(),
           queryClient.invalidateQueries({ queryKey: ChartOfAccountsScope }),
           queryClient.invalidateQueries({ queryKey: AccountDefaultsQueryKeys.all }),
-          queryClient.invalidateQueries({ queryKey: ["accounting-setup", "posting-accounts", companyId] }),
+          queryClient.invalidateQueries({ queryKey: AccountingSetupQueryKeys.postingAccounts(companyId) }),
         ]);
         setStepId("defaultAccounts");
-        void saveDraft({ path: "OWN", stepId: "defaultAccounts", editedRows: [] });
+        void saveDraft({ path: OwnSetupPath, stepId: "defaultAccounts", editedRows: [] });
       },
       "Could not save the Chart of Accounts.",
     );
@@ -939,9 +942,9 @@ export function useAccountingSetupWizard() {
     },
     cancelPendingAction: () => setPendingAction(null),
     chooseOwnChart: () => {
-      setChosenPath("OWN");
+      setChosenPath(OwnSetupPath);
       setStepId("chart");
-      void saveDraft({ path: "OWN", stepId: "chart" });
+      void saveDraft({ path: OwnSetupPath, stepId: "chart" });
     },
     /** Own chart before it is saved: nothing is saved yet, so the user can still pick the standard chart. */
     backToChartChoice: () => {
@@ -1007,7 +1010,7 @@ export function useAccountingSetupWizard() {
       Promise.all([
         refreshStatus(),
         queryClient.invalidateQueries({ queryKey: AccountDefaultsQueryKeys.all }),
-        queryClient.invalidateQueries({ queryKey: ["accounting-setup", "posting-accounts", companyId] }),
+        queryClient.invalidateQueries({ queryKey: AccountingSetupQueryKeys.postingAccounts(companyId) }),
       ]),
     // Records
     records,

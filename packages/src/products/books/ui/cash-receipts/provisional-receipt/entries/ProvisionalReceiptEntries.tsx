@@ -1,4 +1,4 @@
-import { useReceiptTaxAccounts } from "@gr8books/frontend/products/books/data/cash-receipts/ReceiptTaxAccountsData";
+import { useReceiptTaxAccounts } from "@gr8books/frontend/products/books/hooks/cash-receipts/useReceiptTaxAccounts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCollectionTypeStore } from "@gr8books/frontend/products/books/hooks/financial-setup/collection-types/useCollectionType";

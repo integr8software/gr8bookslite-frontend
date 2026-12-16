@@ -167,7 +167,7 @@ export function CreditMemoFormPage() {
                     options={page.memoTypeOptions}
                     placeholder="Select Credit Memo Type"
                     searchPlaceholder="Search Credit Memo Type"
-                    emptyMessage="No credit memo types. Add one in Financial Setup > Credit & Debit Memo Maintenance."
+                    emptyMessage="No credit memo types. Add one in Financial Setup > Credit & Debit Types."
                     showSelectedDetails
                     onChange={(value) => page.handleSelectMemoType(String(value))}
                   />

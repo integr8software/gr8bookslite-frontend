@@ -168,7 +168,7 @@ export function DebitMemoFormPage() {
                     options={page.memoTypeOptions}
                     placeholder="Select Debit Memo Type"
                     searchPlaceholder="Search Debit Memo Type"
-                    emptyMessage="No debit memo types. Add one in Financial Setup > Credit & Debit Memo Maintenance."
+                    emptyMessage="No debit memo types. Add one in Financial Setup > Credit & Debit Types."
                     showSelectedDetails
                     onChange={(value) => page.handleSelectMemoType(String(value))}
                   />

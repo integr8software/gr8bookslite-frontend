@@ -307,7 +307,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("maintenance-collection-type", "Collection Types", "CTM", "maintenance.defaultAccount"),
     moduleItem("maintenance-bank-accounts", "Bank Accounts", "BM", "maintenance.bankMasterfile"),
     moduleItem("maintenance-services", "Services", "SM", "maintenance.servicesMaintenance"),
-    moduleItem("maintenance-credit-debit-types", "Credit & Debit Memo Maintenance", "CDM", "maintenance.creditDebitMaintenance"),
+    moduleItem("maintenance-credit-debit-types", "Credit & Debit Types", "CDM", "maintenance.creditDebitMaintenance"),
     moduleItem("maintenance-payment-type", "Payment Methods", "PT", "maintenance.paymentType"),
     moduleItem("maintenance-discounts", "Discounts", "DSM", "maintenance.discount"),
     moduleItem("maintenance-payment-terms", "Payment Terms", "TM", "maintenance.term"),

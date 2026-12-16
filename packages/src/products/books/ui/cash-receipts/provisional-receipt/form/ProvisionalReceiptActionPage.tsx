@@ -29,7 +29,6 @@ import { ProvisionalReceiptEntries } from "@gr8books/frontend/products/books/ui/
 import { calculateProvisionalReceiptTotals, formatProvisionalReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipts/provisional-receipt/ProvisionalReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { ProvisionalReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipts/provisional-receipt/overview/ProvisionalReceiptNotFound";
-import { openProvisionalReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipts/provisional-receipt/reports/ProvisionalReceiptPdf";
 import { ProvisionalReceiptReportPreview } from "@gr8books/frontend/products/books/ui/cash-receipts/provisional-receipt/reports/ProvisionalReceiptReportPreview";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
@@ -288,7 +287,6 @@ function ProvisionalReceiptActionInner<TReceipt>({
         isOpen={isReportPreviewOpen}
         values={receiptForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openProvisionalReceiptPdf(receiptForm.values)}
       />
 
       <PaymentTypeDrawer

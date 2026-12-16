@@ -1,58 +1,55 @@
-import type { AdvancesToSuppliersActionPageState } from "@gr8books/frontend/products/books/types/cash-disbursements/advances-to-suppliers/AdvancesToSuppliersTypes";
-import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
-import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
-import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+"use client";
 
+import toast from "react-hot-toast";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
+import { createAdvancesToSuppliersCustomizedReportData } from "@gr8books/frontend/products/books/data/cash-disbursements/advances-to-suppliers/AdvancesToSuppliersCustomizedReportData";
+import { useCurrentCustomizedReportLayout } from "@gr8books/frontend/products/books/hooks/system-administration/customized-reports/useCurrentCustomizedReportLayout";
+import { createCustomizedReportPreviewHtml, getCustomizedReportPreviewHeight, openCustomizedReportPdf } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportRuntime";
+import type { AdvancesToSuppliersFormValues } from "@gr8books/frontend/products/books/types/cash-disbursements/advances-to-suppliers/AdvancesToSuppliersTypes";
+import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+
+/** Advances to Suppliers Print Preview, rendered from the module's Customized Reports layout. */
 export function AdvancesToSuppliersReportPreview({
   isOpen,
   onClose,
-  onGeneratePdf,
-  page,
+  values,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onGeneratePdf: () => void;
-  page: AdvancesToSuppliersActionPageState;
+  values: AdvancesToSuppliersFormValues;
 }) {
-  const amount = Number(page.values.advancePaymentAmount.replace(/,/g, "")) || 0;
-  const totalPoAmount = Number(page.values.totalPoAmount.replace(/,/g, "")) || 0;
+  const branchUnitId = useAppStore((state) => state.activeBranchId);
+  const companyId = useAppStore((state) => state.activeCompanyId);
+  const company = useWorkspaceCompanyRecord(companyId ? String(companyId) : undefined).data;
+  const currentLayout = useCurrentCustomizedReportLayout("ATS", "cash-disbursements-advances-to-suppliers", isOpen, branchUnitId, companyId);
+  const data = createAdvancesToSuppliersCustomizedReportData(values, company);
+  const isSaved = currentLayout.status === "saved";
+
   return (
     <ReportPreviewDrawer
       isOpen={isOpen}
       eyebrow="Cash disbursement"
       title="Advances to Suppliers Preview"
-      description="Review the supplier advance details before printing."
+      description="Preview the report using its Customized Reports layout."
       onClose={onClose}
-      onGeneratePdf={onGeneratePdf}
+      onGeneratePdf={isSaved ? () => {
+        void openCustomizedReportPdf(currentLayout.layout, data, values.transactionNo || "ATS-draft")
+          .catch((error: unknown) => toast.error(getApiErrorMessage(error, "Unable to generate the advances to suppliers PDF.")));
+      } : undefined}
     >
-      <article className="mx-auto min-w-[48rem] max-w-4xl bg-white p-12 text-darknavy shadow-sm">
-        <div className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-darknavy/55">Gr8Books</p>
-          <h1 className="mt-2 text-2xl font-bold">Advances to Suppliers</h1>
-          <p className="mt-1 text-sm text-darknavy/60">{page.values.transactionNo}</p>
-        </div>
-        <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-5 border-y border-darknavy/10 py-6 text-sm">
-          <ReportValue label="Party" value={`${page.values.partyName} (${page.values.partyCode})`} />
-          <ReportValue label="Document Date" value={formatTransactionDisplayDate(page.values.documentDate)} />
-          <ReportValue label="PO Reference" value={page.values.poReference} />
-          <ReportValue label="Disbursement Type" value={page.values.disbursementType} />
-          <ReportValue label="Basis Amount" value={formatCurrency(totalPoAmount)} />
-          <ReportValue label="Advance Payment Type" value={page.values.advancePaymentType || "Percentage"} />
-          <ReportValue label="Advance Payment (%)" value={`${page.values.advancePaymentPercentage || "0.00"}%`} />
-          <ReportValue label="Amount of Advance Payment" value={formatCurrency(amount)} />
-          <ReportValue label="Status" value={page.values.status} />
-        </dl>
-        <p className="mt-8 text-sm text-darknavy/60">Remarks: {page.values.remarks}</p>
-      </article>
+      {isSaved ? (
+        <iframe
+          title={`Customized advances to suppliers preview for ${values.transactionNo || "draft"}`}
+          srcDoc={createCustomizedReportPreviewHtml(currentLayout.layout, data)}
+          height={getCustomizedReportPreviewHeight(currentLayout.layout, data.items.length)}
+          scrolling="no"
+          className="w-full rounded-lg border border-darknavy/10 bg-slate-100"
+        />
+      ) : (
+        <p className="p-6 text-sm text-darknavy">Loading the Customized Reports layout…</p>
+      )}
     </ReportPreviewDrawer>
-  );
-}
-
-function ReportValue({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs font-semibold uppercase text-darknavy/45">{label}</dt>
-      <dd className="mt-1 font-semibold">{value}</dd>
-    </div>
   );
 }

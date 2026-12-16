@@ -17,7 +17,6 @@ import { AdvancesToSuppliersApprovalAuditSection } from "@gr8books/frontend/prod
 import { AdvancesToSuppliersDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursements/advances-to-suppliers/action/AdvancesToSuppliersDetailsFields";
 import { AdvancesToSuppliersNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursements/advances-to-suppliers/action/AdvancesToSuppliersNotFound";
 import { AdvancesToSuppliersReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursements/advances-to-suppliers/reports/AdvancesToSuppliersReportPreview";
-import { openAdvancesToSuppliersPdf } from "@gr8books/frontend/products/books/ui/cash-disbursements/advances-to-suppliers/reports/AdvancesToSuppliersPdf";
 import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
 import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/project-maintenance/ProjectMaintenanceDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterDrawer";
@@ -122,8 +121,7 @@ export function AdvancesToSuppliersActionPage({ mode }: { mode: AdvancesToSuppli
       <AdvancesToSuppliersReportPreview
         isOpen={page.isPreviewOpen}
         onClose={() => page.setIsPreviewOpen(false)}
-        onGeneratePdf={() => openAdvancesToSuppliersPdf(page.values)}
-        page={page}
+        values={page.values}
       />
     </>
   );

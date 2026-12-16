@@ -479,7 +479,6 @@ export type CashVoucherReportPreviewProps = {
   isOpen: boolean;
   values: CashVoucherFormValues;
   onClose: () => void;
-  onGeneratePdf: () => void;
 };
 
 export type CashVoucherPdfText = string | Array<string | { text: string; bold?: boolean }>;

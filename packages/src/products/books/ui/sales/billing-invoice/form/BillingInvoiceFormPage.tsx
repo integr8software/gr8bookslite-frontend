@@ -19,7 +19,6 @@ import { BillingInvoiceDetailsForm } from "@gr8books/frontend/products/books/ui/
 import { BillingInvoiceFormHeader } from "@gr8books/frontend/products/books/ui/sales/billing-invoice/form/BillingInvoiceFormHeader";
 import { BillingInvoiceEntrySection } from "@gr8books/frontend/products/books/ui/sales/billing-invoice/entries/BillingInvoiceEntrySection";
 import { BillingInvoiceNotFound } from "@gr8books/frontend/products/books/ui/sales/billing-invoice/overview/BillingInvoiceNotFound";
-import { openBillingInvoicePdf } from "@gr8books/frontend/products/books/ui/sales/billing-invoice/reports/BillingInvoicePdf";
 import { BillingInvoiceReportPreview } from "@gr8books/frontend/products/books/ui/sales/billing-invoice/reports/BillingInvoiceReportPreview";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -281,7 +280,6 @@ export function BillingInvoiceFormPage() {
         isOpen={isReportPreviewOpen}
         values={invoiceForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openBillingInvoicePdf(invoiceForm.values)}
       />
       <PartiesDrawer
         isOpen={!isReadonly && isPartyDrawerOpen}

@@ -10,7 +10,6 @@ import { GoodsIssueDetailsForm } from "@gr8books/frontend/products/books/ui/inve
 import { GoodsIssueFormHeader } from "@gr8books/frontend/products/books/ui/inventory/goods-issue/action/GoodsIssueFormHeader";
 import { GoodsIssueEntrySection } from "@gr8books/frontend/products/books/ui/inventory/goods-issue/entries/GoodsIssueEntrySection";
 import { GoodsIssueNotFound } from "@gr8books/frontend/products/books/ui/inventory/goods-issue/overview/GoodsIssueNotFound";
-import { openGoodsIssuePdf } from "@gr8books/frontend/products/books/ui/inventory/goods-issue/reports/GoodsIssuePdf";
 import { GoodsIssueReportPreview } from "@gr8books/frontend/products/books/ui/inventory/goods-issue/reports/GoodsIssueReportPreview";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 
@@ -69,7 +68,6 @@ export function GoodsIssueActionPage() {
         isOpen={isReportPreviewOpen}
         values={issueForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openGoodsIssuePdf(issueForm.values)}
       />
     </>
   );

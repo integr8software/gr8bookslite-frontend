@@ -188,3 +188,10 @@ The Tax Account Defaults module (`TAD`) was removed. Its `TXM` roles are the Tax
 - `nextSiblingCode`: when nothing is free after the last sibling, the first free number at that precision or a finer one (5000000 -> 5100000) before the `-001` suffix.
 - Known limit: when Gemini is rate limited the recommendations fall back to group tags (none for an uploaded chart); the one-click endpoint then fills only the required roles.
 
+## Spotlight tutorials (user decision 2026-12-16)
+
+- Each screen has its own tour, shown once the first time it opens: `AccountingSetupSpotlightTours` in `data/accounting-setup/AccountingSetupSpotlightData.ts`. `accountingSetupTourId` picks the tour from the wizard state.
+- Tour ids: `start` (chart choice), `chartUpload`, `chart`, `defaultAccounts`, `records`, `bankAccounts`, `parties`, `itemCategories`, `review`. The six record group steps share `records` (same grid, shown once).
+- Storage: `gr8booksneo.spotlightTutorial./books/accounting-setup` for `start` (the key of the first tour), and the same key plus `:<tourId>` for the others. No version in the keys.
+- Anchors on each step: `accounting-setup-step-intro`, `accounting-setup-step-actions`, `accounting-setup-step-table`, and `accounting-setup-step-footer` (on `AccountingSetupStepFooter`). Only one step renders at a time, so the ids are shared. A card whose anchor is not on the page is left out when the tour opens.
+- The topbar Sparkles button replays the current screen's tour (`SpotlightTutorialRegistry`).

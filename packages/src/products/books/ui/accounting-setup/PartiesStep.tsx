@@ -56,7 +56,7 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
 
   return (
     <div className={AccountingSetupCardClassName}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Parties</h2>
         <SetupHelp title="Parties">
           Suppliers, customers, employees and members, saved through the Parties import with its own checks. Their receivable and payable accounts
@@ -64,7 +64,7 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
         </SetupHelp>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 grid gap-3 md:grid-cols-2">
         {/* Only the own chart has a workbook. */}
         {wizard.showOwnSteps && (
         <div className="rounded-none border border-black/10 p-4">

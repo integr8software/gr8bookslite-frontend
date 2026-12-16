@@ -48,7 +48,7 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
 
   return (
     <div className={AccountingSetupCardClassName}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Item Categories</h2>
         <SetupHelp title="Item Categories">
           {StandardRecordGroupHints.ITEM_CATEGORIES} New accounts are created at Finish only when you approve them. Nothing is saved until Finish.
@@ -80,7 +80,7 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
         </p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
+      <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
         <input type="search" aria-label="Search item categories" placeholder="Search categories" className={`${control} max-w-xs`} value={search} onChange={(event) => setSearch(event.target.value)} />
         <button type="button" className="underline disabled:opacity-50" disabled={!canCreate} onClick={() => tree.forEach((node) => wizard.toggleCategoryRoot(node.key, true))}>
           Select all
@@ -133,7 +133,7 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
         </p>
       )}
 
-      <ul className="mt-2 divide-y divide-black/10 border-y border-black/10" aria-label="Item category tree">
+      <ul data-spotlight-id="accounting-setup-step-table" className="mt-2 divide-y divide-black/10 border-y border-black/10" aria-label="Item category tree">
         {visibleRoots.length === 0 && <li className="px-2 py-6 text-center text-sm text-black/60">{tree.length === 0 ? "No categories yet." : "No categories match the search."}</li>}
         {visibleRoots.map((node) => (
           <RootRow

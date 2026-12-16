@@ -15,6 +15,7 @@ type AccountingSetupStepFooterProps = {
 export function AccountingSetupStepFooter({ onBack, onSkip, skipLabel = "Skip this step", bare = false, children }: AccountingSetupStepFooterProps) {
   return (
     <div
+      data-spotlight-id="accounting-setup-step-footer"
       className={joinClasses(
         // -bottom-4 offsets the py-4 of the scrolling <main> (AppShell), so no rows show below the bar.
         "sticky -bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 bg-white py-3",

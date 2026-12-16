@@ -22,13 +22,14 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
 
   return (
     <div className={AccountingSetupCardClassName}>
-      <h2 className="text-lg font-semibold">Upload and review your Chart of Accounts</h2>
+      <h2 data-spotlight-id="accounting-setup-step-intro" className="text-lg font-semibold">Upload and review your Chart of Accounts</h2>
       <p className="mt-1 text-sm text-darknavy/70">
         Upload any Excel workbook, such as an export from your old system. AI finds your chart, bank accounts and parties and maps the columns. Review
         the chart below; nothing is saved until you choose Save chart.
       </p>
 
       <label
+        data-spotlight-id="accounting-setup-step-actions"
         className={`mt-4 flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition ${
           dragging ? "border-darknavy bg-darknavy/5" : "border-darknavy/20 hover:border-darknavy/40"
         }`}

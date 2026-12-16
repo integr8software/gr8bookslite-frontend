@@ -65,6 +65,7 @@ const EmployeePartyType: PartyType = "Employee";
 const HomeAddressRole = "home";
 const IndividualClassification: PartyClassification = "Individual";
 const VendorPartyType: PartyType = "Vendor";
+const PartiesFetchPageSize = 500;
 
 export async function fetchPartiesRecords(): Promise<{
   permissions: PartiesPermissions;
@@ -72,19 +73,18 @@ export async function fetchPartiesRecords(): Promise<{
   statistics: PartiesStatistics;
   totalRows: number;
 }> {
-  const response = await partiesControllerFindAllV1({
-    page: 1,
-    pageSize: 500,
-    sortBy: "name",
-    sortDirection: "asc",
-  });
+  const fetchPage = (page: number) => partiesControllerFindAllV1({ page, pageSize: PartiesFetchPageSize, sortBy: "name", sortDirection: "asc" });
+  const response = await fetchPage(1);
+  // Every page is read: the list and the import's duplicate check need all parties, not only the first page.
+  const pageCount = Math.ceil(response.totalRows / PartiesFetchPageSize);
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) => fetchPage(index + 2)));
 
   return {
     permissions: {
       ...EmptyPartyPermissions,
       ...response.permissions,
     },
-    records: response.parties.map(mapApiParty),
+    records: [response, ...rest].flatMap((page) => page.parties.map(mapApiParty)),
     statistics: response.statistics ?? EmptyPartyStatistics,
     totalRows: response.totalRows,
   };
@@ -112,11 +112,13 @@ export async function updatePartiesRecord(record: PartyInformationRecord): Promi
 
 export async function importPartiesRecords(
   records: PartyInformationRecord[],
-  options: { branchUnitId?: number | null } = {},
+  options: { branchUnitId?: number | null; deferEmployeePayable?: boolean } = {},
 ): Promise<PartyInformationRecord[]> {
   const response = await partiesControllerImportPartiesV1({
     branchUnitId: options.branchUnitId ?? undefined,
     parties: records.map((record) => toApiPartyPayload(record, options)),
+    // Accounting Setup only; not in the generated client yet (regenerate Orval to type it).
+    ...(options.deferEmployeePayable ? { deferEmployeePayable: true } : {}),
   });
 
   return response.parties.map(mapApiParty);

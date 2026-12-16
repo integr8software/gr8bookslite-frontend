@@ -43,6 +43,14 @@ export function getDuplicateAccountNameError(accounts: ChartAccount[], values: C
   return duplicateAccount ? "An account with this title already exists under the selected parent." : undefined;
 }
 
+/** Accounting Setup (decision 2026-12-16): a new account never takes a title already used anywhere in the chart. */
+export function getTitleUsedInChartError(accounts: ChartAccount[], values: ChartAccountFormValues, account: ChartAccount | null) {
+  const accountName = normalizeAccountTitle(values.accountName);
+  if (!accountName) return undefined;
+  const used = flattenAccountTree(accounts).find((item) => item.id !== account?.id && normalizeAccountTitle(item.accountName) === accountName);
+  return used ? `An account named ${used.accountName} already exists (${used.accountNumber}). Use it, or change the name.` : undefined;
+}
+
 export function isAccountInformationIncomplete(props: ChartOfAccountsFormProps) {
   return !validateChartAccountInformation(props).success;
 }

@@ -156,22 +156,20 @@ export function CreditMemoFormPage() {
               <FieldShell
                 controlId="credit-memo-type"
                 label="Credit Memo Type"
-                error={page.errors.creditMemoType}
+                error={page.errors.creditDebitTypeId}
                 isRequired
               >
                 <div className="min-w-0">
                   <AppAdvancedDropdown
                     id="credit-memo-type"
-                    value={page.values.creditMemoType}
+                    value={page.values.creditDebitTypeId}
                     readOnly={page.isReadonly}
                     options={page.memoTypeOptions}
                     placeholder="Select Credit Memo Type"
                     searchPlaceholder="Search Credit Memo Type"
-                    emptyMessage="No credit memo types found"
+                    emptyMessage="No credit memo types. Add one in Financial Setup > Credit & Debit Memo Maintenance."
                     showSelectedDetails
-                    onChange={(value) =>
-                      page.updateHeaderField("creditMemoType", String(value))
-                    }
+                    onChange={(value) => page.handleSelectMemoType(String(value))}
                   />
                 </div>
               </FieldShell>

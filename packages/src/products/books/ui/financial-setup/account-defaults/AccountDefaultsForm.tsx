@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -14,6 +14,12 @@ import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks
 import { useAllAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
+import { createSuggestedAccountFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsFormHelpers";
+import { SaveChartAccount } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
+import { ChartOfAccountsScope } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
+import { fetchNewAccountSuggestions } from "@gr8books/frontend/products/books/services/accounting-setup/AccountingSetupApi";
+import type { NewAccountSuggestion } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import type { AccountLevel } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import {
   AccountDefaultsQueryKeys,
   fetchAccountDefaults,
@@ -26,6 +32,8 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/account-defaults/AccountDefaultsTypes";
 
 const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-5";
+// Accounting Setup uses square corners (decision 2026-12-15); the Default Accounts page keeps its own look.
+const wizardCard = "min-w-0 rounded-none border border-black/10 bg-white p-3 sm:p-5";
 
 const roleKey = (role: Pick<AccountDefaultRole, "moduleCode" | "accountRole">) => `${role.moduleCode}:${role.accountRole}`;
 
@@ -45,6 +53,10 @@ type AccountDefaultsFormProps = {
   onSaved?: () => void;
   /** Reports whether a shown account differs from the saved one (unsaved picks or suggestions). */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Wizard: wraps the save action, for example in the setup's sticky step footer. */
+  renderActions?: (actions: ReactNode) => ReactNode;
+  /** Wizard: how many required roles still have no account, as shown on the step card. */
+  onMissingCountChange?: (count: number) => void;
 };
 
 /** Account picker per system role, grouped by section. Used by Default Accounts (tax roles included), Cash Voucher Settings and Accounting Setup. */
@@ -55,6 +67,8 @@ export function AccountDefaultsForm({
   saveLabel = "Save",
   onSaved,
   onDirtyChange,
+  renderActions,
+  onMissingCountChange,
 }: AccountDefaultsFormProps) {
   const queryClient = useQueryClient();
   const accessToken = useAppStore((state) => state.accessToken);
@@ -75,12 +89,16 @@ export function AccountDefaultsForm({
     );
   const isReadonly = !isWizard && !isEditing;
   const [addingRoleKey, setAddingRoleKey] = useState<string | null>(null);
+  const [addingName, setAddingName] = useState("");
 
   const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
-  // A saved account that still fits wins over a suggestion.
-  const valueFor = (role: AccountDefaultRole) =>
-    selected[roleKey(role)] ??
-    (role.account && !role.issue ? role.account.id : (suggestedAccountIds?.[roleKey(role)] ?? role.account?.id ?? ""));
+  // Decision 2026-12-15: a suggestion fills only an empty field. It never replaces a saved account, even one with an issue:
+  // that replacement is offered beside the field and applied only when the user chooses it.
+  const valueFor = (role: AccountDefaultRole) => selected[roleKey(role)] ?? role.account?.id ?? suggestedAccountIds?.[roleKey(role)] ?? "";
+  const replacementFor = (role: AccountDefaultRole) => {
+    const suggested = suggestedAccountIds?.[roleKey(role)];
+    return suggested && role.account && suggested !== role.account.id && selected[roleKey(role)] === undefined ? suggested : null;
+  };
   const sections = useMemo(() => [...new Set(roles.map((role) => role.section))], [roles]);
   const isDirty = roles.some((role) => valueFor(role) !== (role.account?.id ?? ""));
   useEffect(() => {
@@ -101,6 +119,67 @@ export function AccountDefaultsForm({
     },
   });
   const addingRole = roles.find((role) => roleKey(role) === addingRoleKey);
+
+  // One-click accounts for empty roles (decision 2026-12-16): asked once, when the AI picks are in; Chart of Accounts create permission.
+  const [newSuggestions, setNewSuggestions] = useState<NewAccountSuggestion[] | null>(null);
+  const [creatingRoles, setCreatingRoles] = useState<string[]>([]);
+  const missingRoleKeys = roles.filter((role) => role.required && !valueFor(role)).map(roleKey);
+  const missingCount = rolesQuery.data ? missingRoleKeys.length : null;
+  useEffect(() => {
+    if (missingCount !== null) onMissingCountChange?.(missingCount);
+  }, [missingCount, onMissingCountChange]);
+  const canSuggestNew = isWizard && quickAdd.canAdd && Boolean(suggestedAccountIds) && accountsQuery.isSuccess && Boolean(rolesQuery.data);
+  useEffect(() => {
+    if (!canSuggestNew || newSuggestions !== null) return;
+    if (missingRoleKeys.length === 0) {
+      setNewSuggestions([]);
+      return;
+    }
+    setNewSuggestions([]);
+    fetchNewAccountSuggestions(missingRoleKeys)
+      .then(setNewSuggestions)
+      .catch(() => setNewSuggestions([]));
+    // Asked once per form; roles filled later only hide their suggestion.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canSuggestNew, newSuggestions]);
+  const openSuggestions = (newSuggestions ?? []).filter((item) => missingRoleKeys.includes(item.role));
+
+  async function applyNewSuggestion(item: NewAccountSuggestion) {
+    if (item.existingAccountId) {
+      setSelected((current) => ({ ...current, [item.role]: item.existingAccountId! }));
+      return true;
+    }
+    if (!item.parentId || !item.accountType || !item.accountLevel) return false;
+    setCreatingRoles((current) => [...current, item.role]);
+    try {
+      const saved = await SaveChartAccount(
+        createSuggestedAccountFormValues({
+          parentId: item.parentId,
+          accountCode: item.accountCode,
+          accountTitle: item.accountTitle,
+          accountType: item.accountType as AccountType,
+          accountLevel: item.accountLevel as AccountLevel,
+          isPostingAccount: Boolean(item.isPostingAccount),
+        }),
+      );
+      await queryClient.invalidateQueries({ queryKey: ChartOfAccountsScope });
+      await accountsQuery.refetch();
+      setSelected((current) => ({ ...current, [item.role]: saved.id }));
+      return true;
+    } catch (cause) {
+      toast.error(getApiErrorMessage(cause, `Could not create ${item.accountTitle}.`));
+      return false;
+    } finally {
+      setCreatingRoles((current) => current.filter((role) => role !== item.role));
+    }
+  }
+
+  async function applyAllNewSuggestions() {
+    let created = 0;
+    // One at a time, so each new code is checked against the accounts created before it.
+    for (const item of openSuggestions) if (await applyNewSuggestion(item)) created += 1;
+    if (created > 0) toast.success(`${created} account${created === 1 ? "" : "s"} set. Save this step to keep them.`);
+  }
 
   if (rolesQuery.isPending) return <div className="p-6">Loading accounts...</div>;
   if (rolesQuery.error) return <div className="p-6">{getApiErrorMessage(rolesQuery.error, "Could not load the default accounts.")}</div>;
@@ -185,8 +264,23 @@ export function AccountDefaultsForm({
 
   return (
     <div className="grid gap-3" data-tour="account-defaults-form">
+      {openSuggestions.length > 0 && !isReadonly && (
+        <div className="flex flex-wrap items-center gap-2 border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900">
+          <span>
+            AI has {openSuggestions.length} account{openSuggestions.length === 1 ? "" : "s"} for empty fields: existing ones to use, or new ones to add to your chart. Each is shown under its field.
+          </span>
+          <button
+            type="button"
+            className={moduleHeaderActionClassNames.secondary}
+            disabled={creatingRoles.length > 0}
+            onClick={() => void applyAllNewSuggestions()}
+          >
+            Use all suggestions ({openSuggestions.length})
+          </button>
+        </div>
+      )}
       {sections.map((section) => (
-        <div key={section} className={card}>
+        <div key={section} className={isWizard ? wizardCard : card}>
           <h3 className="mb-3 font-semibold">{section}</h3>
           <div className="grid gap-4 md:grid-cols-2">
             {roles
@@ -194,6 +288,9 @@ export function AccountDefaultsForm({
               .map((role) => {
                 const value = valueFor(role);
                 const changed = value !== (role.account?.id ?? "");
+                const replacement = replacementFor(role);
+                const replacementAccount = replacement ? accountsQuery.data?.find((account) => account.accountId === replacement) : undefined;
+                const autoFilled = !role.account && selected[roleKey(role)] === undefined && Boolean(value);
                 return (
                   <div key={roleKey(role)} className="grid min-w-0 gap-1">
                     <label className="flex items-center gap-1 text-sm font-semibold">
@@ -214,11 +311,13 @@ export function AccountDefaultsForm({
                       searchPlaceholder="Search account code or title"
                       emptyMessage="No matching accounts."
                       addAction={
-                        quickAdd.canAdd && role.postingAccount
+                        // Group roles too (QA 2026-12-16): their help text points to Add Account Title.
+                        quickAdd.canAdd
                           ? {
                               label: "Add Account Title",
-                              onClick: () => {
+                              onClick: (searchText) => {
                                 setAddingRoleKey(roleKey(role));
+                                setAddingName(searchText);
                                 quickAdd.openDialog();
                               },
                             }
@@ -227,9 +326,48 @@ export function AccountDefaultsForm({
                       onChange={(next) => setSelected((current) => ({ ...current, [roleKey(role)]: typeof next === "string" ? next : "" }))}
                     />
                     <p className="text-xs text-darknavy/60">{role.description}</p>
+                    {autoFilled && <p className="text-xs text-violet-800">Suggested from your chart; it is saved only when you save this step.</p>}
                     {!changed && role.issue && (
                       <p className="text-xs text-red-600">
                         {role.label} {role.issue}.
+                      </p>
+                    )}
+                    {replacementAccount && !isReadonly && (
+                      <div className="flex flex-wrap items-center gap-2 border border-violet-200 bg-violet-50 px-2 py-1 text-xs text-violet-900">
+                        <span>
+                          Current: {role.account?.accountTitle ?? role.account?.id}. Suggested: {replacementAccount.accountCode} {replacementAccount.accountTitle}.
+                          {role.issue ? ` Reason: the current account ${role.issue}.` : " Reason: it fits this role better by its account group."}
+                        </span>
+                        <button type="button" className="font-semibold underline" onClick={() => setSelected((current) => ({ ...current, [roleKey(role)]: replacementAccount.accountId }))}>
+                          Use suggestion
+                        </button>
+                      </div>
+                    )}
+                    {(() => {
+                      const proposal = !value ? openSuggestions.find((item) => item.role === roleKey(role)) : undefined;
+                      if (!proposal) return null;
+                      const creating = creatingRoles.includes(proposal.role);
+                      return (
+                        <div className="flex flex-wrap items-center gap-2 border border-violet-200 bg-violet-50 px-2 py-1 text-xs text-violet-900">
+                          <span>
+                            {proposal.existingAccountId
+                              ? `Suggested (AI): use ${proposal.accountCode} ${proposal.accountTitle}.`
+                              : `Suggested new (AI): ${proposal.accountCode} ${proposal.accountTitle} under ${proposal.parentCode} ${proposal.parentTitle}.`}
+                          </span>
+                          <button type="button" className="font-semibold underline" disabled={creating} onClick={() => void applyNewSuggestion(proposal)}>
+                            {creating ? "Creating..." : proposal.existingAccountId ? "Use it" : "Create"}
+                          </button>
+                        </div>
+                      );
+                    })()}
+                    {isWizard && role.required && !value && !openSuggestions.some((item) => item.role === roleKey(role)) && (
+                      <p className="text-xs text-black/60">
+                        {/* "No account fits" only when the list is really empty; otherwise the user just has to pick one. */}
+                        {accountsQuery.isFetching
+                          ? "Loading your accounts..."
+                          : optionsFor(role).length > 0
+                            ? "No suggestion fits this role. Choose an account from the list, or use Add Account Title to create one."
+                            : <>No account fits yet. Use Add Account Title in the list to create one, for example &quot;{role.label}&quot;.</>}
                       </p>
                     )}
                   </div>
@@ -238,12 +376,19 @@ export function AccountDefaultsForm({
           </div>
         </div>
       ))}
-      <div className="flex flex-wrap items-center justify-end gap-3">{actions}</div>
+      {renderActions ? renderActions(actions) : <div className="flex flex-wrap items-center justify-end gap-3">{actions}</div>}
       {quickAdd.isDialogOpen && (
         <ChartOfAccountsDrawer
           account={null}
           accounts={quickAdd.accountTree}
-          postingAccountType={(addingRole?.accountType ?? undefined) as AccountType | undefined}
+          postingAccountType={addingRole?.postingAccount ? ((addingRole.accountType ?? undefined) as AccountType | undefined) : undefined}
+          prefill={{
+            ...(addingName ? { accountName: addingName } : {}),
+            ...(addingRole && !addingRole.postingAccount
+              ? { isPostingAccount: false, accountLevel: "", ...(addingRole.accountType ? { accountType: addingRole.accountType as AccountType } : {}) }
+              : {}),
+          }}
+          requireUniqueTitle={isWizard}
           isOpen
           isSaving={quickAdd.isSaving}
           mode="add"

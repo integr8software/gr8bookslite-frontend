@@ -139,6 +139,10 @@ export type ChartOfAccountsDrawerProps = {
   parentAccount?: ChartAccount | null;
   /** Opened from a posting-account picker: the new account must be a posting (Specific) account of this type. */
   postingAccountType?: AccountType;
+  /** Values a new account starts with, for example a group of a role's type or a bank's account code (applied last). */
+  prefill?: Partial<ChartAccountFormValues>;
+  /** Accounting Setup: the title must be new in the whole chart (decision 2026-12-16). */
+  requireUniqueTitle?: boolean;
   saveResetToken?: number;
   onClose: () => void;
   onSave: (values: ChartAccountFormValues) => void;

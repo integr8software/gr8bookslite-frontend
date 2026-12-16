@@ -1,62 +1,60 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { CheckCircle2, Sparkles, Upload } from "lucide-react";
-import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useAccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import {
   AccountingSetupCardClassName,
-  AccountingSetupStepIcons,
-  AccountingSetupSteps,
   OwnChartIncludes,
-  OwnChartStep,
+  RecordGroupStepIds,
+  SetupSteps,
   StandardChartIncludes,
-  StandardChartStep,
-  StandardRecordGroupSteps,
-  StandardSetupStepIcons,
-  StandardSetupSteps,
 } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AccountDefaultsForm } from "@gr8books/frontend/products/books/ui/financial-setup/account-defaults/AccountDefaultsForm";
 import { AccountingSetupSpotlightTutorial } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupSpotlightTutorial";
+import { AccountingSetupLoading } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupLoading";
 import { AccountingSetupStepper } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepper";
 import { BankAccountsStep } from "@gr8books/frontend/products/books/ui/accounting-setup/BankAccountsStep";
 import { ChartUploadStep } from "@gr8books/frontend/products/books/ui/accounting-setup/ChartUploadStep";
 import { PartiesStep } from "@gr8books/frontend/products/books/ui/accounting-setup/PartiesStep";
-import { RecordsStep } from "@gr8books/frontend/products/books/ui/accounting-setup/RecordsStep";
-import { ReviewStep } from "@gr8books/frontend/products/books/ui/accounting-setup/ReviewStep";
-import { StandardRecordGroupStep } from "@gr8books/frontend/products/books/ui/accounting-setup/StandardRecordGroupStep";
-import { StandardReviewStep } from "@gr8books/frontend/products/books/ui/accounting-setup/StandardReviewStep";
+import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
+import { ItemCategoryTreeStep } from "@gr8books/frontend/products/books/ui/accounting-setup/ItemCategoryTreeStep";
+import { RecordGroupStep } from "@gr8books/frontend/products/books/ui/accounting-setup/RecordGroupStep";
+import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
+import { SetupReviewStep } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupReviewStep";
+import { StandardChartStep } from "@gr8books/frontend/products/books/ui/accounting-setup/StandardChartStep";
 
 export function AccountingSetupPage() {
   const wizard = useAccountingSetupWizard();
-  const { status, statusQuery, showOwnSteps, showStandardSteps, currentStep } = wizard;
+  const { status, statusQuery, showOwnSteps, showStandardSteps, showSteps, currentStepId } = wizard;
+  const group = showSteps ? RecordGroupStepIds.find((id) => id === currentStepId) : undefined;
+  const pendingStartOver = wizard.pendingAction?.kind === "startOver";
+  // A new step opens at the top of the wizard; the page keeps no scroll position from the step before.
+  const topRef = useRef<HTMLElement>(null);
+  const isFirstStep = useRef(true);
+  useEffect(() => {
+    if (isFirstStep.current) {
+      isFirstStep.current = false;
+      return;
+    }
+    topRef.current?.scrollIntoView({ block: "start" });
+  }, [currentStepId]);
 
-  if (statusQuery.isPending) return <div className="p-6">Loading accounting setup...</div>;
-  if (statusQuery.error || !status) return <div className="p-6">{getApiErrorMessage(statusQuery.error, "Could not load accounting setup.")}</div>;
+  if (statusQuery.error) return <div className="p-6">{getApiErrorMessage(statusQuery.error, "Could not load accounting setup.")}</div>;
+  if (!status || !wizard.ready) return <AccountingSetupLoading />;
 
   if (!status.canSetUp) {
     return <div className={`${AccountingSetupCardClassName} m-6`}>Your administrator has not finished accounting setup yet.</div>;
   }
 
-  if (status.status === "COMPLETE" && !wizard.result && !wizard.inWizard) {
-    return (
-      <section className="grid gap-3 text-darknavy">
-        <ModuleHeader variant="panel" title="Accounting Setup" titleAs="h1" description="Accounting setup is complete." />
-        <div className={AccountingSetupCardClassName}>
-          <p className="text-sm">Your Chart of Accounts and its default accounts are ready. You can change them at any time.</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link className={moduleHeaderActionClassNames.secondary} href="/books/financial-setup/account-defaults">Default Accounts</Link>
-            <Link className={moduleHeaderActionClassNames.primary} href="/books/dashboard">Go to Dashboard</Link>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  // A finished setup is closed: AccountingSetupGuard sends this page to the dashboard (decision 2026-12-16).
+  if (status.status === "COMPLETE") return <AccountingSetupLoading />;
 
   return (
-    <section className="grid min-w-0 gap-5 text-black">
+    <section ref={topRef} className="accounting-setup grid min-w-0 scroll-mt-4 gap-5 text-black">
       <AccountingSetupSpotlightTutorial />
       <div data-spotlight-id="accounting-setup-header" className="grid gap-1">
         <h1 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">Let&apos;s set up your books</h1>
@@ -78,38 +76,39 @@ export function AccountingSetupPage() {
       )}
 
       <AccountingSetupStepper
-        labels={showStandardSteps ? StandardSetupSteps : AccountingSetupSteps}
-        icons={showStandardSteps ? StandardSetupStepIcons : AccountingSetupStepIcons}
-        currentIndex={wizard.stepperIndex}
+        labels={SetupSteps.map((step) => step.label)}
+        icons={SetupSteps.map((step) => step.icon)}
+        currentIndex={wizard.currentIndex}
         issues={wizard.stepIssues}
         canSelect={wizard.canOpenStep}
         onSelect={wizard.goToStep}
       />
       <AppDialog
-        isOpen={wizard.pendingStepIndex !== null}
+        isOpen={wizard.pendingAction !== null}
         isPending={wizard.busy === "reset"}
-        {...(wizard.isStartOver
+        {...(pendingStartOver
           ? {
               title: "Start over?",
-              description: "This deletes the saved Chart of Accounts and its Default Accounts so you can choose a chart again.",
+              description:
+                "This deletes the saved Chart of Accounts and its Default Accounts so you can choose a chart again. Bank accounts and parties already saved are not deleted; while they use the chart, start over is refused.",
               confirmLabel: "Delete and start over",
               tone: "danger" as const,
             }
           : { title: "Leave without saving?", description: "Your changes on this step are not saved yet.", confirmLabel: "Leave" })}
-        onCancel={wizard.cancelLeaveStep}
-        onConfirm={wizard.confirmLeaveStep}
+        onCancel={wizard.cancelPendingAction}
+        onConfirm={wizard.confirmPendingAction}
       />
 
-      {!showOwnSteps && !showStandardSteps && (
+      {!showSteps && (
         <div className="grid gap-2">
           <h2 className="text-lg font-semibold text-black">How would you like to start?</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <div className={`${AccountingSetupCardClassName} flex flex-col gap-4`} data-spotlight-id="accounting-setup-standard">
               <div className="flex items-start justify-between gap-3">
-                <span className="flex size-12 items-center justify-center rounded-xl bg-skyblue/15 text-black">
+                <span className="flex size-12 items-center justify-center bg-skyblue/15 text-black">
                   <Sparkles aria-hidden className="size-6" />
                 </span>
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Quickest · ready-made chart</span>
+                <span className="bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Quickest · ready-made chart</span>
               </div>
               <div>
                 <h3 className="text-xl font-semibold text-black">Use the standard Chart of Accounts</h3>
@@ -134,10 +133,10 @@ export function AccountingSetupPage() {
             </div>
             <div className={`${AccountingSetupCardClassName} flex flex-col gap-4`} data-spotlight-id="accounting-setup-own">
               <div className="flex items-start justify-between gap-3">
-                <span className="flex size-12 items-center justify-center rounded-xl bg-black/5 text-black">
+                <span className="flex size-12 items-center justify-center bg-black/5 text-black">
                   <Upload aria-hidden className="size-6" />
                 </span>
-                <span className="rounded-full bg-black/5 px-3 py-1 text-xs font-semibold text-black/70">Guided · 6 steps</span>
+                <span className="bg-black/5 px-3 py-1 text-xs font-semibold text-black/70">Guided · your own file</span>
               </div>
               <div>
                 <h3 className="text-xl font-semibold text-black">Use my own Chart of Accounts</h3>
@@ -164,77 +163,59 @@ export function AccountingSetupPage() {
         </div>
       )}
 
-      {showOwnSteps && currentStep === OwnChartStep.chart && <ChartUploadStep wizard={wizard} />}
+      {showOwnSteps && currentStepId === "chart" && (wizard.hasChart ? <StandardChartStep wizard={wizard} /> : <ChartUploadStep wizard={wizard} />)}
+      {showStandardSteps && currentStepId === "chart" && <StandardChartStep wizard={wizard} />}
 
-      {showOwnSteps && currentStep === OwnChartStep.defaultAccounts && (
+      {showSteps && currentStepId === "defaultAccounts" && (
         <>
           <div className={AccountingSetupCardClassName}>
-            <h2 className="text-lg font-semibold">Default Accounts</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold">Default Accounts</h2>
+              <SetupHelp title="Default Accounts">
+                The account each module uses: cash (Cash on Hand and Cash in Bank groups, Petty Cash Fund and Revolving Fund), discounts, item
+                categories, parties and taxes. This step cannot be skipped: accounts marked * are required before the next steps open. The Cash in Bank Group is used to suggest
+                bank accounts. Suggestions only fill empty fields; a suggestion that replaces an account waits for you to apply it.
+              </SetupHelp>
+            </div>
             <p className="mt-1 text-sm text-black/70">
-              Choose the account each module uses, including the accounts used to post VAT and withholding taxes. Accounts marked * are
-              required.{" "}
-              {wizard.recommendationsLoading
-                ? "Getting suggestions from your chart..."
-                : wizard.recommendations?.source === "AI"
-                  ? "AI suggestions are filled in; check them before saving."
-                  : wizard.recommendations
-                    ? "Suggestions from your account groups are filled in; check them before saving."
-                    : ""}
+              {showStandardSteps
+                ? "The standard chart filled these in. Check them and change any you need."
+                : wizard.recommendationsLoading
+                  ? "Getting suggestions from your chart..."
+                  : wizard.recommendationsError
+                    ? "Suggestions are not available right now. Choose each account yourself."
+                    : wizard.recommendations?.source === "AI"
+                      ? "AI suggestions fill the empty fields; check them before saving."
+                      : wizard.recommendations
+                        ? "Suggestions from your account groups fill the empty fields; check them before saving."
+                        : "Choose the account each module uses."}
             </p>
           </div>
           <AccountDefaultsForm
-            key={`${currentStep}-${wizard.recommendations ? "suggested" : "plain"}`}
+            key={showStandardSteps ? "standard-default-accounts" : `own-default-accounts-${wizard.recommendations ? "suggested" : "plain"}`}
             // The wizard's Default Accounts step also sets Cash on Hand (edited later in Cash Voucher Settings).
             scope="setup"
             mode="wizard"
-            suggestedAccountIds={wizard.suggestedAccountIds}
+            suggestedAccountIds={showOwnSteps && wizard.recommendations ? wizard.suggestedAccountIds : undefined}
             saveLabel="Save and continue"
             onDirtyChange={wizard.setStepDirty}
-            onSaved={() => {
-              void wizard.refreshStatus();
-              wizard.setStep(currentStep + 1);
-            }}
+            onMissingCountChange={wizard.setDefaultAccountsLiveMissing}
+            onSaved={() => void wizard.continueAfterDefaultAccounts()}
+            renderActions={(actions) => (
+              // No skip (decision 2026-12-16): the steps after this one open once every required account is saved.
+              <AccountingSetupStepFooter bare onBack={() => wizard.goToStepId("chart")}>
+                {actions}
+              </AccountingSetupStepFooter>
+            )}
           />
         </>
       )}
 
-      {showOwnSteps && currentStep === OwnChartStep.records && <RecordsStep wizard={wizard} />}
-      {showOwnSteps && currentStep === OwnChartStep.bankAccounts && <BankAccountsStep wizard={wizard} />}
-      {showOwnSteps && currentStep === OwnChartStep.parties && <PartiesStep wizard={wizard} />}
-      {showOwnSteps && currentStep === OwnChartStep.review && <ReviewStep wizard={wizard} />}
-
-      {showStandardSteps && currentStep === StandardChartStep.defaultAccounts && (
-        <>
-          <div className={AccountingSetupCardClassName}>
-            <h2 className="text-lg font-semibold">Default Accounts</h2>
-            <p className="mt-1 text-sm text-black/70">
-              The standard chart filled in the account each module uses, including the accounts used to post VAT and withholding taxes. Check
-              them and change any you need. Accounts marked * are required.
-            </p>
-          </div>
-          <AccountDefaultsForm
-            key="standard-default-accounts"
-            scope="setup"
-            mode="wizard"
-            saveLabel="Save and continue"
-            onDirtyChange={wizard.setStepDirty}
-            onSaved={() => {
-              void wizard.refreshStatus();
-              wizard.setStep(currentStep + 1);
-            }}
-          />
-        </>
-      )}
-      {showStandardSteps && StandardRecordGroupSteps[currentStep - StandardChartStep.firstGroup] && (
-        <StandardRecordGroupStep
-          key={currentStep}
-          wizard={wizard}
-          group={StandardRecordGroupSteps[currentStep - StandardChartStep.firstGroup]}
-        />
-      )}
-      {showStandardSteps && currentStep === StandardChartStep.bankAccounts && <BankAccountsStep wizard={wizard} />}
-      {showStandardSteps && currentStep === StandardChartStep.parties && <PartiesStep wizard={wizard} />}
-      {showStandardSteps && currentStep === StandardChartStep.review && <StandardReviewStep wizard={wizard} />}
+      {group && <RecordGroupStep key={group} wizard={wizard} group={group} />}
+      {showSteps && currentStepId === "bankAccounts" && <BankAccountsStep wizard={wizard} />}
+      {showSteps && currentStepId === "parties" && <PartiesStep wizard={wizard} />}
+      {showSteps && currentStepId === "ITEM_CATEGORIES" && <ItemCategoryTreeStep wizard={wizard} />}
+      {showSteps && currentStepId === "review" && <SetupReviewStep wizard={wizard} />}
     </section>
   );
 }

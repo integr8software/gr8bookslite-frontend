@@ -24,6 +24,9 @@ import {
 } from "@gr8books/frontend/products/books/data/parties/PartiesAddressData";
 import type { PartyAddressRole } from "@gr8books/frontend/products/books/data/parties/PartiesAddressData";
 import type {
+  PartyAccountingAccountField,
+  PartyAccountingAccountOption,
+  PartyAccountingAccountOptions,
   PartyAddress,
   PartyClassification,
   PartyImportCellErrors,
@@ -903,9 +906,18 @@ function getImportedPartyAddressByRole(
 export function validatePartyImportRows(
   rows: PartyImportPreviewRow[],
   existingPartyIdentities: ReturnType<typeof createExistingPartyIdentityMap>,
+  options: {
+    accountOptions?: PartyAccountingAccountOptions;
+    allowBlankAddress?: boolean;
+    defaultEmployeePayableAccount?: string;
+    deferEmployeePayable?: boolean;
+  } = {},
 ) {
+  // No account lists yet (still loading or no Default Accounts): skip the check rather than flag every account.
+  const accountOptions = options.accountOptions && Object.values(options.accountOptions).some((list) => list.length > 0) ? options.accountOptions : null;
   const importedCodeCounts = new Map<string, number>();
-  const importedNameCounts = new Map<string, number>();
+  // Codes per name, so a duplicate row can name the other rows (decision 2026-12-16: both stay invalid, with a clear fix).
+  const importedNameCodes = new Map<string, string[]>();
 
   rows.forEach((row) => {
     const normalizedCode = normalizePartyIdentity(row.party.partyCodeNo);
@@ -915,7 +927,7 @@ export function validatePartyImportRows(
       importedCodeCounts.set(normalizedCode, (importedCodeCounts.get(normalizedCode) ?? 0) + 1);
     }
     if (normalizedName) {
-      importedNameCounts.set(normalizedName, (importedNameCounts.get(normalizedName) ?? 0) + 1);
+      importedNameCodes.set(normalizedName, [...(importedNameCodes.get(normalizedName) ?? []), row.party.partyCodeNo.trim() || `row ${row.rowNumber}`]);
     }
   });
 
@@ -1003,9 +1015,16 @@ export function validatePartyImportRows(
         `Party already exists: ${existingPartyIdentities.names.get(normalizedName)}.`,
       ];
     }
-    if (normalizedName && (importedNameCounts.get(normalizedName) ?? 0) > 1) {
+    const sameNameCodes = normalizedName ? (importedNameCodes.get(normalizedName) ?? []) : [];
+    if (sameNameCodes.length > 1) {
       const field = row.party.classification === "Individual" ? "lastName" : "partyName";
-      cellErrors[field] = [...(cellErrors[field] ?? []), "Duplicate party name in import."];
+      const ownCode = row.party.partyCodeNo.trim() || `row ${row.rowNumber}`;
+      const others = [...sameNameCodes];
+      others.splice(others.indexOf(ownCode), 1);
+      cellErrors[field] = [
+        ...(cellErrors[field] ?? []),
+        `Duplicate party name in this file (also ${others.join(", ")}). Keep one row, or rename it.`,
+      ];
     }
 
     if (row.party.atcCode && !isAtcCodeLike(row.party.atcCode)) {
@@ -1052,7 +1071,26 @@ export function validatePartyImportRows(
       ];
     }
 
-    validateImportedPartyAddresses(row.party, cellErrors, cellWarnings);
+    // The backend requires it for employees (a Disbursement Type). Accounting Setup defers it: Finish assigns the default.
+    if (
+      row.party.partyTypes.includes("Employee") &&
+      !row.party.employeePayableAccount.trim() &&
+      !options.defaultEmployeePayableAccount &&
+      !options.deferEmployeePayable
+    ) {
+      cellErrors.employeePayableAccount = ["Default Employee Payable Account is required. Add an Employee Payable disbursement type, or enter one here."];
+    }
+
+    // A named account must exist; blank uses the Default Account (decision 2026-12-16).
+    if (accountOptions) {
+      getPartyImportAccountFields(row.party.partyTypes).forEach((field) => {
+        if (row.party[field].trim() && !findPartyImportAccountOption(row.party[field], accountOptions[field])) {
+          cellErrors[field] = [...(cellErrors[field] ?? []), "Account not found. Choose one from the list, or leave blank to use the Default Account."];
+        }
+      });
+    }
+
+    validateImportedPartyAddresses(row.party, cellErrors, cellWarnings, options.allowBlankAddress);
 
     return { ...row, cellErrors, cellWarnings, rowErrors };
   });
@@ -1065,15 +1103,54 @@ export function partyImportRowHasErrors(row: PartyImportPreviewRow) {
   );
 }
 
+/** Account fields a party keeps for its types; the backend clears the others. */
+export function getPartyImportAccountFields(partyTypes: PartyType[]): PartyAccountingAccountField[] {
+  return [
+    ...(partyTypes.includes("Customer") ? (["defaultReceivableAccount", "customerAdvanceAccount"] as const) : []),
+    ...(partyTypes.includes("Vendor") ? (["defaultPayableAccount", "vendorAdvanceAccount"] as const) : []),
+    ...(partyTypes.includes("Employee") ? (["employeePayableAccount"] as const) : []),
+  ];
+}
+
+/** Matches an imported account cell by id, number, name or "number - name", ignoring case and punctuation. */
+export function findPartyImportAccountOption(value: string, options: PartyAccountingAccountOption[]) {
+  const normalizedValue = normalizeAccountLookupValue(value);
+
+  if (!normalizedValue) return undefined;
+
+  return options.find((option) =>
+    [option.id, option.accountNumber, option.accountName, `${option.accountNumber} ${option.accountName}`, formatPartyImportAccountOption(option)].some(
+      (candidate) => normalizeAccountLookupValue(candidate) === normalizedValue,
+    ),
+  );
+}
+
+export function formatPartyImportAccountOption(option: PartyAccountingAccountOption) {
+  return `${option.accountNumber} - ${option.accountName}`;
+}
+
+function normalizeAccountLookupValue(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
 function validateImportedPartyAddresses(
   party: Omit<PartyInformationRecord, "id" | "createdAt" | "updatedAt">,
   cellErrors: PartyImportCellErrors,
   cellWarnings: PartyImportCellWarnings,
+  allowBlankAddress = false,
 ) {
   const addresses = party.addresses.length > 0 ? party.addresses : [party.address];
 
   addresses.forEach((address, index) => {
     const fieldMap = getPartyImportAddressFieldMap(address, index);
+    const blank = [address.addressLine1, address.addressLine2, address.barangay, address.cityMunicipality, address.province].every((value) => !value.trim());
+    if (allowBlankAddress && blank) {
+      cellWarnings[fieldMap.barangay] = ["No address in your file. You can complete it after import."];
+      return;
+    }
 
     if (!address.addressLine1.trim()) {
       cellWarnings[fieldMap.addressLine1] = [

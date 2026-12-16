@@ -1,17 +1,26 @@
 import type { ReactNode } from "react";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 
 type AccountingSetupStepFooterProps = {
   onBack?: () => void;
   onSkip?: () => void;
   skipLabel?: string;
+  /** Outside a step card (Default Accounts): its own border and corners instead of the card's edge. */
+  bare?: boolean;
   children?: ReactNode;
 };
 
-/** Back on the left; Skip and the step's main action on the right. Stays in view while long previews scroll. */
-export function AccountingSetupStepFooter({ onBack, onSkip, skipLabel = "Skip this step", children }: AccountingSetupStepFooterProps) {
+/** Back on the left; Skip and the step's main action on the right. Stays in view while long steps scroll. */
+export function AccountingSetupStepFooter({ onBack, onSkip, skipLabel = "Skip this step", bare = false, children }: AccountingSetupStepFooterProps) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+    <div
+      className={joinClasses(
+        // -bottom-4 offsets the py-4 of the scrolling <main> (AppShell), so no rows show below the bar.
+        "sticky -bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 bg-white py-3",
+        bare ? "rounded-xl border border-black/10 px-4 shadow-sm sm:px-6" : "-mx-4 mt-4 border-t border-black/10 px-4 sm:-mx-6 sm:px-6",
+      )}
+    >
       <div>
         {onBack && (
           <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
@@ -21,7 +30,7 @@ export function AccountingSetupStepFooter({ onBack, onSkip, skipLabel = "Skip th
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {onSkip && (
-          <button type="button" className="text-sm font-medium text-darknavy/70 underline" onClick={onSkip}>
+          <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onSkip}>
             {skipLabel}
           </button>
         )}

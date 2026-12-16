@@ -34,8 +34,8 @@ export async function fetchDisbursementTypes(kind: DisbursementTypeMaintenanceKi
         response.statistics?.inactiveDefaultAccounts ?? disbursementTypes.filter((account) => account.status === "Inactive").length,
       expenseDisbursementTypes:
         response.statistics?.expenseDefaultAccounts ?? disbursementTypes.filter((account) => account.type === "EXPENSE").length,
-      collectionDisbursementTypes:
-        response.statistics?.collectionDefaultAccounts ?? disbursementTypes.filter((account) => account.type === "COLLECTION").length,
+      // A disbursement type is always EXPENSE; the backend sends collectionDefaultAccounts as 0.
+      collectionDisbursementTypes: response.statistics?.collectionDefaultAccounts ?? 0,
     },
     permissions: {
       canView: response.permissions?.canView ?? false,
@@ -118,7 +118,6 @@ function toApiPayload(account: DisbursementType | DisbursementTypeFormValues): D
     defaultAccountName: account.disbursementTypeName.trim(),
     description: account.description.trim(),
     status: mapStatusToApi(account.status),
-    accountSetupMode: "EXISTING",
     expenseCoaId: account.expenseCoaId || "",
   };
 }

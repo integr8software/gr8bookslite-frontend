@@ -19,12 +19,17 @@ export function useServiceInvoiceAccountContext(partyCode: string): ServiceInvoi
 	return useMemo(() => {
 		const postingAccounts = postingAccountsQuery.data ?? [];
 		const revenueByService = new Map(
-			services
-				.filter((service) => service.revenueAccountCode)
-				.map((service) => [
-					service.serviceName.trim().toLowerCase(),
-					{ accountCode: service.revenueAccountCode, accountTitle: service.revenueAccountTitle || service.revenueAccountCode },
-				]),
+			// Purchase services have no revenue account; only sales services post revenue.
+			services.flatMap((service) =>
+				service.revenueAccountCode
+					? [
+							[
+								service.serviceName.trim().toLowerCase(),
+								{ accountCode: service.revenueAccountCode, accountTitle: service.revenueAccountTitle || service.revenueAccountCode },
+							] as const,
+						]
+					: [],
+			),
 		);
 
 		return {

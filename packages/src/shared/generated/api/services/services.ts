@@ -30,7 +30,6 @@ import type {
   ServiceMaintenanceAccountOptionsResponseDto,
   ServiceMaintenanceContainerResponseDto,
   ServiceMaintenanceListResponseDto,
-  ServiceMaintenanceNextAccountCodeResponseDto,
   ServiceMaintenanceOptionsResponseDto,
   ServicesControllerFindAllV1Params,
   ServicesControllerFindOptionsByTypeV1Params,
@@ -491,98 +490,6 @@ export function useServicesControllerGetAccountOptionsV1<TData = Awaited<ReturnT
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getServicesControllerGetAccountOptionsV1QueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
- * @summary Get next service account code
- */
-export const servicesControllerGetNextAccountCodeV1 = (
-
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<ServiceMaintenanceNextAccountCodeResponseDto>(
-      {url: `/api/v1/financial-setup/services/next-account-code`, method: 'GET', signal
-    },
-      options);
-    }
-
-
-
-
-export const getServicesControllerGetNextAccountCodeV1QueryKey = () => {
-    return [
-    `/api/v1/financial-setup/services/next-account-code`
-    ] as const;
-    }
-
-
-export const getServicesControllerGetNextAccountCodeV1QueryOptions = <TData = Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getServicesControllerGetNextAccountCodeV1QueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>> = ({ signal }) => servicesControllerGetNextAccountCodeV1(requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ServicesControllerGetNextAccountCodeV1QueryResult = NonNullable<Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>>
-export type ServicesControllerGetNextAccountCodeV1QueryError = unknown
-
-
-export function useServicesControllerGetNextAccountCodeV1<TData = Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>,
-          TError,
-          Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useServicesControllerGetNextAccountCodeV1<TData = Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>,
-          TError,
-          Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useServicesControllerGetNextAccountCodeV1<TData = Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get next service account code
- */
-
-export function useServicesControllerGetNextAccountCodeV1<TData = Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof servicesControllerGetNextAccountCodeV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getServicesControllerGetNextAccountCodeV1QueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

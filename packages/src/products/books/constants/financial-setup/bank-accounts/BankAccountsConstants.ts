@@ -165,3 +165,6 @@ export const BankImportFieldOrder: BankImportColumnId[] = [
   "accountCode",
   "status",
 ];
+
+/** Longest check number a series may print; the backend uses the same limit (decision 2026-12-16). */
+export const MaxSeriesDigits = 20;

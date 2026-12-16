@@ -2,8 +2,6 @@ import {
   ArrowLeftRight,
   BriefcaseBusiness,
   CheckCheck,
-  ClipboardList,
-  FileSpreadsheet,
   HandCoins,
   Landmark,
   ListTree,
@@ -15,45 +13,72 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
-import type { ChartGroupOptions, StandardRecordGroup, WorkbookSheetKind } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import type { ChartGroupOptions, ItemCategoryAccountField, SetupRecordKind, SetupStepId, StandardRecordGroup, WorkbookSheetKind } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
-/** Steps after "Choose a chart" when the company brings its own chart. */
-export const OwnChartSteps = [
-  "Upload and review chart",
-  "Default Accounts",
-  "Records",
-  "Bank Accounts",
-  "Parties",
-  "Review and finish",
-] as const;
+/** Where a finished setup sends users; the setup page is closed once setup is complete. */
+export const DashboardHref = "/books/dashboard";
+/** Set by Finish, read once by the dashboard's welcome dialog (decision 2026-12-16). */
+export const AccountingSetupWelcomeStorageKey = "gr8booksneo.accountingSetupWelcome";
 
-/** Every step shown in the Accounting Setup stepper: "Choose a chart", then the own-chart steps. */
-export const AccountingSetupSteps = ["Choose a chart", ...OwnChartSteps] as const;
-
-/** Stepper card icons, one per entry of AccountingSetupSteps. */
-export const AccountingSetupStepIcons: readonly LucideIcon[] = [
-  ListTree,
-  FileSpreadsheet,
-  Settings2,
-  ClipboardList,
-  Landmark,
-  Users,
-  CheckCheck,
-];
-
-/** Labels of the default record groups the standard chart can add. */
-export const StandardRecordGroupLabels: Record<StandardRecordGroup, string> = {
-  SERVICES: "Services",
-  DISBURSEMENT_TYPES: "Disbursement Types",
-  CASH_ADVANCE_TYPES: "Cash Advance Types",
-  COLLECTION_TYPES: "Collection Types",
-  ITEM_CATEGORIES: "Item Categories",
-  DISCOUNTS: "Discounts",
-  CREDIT_DEBIT_TYPES: "Debit & Credit Types",
+/** What each record group step explains in its (?) help. */
+export const StandardRecordGroupHints: Record<StandardRecordGroup, string> = {
+  DISBURSEMENT_TYPES:
+    "Reasons for paying out money. Each one links to any active posting account: an expense, Accounts Payable for supplier payments, or an employee advance account.",
+  COLLECTION_TYPES:
+    "Reasons for receiving money other than sales. Each one links to any active posting account, for example a revenue account or Accounts Receivable for customer collections.",
+  SERVICES: "Services you sell. Each one links to a Revenue posting account, as the Services module requires.",
+  CREDIT_DEBIT_TYPES: "Reasons for credit and debit memos. Each row makes a memo type of its kind, with its purpose and default account.",
+  CASH_ADVANCE_TYPES: "Reasons for cash advances. They start with your Employee Advances account; change it on any row.",
+  ITEM_CATEGORIES:
+    "Item categories as a tree. A top-level category gets its Inventory, Sales, Cost of Sales and Expense accounts; its sub-categories use the same accounts.",
+  DISCOUNTS: "Sales and purchase discounts. The Discounts module creates each discount's account under the Sales or Purchase Discount Group.",
 };
 
-/** One standard-chart step per record group, in step order. Cash Advance Types follow Disbursement Types, which hold their account. */
-export const StandardRecordGroupSteps: readonly StandardRecordGroup[] = [
+/** The wizard's 12 steps, in order, on both paths (decision 2026-12-15). Step 1 holds the chart choice and the chart review. */
+export const SetupSteps: ReadonlyArray<{ id: SetupStepId; label: string; icon: LucideIcon }> = [
+  { id: "chart", label: "Chart of Accounts", icon: ListTree },
+  { id: "defaultAccounts", label: "Default Accounts", icon: Settings2 },
+  { id: "DISBURSEMENT_TYPES", label: "Disbursement Types", icon: Receipt },
+  { id: "COLLECTION_TYPES", label: "Collection Types", icon: Wallet },
+  { id: "SERVICES", label: "Service Types", icon: BriefcaseBusiness },
+  { id: "CREDIT_DEBIT_TYPES", label: "Credit and Debit Types", icon: ArrowLeftRight },
+  { id: "CASH_ADVANCE_TYPES", label: "Cash Advance Types", icon: HandCoins },
+  { id: "bankAccounts", label: "Bank Accounts", icon: Landmark },
+  { id: "parties", label: "Parties", icon: Users },
+  { id: "ITEM_CATEGORIES", label: "Item Categories", icon: Shapes },
+  { id: "DISCOUNTS", label: "Discounts", icon: Percent },
+  { id: "review", label: "Review and Finish", icon: CheckCheck },
+];
+
+export const SetupStepIds = SetupSteps.map((step) => step.id);
+
+/** Position of a step in SetupSteps. */
+export const setupStepIndex = (id: SetupStepId) => SetupStepIds.indexOf(id);
+
+/** The step before or after the given one; null at either end. */
+export const adjacentSetupStep = (id: SetupStepId, offset: 1 | -1): SetupStepId | null => SetupStepIds[setupStepIndex(id) + offset] ?? null;
+
+/** Record group steps shown by RecordGroupStep (Item Categories has its own tree step). */
+export const RecordGroupStepIds: readonly StandardRecordGroup[] = ["DISBURSEMENT_TYPES", "COLLECTION_TYPES", "SERVICES", "CREDIT_DEBIT_TYPES", "CASH_ADVANCE_TYPES", "DISCOUNTS"];
+
+/** Labels of the record groups, as their steps name them. */
+export const StandardRecordGroupLabels: Record<StandardRecordGroup, string> = {
+  DISBURSEMENT_TYPES: "Disbursement Types",
+  COLLECTION_TYPES: "Collection Types",
+  SERVICES: "Service Types",
+  CREDIT_DEBIT_TYPES: "Credit and Debit Types",
+  CASH_ADVANCE_TYPES: "Cash Advance Types",
+  ITEM_CATEGORIES: "Item Categories",
+  DISCOUNTS: "Discounts",
+};
+
+/**
+ * Drafts saved before 2026-12-15 kept a step number (index after "Choose a chart") in the old order:
+ * chart, Default Accounts, Disbursement, Cash Advance, Collection, Services, Discounts, Item Categories, Debit & Credit, Banks, Parties, Review.
+ */
+export const LegacySetupStepIds: readonly SetupStepId[] = [
+  "chart",
+  "defaultAccounts",
   "DISBURSEMENT_TYPES",
   "CASH_ADVANCE_TYPES",
   "COLLECTION_TYPES",
@@ -61,53 +86,68 @@ export const StandardRecordGroupSteps: readonly StandardRecordGroup[] = [
   "DISCOUNTS",
   "ITEM_CATEGORIES",
   "CREDIT_DEBIT_TYPES",
+  "bankAccounts",
+  "parties",
+  "review",
 ];
 
-/** What each record group step explains above its list. */
-export const StandardRecordGroupHints: Record<StandardRecordGroup, string> = {
-  DISBURSEMENT_TYPES: "Expense payments, each linked to its expense account in the standard chart.",
-  CASH_ADVANCE_TYPES: "Reasons for cash advances. They use the Advances To Employees disbursement type's account.",
-  COLLECTION_TYPES: "Non-sales collections, each linked to its revenue account.",
-  SERVICES: "Services you sell, each linked to its revenue account.",
-  DISCOUNTS: "Sales and purchase discounts, each linked to its discount account.",
-  ITEM_CATEGORIES: "Top-level item categories. Each one brings its sub-categories with it.",
-  CREDIT_DEBIT_TYPES: "Reasons for credit and debit memos.",
+/** The record kind each record step holds. */
+export const RecordKindByGroup: Record<StandardRecordGroup, SetupRecordKind> = {
+  DISBURSEMENT_TYPES: "disbursementTypes",
+  CASH_ADVANCE_TYPES: "cashAdvanceTypes",
+  COLLECTION_TYPES: "collectionTypes",
+  SERVICES: "services",
+  DISCOUNTS: "discounts",
+  ITEM_CATEGORIES: "itemCategories",
+  CREDIT_DEBIT_TYPES: "creditDebitTypes",
 };
 
-/** Steps after "Choose a chart" when the company uses the standard chart. */
-export const StandardChartSteps = [
-  "Default Accounts",
-  ...StandardRecordGroupSteps.map((group) => StandardRecordGroupLabels[group]),
-  "Bank Accounts",
-  "Parties",
-  "Review and finish",
-] as const;
+/** Module whose create permission each record kind needs (the backend checks the same in each module). */
+export const RecordModuleCodes: Record<SetupRecordKind, string> = {
+  disbursementTypes: "DTM",
+  collectionTypes: "CTM",
+  services: "SM",
+  creditDebitTypes: "CDM",
+  cashAdvanceTypes: "CATM",
+  itemCategories: "IC",
+  discounts: "DSM",
+};
 
-export const StandardChartStep = {
-  defaultAccounts: 0,
-  /** Step of StandardRecordGroupSteps[0]; the other groups follow in order. */
-  firstGroup: 1,
-  bankAccounts: 1 + StandardRecordGroupSteps.length,
-  parties: 2 + StandardRecordGroupSteps.length,
-  review: 3 + StandardRecordGroupSteps.length,
-} as const;
+/**
+ * The accounts a top-level item category posts to, as the backend preview labels them (its title prefixes) and as Finish sends
+ * a picked account (decision 2026-12-16).
+ */
+export const ItemCategoryAccountRoles = [
+  { label: "Inventory", field: "inventoryAccountId", accountType: "ASSET" },
+  { label: "Sales", field: "salesAccountId", accountType: "REVENUE" },
+  { label: "Cost of Sales", field: "costOfSalesAccountId", accountType: "EXPENSE" },
+  { label: "Expense", field: "expenseAccountId", accountType: "EXPENSE" },
+] as const satisfies ReadonlyArray<{ label: string; field: ItemCategoryAccountField; accountType: string }>;
 
-/** Stepper for the standard chart: "Choose a chart", then its steps. */
-export const StandardSetupSteps = ["Choose a chart", ...StandardChartSteps] as const;
-export const StandardSetupStepIcons: readonly LucideIcon[] = [
-  ListTree,
-  Settings2,
-  Receipt,
-  HandCoins,
-  Wallet,
-  BriefcaseBusiness,
-  Percent,
-  Shapes,
-  ArrowLeftRight,
-  Landmark,
-  Users,
-  CheckCheck,
-];
+export const ItemCategoryAccountFields: readonly ItemCategoryAccountField[] = ItemCategoryAccountRoles.map((role) => role.field);
+
+/** Kinds whose rows can be read from the user's own uploaded list. */
+export const UploadableRecordKinds: readonly SetupRecordKind[] = ["disbursementTypes", "collectionTypes", "services"];
+
+/** Rows of an uploaded list read per request; longer lists are read in parts (the backend's limit). */
+export const UploadedRecordPageSize = 100;
+
+/** Own chart: groups whose rows are suggested from its chart or read from its own lists instead of the default list. */
+export const OwnSuggestionGroups: readonly StandardRecordGroup[] = ["DISBURSEMENT_TYPES", "COLLECTION_TYPES", "SERVICES"];
+
+/**
+ * Kinds posting to an account the user picks, with the account type to pick from. null: any active posting account
+ * (decision 2026-12-15: disbursement and collection types, Accounts Payable and Receivable included).
+ */
+export const RecordAccountTypes: Partial<Record<SetupRecordKind, string | null>> = {
+  disbursementTypes: null,
+  collectionTypes: null,
+  services: "REVENUE",
+  cashAdvanceTypes: "ASSET",
+};
+
+/** Account type a picked discount account needs: the type of the Sales or Purchase Discount Group (backend check is the same). */
+export const DiscountAccountTypes: Record<"SALES" | "PURCHASES", string> = { SALES: "REVENUE", PURCHASES: "EXPENSE" };
 
 /** The standard disbursement type whose account Cash Advance Types use; kept while they are ticked. */
 export const AdvancesToEmployeesDisbursementType = "Advances To Employees";
@@ -116,25 +156,17 @@ export const AdvancesToEmployeesDisbursementType = "Advances To Employees";
 export const StandardChartIncludes = [
   "A ready-made Chart of Accounts for most businesses",
   "Review the Default Accounts, tax accounts included, it fills in",
-  "Pick, step by step, which default records to add: disbursement types, services, discounts, debit and credit types and more",
+  "Edit the chart, then pick, step by step, which default records to add: disbursement types, services, item categories and more",
   "Add your bank accounts and parties, or skip them for later",
 ] as const;
 
 /** What the own-chart choice offers, listed on its card. */
 export const OwnChartIncludes = [
-  "AI maps your columns and suggests default accounts",
+  "AI maps your columns and suggests default accounts and records",
   "You review every step before anything is saved",
+  "Add the same default lists as the standard chart: cash advance types, discounts, item categories and more",
   "Bank accounts and parties in the same file can follow",
 ] as const;
-
-export const OwnChartStep = {
-  chart: 0,
-  defaultAccounts: 1,
-  records: 2,
-  bankAccounts: 3,
-  parties: 4,
-  review: 5,
-} as const;
 
 export const WorkbookSheetKindLabels: Record<WorkbookSheetKind, string> = {
   CHART_OF_ACCOUNTS: "Chart of Accounts",
@@ -154,6 +186,7 @@ export const WorkbookFieldLabels: Record<Exclude<WorkbookSheetKind, "UNUSED">, R
     accountType: "Account Type",
     accountNature: "Account Nature",
     statementSection: "Statement Section",
+    reportAlias: "Report Alias",
     isPostingAccount: "Posting Account",
     contraAccount: "Contra Account",
     showTotal: "Show Total",
@@ -199,7 +232,8 @@ export const WorkbookFieldLabels: Record<Exclude<WorkbookSheetKind, "UNUSED">, R
 /** Cell text legacy exports use for an empty cell. */
 export const WorkbookBlankCellValues = ["null", "n/a", "--select type--"];
 
-export const AccountingSetupCardClassName = "min-w-0 rounded-xl border border-black/10 bg-white p-4 text-black shadow-sm sm:p-6";
+/** Wizard cards and controls use square corners (decision 2026-12-15); shared components keep their own styles. */
+export const AccountingSetupCardClassName = "min-w-0 rounded-none border border-black/10 bg-white p-4 text-black shadow-sm sm:p-6";
 
 export const ChartPreviewPageSize = 50;
 
@@ -212,10 +246,5 @@ export const ChartPreviewOptions = {
   status: ["ACTIVE", "INACTIVE"],
 } as const;
 
-export const SetupRecordKinds = [
-  { kind: "disbursementTypes", title: "Disbursement Types", hint: "Expense payments", accountType: "EXPENSE" },
-  { kind: "collectionTypes", title: "Collection Types", hint: "Non-sales collections", accountType: "REVENUE" },
-  { kind: "services", title: "Services", hint: "Services you sell", accountType: "REVENUE" },
-] as const;
 
 export const DefaultChartGroupOptions: ChartGroupOptions = { titleTemplate: "{title} - General", codeMode: "NEXT_FREE", codeSuffix: "-G" };

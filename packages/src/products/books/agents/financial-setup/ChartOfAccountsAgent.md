@@ -99,7 +99,7 @@ The drawer is controlled here through `drawerAccount`, `isDrawerOpen`, `openAddD
 ## Code format and delete (decision 2026-12-12)
 
 - Module Settings > Chart of Accounts (`ChartOfAccountsSettingsPanel.tsx`) edits the format: code mode, digits per level, Major Account numbers per type, Sub Account 1 sub-groups, display separator, numbering step, gap reuse and code override. `getChartOfAccountsSettingsError` (validations) mirrors the backend checks; the backend also refuses a format that existing codes break.
-- The drawer reads the format with `useChartAccountCodeSettings`. The code field is read-only unless the code mode is `CUSTOM` or override is allowed; `getTypedAccountCodeError` checks a typed `STRUCTURED` code's length. A Sub Account 1 shows a Sub-group select when the type has sub-groups. `getAvailableAccountLevels` skips levels with 0 digits.
+- The drawer reads the format with `useChartAccountCodeSettings`. The code field is read-only unless the code mode is `CUSTOM` or override is allowed; `getTypedAccountCodeError` checks a typed `STRUCTURED` code's length. A Sub Account 1 shows a Sub-group select when the type has sub-groups. `getAvailableAccountLevels` skips levels with 0 digits and offers every lower used sub level, so a level may be skipped as in the standard chart (decision 2026-12-15, mirrors the backend `getAllowedChildLevels`).
 - The row Delete action (needs `COA:update`, like deactivate) is a soft delete. The backend refuses an account with children, transactions or links and its message is shown in the toast.
 
 ## Constants

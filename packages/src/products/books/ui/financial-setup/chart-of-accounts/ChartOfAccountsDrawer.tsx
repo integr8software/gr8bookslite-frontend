@@ -25,6 +25,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import {
   getDuplicateAccountNameError,
+  getTitleUsedInChartError,
   getTypedAccountCodeError,
   isAccountInformationIncomplete,
 } from "@gr8books/frontend/products/books/validations/financial-setup/chart-of-accounts/ChartOfAccountsValidation";
@@ -45,6 +46,8 @@ export function ChartOfAccountsDrawer({
   mode = account ? "edit" : "add",
   parentAccount = null,
   postingAccountType,
+  prefill,
+  requireUniqueTitle = false,
   saveResetToken = 0,
   onClose,
   onSave,
@@ -59,6 +62,8 @@ export function ChartOfAccountsDrawer({
       mode={mode}
       parentAccount={parentAccount}
       postingAccountType={postingAccountType}
+      prefill={prefill}
+      requireUniqueTitle={requireUniqueTitle}
       saveResetToken={saveResetToken}
       onClose={onClose}
       onSave={onSave}
@@ -74,6 +79,8 @@ function DrawerPanel({
   mode = account ? "edit" : "add",
   parentAccount = null,
   postingAccountType,
+  prefill,
+  requireUniqueTitle = false,
   saveResetToken = 0,
   onClose,
   onSave,
@@ -81,9 +88,19 @@ function DrawerPanel({
   const initialValues = useMemo(() => {
     const values = getInitialFormValues(account, parentAccount);
     // From a posting-account picker the only valid new account is a Specific one of the picker's type: prefill it.
-    return postingAccountType && !account && !parentAccount
+    const typed = postingAccountType && !account && !parentAccount
       ? { ...values, accountType: postingAccountType, normalBalance: getStandardNormalBalance(postingAccountType), statementSection: getStandardStatementSection(postingAccountType), accountLevel: SpecificAccountLevel, isPostingAccount: true }
       : values;
+    if (account || !prefill) return typed;
+    const prefillType = prefill.accountType || undefined;
+    // A prefilled type brings its standard nature and section, as choosing the type in the form does.
+    return {
+      ...typed,
+      ...(prefillType ? { normalBalance: getStandardNormalBalance(prefillType), statementSection: getStandardStatementSection(prefillType) } : {}),
+      ...prefill,
+    };
+    // The prefill is read once when the drawer opens, like the other initial values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account, parentAccount, postingAccountType]);
   const [values, setValues] = useState<ChartAccountFormValues>(initialValues);
   const [submitted, setSubmitted] = useState(false);
@@ -108,7 +125,9 @@ function DrawerPanel({
     [accounts, values.parentId, segmentDigits],
   );
   const savePendingLabel = getModuleSavePendingLabel(mode);
-  const accountNameError = getDuplicateAccountNameError(accounts, values, account);
+  // Opened from an Accounting Setup list: the title must be new in the whole chart, not only under its parent.
+  const accountNameError =
+    getDuplicateAccountNameError(accounts, values, account) ?? (requireUniqueTitle && !account ? getTitleUsedInChartError(accounts, values, account) : undefined);
 
   const draft = useModuleDraft({
     enabled: isOpen && mode !== "view",

@@ -14,7 +14,8 @@ export type AppAdvancedDropdownOption = {
 export type AppAdvancedDropdownAddAction = {
 	disabled?: boolean;
 	label: string;
-	onClick: () => void;
+	/** Gets the typed search text, so a new record can start with it as its name. */
+	onClick: (searchText: string) => void;
 };
 
 export type AppAdvancedDropdownOptionView = "grid" | "list";

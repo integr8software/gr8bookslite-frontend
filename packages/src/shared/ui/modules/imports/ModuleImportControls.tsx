@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
 	AlertTriangle,
+	Check,
 	CheckSquare2,
 	ChevronDown,
 	ChevronLeft,
@@ -23,6 +24,7 @@ import {
 	ModuleImportSelectionColumnWidth,
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { ClickOrDragDropFile } from "@gr8books/frontend/shared/ui/modules/imports/ClickOrDragDropFile";
+import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import {
 	getModuleImportOptionValue,
@@ -368,6 +370,13 @@ export function ModuleImportFooter({
 			: importMode === "all-valid"
 				? canImportAllValid
 				: canImportAllRows;
+	// The menu only picks what the button imports, so the button names it (QA 2026-12-16: "Import all valid rows" looked like it did nothing).
+	const modeSuffix =
+		importMode === "all-valid"
+			? ` (${validRowsCount} valid)`
+			: importMode === "selected-valid"
+				? ` (${selectedValidRowsCount} selected)`
+				: "";
 
 	return (
 		<div className="grid grid-cols-2 gap-2 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:items-center">
@@ -407,6 +416,7 @@ export function ModuleImportFooter({
 						<Upload className="h-4 w-4" aria-hidden="true" />
 					)}
 					{importLabel}
+					{modeSuffix}
 				</button>
 				<button
 					type="button"
@@ -431,18 +441,21 @@ export function ModuleImportFooter({
 							count={totalRowsCount}
 							disabled={!canImportAllRows}
 							label="Import all rows"
+							isActive={importMode === "all-rows"}
 							onClick={() => onSetImportMode("all-rows")}
 						/>
 						<ImportModeMenuItem
 							count={validRowsCount}
 							disabled={!canImportAllValid}
 							label="Import all valid rows"
+							isActive={importMode === "all-valid"}
 							onClick={() => onSetImportMode("all-valid")}
 						/>
 						<ImportModeMenuItem
 							count={selectedValidRowsCount}
 							disabled={!canImportSelectedValid}
 							label="Import selected valid rows"
+							isActive={importMode === "selected-valid"}
 							onClick={() => onSetImportMode("selected-valid")}
 						/>
 					</div>
@@ -455,23 +468,29 @@ export function ModuleImportFooter({
 function ImportModeMenuItem({
 	count,
 	disabled,
+	isActive,
 	label,
 	onClick,
 }: {
 	count: number;
 	disabled: boolean;
+	isActive: boolean;
 	label: string;
 	onClick: () => void;
 }) {
 	return (
 		<button
 			type="button"
-			role="menuitem"
+			role="menuitemradio"
+			aria-checked={isActive}
 			onClick={onClick}
 			disabled={disabled}
 			className="block w-full border-t border-darknavy/8 px-3 py-2 text-left first:border-t-0 hover:bg-skyblue/8 disabled:cursor-not-allowed disabled:opacity-45"
 		>
-			{label} ({count})
+			<span className="inline-flex items-center gap-1.5">
+				<Check className={joinClasses("h-3.5 w-3.5", isActive ? "" : "invisible")} aria-hidden="true" />
+				{label} ({count})
+			</span>
 		</button>
 	);
 }
@@ -787,18 +806,27 @@ export function ModuleImportCellIssueIcon({
 
 	const hasErrors = Boolean(errors?.length);
 
+	// A visible tooltip: the native title alone shows late and was missed in QA (2026-12-16).
 	return (
-		<span
-			className={joinClasses(
-				"absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border bg-white",
-				hasErrors
-					? "border-coralpink/45 text-coralpink"
-					: "border-amber-400/70 text-amber-600",
-			)}
-			title={messages.join(" ")}
-			aria-label={messages.join(" ")}
+		<span className="absolute right-2 top-1/2 inline-flex -translate-y-1/2">
+		<ModuleTooltip
+			position="top"
+			align="end"
+			title={hasErrors ? "Fix this cell" : "Check this cell"}
+			description={messages.join(" ")}
 		>
-			<AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+			<span
+				className={joinClasses(
+					"inline-flex h-5 w-5 items-center justify-center rounded-full border bg-white",
+					hasErrors
+						? "border-coralpink/45 text-coralpink"
+						: "border-amber-400/70 text-amber-600",
+				)}
+				aria-label={messages.join(" ")}
+			>
+				<AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+			</span>
+		</ModuleTooltip>
 		</span>
 	);
 }

@@ -590,6 +590,12 @@ export type PartiesImportDialogProps = {
   existingParties: PartyInformationRecord[];
   /** Rows to preview on open, first row the template headers (Accounting Setup passes them from the uploaded workbook). */
   initialRows?: string[][];
+  /** Accounting Setup only (decision 2026-12-15): a party with no address at all is imported with a warning instead of an error. */
+  allowBlankAddress?: boolean;
+  /** Accounting Setup only: employees may lack Employee Payable, which Finish assigns (decision 2026-12-15). */
+  deferEmployeePayable?: boolean;
+  /** Accounting Setup only (decision 2026-12-16): the preview shows on the page, with each row's errors written out. */
+  inline?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onImportParties: (parties: PartyInformationRecord[]) => Promise<PartyInformationRecord[]>;

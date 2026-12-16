@@ -1,5 +1,6 @@
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import type {
+  PartyAddressParts,
   AccountingSetupDraft,
   AccountingSetupStatus,
   ChartGroupOptions,
@@ -7,9 +8,14 @@ import type {
   ChartAccountImportFailure,
   ChartAccountImportRow,
   CompleteAccountingSetupResult,
+  ItemCategoryAccountsPreview,
+  ItemCategorySuggestions,
   SetupRecommendations,
+  NewAccountSuggestion,
+  SetupRecordKind,
   SetupRecords,
-  StandardRecordGroup,
+  SetupCompleteRecords,
+  SetupRowResult,
   StandardRecordGroupItem,
   WorkbookAnalysis,
   WorkbookSheetMapping,
@@ -49,8 +55,29 @@ export async function previewChartWorkbook(
   return (await ApiClient.post<ChartWorkbookPreview>(`${BasePath}/chart/preview`, { rows, mapping, groups })).data;
 }
 
-export async function analyzeSetupRecords(headers: string[], rows: string[][]) {
-  return (await ApiClient.post<SetupRecords>(`${BasePath}/records/analyze`, { headers, rows })).data;
+/** Splits one-line party addresses into barangay, city or municipality and province; null where none matched. */
+export async function resolvePartyAddresses(addresses: string[]) {
+  return (await ApiClient.post<{ addresses: Array<PartyAddressParts | null> }>(`${BasePath}/parties/addresses`, { addresses })).data.addresses;
+}
+
+/** Reads up to 100 rows of the user's own list as the given kind; rows without a fitting account come back with an empty one. */
+export async function analyzeSetupRecords(headers: string[], rows: string[][], kind: SetupRecordKind) {
+  return (await ApiClient.post<SetupRecords>(`${BasePath}/records/analyze`, { headers, rows, kind })).data;
+}
+
+/** Own chart: categories suggested from its account titles and an optional uploaded list. */
+export async function suggestItemCategories(headers?: string[], rows?: string[][]) {
+  return (await ApiClient.post<ItemCategorySuggestions>(`${BasePath}/item-categories/suggest`, { headers, rows })).data;
+}
+
+/** The accounts each top-level category would reuse, and the ones Finish would create. */
+export async function previewItemCategoryAccounts(names: string[]) {
+  return (await ApiClient.post<ItemCategoryAccountsPreview[]>(`${BasePath}/item-categories/accounts`, { names })).data;
+}
+
+/** AI's new account for each empty role; codes and checks come from the server. */
+export async function fetchNewAccountSuggestions(roles: string[]) {
+  return (await ApiClient.post<NewAccountSuggestion[]>(`${BasePath}/default-accounts/new-account-suggestions`, { roles })).data;
 }
 
 export async function fetchAccountingSetupRecommendations() {
@@ -66,17 +93,13 @@ export async function fetchStandardRecordGroups() {
   return (await ApiClient.get<StandardRecordGroupItem[]>(`${BasePath}/standard/records`)).data;
 }
 
-/** Finishes setup: creates the own chart's records, or seeds the chosen standard record groups. */
-export async function completeAccountingSetup(
-  records: SetupRecords,
-  standardRecordGroups: StandardRecordGroup[] = [],
-  excludedStandardRecords: Array<{ group: StandardRecordGroup; name: string }> = [],
-) {
-  return (await ApiClient.post<CompleteAccountingSetupResult>(`${BasePath}/complete`, { mappings: [], records, standardRecordGroups, excludedStandardRecords })).data;
+/** Finish: creates every kept row through its module; rows saved before are not created again, skipKeys are skipped. */
+export async function completeAccountingSetup(records: SetupCompleteRecords, skipKeys: string[]) {
+  return (await ApiClient.post<CompleteAccountingSetupResult>(`${BasePath}/complete`, { mappings: [], records, skipKeys })).data;
 }
 
 export async function fetchAccountingSetupDraft() {
-  return (await ApiClient.get<{ draft: unknown; savedAt: string | null }>(`${BasePath}/draft`)).data;
+  return (await ApiClient.get<{ draft: unknown; savedAt: string | null; results?: Record<string, SetupRowResult> }>(`${BasePath}/draft`)).data;
 }
 
 export async function saveAccountingSetupDraft(draft: AccountingSetupDraft) {

@@ -13,7 +13,7 @@ export const AccountingSetupSpotlightSteps: SpotlightTourStep[] = [
   {
     key: "steps",
     title: "Follow the steps",
-    description: "The steps show where you are. Your own chart adds steps for uploading, choosing accounts and picking records.",
+    description: "The steps show where you are. Both charts follow the same steps: check the chart, choose default accounts, pick records, then add bank accounts and parties.",
     selectors: ["[data-spotlight-id='accounting-setup-steps']"],
   },
   {

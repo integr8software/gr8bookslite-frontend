@@ -43,7 +43,6 @@ export function useDisbursementTypeFormPage({ existingDisbursementType, isOpen =
       }
     : {
         ...EmptyDisbursementTypeFormValues,
-        type: kind === "collection" ? "COLLECTION" : "EXPENSE",
       };
   const initialValuesRef = useRef<DisbursementTypeFormValues>(initialValues);
   const [values, setValues] = useState<DisbursementTypeFormValues>(initialValues);

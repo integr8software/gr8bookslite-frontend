@@ -32,8 +32,8 @@ export async function fetchCollectionTypes(kind: CollectionTypeMaintenanceKind):
         response.statistics?.activeDefaultAccounts ?? collectionTypes.filter((account) => account.status === "Active").length,
       inactiveCollectionTypes:
         response.statistics?.inactiveDefaultAccounts ?? collectionTypes.filter((account) => account.status === "Inactive").length,
-      expenseCollectionTypes:
-        response.statistics?.expenseDefaultAccounts ?? collectionTypes.filter((account) => account.type === "EXPENSE").length,
+      // A collection type is always COLLECTION; the backend sends expenseDefaultAccounts as 0.
+      expenseCollectionTypes: response.statistics?.expenseDefaultAccounts ?? 0,
       collectionCollectionTypes:
         response.statistics?.collectionDefaultAccounts ?? collectionTypes.filter((account) => account.type === "COLLECTION").length,
     },
@@ -128,7 +128,6 @@ function toApiPayload(account: CollectionType | CollectionTypeFormValues): Creat
     defaultAccountName: account.collectionTypeName.trim(),
     description: account.description.trim(),
     status: mapStatusToApi(account.status),
-    accountSetupMode: "EXISTING",
     revenueCoaId: account.revenueCoaId || "",
   };
 }

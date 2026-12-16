@@ -8,9 +8,13 @@ import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/
 import { ChartGroupOptionsPanel } from "@gr8books/frontend/products/books/ui/accounting-setup/ChartGroupOptionsPanel";
 import { ChartPreviewTable } from "@gr8books/frontend/products/books/ui/accounting-setup/ChartPreviewTable";
 import { WorkbookMappingPanel } from "@gr8books/frontend/products/books/ui/accounting-setup/WorkbookMappingPanel";
+import { ChartOfAccountsSettingsPanel } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/ChartOfAccountsSettingsPanel";
 
 export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
   const [dragging, setDragging] = useState(false);
+  const [showFormat, setShowFormat] = useState(false);
+  // The backend adds this hint when codes break the structured code format (accounting-setup.service.ts findCodeFormatFailures).
+  const formatIssue = wizard.chartFailures.some((failure) => failure.message.includes("set code mode to typed codes"));
   const reading = wizard.busy === "workbook";
   const pick = (file: File | undefined) => {
     if (file && !wizard.busy) void wizard.uploadWorkbook(file);
@@ -68,7 +72,39 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
         </p>
       )}
 
+      {/* Module Settings is closed until setup is finished, so its code format is offered here when the uploaded codes do not fit it. */}
+      {(formatIssue || showFormat) && (
+        <div className="mt-4 grid gap-2 border border-amber-300 bg-amber-50 p-3">
+          <p className="text-sm text-amber-900">
+            Some codes do not fit the Chart of Accounts code format. To keep your own codes, choose typed codes below and save, then choose Save
+            chart again: it checks every code again and keeps your edits in the preview.
+          </p>
+          <ChartOfAccountsSettingsPanel />
+        </div>
+      )}
+      {!formatIssue && !showFormat && wizard.chartRows.length > 0 && (
+        <p className="mt-2 text-xs text-darknavy/60">
+          <button type="button" className="underline" onClick={() => setShowFormat(true)}>
+            Change the code format
+          </button>{" "}
+          if your codes follow another layout.
+        </p>
+      )}
+
       <WorkbookMappingPanel wizard={wizard} />
+      {wizard.mappingSuggestions.map((suggestion) => (
+        <div key={suggestion.field} className="mt-3 flex flex-wrap items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <span>{suggestion.message}</span>
+          <button
+            type="button"
+            className="ml-auto rounded border border-amber-700/40 bg-white px-2 py-1 font-semibold"
+            disabled={Boolean(wizard.busy)}
+            onClick={() => void wizard.applyMappingSuggestion(suggestion)}
+          >
+            Use column
+          </button>
+        </div>
+      ))}
       <ChartGroupOptionsPanel wizard={wizard} />
       <ChartPreviewTable wizard={wizard} />
 

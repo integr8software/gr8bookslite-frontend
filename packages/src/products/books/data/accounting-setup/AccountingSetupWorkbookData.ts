@@ -1,7 +1,7 @@
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { WorkbookBlankCellValues } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
-import type { WorkbookSheet, WorkbookSheetMapping } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import type { PartyAddressParts, WorkbookSheet, WorkbookSheetMapping } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 const SampleRowCount = 5;
 const DistinctValueLimit = 25;
@@ -106,10 +106,41 @@ export function toBankImportRows(sheet: WorkbookSheet, mapping: WorkbookSheetMap
   return [[...BankImportTemplateHeaders], ...rows];
 }
 
+/** TINs that only fill the cell in old systems ("1", "000-000-000"); real but mistyped TINs are not matched. */
+export const isPlaceholderTin = (value: string) => {
+  const digits = value.replace(/\D/g, "");
+  return value.trim() !== "" && (digits.length <= 3 || /^0+$/.test(digits));
+};
+
+/** Party rows with each placeholder TIN cleared; the user chooses this in the Parties step. */
+export function clearPlaceholderTins(rows: string[][]): string[][] {
+  const at = rows[0]?.indexOf("TIN No") ?? -1;
+  return rows.map((row, index) => (index === 0 || at < 0 || !isPlaceholderTin(row[at] ?? "") ? row : row.map((cell, column) => (column === at ? "" : cell))));
+}
+
+/** Party rows with one-line addresses split into barangay, city or municipality and province, in the order the addresses were sent. */
+export function withSplitPartyAddresses(rows: string[][], split: ReadonlyMap<string, PartyAddressParts>): string[][] {
+  const [header, ...data] = rows;
+  const at = (name: string) => header.indexOf(name);
+  return [
+    header,
+    ...data.map((row) => {
+      const parts = split.get(row[at("Billing Address Line 1")] ?? "");
+      if (!parts) return row;
+      const next = [...row];
+      next[at("Billing Address Line 1")] = parts.addressLine1;
+      next[at("Billing Barangay")] = parts.barangay;
+      next[at("Billing City/Municipality")] = parts.cityMunicipality;
+      next[at("Billing Province")] = parts.province;
+      return next;
+    }),
+  ];
+}
+
 /** Party rows under the Parties import template headers, for its import preview. */
 export function toPartyImportRows(sheet: WorkbookSheet, mapping: WorkbookSheetMapping): string[][] {
   const read = createReader(sheet, mapping);
-  const headers = ["Party Code", "Classification", "Party Entity Type", "Party Types", "Party Name", "Trade Name", "First Name", "Middle Name", "Last Name", "TIN No", "Contact Person", "Email", "Mobile Number", "Landline", "Billing Address Line 1", "Status"] as const;
+  const headers = ["Party Code", "Classification", "Party Entity Type", "Party Types", "Party Name", "Trade Name", "First Name", "Middle Name", "Last Name", "TIN No", "Contact Person", "Email", "Mobile Number", "Landline", "Billing Address Line 1", "Billing Barangay", "Billing City/Municipality", "Billing Province", "Status"] as const;
   const rows = sheet.rows
     .filter((row) => read(row, "partyName") || read(row, "lastName"))
     .map((row) => {
@@ -134,7 +165,11 @@ export function toPartyImportRows(sheet: WorkbookSheet, mapping: WorkbookSheetMa
         Email: read(row, "email"),
         "Mobile Number": read(row, "contactNo"),
         Landline: read(row, "landline"),
-        "Billing Address Line 1": read(row, "address"),
+        // A one-line address is split later (withSplitPartyAddresses); a line of only commas and spaces is no address.
+        "Billing Address Line 1": read(row, "address").replace(/^[\s,]+$/, ""),
+        "Billing Barangay": "",
+        "Billing City/Municipality": "",
+        "Billing Province": "",
         Status: read(row, "status").toUpperCase() === "INACTIVE" ? "Inactive" : "Active",
       };
       return headers.map((header) => values[header]);

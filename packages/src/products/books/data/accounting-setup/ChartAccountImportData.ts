@@ -12,6 +12,7 @@ export const ChartAccountImportColumns: Array<{ field: ImportField; label: strin
   { field: "accountType", label: "Account Type", hint: "ASSET, LIABILITY, EQUITY, REVENUE or EXPENSE." },
   { field: "accountNature", label: "Account Nature", hint: "DEBIT or CREDIT." },
   { field: "statementSection", label: "Statement Section", hint: "Optional." },
+  { field: "reportAlias", label: "Report Alias", hint: "Optional. The name reports show." },
   { field: "isPostingAccount", label: "Posting Account", hint: "Yes or No. Blank: Yes for SPECIFIC, No otherwise." },
   { field: "contraAccount", label: "Contra Account", hint: "Yes or No. Blank: No." },
   { field: "showTotal", label: "Show Total", hint: "Yes or No. Blank: No." },

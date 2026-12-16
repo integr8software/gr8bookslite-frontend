@@ -73,15 +73,11 @@ export const DisbursementTypeDefaultColumnVisibility: VisibilityState = {
 };
 export const DisbursementTypeDefaultSorting: SortingState = [{ id: DisbursementTypeNameColumnId, desc: false }];
 
-export const DisbursementTypeTypeOptions = [
-  { value: "EXPENSE", label: "Expenses" },
-  { value: "COLLECTION", label: "Collections" },
-] as const satisfies readonly { value: DisbursementTypeType; label: string }[];
+/** The backend accepts only EXPENSE for a disbursement type (CreateDisbursementTypeDto). */
+export const DisbursementTypeTypeOptions = [{ value: "EXPENSE", label: "Expenses" }] as const satisfies readonly { value: DisbursementTypeType; label: string }[];
 
 export const DisbursementTypeTypeLabels: Record<DisbursementTypeType, string> = {
   EXPENSE: "Expenses",
-  COLLECTION: "Collections",
-  FIXED_ASSET: "Fixed Asset",
 };
 
 export const DisbursementTypeStatuses = {

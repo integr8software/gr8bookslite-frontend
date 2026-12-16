@@ -73,15 +73,11 @@ export const CollectionTypeDefaultColumnVisibility: VisibilityState = {
 };
 export const CollectionTypeDefaultSorting: SortingState = [{ id: CollectionTypeNameColumnId, desc: false }];
 
-export const CollectionTypeTypeOptions = [
-  { value: "EXPENSE", label: "Expenses" },
-  { value: "COLLECTION", label: "Collections" },
-] as const satisfies readonly { value: CollectionTypeType; label: string }[];
+/** The backend accepts only COLLECTION for a collection type (CreateCollectionTypeDto). */
+export const CollectionTypeTypeOptions = [{ value: "COLLECTION", label: "Collections" }] as const satisfies readonly { value: CollectionTypeType; label: string }[];
 
 export const CollectionTypeTypeLabels: Record<CollectionTypeType, string> = {
-  EXPENSE: "Expenses",
   COLLECTION: "Collections",
-  FIXED_ASSET: "Fixed Asset",
 };
 
 export const CollectionTypeStatuses = {

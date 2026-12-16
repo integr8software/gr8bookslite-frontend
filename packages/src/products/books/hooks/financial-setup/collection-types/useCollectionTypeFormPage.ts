@@ -49,7 +49,6 @@ export function useCollectionTypeFormPage({
       }
     : {
         ...EmptyCollectionTypeFormValues,
-        type: kind === "collection" ? "COLLECTION" : "EXPENSE",
       };
   const initialValuesRef = useRef<CollectionTypeFormValues>(initialValues);
   const [values, setValues] = useState<CollectionTypeFormValues>(initialValues);

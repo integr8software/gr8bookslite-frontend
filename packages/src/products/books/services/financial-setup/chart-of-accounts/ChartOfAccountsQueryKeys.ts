@@ -1,6 +1,6 @@
 import { QueryLookupScope } from "@gr8books/frontend/shared/constants/query/QueryKeyConstants";
 
-const ChartOfAccountsScope = ["maintenance", "financial-management", "chart-of-accounts"] as const;
+export const ChartOfAccountsScope = ["maintenance", "financial-management", "chart-of-accounts"] as const;
 
 export const ChartOfAccountsQueryKeys = {
   all: (companyId?: number | null) => [...ChartOfAccountsScope, companyId ?? "no-company"] as const,

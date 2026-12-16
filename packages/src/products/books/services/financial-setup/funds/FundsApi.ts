@@ -31,6 +31,7 @@ import type {
   FundsResponseDto,
   UpdateFundsStatusDtoStatus,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 
 export type Fund = FundsResponseDto;
 export type FundReference = FundsReferenceResponseDto;
@@ -49,7 +50,15 @@ export const FundsQueryKeys = {
   history: (companyId: number | null, fundId: string) => [...FundsQueryKeys.all, "history", companyId, fundId] as const,
   opening: (companyId: number | null, fundId: string) => [...FundsQueryKeys.all, "opening", companyId, fundId] as const,
   openingCandidates: (companyId: number | null, fundId: string) => [...FundsQueryKeys.all, "opening-candidates", companyId, fundId] as const,
+  defaultAccounts: (companyId: number | null) => [...FundsQueryKeys.all, "default-accounts", companyId] as const,
 };
+
+export type FundDefaultAccount = { accountId: string; accountCode: string; accountTitle: string } | null;
+
+/** Default Fund Account per classification, from Default Accounts (Petty Cash Fund, Revolving Fund). Called by hand: not in the generated client yet. */
+export async function fetchFundDefaultAccounts() {
+  return (await ApiClient.get<Record<"PETTY_CASH" | "REVOLVING_FUND", FundDefaultAccount>>("/financial-setup/funds/default-accounts")).data;
+}
 
 /** The list is small (one row per accountable fund), so it loads in one request and filters on the client like other maintenance lists. */
 export async function fetchFunds(branchUnitId?: number | null): Promise<FundsListResponseDto> {

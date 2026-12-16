@@ -53,7 +53,7 @@ export function FundsFields({
   const isLocked = isReadonly || isFundingLocked;
   const employees = useEmployeeLookup({ detail: "complete" }, { enabled: !isLocked });
   const centers = useResponsibilityCenterLookup({ status: "ACTIVE" }, { enabled: !isLocked });
-  const fundAccount = useFundAccountTitle({ draft, setDraft, isReadonly });
+  const fundAccount = useFundAccountTitle({ draft, setDraft, isReadonly, isNew: mode === "add" });
   const projects = useProjectMaintenanceLookup();
   // Overages are revenue; shortages are expenses (the backend checks both).
   const revenueAccounts = usePostingAccountLookup({ accountType: "REVENUE" }, { enabled: !isReadonly });

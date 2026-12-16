@@ -3,6 +3,7 @@
 import {
   PartyClassificationOptions,
   PartyImportBillingAddressRole,
+  PartyImportColumnHeaders,
   PartyImportDefaultAddressRole,
   PartyImportDeliveryAddressRole,
   PartyImportFieldOrder,
@@ -25,12 +26,15 @@ export function PartiesImportPreviewTableRow({
   row,
   fields = PartyImportFieldOrder,
   isSelected,
+  showErrorText = false,
   onUpdateCell,
   onPasteCell,
   onMoveRow,
   onToggleSelected,
 }: {
   fields?: PartyImportColumnId[];
+  /** Writes each cell error under the row instead of only in the cell tooltip. */
+  showErrorText?: boolean;
   row: PartyImportPreviewRow;
   isSelected: boolean;
   onUpdateCell: (rowId: string, field: PartyImportColumnId, value: string) => void;
@@ -38,6 +42,14 @@ export function PartiesImportPreviewTableRow({
   onToggleSelected: (rowId: string, isSelected: boolean) => void;
   onMoveRow: (sourceRowId: string, targetRowId: string, position: "before" | "after") => void;
 }) {
+  const errorText = [
+    ...(showErrorText
+      ? fields.flatMap((field) =>
+          (row.cellErrors[field] ?? []).map((error) => `${PartyImportColumnHeaders.find((column) => column.id === field)?.label ?? field}: ${error}`),
+        )
+      : []),
+    ...row.rowErrors,
+  ];
   const stickyCellBackground = isSelected ? "bg-skyblue/10" : partyImportRowHasErrors(row) ? "bg-coralpink/[0.025]" : "bg-white";
 
   return (
@@ -89,12 +101,20 @@ export function PartiesImportPreviewTableRow({
           </td>
         ))}
       </tr>
-      {row.rowErrors.length > 0 ? (
+      {errorText.length > 0 ? (
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
           <td colSpan={fields.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
-            {row.rowErrors.join(" ")}
+            {showErrorText ? (
+              <ul className="list-disc space-y-0.5 pl-4">
+                {errorText.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            ) : (
+              errorText.join(" ")
+            )}
           </td>
         </tr>
       ) : null}

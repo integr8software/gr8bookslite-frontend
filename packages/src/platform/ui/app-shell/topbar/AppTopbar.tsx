@@ -62,6 +62,7 @@ export function AppTopbar({
   onToggleNotifications,
   onToggleSearch,
   onToggleSidebar,
+  canToggleSidebar = true,
 }: MainTopbarProps) {
   const logout = useLogout();
   const hasHydratedTheme = useAccountPreferences((state) => state.hasHydrated);
@@ -305,6 +306,7 @@ export function AppTopbar({
       className="fixed inset-x-0 top-0 z-50 border-b border-darknavy/10 bg-white/95 backdrop-blur"
     >
       <div className="flex h-[3.25rem] items-center gap-1.5 px-2 sm:px-3 lg:px-4">
+        {canToggleSidebar ? (
         <button
           type="button"
           data-main-sidebar-toggle
@@ -317,6 +319,7 @@ export function AppTopbar({
           <Menu className="h-5 w-5 lg:hidden" aria-hidden="true" />
           <SidebarIcon className="hidden h-5 w-5 lg:block" aria-hidden="true" />
         </button>
+        ) : null}
 
         <Link
           href={homeHref}

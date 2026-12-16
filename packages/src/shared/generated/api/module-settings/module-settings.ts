@@ -25,22 +25,24 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccountDefaultsResponseDto,
+  AccountDefaultsSaveResponseDto,
   CashAdvanceSettingsLayersResponseDto,
-  CashVoucherSettingsResponseDto,
   EmployeeCashAdvanceLimitListResponseDto,
   ModuleSettingsControllerGetCashAdvanceV1Params,
   ModuleSettingsControllerListV1Params,
   ModuleSettingsResponseDto,
   SaveCashAdvanceSettingsDto,
   SaveCashAdvanceSettingsResponseDto,
-  SaveCashVoucherSettingsDto,
-  SaveCashVoucherSettingsResponseDto,
+  SaveChartOfAccountsSettingsDto,
+  SaveChartOfAccountsSettingsResponseDto,
   SaveEmployeeCashAdvanceLimitDto,
   SaveEmployeeCashAdvanceLimitResponseDto,
   SavePurchaseRequestSettingsDto,
   SavePurchaseRequestSettingsResponseDto,
   SaveSalesInvoiceSettingsDto,
-  SaveSalesInvoiceSettingsResponseDto
+  SaveSalesInvoiceSettingsResponseDto,
+  UpdateAccountDefaultsDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -66,6 +68,69 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * @summary Save how Chart of Accounts codes are set
+ */
+export const chartOfAccountsSettingsControllerSaveV1 = (
+    saveChartOfAccountsSettingsDto: SaveChartOfAccountsSettingsDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SaveChartOfAccountsSettingsResponseDto>(
+      {url: `/api/v1/system-administration/module-settings/chart-of-accounts`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: saveChartOfAccountsSettingsDto, signal
+    },
+      options);
+    }
+
+
+
+export const getChartOfAccountsSettingsControllerSaveV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsSettingsControllerSaveV1>>, TError,{data: SaveChartOfAccountsSettingsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsSettingsControllerSaveV1>>, TError,{data: SaveChartOfAccountsSettingsDto}, TContext> => {
+
+const mutationKey = ['chartOfAccountsSettingsControllerSaveV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chartOfAccountsSettingsControllerSaveV1>>, {data: SaveChartOfAccountsSettingsDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  chartOfAccountsSettingsControllerSaveV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChartOfAccountsSettingsControllerSaveV1MutationResult = NonNullable<Awaited<ReturnType<typeof chartOfAccountsSettingsControllerSaveV1>>>
+    export type ChartOfAccountsSettingsControllerSaveV1MutationBody = SaveChartOfAccountsSettingsDto
+    export type ChartOfAccountsSettingsControllerSaveV1MutationError = unknown
+
+    /**
+ * @summary Save how Chart of Accounts codes are set
+ */
+export const useChartOfAccountsSettingsControllerSaveV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsSettingsControllerSaveV1>>, TError,{data: SaveChartOfAccountsSettingsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chartOfAccountsSettingsControllerSaveV1>>,
+        TError,
+        {data: SaveChartOfAccountsSettingsDto},
+        TContext
+      > => {
+      return useMutation(getChartOfAccountsSettingsControllerSaveV1MutationOptions(options), queryClient);
+    }
+    /**
  * Returns subscribed modules, branches, and the effective module settings for the company default or the selected branch.
  * @summary Get module settings
  */
@@ -610,7 +675,7 @@ export const cashVoucherSettingsControllerGetSettingsV1 = (
 ) => {
 
 
-      return OrvalApiClient<CashVoucherSettingsResponseDto>(
+      return OrvalApiClient<AccountDefaultsResponseDto>(
       {url: `/api/v1/system-administration/module-settings/cash-voucher`, method: 'GET', signal
     },
       options);
@@ -697,15 +762,15 @@ export function useCashVoucherSettingsControllerGetSettingsV1<TData = Awaited<Re
  * @summary Save Cash Voucher settings
  */
 export const cashVoucherSettingsControllerSaveSettingsV1 = (
-    saveCashVoucherSettingsDto: SaveCashVoucherSettingsDto,
+    updateAccountDefaultsDto: UpdateAccountDefaultsDto,
  options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
 ) => {
 
 
-      return OrvalApiClient<SaveCashVoucherSettingsResponseDto>(
+      return OrvalApiClient<AccountDefaultsSaveResponseDto>(
       {url: `/api/v1/system-administration/module-settings/cash-voucher`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
-      data: saveCashVoucherSettingsDto, signal
+      data: updateAccountDefaultsDto, signal
     },
       options);
     }
@@ -713,8 +778,8 @@ export const cashVoucherSettingsControllerSaveSettingsV1 = (
 
 
 export const getCashVoucherSettingsControllerSaveSettingsV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: SaveCashVoucherSettingsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: SaveCashVoucherSettingsDto}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: UpdateAccountDefaultsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: UpdateAccountDefaultsDto}, TContext> => {
 
 const mutationKey = ['cashVoucherSettingsControllerSaveSettingsV1'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -726,7 +791,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, {data: SaveCashVoucherSettingsDto}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, {data: UpdateAccountDefaultsDto}> = (props) => {
           const {data} = props ?? {};
 
           return  cashVoucherSettingsControllerSaveSettingsV1(data,requestOptions)
@@ -740,18 +805,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CashVoucherSettingsControllerSaveSettingsV1MutationResult = NonNullable<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>>
-    export type CashVoucherSettingsControllerSaveSettingsV1MutationBody = SaveCashVoucherSettingsDto
+    export type CashVoucherSettingsControllerSaveSettingsV1MutationBody = UpdateAccountDefaultsDto
     export type CashVoucherSettingsControllerSaveSettingsV1MutationError = unknown
 
     /**
  * @summary Save Cash Voucher settings
  */
 export const useCashVoucherSettingsControllerSaveSettingsV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: SaveCashVoucherSettingsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>, TError,{data: UpdateAccountDefaultsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof cashVoucherSettingsControllerSaveSettingsV1>>,
         TError,
-        {data: SaveCashVoucherSettingsDto},
+        {data: UpdateAccountDefaultsDto},
         TContext
       > => {
       return useMutation(getCashVoucherSettingsControllerSaveSettingsV1MutationOptions(options), queryClient);

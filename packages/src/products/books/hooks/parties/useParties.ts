@@ -62,6 +62,7 @@ type PartiesStoreState = {
 	addRecord: (record: PartyInformationRecord) => Promise<PartyInformationRecord>;
 	addRecords: (
 		records: PartyInformationRecord[],
+		options?: { deferEmployeePayable?: boolean },
 	) => Promise<PartyInformationRecord[]>;
 	refreshRecords: () => void;
 	updateRecord: (record: PartyInformationRecord) => Promise<PartyInformationRecord>;
@@ -152,8 +153,8 @@ export function usePartiesStore<
 	});
 	const { isPending: isAddingRecords, mutateAsync: mutateAddRecords } =
 		useMutation({
-			mutationFn: (records: PartyInformationRecord[]) =>
-				importPartiesRecords(records, { branchUnitId: activeBranchId }),
+			mutationFn: ({ records, deferEmployeePayable }: { records: PartyInformationRecord[]; deferEmployeePayable?: boolean }) =>
+				importPartiesRecords(records, { branchUnitId: activeBranchId, deferEmployeePayable }),
 			onSuccess: (records) => {
 				updateCachedRecords((currentRecords) => [
 					...currentRecords,
@@ -217,7 +218,8 @@ export function usePartiesStore<
 		[mutateAddRecord],
 	);
 	const addRecords = useCallback(
-		(records: PartyInformationRecord[]) => mutateAddRecords(records),
+		(records: PartyInformationRecord[], options: { deferEmployeePayable?: boolean } = {}) =>
+			mutateAddRecords({ records, ...options }),
 		[mutateAddRecords],
 	);
 	const refreshRecords = useCallback(() => {

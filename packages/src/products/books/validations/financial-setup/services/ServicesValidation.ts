@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  ServicesAccountSetupModeOptions,
   ServicesServiceTypeOptions,
   ServicesStatusOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/services/ServicesConstants";
@@ -22,30 +21,7 @@ const ServicesFormSchema = z
     serviceType: z.enum(ServicesServiceTypeOptions),
     description: z.string().trim().max(500, "Description can only be up to 500 characters."),
     status: z.enum(ServicesStatusOptions),
-    accountSetupMode: z.enum(ServicesAccountSetupModeOptions),
-    revenueCoaId: z.string(),
-    expenseParentCoaId: z.string().optional(),
-  })
-  .superRefine((values, ctx) => {
-    if (values.accountSetupMode === "Existing" && !values.revenueCoaId.trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Account title is required.",
-        path: ["revenueCoaId"],
-      });
-    }
-
-    if (
-      values.serviceType === "Purchase of Service" &&
-      values.accountSetupMode === "Auto" &&
-      !values.expenseParentCoaId?.trim()
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Expense type is required.",
-        path: ["expenseParentCoaId"],
-      });
-    }
+    accountCoaId: z.string().trim().min(1, "Account title is required."),
   });
 
 export function validateServicesForm(
@@ -98,9 +74,7 @@ function isServicesField(value: unknown): value is keyof ServicesFormValues {
       "serviceType",
       "description",
       "status",
-      "accountSetupMode",
-      "revenueCoaId",
-      "expenseParentCoaId",
+      "accountCoaId",
     ].includes(value)
   );
 }

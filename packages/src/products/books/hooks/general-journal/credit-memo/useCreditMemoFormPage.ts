@@ -125,43 +125,21 @@ export function useCreditMemoFormPage() {
   });
 
   const memoTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const records = memoTypesQuery.data ?? [];
-    const creditRecords = records.filter(
-      (r) => r.memoKind === "Credit" && r.status === "Active",
-    );
-    const defaultTypes = [
-      "Sales Return",
-      "Sales Discount",
-      "Price Adjustment",
-      "Overbilling Adjustment",
-      "Damaged / Defective Goods",
-      "Short Shipment",
-      "Service Adjustment",
-      "Other Customer Credit",
-    ];
-    const items: AppAdvancedDropdownOption[] =
-      creditRecords.length > 0
-        ? creditRecords.map((r) => ({
-            label: r.memoType,
-            name: r.memoType,
-            value: r.memoType,
-            description: r.purpose,
-          }))
-        : defaultTypes.map((t) => ({ label: t, name: t, value: t }));
-
-    if (
-      values.creditMemoType &&
-      !items.some((o) => o.value === values.creditMemoType)
-    ) {
-      items.unshift({
-        label: values.creditMemoType,
-        name: values.creditMemoType,
-        value: values.creditMemoType,
-      });
+    const items: AppAdvancedDropdownOption[] = (memoTypesQuery.data ?? [])
+      .filter((r) => r.memoKind === "Credit" && r.status === "Active")
+      .map((r) => ({ label: r.name, name: r.name, value: r.id, description: r.description }));
+    // A saved memo keeps showing its type after the type is deactivated.
+    if (values.creditDebitTypeId && !items.some((o) => o.value === values.creditDebitTypeId)) {
+      items.unshift({ label: values.creditMemoType, name: values.creditMemoType, value: values.creditDebitTypeId });
     }
-
     return items;
-  }, [memoTypesQuery.data, values.creditMemoType]);
+  }, [memoTypesQuery.data, values.creditDebitTypeId, values.creditMemoType]);
+
+  function handleSelectMemoType(value: string) {
+    const option = memoTypeOptions.find((o) => o.value === value);
+    updateHeaderField("creditDebitTypeId", value);
+    updateHeaderField("creditMemoType", String(option?.name ?? ""));
+  }
 
   const partyDropdownEmptyMessage = getPartyDropdownEmptyMessage(partyOptionsQuery);
 
@@ -542,6 +520,7 @@ export function useCreditMemoFormPage() {
     isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isSaveDialogOpen,
     memoTypeOptions,
+    handleSelectMemoType,
     mode,
     moveAccountingEntry,
     needsRecord,

@@ -4111,6 +4111,7 @@ export interface ChartAccountOptionResponseDto {
   accountType: ChartAccountOptionResponseDtoAccountType;
   /** @nullable */
   accountNature: ChartAccountOptionResponseDtoAccountNature;
+  isPostingAccount: boolean;
   status: ChartAccountOptionResponseDtoStatus;
 }
 
@@ -4212,7 +4213,10 @@ export interface ChartAccountTreeResponseDto {
 }
 
 export interface ChartAccountNextCodeResponseDto {
+  /** Empty when the user types the code (CUSTOM) or a Major Account has no type yet. */
   accountCode: string;
+  /** True when the user may edit the code (CUSTOM codes, or override allowed in Module Settings). */
+  editable: boolean;
 }
 
 export interface ChartAccountContainerResponseDto {
@@ -4260,13 +4264,23 @@ export const CreateChartAccountDtoStatus = {
 export interface CreateChartAccountDto {
   parentAccountId?: string;
   accountLevel: CreateChartAccountDtoAccountLevel;
+  /**
+     * Used when Module Settings sets codes to CUSTOM, or allows overriding the suggested code. Ignored otherwise.
+     * @maxLength 20
+     */
+  accountCode?: string;
   /** @maxLength 250 */
   accountTitle: string;
-  accountType?: CreateChartAccountDtoAccountType;
-  accountNature?: CreateChartAccountDtoAccountNature;
+  accountType: CreateChartAccountDtoAccountType;
+  accountNature: CreateChartAccountDtoAccountNature;
+  /**
+     * Sub Account 1 only: the Module Settings sub-group to number in. Not stored.
+     * @maxLength 100
+     */
+  subGroupName?: string;
   accountGroup?: string | string[];
   /** @maxLength 250 */
-  statementSection?: string;
+  statementSection: string;
   /** @maxLength 250 */
   reportAlias?: string;
   /** @maxLength 500 */
@@ -4328,10 +4342,20 @@ export const UpdateChartAccountDtoStatus = {
 export interface UpdateChartAccountDto {
   parentAccountId?: string;
   accountLevel?: UpdateChartAccountDtoAccountLevel;
+  /**
+     * Used when Module Settings sets codes to CUSTOM, or allows overriding the suggested code. Ignored otherwise.
+     * @maxLength 20
+     */
+  accountCode?: string;
   /** @maxLength 250 */
   accountTitle?: string;
   accountType?: UpdateChartAccountDtoAccountType;
   accountNature?: UpdateChartAccountDtoAccountNature;
+  /**
+     * Sub Account 1 only: the Module Settings sub-group to number in. Not stored.
+     * @maxLength 100
+     */
+  subGroupName?: string;
   accountGroup?: string | string[];
   /** @maxLength 250 */
   statementSection?: string;
@@ -4360,6 +4384,816 @@ export const UpdateChartAccountStatusDtoStatus = {
 
 export interface UpdateChartAccountStatusDto {
   status: UpdateChartAccountStatusDtoStatus;
+}
+
+export interface ChartAccountDeleteResponseDto {
+  message: string;
+}
+
+export interface SegmentDigitsDto {
+  /**
+     * @minimum 1
+     * @maximum 2
+     */
+  MAJOR: number;
+  /**
+     * @minimum 1
+     * @maximum 4
+     */
+  SUB1: number;
+  /**
+     * 0 = level not used.
+     * @minimum 0
+     * @maximum 4
+     */
+  SUB2: number;
+  /**
+     * 0 = level not used.
+     * @minimum 0
+     * @maximum 4
+     */
+  SUB3: number;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  SPECIFIC: number;
+}
+
+export interface TypePrefixesDto {
+  /**
+     * @minItems 1
+     * @maxItems 10
+     * @items.minimum 1
+     * @items.maximum 99
+     */
+  ASSET: number[];
+  /**
+     * @minItems 1
+     * @maxItems 10
+     * @items.minimum 1
+     * @items.maximum 99
+     */
+  LIABILITY: number[];
+  /**
+     * @minItems 1
+     * @maxItems 10
+     * @items.minimum 1
+     * @items.maximum 99
+     */
+  EQUITY: number[];
+  /**
+     * @minItems 1
+     * @maxItems 10
+     * @items.minimum 1
+     * @items.maximum 99
+     */
+  REVENUE: number[];
+  /**
+     * @minItems 1
+     * @maxItems 10
+     * @items.minimum 1
+     * @items.maximum 99
+     */
+  EXPENSE: number[];
+}
+
+export type ChartAccountSubGroupDtoAccountType = typeof ChartAccountSubGroupDtoAccountType[keyof typeof ChartAccountSubGroupDtoAccountType];
+
+
+export const ChartAccountSubGroupDtoAccountType = {
+  ASSET: 'ASSET',
+  LIABILITY: 'LIABILITY',
+  EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
+  EXPENSE: 'EXPENSE',
+} as const;
+
+export interface ChartAccountSubGroupDto {
+  accountType: ChartAccountSubGroupDtoAccountType;
+  /** @maxLength 100 */
+  name: string;
+  /** @minimum 1 */
+  from: number;
+  /** @minimum 1 */
+  to: number;
+}
+
+/**
+ * STRUCTURED: codes follow the format below. CUSTOM: users type any code (uploaded charts).
+ */
+export type SaveChartOfAccountsSettingsDtoCodeMode = typeof SaveChartOfAccountsSettingsDtoCodeMode[keyof typeof SaveChartOfAccountsSettingsDtoCodeMode];
+
+
+export const SaveChartOfAccountsSettingsDtoCodeMode = {
+  STRUCTURED: 'STRUCTURED',
+  CUSTOM: 'CUSTOM',
+} as const;
+
+/**
+ * Display only; codes are stored without it.
+ */
+export type SaveChartOfAccountsSettingsDtoSeparator = typeof SaveChartOfAccountsSettingsDtoSeparator[keyof typeof SaveChartOfAccountsSettingsDtoSeparator];
+
+
+export const SaveChartOfAccountsSettingsDtoSeparator = {
+  '': '',
+  '-': '-',
+  '.': '.',
+} as const;
+
+export type SaveChartOfAccountsSettingsDtoNumberingStep = typeof SaveChartOfAccountsSettingsDtoNumberingStep[keyof typeof SaveChartOfAccountsSettingsDtoNumberingStep];
+
+
+export const SaveChartOfAccountsSettingsDtoNumberingStep = {
+  NUMBER_1: 1,
+  NUMBER_5: 5,
+  NUMBER_10: 10,
+} as const;
+
+export interface SaveChartOfAccountsSettingsDto {
+  /** STRUCTURED: codes follow the format below. CUSTOM: users type any code (uploaded charts). */
+  codeMode: SaveChartOfAccountsSettingsDtoCodeMode;
+  segmentDigits: SegmentDigitsDto;
+  typePrefixes: TypePrefixesDto;
+  /** @maxItems 100 */
+  subGroups: ChartAccountSubGroupDto[];
+  /** Display only; codes are stored without it. */
+  separator: SaveChartOfAccountsSettingsDtoSeparator;
+  /** When true, users may edit the suggested code. The code is still validated. */
+  allowCodeOverride: boolean;
+  numberingStep: SaveChartOfAccountsSettingsDtoNumberingStep;
+  /** True: use the first free number. False: number after the highest code at that level. */
+  reuseGaps: boolean;
+}
+
+/**
+ * STRUCTURED: codes follow the format below. CUSTOM: users type any code (uploaded charts).
+ */
+export type ChartOfAccountsSettingsResponseDtoCodeMode = typeof ChartOfAccountsSettingsResponseDtoCodeMode[keyof typeof ChartOfAccountsSettingsResponseDtoCodeMode];
+
+
+export const ChartOfAccountsSettingsResponseDtoCodeMode = {
+  STRUCTURED: 'STRUCTURED',
+  CUSTOM: 'CUSTOM',
+} as const;
+
+/**
+ * Display only; codes are stored without it.
+ */
+export type ChartOfAccountsSettingsResponseDtoSeparator = typeof ChartOfAccountsSettingsResponseDtoSeparator[keyof typeof ChartOfAccountsSettingsResponseDtoSeparator];
+
+
+export const ChartOfAccountsSettingsResponseDtoSeparator = {
+  '': '',
+  '-': '-',
+  '.': '.',
+} as const;
+
+export type ChartOfAccountsSettingsResponseDtoNumberingStep = typeof ChartOfAccountsSettingsResponseDtoNumberingStep[keyof typeof ChartOfAccountsSettingsResponseDtoNumberingStep];
+
+
+export const ChartOfAccountsSettingsResponseDtoNumberingStep = {
+  NUMBER_1: 1,
+  NUMBER_5: 5,
+  NUMBER_10: 10,
+} as const;
+
+export interface ChartOfAccountsSettingsResponseDto {
+  /** STRUCTURED: codes follow the format below. CUSTOM: users type any code (uploaded charts). */
+  codeMode: ChartOfAccountsSettingsResponseDtoCodeMode;
+  segmentDigits: SegmentDigitsDto;
+  typePrefixes: TypePrefixesDto;
+  /** @maxItems 100 */
+  subGroups: ChartAccountSubGroupDto[];
+  /** Display only; codes are stored without it. */
+  separator: ChartOfAccountsSettingsResponseDtoSeparator;
+  /** When true, users may edit the suggested code. The code is still validated. */
+  allowCodeOverride: boolean;
+  numberingStep: ChartOfAccountsSettingsResponseDtoNumberingStep;
+  /** True: use the first free number. False: number after the highest code at that level. */
+  reuseGaps: boolean;
+}
+
+export interface SaveChartOfAccountsSettingsResponseDto {
+  chartOfAccounts: ChartOfAccountsSettingsResponseDto;
+}
+
+export type ChartAccountType = typeof ChartAccountType[keyof typeof ChartAccountType];
+
+
+export const ChartAccountType = {
+  ASSET: 'ASSET',
+  LIABILITY: 'LIABILITY',
+  EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
+  EXPENSE: 'EXPENSE',
+} as const;
+
+export interface AccountDefaultAccountDto {
+  id: string;
+  accountCode: string;
+  accountTitle: string;
+}
+
+export interface AccountDefaultRoleDto {
+  accountType: ChartAccountType | null;
+  /** @nullable */
+  account: AccountDefaultAccountDto | null;
+  /** @nullable */
+  issue: string | null;
+  moduleCode: string;
+  accountRole: string;
+  label: string;
+  section: string;
+  description: string;
+  required: boolean;
+  postingAccount: boolean;
+}
+
+export interface AccountDefaultsResponseDto {
+  roles: AccountDefaultRoleDto[];
+}
+
+export interface AccountDefaultMappingDto {
+  /** @maxLength 20 */
+  moduleCode: string;
+  /** @maxLength 100 */
+  accountRole: string;
+  /** @pattern ^\d+$ */
+  chartAccountId: string;
+}
+
+export interface UpdateAccountDefaultsDto {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  mappings: AccountDefaultMappingDto[];
+}
+
+export interface AccountDefaultsSaveResponseDto {
+  roles: AccountDefaultRoleDto[];
+  message: string;
+}
+
+export type AccountingSetupStatusResponseDtoStatus = typeof AccountingSetupStatusResponseDtoStatus[keyof typeof AccountingSetupStatusResponseDtoStatus];
+
+
+export const AccountingSetupStatusResponseDtoStatus = {
+  NOT_STARTED: 'NOT_STARTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETE: 'COMPLETE',
+} as const;
+
+/**
+ * @nullable
+ */
+export type AccountingSetupStatusResponseDtoSetupPath = typeof AccountingSetupStatusResponseDtoSetupPath[keyof typeof AccountingSetupStatusResponseDtoSetupPath] | null;
+
+
+export const AccountingSetupStatusResponseDtoSetupPath = {
+  STANDARD: 'STANDARD',
+  OWN: 'OWN',
+} as const;
+
+export interface AccountingSetupStatusResponseDto {
+  status: AccountingSetupStatusResponseDtoStatus;
+  /** @nullable */
+  setupPath: AccountingSetupStatusResponseDtoSetupPath;
+  missingRoles: string[];
+  chartAccountCount: number;
+  canSetUp: boolean;
+}
+
+/**
+ * @nullable
+ */
+export type AccountingSetupDraftResponseDtoDraft = { [key: string]: unknown } | null;
+
+/**
+ * SetupRowResultDto by row key
+ */
+export type AccountingSetupDraftResponseDtoResults = { [key: string]: unknown };
+
+export interface AccountingSetupDraftResponseDto {
+  /** @nullable */
+  draft: AccountingSetupDraftResponseDtoDraft;
+  /** @nullable */
+  savedAt: string | null;
+  /** SetupRowResultDto by row key */
+  results: AccountingSetupDraftResponseDtoResults;
+}
+
+export type SaveAccountingSetupDraftDtoDraft = { [key: string]: unknown };
+
+export interface SaveAccountingSetupDraftDto {
+  draft: SaveAccountingSetupDraftDtoDraft;
+}
+
+export interface SaveAccountingSetupDraftResponseDto {
+  /** When the draft was saved (ISO date-time) */
+  savedAt: string;
+}
+
+export interface StandardRecordPreviewDto {
+  seedPath?: number[];
+  children?: StandardRecordPreviewDto[];
+  name: string;
+  description?: string;
+  details?: string;
+  accountCode?: string;
+  accountTitle?: string;
+  discountType?: string;
+  valueType?: string;
+  value?: number;
+  memoKind?: string;
+}
+
+export type StandardRecordGroupDtoGroup = typeof StandardRecordGroupDtoGroup[keyof typeof StandardRecordGroupDtoGroup];
+
+
+export const StandardRecordGroupDtoGroup = {
+  SERVICES: 'SERVICES',
+  DISBURSEMENT_TYPES: 'DISBURSEMENT_TYPES',
+  CASH_ADVANCE_TYPES: 'CASH_ADVANCE_TYPES',
+  COLLECTION_TYPES: 'COLLECTION_TYPES',
+  ITEM_CATEGORIES: 'ITEM_CATEGORIES',
+  DISCOUNTS: 'DISCOUNTS',
+  CREDIT_DEBIT_TYPES: 'CREDIT_DEBIT_TYPES',
+} as const;
+
+export interface StandardRecordGroupDto {
+  group: StandardRecordGroupDtoGroup;
+  records: StandardRecordPreviewDto[];
+}
+
+export type WorkbookSheetSampleDtoDistinctValues = {[key: string]: string[]};
+
+export interface WorkbookSheetSampleDto {
+  /**
+     * @maxItems 100
+     * @items.maxLength 100
+     */
+  headers: string[];
+  /** @maxItems 5 */
+  sampleRows: string[][];
+  distinctValues: WorkbookSheetSampleDtoDistinctValues;
+  /** @maxLength 100 */
+  name: string;
+}
+
+export interface AnalyzeWorkbookDto {
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  sheets: WorkbookSheetSampleDto[];
+}
+
+export type WorkbookSheetMappingDtoKind = typeof WorkbookSheetMappingDtoKind[keyof typeof WorkbookSheetMappingDtoKind];
+
+
+export const WorkbookSheetMappingDtoKind = {
+  CHART_OF_ACCOUNTS: 'CHART_OF_ACCOUNTS',
+  BANK_ACCOUNTS: 'BANK_ACCOUNTS',
+  PARTIES: 'PARTIES',
+  RECORDS: 'RECORDS',
+  UNUSED: 'UNUSED',
+} as const;
+
+export type WorkbookSheetMappingDtoColumns = {[key: string]: string};
+
+export type WorkbookSheetMappingDtoValues = {[key: string]: {[key: string]: string}};
+
+export interface WorkbookSheetMappingDto {
+  kind: WorkbookSheetMappingDtoKind;
+  columns: WorkbookSheetMappingDtoColumns;
+  values: WorkbookSheetMappingDtoValues;
+  /** @maxLength 100 */
+  name: string;
+}
+
+export type AnalyzeWorkbookResponseDtoSource = typeof AnalyzeWorkbookResponseDtoSource[keyof typeof AnalyzeWorkbookResponseDtoSource];
+
+
+export const AnalyzeWorkbookResponseDtoSource = {
+  AI: 'AI',
+  HEADERS: 'HEADERS',
+} as const;
+
+export interface AnalyzeWorkbookResponseDto {
+  source: AnalyzeWorkbookResponseDtoSource;
+  sheets: WorkbookSheetMappingDto[];
+}
+
+export type WorkbookRowDtoCells = {[key: string]: string};
+
+export interface WorkbookRowDto {
+  cells: WorkbookRowDtoCells;
+  /** @minimum 1 */
+  rowNumber: number;
+}
+
+export type ChartGroupOptionsDtoCodeMode = typeof ChartGroupOptionsDtoCodeMode[keyof typeof ChartGroupOptionsDtoCodeMode];
+
+
+export const ChartGroupOptionsDtoCodeMode = {
+  NEXT_FREE: 'NEXT_FREE',
+  SUFFIX: 'SUFFIX',
+} as const;
+
+export interface ChartGroupOptionsDto {
+  /**
+     * {title} is replaced by the major account title.
+     * @maxLength 100
+     */
+  titleTemplate: string;
+  codeMode: ChartGroupOptionsDtoCodeMode;
+  /** @maxLength 10 */
+  codeSuffix: string;
+}
+
+export interface PreviewChartWorkbookDto {
+  /** @minItems 1 */
+  rows: WorkbookRowDto[];
+  groups?: ChartGroupOptionsDto;
+  mapping: WorkbookSheetMappingDto;
+}
+
+export interface ChartAccountImportRowDto {
+  isPostingAccount?: string | boolean;
+  contraAccount?: string | boolean;
+  showTotal?: string | boolean;
+  /**
+     * ACTIVE or INACTIVE. Blank: ACTIVE.
+     * @maxLength 20
+     */
+  status?: string;
+  /** @minimum 1 */
+  rowNumber: number;
+  /** @maxLength 50 */
+  accountCode?: string;
+  /** @maxLength 300 */
+  accountTitle?: string;
+  /** @maxLength 50 */
+  parentAccountCode?: string;
+  /** @maxLength 20 */
+  accountLevel?: string;
+  /** @maxLength 20 */
+  accountType?: string;
+  /** @maxLength 20 */
+  accountNature?: string;
+  /** @maxLength 250 */
+  statementSection?: string;
+  /** @maxLength 250 */
+  reportAlias?: string;
+}
+
+export interface ChartAccountImportFailureDto {
+  row: number;
+  message: string;
+}
+
+export type ChartRowSuggestionDtoChanges = {[key: string]: string};
+
+export interface ChartRowSuggestionDto {
+  changes: ChartRowSuggestionDtoChanges;
+  row: number;
+  message: string;
+}
+
+export type ChartMappingSuggestionDtoField = typeof ChartMappingSuggestionDtoField[keyof typeof ChartMappingSuggestionDtoField];
+
+
+export const ChartMappingSuggestionDtoField = {
+  accountLevel: 'accountLevel',
+  statementSection: 'statementSection',
+} as const;
+
+export type ChartMappingSuggestionDtoValues = {[key: string]: string};
+
+export interface ChartMappingSuggestionDto {
+  field: ChartMappingSuggestionDtoField;
+  values: ChartMappingSuggestionDtoValues;
+  header: string;
+  message: string;
+}
+
+export interface PreviewChartWorkbookResponseDto {
+  rows: ChartAccountImportRowDto[];
+  addedRowNumbers: number[];
+  failures: ChartAccountImportFailureDto[];
+  suggestions: ChartRowSuggestionDto[];
+  mappingSuggestions: ChartMappingSuggestionDto[];
+}
+
+export interface ResolvePartyAddressesDto {
+  /**
+     * @maxItems 5000
+     * @items.maxLength 500
+     */
+  addresses: string[];
+}
+
+export interface ResolvedPartyAddressDto {
+  addressLine1: string;
+  barangay: string;
+  cityMunicipality: string;
+  province: string;
+}
+
+export interface ResolvePartyAddressesResponseDto {
+  /** @nullable */
+  addresses: ResolvedPartyAddressDto[] | null;
+}
+
+export type AnalyzeSetupRecordsDtoKind = typeof AnalyzeSetupRecordsDtoKind[keyof typeof AnalyzeSetupRecordsDtoKind];
+
+
+export const AnalyzeSetupRecordsDtoKind = {
+  disbursementTypes: 'disbursementTypes',
+  collectionTypes: 'collectionTypes',
+  services: 'services',
+} as const;
+
+export interface AnalyzeSetupRecordsDto {
+  /**
+     * @maxItems 100
+     * @items.maxLength 100
+     */
+  headers: string[];
+  /** @minItems 1 */
+  rows: string[][];
+  kind?: AnalyzeSetupRecordsDtoKind;
+}
+
+export interface SetupDisbursementTypeDto {
+  /** @maxLength 100 */
+  key?: string;
+  /** @maxLength 250 */
+  name: string;
+  expenseCoaId: string;
+}
+
+export interface SetupRevenueRecordDto {
+  /** @maxLength 100 */
+  key?: string;
+  /** @maxLength 250 */
+  name: string;
+  revenueCoaId: string;
+}
+
+export interface SetupCashAdvanceTypeDto {
+  /** @maxLength 100 */
+  key?: string;
+  /** @maxLength 250 */
+  name: string;
+  advanceAccountId: string;
+}
+
+export type SetupDiscountDtoType = typeof SetupDiscountDtoType[keyof typeof SetupDiscountDtoType];
+
+
+export const SetupDiscountDtoType = {
+  SALES: 'SALES',
+  PURCHASES: 'PURCHASES',
+} as const;
+
+export type SetupDiscountDtoValueType = typeof SetupDiscountDtoValueType[keyof typeof SetupDiscountDtoValueType];
+
+
+export const SetupDiscountDtoValueType = {
+  PERCENTAGE: 'PERCENTAGE',
+  FIXED: 'FIXED',
+} as const;
+
+export interface SetupDiscountDto {
+  type: SetupDiscountDtoType;
+  valueType: SetupDiscountDtoValueType;
+  /** @maxLength 100 */
+  key?: string;
+  /** @maxLength 250 */
+  name: string;
+  /** @maxLength 500 */
+  description?: string;
+  /** @minimum 0 */
+  value: number;
+  chartAccountId?: string;
+}
+
+export type SetupCreditDebitTypeDtoMemoKind = typeof SetupCreditDebitTypeDtoMemoKind[keyof typeof SetupCreditDebitTypeDtoMemoKind];
+
+
+export const SetupCreditDebitTypeDtoMemoKind = {
+  CREDIT: 'CREDIT',
+  DEBIT: 'DEBIT',
+} as const;
+
+export interface SetupCreditDebitTypeDto {
+  memoKind: SetupCreditDebitTypeDtoMemoKind;
+  /** @maxLength 100 */
+  key?: string;
+  /** @maxLength 250 */
+  name: string;
+  /** @maxLength 500 */
+  description: string;
+  defaultCoaId: string;
+}
+
+export interface SetupItemCategoryNodeDto {
+  /**
+     * @maxItems 6
+     * @items.minimum 0
+     */
+  seedPath?: number[];
+  /** @maxItems 200 */
+  children?: SetupItemCategoryNodeDto[];
+  /** @maxLength 250 */
+  name: string;
+}
+
+export interface SetupItemCategoryDto {
+  /**
+     * @maxItems 6
+     * @items.minimum 0
+     */
+  seedPath?: number[];
+  /** @maxItems 200 */
+  children?: SetupItemCategoryNodeDto[];
+  /** @maxLength 100 */
+  key?: string;
+  approveNewAccounts?: boolean;
+  inventoryAccountId?: string;
+  salesAccountId?: string;
+  costOfSalesAccountId?: string;
+  expenseAccountId?: string;
+  /** @maxLength 250 */
+  name: string;
+}
+
+export interface SetupRecordsDto {
+  /** @maxItems 100 */
+  disbursementTypes: SetupDisbursementTypeDto[];
+  /** @maxItems 100 */
+  collectionTypes: SetupRevenueRecordDto[];
+  /** @maxItems 100 */
+  services: SetupRevenueRecordDto[];
+  /** @maxItems 100 */
+  cashAdvanceTypes?: SetupCashAdvanceTypeDto[];
+  /** @maxItems 100 */
+  discounts?: SetupDiscountDto[];
+  /** @maxItems 100 */
+  creditDebitTypes?: SetupCreditDebitTypeDto[];
+  /** @maxItems 100 */
+  itemCategories?: SetupItemCategoryDto[];
+}
+
+export interface SuggestItemCategoriesDto {
+  /**
+     * @maxItems 100
+     * @items.maxLength 100
+     */
+  headers?: string[];
+  rows?: string[][];
+}
+
+export interface ItemCategorySuggestionDto {
+  basedOn: string[];
+  name: string;
+}
+
+export type SuggestItemCategoriesResponseDtoSource = typeof SuggestItemCategoriesResponseDtoSource[keyof typeof SuggestItemCategoriesResponseDtoSource];
+
+
+export const SuggestItemCategoriesResponseDtoSource = {
+  AI: 'AI',
+  TITLES: 'TITLES',
+  LIST: 'LIST',
+} as const;
+
+export interface SuggestItemCategoriesResponseDto {
+  source: SuggestItemCategoriesResponseDtoSource;
+  categories: ItemCategorySuggestionDto[];
+}
+
+export interface PreviewItemCategoryAccountsDto {
+  /**
+     * @maxItems 200
+     * @items.maxLength 250
+     */
+  names: string[];
+}
+
+export interface ItemCategoryAccountPreviewDto {
+  label: string;
+  accountTitle: string;
+  /** @nullable */
+  accountId: string | null;
+  groupTitle?: string;
+}
+
+export interface ItemCategoryAccountsPreviewDto {
+  name: string;
+  accounts: ItemCategoryAccountPreviewDto[];
+  /**
+     * Why the accounts could not be checked for this category
+     * @nullable
+     */
+  message: string | null;
+}
+
+export interface ImportChartOfAccountsDto {
+  /** @minItems 1 */
+  rows: ChartAccountImportRowDto[];
+}
+
+export interface ImportChartOfAccountsResponseDto {
+  failures: ChartAccountImportFailureDto[];
+  importedCount: number;
+}
+
+export type SetupMemoAccountSuggestionDtoMemoKind = typeof SetupMemoAccountSuggestionDtoMemoKind[keyof typeof SetupMemoAccountSuggestionDtoMemoKind];
+
+
+export const SetupMemoAccountSuggestionDtoMemoKind = {
+  CREDIT: 'CREDIT',
+  DEBIT: 'DEBIT',
+} as const;
+
+export interface SetupMemoAccountSuggestionDto {
+  memoKind: SetupMemoAccountSuggestionDtoMemoKind;
+  name: string;
+  accountId: string;
+}
+
+export type AccountingSetupRecommendationsResponseDtoSource = typeof AccountingSetupRecommendationsResponseDtoSource[keyof typeof AccountingSetupRecommendationsResponseDtoSource];
+
+
+export const AccountingSetupRecommendationsResponseDtoSource = {
+  AI: 'AI',
+  GROUPS: 'GROUPS',
+} as const;
+
+export interface AccountingSetupRecommendationsResponseDto {
+  source: AccountingSetupRecommendationsResponseDtoSource;
+  mappings: AccountDefaultMappingDto[];
+  memoAccounts?: SetupMemoAccountSuggestionDto[];
+  records: SetupRecordsDto;
+}
+
+export interface NewAccountSuggestionsDto {
+  /**
+     * @maxItems 100
+     * @items.maxLength 100
+     */
+  roles: string[];
+}
+
+export interface NewAccountSuggestionDto {
+  role: string;
+  /** Set when an account with the suggested title already fits the role. */
+  existingAccountId?: string;
+  parentId?: string;
+  parentCode?: string;
+  parentTitle?: string;
+  accountCode: string;
+  accountTitle: string;
+  accountType?: string;
+  accountLevel?: string;
+  isPostingAccount?: boolean;
+}
+
+export interface CompleteAccountingSetupDto {
+  /** @maxItems 100 */
+  mappings: AccountDefaultMappingDto[];
+  /**
+     * @maxItems 1000
+     * @items.maxLength 100
+     */
+  skipKeys?: string[];
+  records: SetupRecordsDto;
+}
+
+export interface SetupRecordFailureDto {
+  key: string;
+  name: string;
+  message: string;
+}
+
+/**
+ * SetupRowResultDto by row key
+ */
+export type CompleteAccountingSetupResponseDtoResults = { [key: string]: unknown };
+
+export interface CompleteAccountingSetupResponseDto {
+  recordFailures: SetupRecordFailureDto[];
+  /** SetupRowResultDto by row key */
+  results: CompleteAccountingSetupResponseDtoResults;
+  message: string;
+  createdCount: number;
+  complete: boolean;
+  status: AccountingSetupStatusResponseDto;
 }
 
 export type TermResponseDtoTermType = typeof TermResponseDtoTermType[keyof typeof TermResponseDtoTermType];
@@ -5824,6 +6658,11 @@ export interface CreateDiscountDto {
   /** @minimum 0 */
   value: number;
   status?: CreateDiscountDtoStatus;
+  /**
+     * Existing chart account id; omitted: the generated account is used.
+     * @pattern ^\d+$
+     */
+  chartAccountId?: string;
 }
 
 export interface SaveDiscountResponseDto {
@@ -6592,6 +7431,7 @@ export interface ImportPartiesDto {
   branchUnitId?: number;
   /** @minItems 1 */
   parties: CreatePartyDto[];
+  deferEmployeePayable?: boolean;
 }
 
 export interface ImportPartiesResponseDto {
@@ -7048,7 +7888,7 @@ export interface CreateBankAccountDto {
   coaId?: string;
   /**
      * Existing posting chart account code; used by imports when coaId is not given.
-     * @pattern ^\d{10}$
+     * @maxLength 20
      */
   accountCode?: string;
   isDefault?: boolean;
@@ -7119,7 +7959,7 @@ export interface UpdateBankAccountDto {
   coaId?: string;
   /**
      * Existing posting chart account code; used by imports when coaId is not given.
-     * @pattern ^\d{10}$
+     * @maxLength 20
      */
   accountCode?: string;
   isDefault?: boolean;
@@ -7549,6 +8389,19 @@ export interface FundsReferenceResponseDto {
 
 export interface FundsOptionsResponseDto {
   funds: FundsReferenceResponseDto[];
+}
+
+export interface FundDefaultAccountResponseDto {
+  accountId: string;
+  accountCode: string;
+  accountTitle: string;
+}
+
+export interface FundDefaultAccountsResponseDto {
+  /** @nullable */
+  PETTY_CASH: FundDefaultAccountResponseDto | null;
+  /** @nullable */
+  REVOLVING_FUND: FundDefaultAccountResponseDto | null;
 }
 
 export interface FundBalanceResponseDto {
@@ -8108,8 +8961,6 @@ export type DisbursementTypeResponseDtoType = typeof DisbursementTypeResponseDto
 
 export const DisbursementTypeResponseDtoType = {
   EXPENSE: 'EXPENSE',
-  COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type DisbursementTypeResponseDtoStatus = typeof DisbursementTypeResponseDtoStatus[keyof typeof DisbursementTypeResponseDtoStatus];
@@ -8120,14 +8971,6 @@ export const DisbursementTypeResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type DisbursementTypeResponseDtoAccountSetupMode = typeof DisbursementTypeResponseDtoAccountSetupMode[keyof typeof DisbursementTypeResponseDtoAccountSetupMode];
-
-
-export const DisbursementTypeResponseDtoAccountSetupMode = {
-  AUTO: 'AUTO',
-  EXISTING: 'EXISTING',
-} as const;
-
 export interface DisbursementTypeResponseDto {
   id: string;
   companyId: number;
@@ -8135,7 +8978,6 @@ export interface DisbursementTypeResponseDto {
   defaultAccountName: string;
   description: string;
   status: DisbursementTypeResponseDtoStatus;
-  accountSetupMode: DisbursementTypeResponseDtoAccountSetupMode;
   /** @nullable */
   expenseParentCoaId: string | null;
   generatedAccounts: GeneratedDisbursementTypeResponseDto[];
@@ -8184,8 +9026,6 @@ export type DisbursementTypeOptionResponseDtoType = typeof DisbursementTypeOptio
 
 export const DisbursementTypeOptionResponseDtoType = {
   EXPENSE: 'EXPENSE',
-  COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type DisbursementTypeOptionResponseDtoStatus = typeof DisbursementTypeOptionResponseDtoStatus[keyof typeof DisbursementTypeOptionResponseDtoStatus];
@@ -8243,30 +9083,6 @@ export interface DisbursementTypeOptionsResponseDto {
   options: DisbursementTypeOptionResponseDto[];
 }
 
-export type DisbursementTypeExpenseParentOptionResponseDtoAccountLevel = typeof DisbursementTypeExpenseParentOptionResponseDtoAccountLevel[keyof typeof DisbursementTypeExpenseParentOptionResponseDtoAccountLevel];
-
-
-export const DisbursementTypeExpenseParentOptionResponseDtoAccountLevel = {
-  MAJOR: 'MAJOR',
-  SUB1: 'SUB1',
-  SUB2: 'SUB2',
-  SUB3: 'SUB3',
-  SPECIFIC: 'SPECIFIC',
-} as const;
-
-export interface DisbursementTypeExpenseParentOptionResponseDto {
-  id: string;
-  accountCode: string;
-  accountTitle: string;
-  accountLevel: DisbursementTypeExpenseParentOptionResponseDtoAccountLevel;
-  /** @nullable */
-  parentAccountId: string | null;
-}
-
-export interface DisbursementTypeExpenseParentOptionsResponseDto {
-  options: DisbursementTypeExpenseParentOptionResponseDto[];
-}
-
 export interface DisbursementTypeAccountOptionResponseDto {
   id: string;
   accountNumber: string;
@@ -8284,15 +9100,6 @@ export interface DisbursementTypeAccountOptionsResponseDto {
   accounts: DisbursementTypeAccountOptionResponseDto[];
 }
 
-export interface CreateDefaultAccountExpenseSubAccountResponseDto {
-  id: string;
-}
-
-export interface SaveDisbursementTypeExpenseSubAccountResponseDto {
-  message: string;
-  account: CreateDefaultAccountExpenseSubAccountResponseDto;
-}
-
 export interface DisbursementTypeContainerResponseDto {
   defaultAccount: DisbursementTypeResponseDto;
   permissions: DisbursementTypePermissionsResponseDto;
@@ -8303,8 +9110,6 @@ export type CreateDisbursementTypeDtoType = typeof CreateDisbursementTypeDtoType
 
 export const CreateDisbursementTypeDtoType = {
   EXPENSE: 'EXPENSE',
-  COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type CreateDisbursementTypeDtoStatus = typeof CreateDisbursementTypeDtoStatus[keyof typeof CreateDisbursementTypeDtoStatus];
@@ -8315,25 +9120,14 @@ export const CreateDisbursementTypeDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type CreateDisbursementTypeDtoAccountSetupMode = typeof CreateDisbursementTypeDtoAccountSetupMode[keyof typeof CreateDisbursementTypeDtoAccountSetupMode];
-
-
-export const CreateDisbursementTypeDtoAccountSetupMode = {
-  AUTO: 'AUTO',
-  EXISTING: 'EXISTING',
-} as const;
-
 export interface CreateDisbursementTypeDto {
-  type: CreateDisbursementTypeDtoType;
+  type?: CreateDisbursementTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName: string;
   /** @maxLength 500 */
   description?: string;
   status?: CreateDisbursementTypeDtoStatus;
-  accountSetupMode: CreateDisbursementTypeDtoAccountSetupMode;
-  expenseParentCoaId?: string;
-  /** @nullable */
-  expenseCoaId?: string | null;
+  expenseCoaId: string;
 }
 
 export interface SaveDisbursementTypeResponseDto {
@@ -8346,8 +9140,6 @@ export type UpdateDisbursementTypeDtoType = typeof UpdateDisbursementTypeDtoType
 
 export const UpdateDisbursementTypeDtoType = {
   EXPENSE: 'EXPENSE',
-  COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type UpdateDisbursementTypeDtoStatus = typeof UpdateDisbursementTypeDtoStatus[keyof typeof UpdateDisbursementTypeDtoStatus];
@@ -8358,14 +9150,6 @@ export const UpdateDisbursementTypeDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type UpdateDisbursementTypeDtoAccountSetupMode = typeof UpdateDisbursementTypeDtoAccountSetupMode[keyof typeof UpdateDisbursementTypeDtoAccountSetupMode];
-
-
-export const UpdateDisbursementTypeDtoAccountSetupMode = {
-  AUTO: 'AUTO',
-  EXISTING: 'EXISTING',
-} as const;
-
 export interface UpdateDisbursementTypeDto {
   type?: UpdateDisbursementTypeDtoType;
   /** @maxLength 250 */
@@ -8373,10 +9157,7 @@ export interface UpdateDisbursementTypeDto {
   /** @maxLength 500 */
   description?: string;
   status?: UpdateDisbursementTypeDtoStatus;
-  accountSetupMode?: UpdateDisbursementTypeDtoAccountSetupMode;
-  expenseParentCoaId?: string;
-  /** @nullable */
-  expenseCoaId?: string | null;
+  expenseCoaId?: string;
 }
 
 export type UpdateStatusDisbursementTypeDtoStatus = typeof UpdateStatusDisbursementTypeDtoStatus[keyof typeof UpdateStatusDisbursementTypeDtoStatus];
@@ -8450,9 +9231,7 @@ export type CollectionTypeResponseDtoType = typeof CollectionTypeResponseDtoType
 
 
 export const CollectionTypeResponseDtoType = {
-  EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type CollectionTypeResponseDtoStatus = typeof CollectionTypeResponseDtoStatus[keyof typeof CollectionTypeResponseDtoStatus];
@@ -8463,14 +9242,6 @@ export const CollectionTypeResponseDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type CollectionTypeResponseDtoAccountSetupMode = typeof CollectionTypeResponseDtoAccountSetupMode[keyof typeof CollectionTypeResponseDtoAccountSetupMode];
-
-
-export const CollectionTypeResponseDtoAccountSetupMode = {
-  AUTO: 'AUTO',
-  EXISTING: 'EXISTING',
-} as const;
-
 export interface CollectionTypeResponseDto {
   id: string;
   companyId: number;
@@ -8478,7 +9249,6 @@ export interface CollectionTypeResponseDto {
   defaultAccountName: string;
   description: string;
   status: CollectionTypeResponseDtoStatus;
-  accountSetupMode: CollectionTypeResponseDtoAccountSetupMode;
   /** @nullable */
   expenseParentCoaId: string | null;
   /** @nullable */
@@ -8530,7 +9300,6 @@ export type CollectionTypeOptionResponseDtoType = typeof CollectionTypeOptionRes
 export const CollectionTypeOptionResponseDtoType = {
   EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
   SERVICE: 'SERVICE',
 } as const;
 
@@ -8615,9 +9384,7 @@ export type CreateCollectionTypeDtoType = typeof CreateCollectionTypeDtoType[key
 
 
 export const CreateCollectionTypeDtoType = {
-  EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type CreateCollectionTypeDtoStatus = typeof CreateCollectionTypeDtoStatus[keyof typeof CreateCollectionTypeDtoStatus];
@@ -8628,25 +9395,14 @@ export const CreateCollectionTypeDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type CreateCollectionTypeDtoAccountSetupMode = typeof CreateCollectionTypeDtoAccountSetupMode[keyof typeof CreateCollectionTypeDtoAccountSetupMode];
-
-
-export const CreateCollectionTypeDtoAccountSetupMode = {
-  AUTO: 'AUTO',
-  EXISTING: 'EXISTING',
-} as const;
-
 export interface CreateCollectionTypeDto {
-  type: CreateCollectionTypeDtoType;
+  type?: CreateCollectionTypeDtoType;
   /** @maxLength 250 */
   defaultAccountName: string;
   /** @maxLength 500 */
   description?: string;
   status?: CreateCollectionTypeDtoStatus;
-  accountSetupMode: CreateCollectionTypeDtoAccountSetupMode;
-  /** @nullable */
-  revenueCoaId?: string | null;
-  expenseParentCoaId?: string;
+  revenueCoaId: string;
 }
 
 export interface SaveCollectionTypeResponseDto {
@@ -8658,9 +9414,7 @@ export type UpdateCollectionTypeDtoType = typeof UpdateCollectionTypeDtoType[key
 
 
 export const UpdateCollectionTypeDtoType = {
-  EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type UpdateCollectionTypeDtoStatus = typeof UpdateCollectionTypeDtoStatus[keyof typeof UpdateCollectionTypeDtoStatus];
@@ -8671,14 +9425,6 @@ export const UpdateCollectionTypeDtoStatus = {
   INACTIVE: 'INACTIVE',
 } as const;
 
-export type UpdateCollectionTypeDtoAccountSetupMode = typeof UpdateCollectionTypeDtoAccountSetupMode[keyof typeof UpdateCollectionTypeDtoAccountSetupMode];
-
-
-export const UpdateCollectionTypeDtoAccountSetupMode = {
-  AUTO: 'AUTO',
-  EXISTING: 'EXISTING',
-} as const;
-
 export interface UpdateCollectionTypeDto {
   type?: UpdateCollectionTypeDtoType;
   /** @maxLength 250 */
@@ -8686,10 +9432,7 @@ export interface UpdateCollectionTypeDto {
   /** @maxLength 500 */
   description?: string;
   status?: UpdateCollectionTypeDtoStatus;
-  accountSetupMode?: UpdateCollectionTypeDtoAccountSetupMode;
-  /** @nullable */
-  revenueCoaId?: string | null;
-  expenseParentCoaId?: string;
+  revenueCoaId?: string;
 }
 
 export type UpdateStatusCollectionTypeDtoStatus = typeof UpdateStatusCollectionTypeDtoStatus[keyof typeof UpdateStatusCollectionTypeDtoStatus];
@@ -8736,9 +9479,24 @@ export interface ServiceMaintenanceResponseDto {
   description: string | null;
   status: ServiceMaintenanceResponseDtoStatus;
   accountSetupMode: ServiceMaintenanceResponseDtoAccountSetupMode;
-  revenueCoaId: string;
-  revenueAccountCode: string;
-  revenueAccountTitle: string;
+  /**
+     * Revenue account of a SALES service.
+     * @nullable
+     */
+  revenueCoaId: string | null;
+  /** @nullable */
+  revenueAccountCode: string | null;
+  /** @nullable */
+  revenueAccountTitle: string | null;
+  /**
+     * Expense account of a PURCHASES service.
+     * @nullable
+     */
+  expenseCoaId: string | null;
+  /** @nullable */
+  expenseAccountCode: string | null;
+  /** @nullable */
+  expenseAccountTitle: string | null;
   isGeneratedRevenueAccount: boolean;
   /** @nullable */
   createdBy: string | null;
@@ -8800,9 +9558,20 @@ export interface ServiceMaintenanceOptionResponseDto {
   name: string;
   serviceType: ServiceMaintenanceOptionResponseDtoServiceType;
   status: ServiceMaintenanceOptionResponseDtoStatus;
-  /** Revenue account credited when this service is invoiced. */
-  revenueAccountCode: string;
-  revenueAccountTitle: string;
+  /**
+     * Revenue account credited when this SALES service is invoiced.
+     * @nullable
+     */
+  revenueAccountCode: string | null;
+  /** @nullable */
+  revenueAccountTitle: string | null;
+  /**
+     * Expense account debited when this PURCHASES service is bought.
+     * @nullable
+     */
+  expenseAccountCode: string | null;
+  /** @nullable */
+  expenseAccountTitle: string | null;
 }
 
 export interface ServiceMaintenanceOptionsResponseDto {
@@ -8851,25 +9620,6 @@ export interface ServiceMaintenanceAccountOptionsResponseDto {
   accounts: ServiceMaintenanceAccountOptionResponseDto[];
 }
 
-export type ServiceMaintenanceNextAccountCodeResponseDtoParentAccountLevel = typeof ServiceMaintenanceNextAccountCodeResponseDtoParentAccountLevel[keyof typeof ServiceMaintenanceNextAccountCodeResponseDtoParentAccountLevel];
-
-
-export const ServiceMaintenanceNextAccountCodeResponseDtoParentAccountLevel = {
-  MAJOR: 'MAJOR',
-  SUB1: 'SUB1',
-  SUB2: 'SUB2',
-  SUB3: 'SUB3',
-  SPECIFIC: 'SPECIFIC',
-} as const;
-
-export interface ServiceMaintenanceNextAccountCodeResponseDto {
-  accountCode: string;
-  parentAccountId: string;
-  parentAccountCode: string;
-  parentAccountLevel: ServiceMaintenanceNextAccountCodeResponseDtoParentAccountLevel;
-  parentAccountTitle: string;
-}
-
 export interface ServiceMaintenanceContainerResponseDto {
   service: ServiceMaintenanceResponseDto;
   permissions: ServiceMaintenancePermissionsResponseDto;
@@ -8895,7 +9645,6 @@ export type CreateServiceMaintenanceDtoAccountSetupMode = typeof CreateServiceMa
 
 
 export const CreateServiceMaintenanceDtoAccountSetupMode = {
-  AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
@@ -8909,11 +9658,9 @@ export interface CreateServiceMaintenanceDto {
      */
   description?: string | null;
   status?: CreateServiceMaintenanceDtoStatus;
-  accountSetupMode: CreateServiceMaintenanceDtoAccountSetupMode;
-  /** @nullable */
-  revenueCoaId?: string | null;
-  /** @nullable */
-  expenseParentCoaId?: string | null;
+  accountSetupMode?: CreateServiceMaintenanceDtoAccountSetupMode;
+  revenueCoaId?: string;
+  expenseCoaId?: string;
 }
 
 export interface SaveServiceMaintenanceResponseDto {
@@ -8941,7 +9688,6 @@ export type UpdateServiceMaintenanceDtoAccountSetupMode = typeof UpdateServiceMa
 
 
 export const UpdateServiceMaintenanceDtoAccountSetupMode = {
-  AUTO: 'AUTO',
   EXISTING: 'EXISTING',
 } as const;
 
@@ -8956,10 +9702,8 @@ export interface UpdateServiceMaintenanceDto {
   description?: string | null;
   status?: UpdateServiceMaintenanceDtoStatus;
   accountSetupMode?: UpdateServiceMaintenanceDtoAccountSetupMode;
-  /** @nullable */
-  revenueCoaId?: string | null;
-  /** @nullable */
-  expenseParentCoaId?: string | null;
+  revenueCoaId?: string;
+  expenseCoaId?: string;
 }
 
 export type UpdateServiceMaintenanceStatusDtoStatus = typeof UpdateServiceMaintenanceStatusDtoStatus[keyof typeof UpdateServiceMaintenanceStatusDtoStatus];
@@ -8978,24 +9722,29 @@ export type CreditDebitTypesRecordResponseDtoMemoKind = typeof CreditDebitTypesR
 
 
 export const CreditDebitTypesRecordResponseDtoMemoKind = {
-  Credit: 'Credit',
-  Debit: 'Debit',
+  CREDIT: 'CREDIT',
+  DEBIT: 'DEBIT',
 } as const;
 
 export type CreditDebitTypesRecordResponseDtoStatus = typeof CreditDebitTypesRecordResponseDtoStatus[keyof typeof CreditDebitTypesRecordResponseDtoStatus];
 
 
 export const CreditDebitTypesRecordResponseDtoStatus = {
-  Active: 'Active',
-  Inactive: 'Inactive',
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
 } as const;
 
 export interface CreditDebitTypesRecordResponseDto {
   id: string;
   memoKind: CreditDebitTypesRecordResponseDtoMemoKind;
-  memoType: string;
-  purpose: string;
-  defaultAccount: string;
+  name: string;
+  description: string;
+  /** @nullable */
+  defaultCoaId: string | null;
+  /** @nullable */
+  defaultCoaCode: string | null;
+  /** @nullable */
+  defaultCoaTitle: string | null;
   status: CreditDebitTypesRecordResponseDtoStatus;
 }
 
@@ -9024,38 +9773,35 @@ export type SaveCreditDebitTypesDtoStatus = typeof SaveCreditDebitTypesDtoStatus
 
 
 export const SaveCreditDebitTypesDtoStatus = {
-  Active: 'Active',
-  Inactive: 'Inactive',
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
 } as const;
 
 export type SaveCreditDebitTypesDtoMemoKind = typeof SaveCreditDebitTypesDtoMemoKind[keyof typeof SaveCreditDebitTypesDtoMemoKind];
 
 
 export const SaveCreditDebitTypesDtoMemoKind = {
-  Credit: 'Credit',
-  Debit: 'Debit',
+  CREDIT: 'CREDIT',
+  DEBIT: 'DEBIT',
 } as const;
 
 export interface SaveCreditDebitTypesDto {
   status: SaveCreditDebitTypesDtoStatus;
   memoKind: SaveCreditDebitTypesDtoMemoKind;
-  /** @maxLength 150 */
-  memoType: string;
+  /** @maxLength 250 */
+  name: string;
   /** @maxLength 500 */
-  purpose: string;
-  /**
-     * Default account title or suggested account alternatives.
-     * @maxLength 250
-     */
-  defaultAccount: string;
+  description: string;
+  /** Chart of Accounts ID of the default account: an active posting account of the company. */
+  defaultCoaId: string;
 }
 
 export type CreditDebitTypesStatusDtoStatus = typeof CreditDebitTypesStatusDtoStatus[keyof typeof CreditDebitTypesStatusDtoStatus];
 
 
 export const CreditDebitTypesStatusDtoStatus = {
-  Active: 'Active',
-  Inactive: 'Inactive',
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
 } as const;
 
 export interface CreditDebitTypesStatusDto {
@@ -10382,8 +11128,8 @@ export type TransactionNumberSequenceResponseDtoScope = typeof TransactionNumber
 
 
 export const TransactionNumberSequenceResponseDtoScope = {
-  branch: 'branch',
   all: 'all',
+  branch: 'branch',
 } as const;
 
 export type TransactionNumberSequenceResponseDtoStatus = typeof TransactionNumberSequenceResponseDtoStatus[keyof typeof TransactionNumberSequenceResponseDtoStatus];
@@ -14192,11 +14938,8 @@ export interface CreateCreditMemoDto {
      * @nullable
      */
   projectId?: string | null;
-  /**
-     * Credit memo type
-     * @maxLength 150
-     */
-  creditMemoType: string;
+  /** Credit & Debit Types ID of the memo type (Credit); its name is kept on the memo. */
+  creditDebitTypeId: string;
   /**
      * Currency code
      * @maxLength 10
@@ -14261,11 +15004,8 @@ export interface UpdateCreditMemoDto {
      * @nullable
      */
   projectId?: string | null;
-  /**
-     * Credit memo type
-     * @maxLength 150
-     */
-  creditMemoType?: string;
+  /** Credit & Debit Types ID of the memo type (Credit); its name is kept on the memo. */
+  creditDebitTypeId?: string;
   /**
      * Currency code
      * @maxLength 10
@@ -14444,11 +15184,8 @@ export interface CreateDebitMemoDto {
      * @nullable
      */
   projectId?: string | null;
-  /**
-     * Debit memo type
-     * @maxLength 150
-     */
-  debitMemoType: string;
+  /** Credit & Debit Types ID of the memo type (Debit); its name is kept on the memo. */
+  creditDebitTypeId: string;
   /**
      * Currency code
      * @maxLength 10
@@ -14513,11 +15250,8 @@ export interface UpdateDebitMemoDto {
      * @nullable
      */
   projectId?: string | null;
-  /**
-     * Debit memo type
-     * @maxLength 150
-     */
-  debitMemoType?: string;
+  /** Credit & Debit Types ID of the memo type (Debit); its name is kept on the memo. */
+  creditDebitTypeId?: string;
   /**
      * Currency code
      * @maxLength 10
@@ -20117,6 +20851,11 @@ export interface CashVoucherDetailResponseDto {
   /** Account Title */
   accountTitle: string;
   /**
+     * Kind of generated line (input-vat, ewt, credit, payment-credit); null for user rows
+     * @nullable
+     */
+  generatedKind?: string | null;
+  /**
      * Particulars
      * @nullable
      */
@@ -21202,31 +21941,6 @@ export interface UpdateCashVoucherStatusDto {
   reason?: string;
 }
 
-export interface CashVoucherSettingsAccountDto {
-  accountId: string;
-  accountCode: string;
-  accountTitle: string;
-}
-
-export interface CashVoucherSettingsResponseDto {
-  /** @nullable */
-  defaultCashAccount: CashVoucherSettingsAccountDto | null;
-}
-
-export interface SaveCashVoucherSettingsDto {
-  /**
-     * Active posting asset account credited by default on new Cash Vouchers; null clears it.
-     * @nullable
-     */
-  defaultCashAccountId: string | null;
-}
-
-export interface SaveCashVoucherSettingsResponseDto {
-  /** @nullable */
-  defaultCashAccount: CashVoucherSettingsAccountDto | null;
-  message: string;
-}
-
 export type CashAndCheckReleaseRecordDtoVoucherType = typeof CashAndCheckReleaseRecordDtoVoucherType[keyof typeof CashAndCheckReleaseRecordDtoVoucherType];
 
 
@@ -21429,6 +22143,11 @@ export interface DisbursementVoucherDetailResponseDto {
   accountCode: string;
   /** Account Title */
   accountTitle: string;
+  /**
+     * Kind of generated line (input-vat, ewt, credit, payment-credit); null for user rows
+     * @nullable
+     */
+  generatedKind?: string | null;
   /**
      * Particulars
      * @nullable
@@ -23617,6 +24336,21 @@ export interface PettyCashReplenishmentCopyFromCandidateDto {
   consumedGrossAmount: number;
   /** Remaining gross amount available to copy */
   availableGrossAmount: number;
+  /**
+     * Fund account ID, used when the PCR has no detail lines
+     * @nullable
+     */
+  fundAccountId?: string | null;
+  /**
+     * Fund account code
+     * @nullable
+     */
+  fundAccountCode?: string | null;
+  /**
+     * Fund account title
+     * @nullable
+     */
+  fundAccountTitle?: string | null;
   /**
      * Project ID
      * @nullable
@@ -27315,10 +28049,10 @@ export type ChartOfAccountsControllerFindAllV1AccountType = typeof ChartOfAccoun
 
 
 export const ChartOfAccountsControllerFindAllV1AccountType = {
-  REVENUE: 'REVENUE',
   ASSET: 'ASSET',
   LIABILITY: 'LIABILITY',
   EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
   EXPENSE: 'EXPENSE',
 } as const;
 
@@ -27366,10 +28100,10 @@ export type ChartOfAccountsControllerFindOptionsV1AccountType = typeof ChartOfAc
 
 
 export const ChartOfAccountsControllerFindOptionsV1AccountType = {
-  REVENUE: 'REVENUE',
   ASSET: 'ASSET',
   LIABILITY: 'LIABILITY',
   EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
   EXPENSE: 'EXPENSE',
 } as const;
 
@@ -27417,10 +28151,10 @@ export type ChartOfAccountsControllerFindPostingAccountsV1AccountType = typeof C
 
 
 export const ChartOfAccountsControllerFindPostingAccountsV1AccountType = {
-  REVENUE: 'REVENUE',
   ASSET: 'ASSET',
   LIABILITY: 'LIABILITY',
   EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
   EXPENSE: 'EXPENSE',
 } as const;
 
@@ -27468,10 +28202,10 @@ export type ChartOfAccountsControllerFindAllAccountsV1AccountType = typeof Chart
 
 
 export const ChartOfAccountsControllerFindAllAccountsV1AccountType = {
-  REVENUE: 'REVENUE',
   ASSET: 'ASSET',
   LIABILITY: 'LIABILITY',
   EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
   EXPENSE: 'EXPENSE',
 } as const;
 
@@ -27484,9 +28218,29 @@ export const ChartOfAccountsControllerFindAllAccountsV1AccountNature = {
 } as const;
 
 export type ChartOfAccountsControllerFindNextCodeV1Params = {
+/**
+ * Needed for a Major Account; a child uses its parent type.
+ */
+accountType?: ChartOfAccountsControllerFindNextCodeV1AccountType;
+/**
+ * Sub Account 1 only: the Module Settings sub-group to number in.
+ * @maxLength 100
+ */
+subGroupName?: string;
 parentAccountId?: string;
 accountLevel: ChartOfAccountsControllerFindNextCodeV1AccountLevel;
 };
+
+export type ChartOfAccountsControllerFindNextCodeV1AccountType = typeof ChartOfAccountsControllerFindNextCodeV1AccountType[keyof typeof ChartOfAccountsControllerFindNextCodeV1AccountType];
+
+
+export const ChartOfAccountsControllerFindNextCodeV1AccountType = {
+  ASSET: 'ASSET',
+  LIABILITY: 'LIABILITY',
+  EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
+  EXPENSE: 'EXPENSE',
+} as const;
 
 export type ChartOfAccountsControllerFindNextCodeV1AccountLevel = typeof ChartOfAccountsControllerFindNextCodeV1AccountLevel[keyof typeof ChartOfAccountsControllerFindNextCodeV1AccountLevel];
 
@@ -28500,17 +29254,13 @@ export type DisbursementTypesControllerFindAllV1Params = {
  */
 search?: string;
 /**
- * Default account type filter
+ * Default account type filter (always EXPENSE)
  */
 type?: DisbursementTypesControllerFindAllV1Type;
 /**
  * Disbursement type status filter
  */
 status?: DisbursementTypesControllerFindAllV1Status;
-/**
- * Account setup mode filter
- */
-accountSetupMode?: DisbursementTypesControllerFindAllV1AccountSetupMode;
 /**
  * Page number
  * @minimum 1
@@ -28537,8 +29287,6 @@ export type DisbursementTypesControllerFindAllV1Type = typeof DisbursementTypesC
 
 export const DisbursementTypesControllerFindAllV1Type = {
   EXPENSE: 'EXPENSE',
-  COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type DisbursementTypesControllerFindAllV1Status = typeof DisbursementTypesControllerFindAllV1Status[keyof typeof DisbursementTypesControllerFindAllV1Status];
@@ -28547,14 +29295,6 @@ export type DisbursementTypesControllerFindAllV1Status = typeof DisbursementType
 export const DisbursementTypesControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
-} as const;
-
-export type DisbursementTypesControllerFindAllV1AccountSetupMode = typeof DisbursementTypesControllerFindAllV1AccountSetupMode[keyof typeof DisbursementTypesControllerFindAllV1AccountSetupMode];
-
-
-export const DisbursementTypesControllerFindAllV1AccountSetupMode = {
-  AUTO: 'AUTO',
-  EXISTING: 'EXISTING',
 } as const;
 
 export type DisbursementTypesControllerFindAllV1SortBy = typeof DisbursementTypesControllerFindAllV1SortBy[keyof typeof DisbursementTypesControllerFindAllV1SortBy];
@@ -28604,17 +29344,13 @@ export type CollectionTypesControllerFindAllV1Params = {
  */
 search?: string;
 /**
- * Default account type filter
+ * Default account type filter (always COLLECTION)
  */
 type?: CollectionTypesControllerFindAllV1Type;
 /**
  * Collection type status filter
  */
 status?: CollectionTypesControllerFindAllV1Status;
-/**
- * Account setup mode filter
- */
-accountSetupMode?: CollectionTypesControllerFindAllV1AccountSetupMode;
 /**
  * Page number
  * @minimum 1
@@ -28640,9 +29376,7 @@ export type CollectionTypesControllerFindAllV1Type = typeof CollectionTypesContr
 
 
 export const CollectionTypesControllerFindAllV1Type = {
-  EXPENSE: 'EXPENSE',
   COLLECTION: 'COLLECTION',
-  FIXED_ASSET: 'FIXED_ASSET',
 } as const;
 
 export type CollectionTypesControllerFindAllV1Status = typeof CollectionTypesControllerFindAllV1Status[keyof typeof CollectionTypesControllerFindAllV1Status];
@@ -28651,14 +29385,6 @@ export type CollectionTypesControllerFindAllV1Status = typeof CollectionTypesCon
 export const CollectionTypesControllerFindAllV1Status = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE',
-} as const;
-
-export type CollectionTypesControllerFindAllV1AccountSetupMode = typeof CollectionTypesControllerFindAllV1AccountSetupMode[keyof typeof CollectionTypesControllerFindAllV1AccountSetupMode];
-
-
-export const CollectionTypesControllerFindAllV1AccountSetupMode = {
-  AUTO: 'AUTO',
-  EXISTING: 'EXISTING',
 } as const;
 
 export type CollectionTypesControllerFindAllV1SortBy = typeof CollectionTypesControllerFindAllV1SortBy[keyof typeof CollectionTypesControllerFindAllV1SortBy];
@@ -29011,8 +29737,8 @@ export type ResponsibilityCentersControllerFindAllV1FinancialType = typeof Respo
 
 export const ResponsibilityCentersControllerFindAllV1FinancialType = {
   COST_CENTER: 'COST_CENTER',
-  PROFIT_CENTER: 'PROFIT_CENTER',
   REVENUE_CENTER: 'REVENUE_CENTER',
+  PROFIT_CENTER: 'PROFIT_CENTER',
   INVESTMENT_CENTER: 'INVESTMENT_CENTER',
 } as const;
 
@@ -29095,8 +29821,8 @@ export type ResponsibilityCentersControllerFindOptionsV1FinancialType = typeof R
 
 export const ResponsibilityCentersControllerFindOptionsV1FinancialType = {
   COST_CENTER: 'COST_CENTER',
-  PROFIT_CENTER: 'PROFIT_CENTER',
   REVENUE_CENTER: 'REVENUE_CENTER',
+  PROFIT_CENTER: 'PROFIT_CENTER',
   INVESTMENT_CENTER: 'INVESTMENT_CENTER',
 } as const;
 
@@ -29179,8 +29905,8 @@ export type ResponsibilityCentersControllerFindOptionsByTypeV1FinancialType = ty
 
 export const ResponsibilityCentersControllerFindOptionsByTypeV1FinancialType = {
   COST_CENTER: 'COST_CENTER',
-  PROFIT_CENTER: 'PROFIT_CENTER',
   REVENUE_CENTER: 'REVENUE_CENTER',
+  PROFIT_CENTER: 'PROFIT_CENTER',
   INVESTMENT_CENTER: 'INVESTMENT_CENTER',
 } as const;
 
@@ -29263,8 +29989,8 @@ export type ResponsibilityCentersControllerFindTreeV1FinancialType = typeof Resp
 
 export const ResponsibilityCentersControllerFindTreeV1FinancialType = {
   COST_CENTER: 'COST_CENTER',
-  PROFIT_CENTER: 'PROFIT_CENTER',
   REVENUE_CENTER: 'REVENUE_CENTER',
+  PROFIT_CENTER: 'PROFIT_CENTER',
   INVESTMENT_CENTER: 'INVESTMENT_CENTER',
 } as const;
 

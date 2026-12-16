@@ -52,3 +52,9 @@ export function mergeUniqueTextValues(
 	).join(", ");
 }
 
+
+/** A count with its noun: "1 item category", "19 item categories", "2 accounts". */
+export function formatCount(count: number, word: string) {
+	if (count === 1) return `${count} ${word}`;
+	return `${count} ${/[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`}`;
+}

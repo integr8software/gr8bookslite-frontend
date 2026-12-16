@@ -28,6 +28,7 @@ import type {
   CreateFundsDto,
   FundBalanceResponseDto,
   FundCloseDto,
+  FundDefaultAccountsResponseDto,
   FundHistoryResponseDto,
   FundOpeningCandidatesResponseDto,
   FundOpeningContainerResponseDto,
@@ -309,6 +310,98 @@ export function useFundsControllerFindOptionsV1<TData = Awaited<ReturnType<typeo
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getFundsControllerFindOptionsV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get the default Fund Account per classification from Default Accounts (Petty Cash Fund, Revolving Fund)
+ */
+export const fundsControllerFindDefaultAccountsV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<FundDefaultAccountsResponseDto>(
+      {url: `/api/v1/financial-setup/funds/default-accounts`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getFundsControllerFindDefaultAccountsV1QueryKey = () => {
+    return [
+    `/api/v1/financial-setup/funds/default-accounts`
+    ] as const;
+    }
+
+
+export const getFundsControllerFindDefaultAccountsV1QueryOptions = <TData = Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFundsControllerFindDefaultAccountsV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>> = ({ signal }) => fundsControllerFindDefaultAccountsV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type FundsControllerFindDefaultAccountsV1QueryResult = NonNullable<Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>>
+export type FundsControllerFindDefaultAccountsV1QueryError = unknown
+
+
+export function useFundsControllerFindDefaultAccountsV1<TData = Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundsControllerFindDefaultAccountsV1<TData = Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>,
+          TError,
+          Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useFundsControllerFindDefaultAccountsV1<TData = Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the default Fund Account per classification from Default Accounts (Petty Cash Fund, Revolving Fund)
+ */
+
+export function useFundsControllerFindDefaultAccountsV1<TData = Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof fundsControllerFindDefaultAccountsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getFundsControllerFindDefaultAccountsV1QueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

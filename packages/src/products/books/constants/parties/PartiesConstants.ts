@@ -60,6 +60,8 @@ export const PartyNonIndividualClassification = "Non-Individual";
 
 export const PartyClassificationOptions = ["Individual", PartyNonIndividualClassification] as const satisfies readonly PartyClassification[];
 
+export const PartyStatusImportOptions = ["Active", "Inactive"] as const;
+
 export const PartyTypeOptions = ["Vendor", "Customer", "Employee", "Member"] as const satisfies readonly PartyType[];
 
 export const PartyVendorCustomerType = "Vendor/Customer";
@@ -412,6 +414,7 @@ export const PartyImportTemplateHeaders = [
   "Default Payment Type",
   "Default Bank",
   "Default Bank Account No",
+  "Status",
 ];
 
 export const PartyImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
@@ -466,6 +469,7 @@ export const PartyImportDefaultColumnIndexes: Partial<Record<PartyImportColumnId
   defaultPaymentTypeName: 44,
   defaultBank: 45,
   defaultBankAccountNo: 46,
+  status: 47,
 };
 
 export const PartyImportFieldOrder: PartyImportColumnId[] = [
@@ -516,6 +520,7 @@ export const PartyImportFieldOrder: PartyImportColumnId[] = [
   "defaultPaymentTypeName",
   "defaultBank",
   "defaultBankAccountNo",
+  "status",
 ];
 
 export const PartyImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
@@ -573,6 +578,7 @@ export const PartyImportDefaultColumnWidths: PartyImportColumnWidths = {
   defaultPaymentTypeName: 200,
   defaultBank: 200,
   defaultBankAccountNo: 200,
+  status: 130,
 };
 
 export const PartyImportColumnHeaders: PartyImportColumnHeader[] = PartyImportFieldOrder.map((id, index) => ({
@@ -592,4 +598,4 @@ export const PartyImportBatchSize = 25;
 export const PartyImportMinFileSizeBytes = 1;
 export const PartyImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 
-export const PartyImportBasicFieldOrder: PartyImportColumnId[] = ["partyCodeNo", "classification", "partyEntityType", "partyTypes", "partyName", "tradeName", "tin", "contactPerson", "email", "contactNo"];
+export const PartyImportBasicFieldOrder: PartyImportColumnId[] = ["partyCodeNo", "classification", "partyEntityType", "partyTypes", "partyName", "tradeName", "tin", "contactPerson", "email", "contactNo", "status"];

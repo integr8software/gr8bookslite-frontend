@@ -6,7 +6,6 @@ import type { DisbursementType } from "@gr8books/frontend/products/books/types/f
 import { DisbursementTypeAccountingSetupTab } from "@gr8books/frontend/products/books/ui/financial-setup/disbursement-types/DisbursementTypeAccountingSetupTab";
 import { DisbursementTypeFields } from "@gr8books/frontend/products/books/ui/financial-setup/disbursement-types/DisbursementTypeFields";
 import { QuickAddDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/QuickAddDialog";
-import { getAccountLevelLabel } from "@gr8books/frontend/shared/utils/accounts.util";
 
 type DisbursementTypeQuickAddDialogProps = {
   isOpen: boolean;
@@ -51,18 +50,9 @@ export function DisbursementTypeQuickAddDialog({ isOpen, onClose, onSaved }: Dis
         <DisbursementTypeAccountingSetupTab
           accountOptions={page.accountOptions}
           errors={page.errors}
-          expenseParentOptions={page.expenseParentOptions.map((account) => ({
-            value: account.id,
-            name: account.accountTitle,
-            label: account.accountCode,
-            description: getAccountLevelLabel(account.accountLevel),
-          }))}
-          isLoadingExpenseParentOptions={page.isLoadingExpenseParentOptions}
           isReadonly={false}
           mode="add"
-          onAccountSetupModeChange={page.handleAccountSetupModeChange}
           onExpenseAccountChange={page.handleExpenseAccountChange}
-          onExpenseParentChange={page.handleExpenseParentChange}
           values={page.values}
         />
       </form>

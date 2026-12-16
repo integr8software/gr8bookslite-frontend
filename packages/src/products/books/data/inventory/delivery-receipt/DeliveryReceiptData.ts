@@ -109,6 +109,10 @@ export function createBlankDeliveryReceiptAccountingEntry(
 	};
 }
 
+// The two automatic lines are found by id; the user picks their accounts.
+export const DeliveryReceiptCostOfSalesEntryId = "cost-of-sales";
+export const DeliveryReceiptInventoryEntryId = "inventory";
+
 export function createDeliveryReceiptAccountingEntries(
 	values: Pick<
 		DeliveryReceiptFormValues,
@@ -117,7 +121,7 @@ export function createDeliveryReceiptAccountingEntries(
 ): DeliveryReceiptAccountingEntry[] {
 	return [
 		createBlankDeliveryReceiptAccountingEntry({
-			accountTitle: "Cost of Goods Sold",
+			id: DeliveryReceiptCostOfSalesEntryId,
 			debit: 0,
 			partyCode: values.vceCode,
 			partyName: values.vceName,
@@ -125,7 +129,7 @@ export function createDeliveryReceiptAccountingEntries(
 			refNo: values.transactionNo,
 		}),
 		createBlankDeliveryReceiptAccountingEntry({
-			accountTitle: "Inventory",
+			id: DeliveryReceiptInventoryEntryId,
 			credit: 0,
 			partyCode: values.vceCode,
 			partyName: values.vceName,

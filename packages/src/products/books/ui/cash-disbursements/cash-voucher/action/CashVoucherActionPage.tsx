@@ -32,7 +32,6 @@ import { CashVoucherEntrySection } from "@gr8books/frontend/products/books/ui/ca
 import { CashVoucherDetailsFields } from "@gr8books/frontend/products/books/ui/cash-disbursements/cash-voucher/action/CashVoucherDetailsFields";
 import { CashVoucherFileAttachmentFields } from "@gr8books/frontend/products/books/ui/cash-disbursements/cash-voucher/action/CashVoucherFileAttachmentFields";
 import { CashVoucherNotFound } from "@gr8books/frontend/products/books/ui/cash-disbursements/cash-voucher/action/CashVoucherNotFound";
-import { openCashVoucherPdf } from "@gr8books/frontend/products/books/ui/cash-disbursements/cash-voucher/reports/CashVoucherPdf";
 import { CashVoucherReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursements/cash-voucher/reports/CashVoucherReportPreview";
 import { AppSkeleton, AppSkeletonCard } from "@gr8books/frontend/shared/ui/feedback/AppSkeleton";
 import { applyCashVoucherOcr } from "@gr8books/frontend/products/books/services/ocr/mappers/CashVoucherOcrMapper";
@@ -322,6 +321,9 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow, cashAdvan
   return (
     <>
       <CashVoucherDetailsFields
+        cashAccountCode={voucherAction.cashAccountCode}
+        cashAccountOptions={voucherAction.cashAccountOptions}
+        onCashAccountChange={voucherAction.handleCashAccountChange}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddProjectName={voucherAction.projectStore.permissions.canCreate}
         currencyOptions={voucherAction.currencyOptions}
@@ -380,7 +382,6 @@ function CashVoucherActionDialogs({ voucherAction }: { voucherAction: CashVouche
         isOpen={voucherAction.isReportPreviewOpen}
         values={voucherAction.values}
         onClose={() => voucherAction.setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openCashVoucherPdf(voucherAction.values)}
       />
       <PartiesDrawer
         isOpen={!voucherAction.isReadonly && voucherAction.isPartyNameDrawerOpen}

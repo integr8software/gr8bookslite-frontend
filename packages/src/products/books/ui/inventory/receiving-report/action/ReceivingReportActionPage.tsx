@@ -68,7 +68,6 @@ export function ReceivingReportActionPage() {
         values={page.values}
         totals={page.totals}
         onClose={page.closeReportPreview}
-        onGeneratePdf={page.generatePdf}
       />
     </>
   );

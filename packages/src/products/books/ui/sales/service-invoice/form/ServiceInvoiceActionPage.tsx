@@ -31,7 +31,6 @@ import { ServiceInvoiceCustomerFields } from "@gr8books/frontend/products/books/
 import { ServiceInvoiceFormHeader } from "@gr8books/frontend/products/books/ui/sales/service-invoice/form/ServiceInvoicePageHeader";
 import { ServiceInvoiceEntrySection } from "@gr8books/frontend/products/books/ui/sales/service-invoice/entries/ServiceInvoiceEntrySection";
 import { ServiceInvoiceNotFound } from "@gr8books/frontend/products/books/ui/sales/service-invoice/overview/ServiceInvoiceNotFound";
-import { openServiceInvoicePdf } from "@gr8books/frontend/products/books/ui/sales/service-invoice/reports/ServiceInvoicePdf";
 import { ServiceInvoiceReportPreview } from "@gr8books/frontend/products/books/ui/sales/service-invoice/reports/ServiceInvoiceReportPreview";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
@@ -321,7 +320,6 @@ function ServiceInvoiceActionContent() {
         isOpen={isReportPreviewOpen}
         values={invoiceForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openServiceInvoicePdf(invoiceForm.values)}
       />
       <PartiesDrawer
         isOpen={!isReadonly && isPartyDrawerOpen}

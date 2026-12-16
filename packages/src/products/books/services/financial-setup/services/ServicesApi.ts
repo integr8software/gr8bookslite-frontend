@@ -3,17 +3,14 @@ import {
   servicesControllerFindAllV1,
   servicesControllerFindOptionsByTypeV1,
   servicesControllerGetAccountOptionsV1,
-  servicesControllerGetNextAccountCodeV1,
   servicesControllerUpdateStatusV1,
   servicesControllerUpdateV1,
 } from "@gr8books/frontend/shared/generated/api/services/services";
 import type {
   CreateServiceMaintenanceDto,
-  CreateServiceMaintenanceDtoAccountSetupMode,
   CreateServiceMaintenanceDtoServiceType,
   CreateServiceMaintenanceDtoStatus,
   ServiceMaintenanceAccountOptionResponseDto,
-  ServiceMaintenanceNextAccountCodeResponseDto,
   ServiceMaintenanceOptionResponseDto,
   ServiceMaintenanceOptionResponseDtoServiceType,
   ServiceMaintenanceResponseDto,
@@ -66,10 +63,6 @@ export async function fetchServicesOptions(
   return response.services;
 }
 
-export async function fetchNextServiceRevenueAccountCode(): Promise<ServiceMaintenanceNextAccountCodeResponseDto> {
-  return servicesControllerGetNextAccountCodeV1();
-}
-
 export async function createServiceMaintenance(
   values: ServicesFormValues,
 ): Promise<Services & { message?: string }> {
@@ -103,9 +96,10 @@ function mapApiService(service: ServiceMaintenanceResponseDto): Services {
     description: service.description ?? "",
     status: mapStatusFromApi(service.status),
     accountSetupMode: mapSetupModeFromApi(service.accountSetupMode),
-    revenueCoaId: service.revenueCoaId,
-    revenueAccountCode: service.revenueAccountCode,
-    revenueAccountTitle: service.revenueAccountTitle,
+    // A Sale of Service links a revenue account, a Purchase of Service an expense account.
+    accountCoaId: service.revenueCoaId ?? service.expenseCoaId ?? "",
+    accountCode: service.revenueAccountCode ?? service.expenseAccountCode ?? "",
+    accountTitle: service.revenueAccountTitle ?? service.expenseAccountTitle ?? "",
     isGeneratedRevenueAccount: service.isGeneratedRevenueAccount,
     createdBy: service.createdBy,
     createdAt: service.createdAt,
@@ -130,17 +124,14 @@ function mapApiAccountOption(account: ServiceMaintenanceAccountOptionResponseDto
 }
 
 function toApiServicePayload(service: Services | ServicesFormValues): CreateServiceMaintenanceDto {
+  const serviceType = mapServiceTypeToApi(service.serviceType);
   return {
     serviceName: service.serviceName.trim(),
-    serviceType: mapServiceTypeToApi(service.serviceType),
+    serviceType,
     description: service.description.trim(),
     status: mapStatusToApi(service.status),
-    accountSetupMode: mapSetupModeToApi(service.accountSetupMode),
-    revenueCoaId: service.accountSetupMode === "Existing" ? service.revenueCoaId : null,
-    expenseParentCoaId:
-      service.accountSetupMode === "Auto" && service.serviceType === "Purchase of Service"
-        ? ("expenseParentCoaId" in service ? service.expenseParentCoaId || null : null)
-        : null,
+    accountSetupMode: "EXISTING",
+    ...(serviceType === "PURCHASES" ? { expenseCoaId: service.accountCoaId } : { revenueCoaId: service.accountCoaId }),
   };
 }
 
@@ -154,10 +145,6 @@ function mapStatusToApi(value: ServicesStatus): CreateServiceMaintenanceDtoStatu
 
 function mapSetupModeFromApi(value: ServiceMaintenanceResponseDtoAccountSetupMode): ServicesAccountSetupMode {
   return value === "AUTO" ? "Auto" : "Existing";
-}
-
-function mapSetupModeToApi(value: ServicesAccountSetupMode): CreateServiceMaintenanceDtoAccountSetupMode {
-  return value === "Auto" ? "AUTO" : "EXISTING";
 }
 
 function mapServiceTypeFromApi(

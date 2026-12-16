@@ -27,6 +27,11 @@
     color: #fff !important;
   }
 
+  /* Accounting Setup grids: a field's validation message stays red inside the black Books table text (2026-12-15). */
+  :root .books-ui table td .accounting-setup-field-error {
+    color: #b91c1c !important;
+  }
+
   :root .books-ui table td button.module-settings-saved-button,
   :root .books-ui table td button.module-settings-saved-button svg {
     color: var(--input-placeholder) !important;
@@ -44,6 +49,16 @@
 
   :root[data-app-theme="midnight-dark"] .books-ui table :is(th, td) :is(input, select, textarea) {
     -webkit-text-fill-color: var(--foreground) !important;
+  }
+
+  /* Accounting Setup only (2026-12-16): a placeholder stays light gray inside the black Books table text, so it never reads as a value. */
+  :root .books-ui .accounting-setup :is(input, textarea)::placeholder,
+  :root .books-ui .accounting-setup .app-advanced-dropdown-placeholder,
+  :root .books-ui .accounting-setup table td .app-advanced-dropdown-placeholder,
+  :root .books-ui .accounting-setup select:has(option[value=""]:checked) {
+    color: var(--input-placeholder) !important;
+    -webkit-text-fill-color: var(--input-placeholder) !important;
+    opacity: 1;
   }
 
   [data-module-data-entry-table] th [data-required-indicator],

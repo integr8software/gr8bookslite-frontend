@@ -45,7 +45,7 @@ export function DisbursementTypeTable({
       <ModuleTable
         density="compact"
         variant="embedded"
-        emptyDescription="Add a disbursement type to generate linked Chart of Accounts records."
+        emptyDescription="Add a disbursement type and choose the account it posts to."
         emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
         emptyTitle="No Disbursement Type Records Found"
         isLoading={isLoading}

@@ -25,16 +25,13 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  CreateChartAccountDto,
   CreateDisbursementTypeDto,
   DisbursementTypeAccountOptionsResponseDto,
   DisbursementTypeContainerResponseDto,
-  DisbursementTypeExpenseParentOptionsResponseDto,
   DisbursementTypeListResponseDto,
   DisbursementTypeOptionsResponseDto,
   DisbursementTypesControllerFindAllV1Params,
   DisbursementTypesControllerFindOptionsV1Params,
-  SaveDisbursementTypeExpenseSubAccountResponseDto,
   SaveDisbursementTypeResponseDto,
   UpdateDisbursementTypeDto,
   UpdateStatusDisbursementTypeDto
@@ -312,98 +309,6 @@ export function useDisbursementTypesControllerFindOptionsV1<TData = Awaited<Retu
 
 
 /**
- * @summary Get disbursement type expense parent account options
- */
-export const disbursementTypesControllerFindExpenseParentOptionsV1 = (
-
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<DisbursementTypeExpenseParentOptionsResponseDto>(
-      {url: `/api/v1/financial-setup/disbursement-types/expense-parent-options`, method: 'GET', signal
-    },
-      options);
-    }
-
-
-
-
-export const getDisbursementTypesControllerFindExpenseParentOptionsV1QueryKey = () => {
-    return [
-    `/api/v1/financial-setup/disbursement-types/expense-parent-options`
-    ] as const;
-    }
-
-
-export const getDisbursementTypesControllerFindExpenseParentOptionsV1QueryOptions = <TData = Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getDisbursementTypesControllerFindExpenseParentOptionsV1QueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>> = ({ signal }) => disbursementTypesControllerFindExpenseParentOptionsV1(requestOptions, signal);
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type DisbursementTypesControllerFindExpenseParentOptionsV1QueryResult = NonNullable<Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>>
-export type DisbursementTypesControllerFindExpenseParentOptionsV1QueryError = unknown
-
-
-export function useDisbursementTypesControllerFindExpenseParentOptionsV1<TData = Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>,
-          TError,
-          Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDisbursementTypesControllerFindExpenseParentOptionsV1<TData = Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>,
-          TError,
-          Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useDisbursementTypesControllerFindExpenseParentOptionsV1<TData = Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get disbursement type expense parent account options
- */
-
-export function useDisbursementTypesControllerFindExpenseParentOptionsV1<TData = Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof disbursementTypesControllerFindExpenseParentOptionsV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getDisbursementTypesControllerFindExpenseParentOptionsV1QueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-/**
  * @summary Get disbursement type expense account options
  */
 export const disbursementTypesControllerFindAccountOptionsV1 = (
@@ -496,69 +401,6 @@ export function useDisbursementTypesControllerFindAccountOptionsV1<TData = Await
 
 
 /**
- * @summary Create a disbursement type expense sub-account
- */
-export const disbursementTypesControllerCreateExpenseSubAccountV1 = (
-    createChartAccountDto: CreateChartAccountDto,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<SaveDisbursementTypeExpenseSubAccountResponseDto>(
-      {url: `/api/v1/financial-setup/disbursement-types/expense-sub-accounts`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: createChartAccountDto, signal
-    },
-      options);
-    }
-
-
-
-export const getDisbursementTypesControllerCreateExpenseSubAccountV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypesControllerCreateExpenseSubAccountV1>>, TError,{data: CreateChartAccountDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof disbursementTypesControllerCreateExpenseSubAccountV1>>, TError,{data: CreateChartAccountDto}, TContext> => {
-
-const mutationKey = ['disbursementTypesControllerCreateExpenseSubAccountV1'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementTypesControllerCreateExpenseSubAccountV1>>, {data: CreateChartAccountDto}> = (props) => {
-          const {data} = props ?? {};
-
-          return  disbursementTypesControllerCreateExpenseSubAccountV1(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DisbursementTypesControllerCreateExpenseSubAccountV1MutationResult = NonNullable<Awaited<ReturnType<typeof disbursementTypesControllerCreateExpenseSubAccountV1>>>
-    export type DisbursementTypesControllerCreateExpenseSubAccountV1MutationBody = CreateChartAccountDto
-    export type DisbursementTypesControllerCreateExpenseSubAccountV1MutationError = unknown
-
-    /**
- * @summary Create a disbursement type expense sub-account
- */
-export const useDisbursementTypesControllerCreateExpenseSubAccountV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementTypesControllerCreateExpenseSubAccountV1>>, TError,{data: CreateChartAccountDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof disbursementTypesControllerCreateExpenseSubAccountV1>>,
-        TError,
-        {data: CreateChartAccountDto},
-        TContext
-      > => {
-      return useMutation(getDisbursementTypesControllerCreateExpenseSubAccountV1MutationOptions(options), queryClient);
-    }
-    /**
  * @summary Get disbursement type details by ID
  */
 export const disbursementTypesControllerFindOneV1 = (

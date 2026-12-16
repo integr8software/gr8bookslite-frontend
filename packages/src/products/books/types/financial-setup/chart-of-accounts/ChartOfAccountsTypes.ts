@@ -58,6 +58,8 @@ export type ChartAccountFormValues = Omit<
   accountType: AccountType | "";
   normalBalance: NormalBalance | "";
   status: AccountStatus | "";
+  /** Sub Account 1 only: the Module Settings sub-group to number in. Not stored. */
+  subGroupName?: string;
 };
 
 export type FlattenedChartAccount = {
@@ -89,6 +91,10 @@ export type ChartOfAccountsFormProps = {
   accountNameError?: string;
   availableAccountLevels: AccountLevel[];
   isAccountCodeLoading?: boolean;
+  /** The user may edit the code: CUSTOM codes, or override allowed in Module Settings. */
+  isAccountCodeTyped?: boolean;
+  /** Sub Account 1 sub-group names for the selected type, from Module Settings. */
+  subGroupOptions?: string[];
   isReadOnly?: boolean;
   parentAccountError?: string;
   submitted: boolean;
@@ -132,6 +138,10 @@ export type ChartOfAccountsDrawerProps = {
   mode?: ChartOfAccountsDrawerMode;
   parentAccount?: ChartAccount | null;
   postingAccountType?: AccountType;
+  /** Values a new account starts with, for example a group of a role's type or a bank's account code (applied last). */
+  prefill?: Partial<ChartAccountFormValues>;
+  /** Accounting Setup: the title must be new in the whole chart (decision 2026-12-16). */
+  requireUniqueTitle?: boolean;
   saveResetToken?: number;
   onClose: () => void;
   onSave: (values: ChartAccountFormValues) => void;
@@ -171,6 +181,7 @@ export type ChartOfAccountsTableProps = {
   onEdit: (account: ChartAccount) => void;
   onAddChild: (account: ChartAccount) => void;
   onStatusChange: (account: ChartAccount) => void;
+  onDelete: (account: ChartAccount) => void;
   onReorderAccount: (accountId: string, overAccountId: string, placement: ChartOfAccountsDropPlacement) => void;
   onToggleExpanded: (accountId: string) => void;
   onView: (account: ChartAccount) => void;
@@ -197,6 +208,7 @@ export type ChartOfAccountsTableRowProps = {
   onAddChild: (account: ChartAccount) => void;
   onEdit: (account: ChartAccount) => void;
   onStatusChange: (account: ChartAccount) => void;
+  onDelete: (account: ChartAccount) => void;
   onToggleExpanded: (accountId: string) => void;
   onView: (account: ChartAccount) => void;
 };

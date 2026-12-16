@@ -94,15 +94,7 @@ export function sanitizeCashVoucherRecord(voucher: CashVoucherRecord): CashVouch
 }
 
 export function getCashVoucherDisplayAmount(voucher: CashVoucherRecord | undefined, fallbackAmount = 0) {
-  const cashEntry = voucher?.lineEntries?.find((entry) => {
-    const accountName = entry.accountName.trim().toLowerCase();
-
-    return (
-      entry.id.startsWith("auto-credit-") ||
-      accountName === "cash on hand" ||
-      accountName.startsWith("cash in bank")
-    );
-  });
+  const cashEntry = voucher?.lineEntries?.find((entry) => entry.id.startsWith("auto-credit-"));
   const cashAmount = Number(cashEntry?.credit ?? 0);
   const disburseAmount = Number(voucher?.disburseAmount ?? 0);
 
@@ -141,17 +133,7 @@ function normalizeGeneratedCashVoucherRemarks(entries: CashVoucherLineEntry[]) {
 }
 
 function isGeneratedCashVoucherLineEntry(entry: CashVoucherLineEntry) {
-  const accountName = entry.accountName.trim().toLowerCase();
-
-  return (
-    entry.id.startsWith("auto-input-vat-") ||
-    entry.id.startsWith("auto-ewt-") ||
-    entry.id.startsWith("auto-credit-") ||
-    accountName === "input vat" ||
-    accountName === "expanded withholding tax" ||
-    accountName === "cash on hand" ||
-    accountName.startsWith("cash in bank")
-  );
+  return entry.id.startsWith("auto-input-vat-") || entry.id.startsWith("auto-ewt-") || entry.id.startsWith("auto-credit-");
 }
 
 function hasGeneratedCashVoucherRemarkPrefix(remarks: string) {

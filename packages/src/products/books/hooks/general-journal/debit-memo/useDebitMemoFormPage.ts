@@ -125,43 +125,21 @@ export function useDebitMemoFormPage() {
   });
 
   const memoTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const records = memoTypesQuery.data ?? [];
-    const debitRecords = records.filter(
-      (r) => r.memoKind === "Debit" && r.status === "Active",
-    );
-    const defaultTypes = [
-      "Purchase Return",
-      "Purchase Discount",
-      "Supplier Price Adjustment",
-      "Short Quantity Adjustment",
-      "Damaged / Defective Goods",
-      "Cancelled Order",
-      "Service Billing Adjustment",
-      "Other Supplier Debit",
-    ];
-    const items: AppAdvancedDropdownOption[] =
-      debitRecords.length > 0
-        ? debitRecords.map((r) => ({
-            label: r.memoType,
-            name: r.memoType,
-            value: r.memoType,
-            description: r.purpose,
-          }))
-        : defaultTypes.map((t) => ({ label: t, name: t, value: t }));
-
-    if (
-      values.debitMemoType &&
-      !items.some((o) => o.value === values.debitMemoType)
-    ) {
-      items.unshift({
-        label: values.debitMemoType,
-        name: values.debitMemoType,
-        value: values.debitMemoType,
-      });
+    const items: AppAdvancedDropdownOption[] = (memoTypesQuery.data ?? [])
+      .filter((r) => r.memoKind === "Debit" && r.status === "Active")
+      .map((r) => ({ label: r.name, name: r.name, value: r.id, description: r.description }));
+    // A saved memo keeps showing its type after the type is deactivated.
+    if (values.creditDebitTypeId && !items.some((o) => o.value === values.creditDebitTypeId)) {
+      items.unshift({ label: values.debitMemoType, name: values.debitMemoType, value: values.creditDebitTypeId });
     }
-
     return items;
-  }, [memoTypesQuery.data, values.debitMemoType]);
+  }, [memoTypesQuery.data, values.creditDebitTypeId, values.debitMemoType]);
+
+  function handleSelectMemoType(value: string) {
+    const option = memoTypeOptions.find((o) => o.value === value);
+    updateHeaderField("creditDebitTypeId", value);
+    updateHeaderField("debitMemoType", String(option?.name ?? ""));
+  }
 
   const partyDropdownEmptyMessage = getPartyDropdownEmptyMessage(partyOptionsQuery);
 
@@ -542,6 +520,7 @@ export function useDebitMemoFormPage() {
     isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isSaveDialogOpen,
     memoTypeOptions,
+    handleSelectMemoType,
     mode,
     moveAccountingEntry,
     needsRecord,

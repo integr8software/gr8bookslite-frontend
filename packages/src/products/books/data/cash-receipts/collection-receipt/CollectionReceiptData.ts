@@ -1,3 +1,4 @@
+import type { ReceiptTaxAccounts } from "@gr8books/frontend/products/books/data/cash-receipts/ReceiptTaxAccountsData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import type { TaxDefaultAccountOption } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
@@ -549,6 +550,7 @@ export function shouldClearCollectionReceiptEntry(entry: CollectionReceiptLineEn
 export function createCollectionReceiptAccountingRows(
   rows: CollectionReceiptLineEntry[],
   settlementAccount?: { accountCode: string; accountTitle: string },
+  taxAccounts?: ReceiptTaxAccounts,
 ) {
   return rows.flatMap((row) => {
     const grossReceipt = parseMoneyNumberInput(row.grossReceipt);
@@ -587,7 +589,7 @@ export function createCollectionReceiptAccountingRows(
         ...commonFields,
         id: `${row.id}-cash`,
         accountCode: settlementAccount?.accountCode ?? "",
-        accountTitle: settlementAccount?.accountTitle ?? "Cash in Bank",
+        accountTitle: settlementAccount?.accountTitle ?? "",
         debit: totalReceived.toFixed(2),
         credit: "0.00",
       },
@@ -596,8 +598,8 @@ export function createCollectionReceiptAccountingRows(
             {
               ...commonFields,
               id: `${row.id}-cwt`,
-              accountCode: "1010104008",
-              accountTitle: "Creditable Withholding Tax",
+              accountCode: taxAccounts?.cwt?.accountCode ?? "",
+              accountTitle: taxAccounts?.cwt?.accountTitle ?? "",
               debit: cwtAmount.toFixed(2),
               credit: "0.00",
             },
@@ -608,8 +610,8 @@ export function createCollectionReceiptAccountingRows(
             {
               ...commonFields,
               id: `${row.id}-vat`,
-              accountCode: "2010002005",
-              accountTitle: "Output VAT",
+              accountCode: taxAccounts?.outputVat?.accountCode ?? "",
+              accountTitle: taxAccounts?.outputVat?.accountTitle ?? "",
               debit: "0.00",
               credit: vatAmount.toFixed(2),
             },

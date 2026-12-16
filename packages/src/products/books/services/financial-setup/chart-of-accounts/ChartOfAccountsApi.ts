@@ -5,6 +5,7 @@ import {
   chartOfAccountsControllerUpdateStatusV1,
   chartOfAccountsControllerUpdateV1,
 } from "@gr8books/frontend/shared/generated/api/chart-of-accounts/chart-of-accounts";
+import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import type {
   ChartAccountResponseDto,
   ChartAccountResponseDtoStatus,
@@ -31,16 +32,30 @@ export async function FetchChartAccountsTree() {
 export async function FetchNextChartAccountCode({
   accountLevel,
   parentAccountId,
+  accountType,
+  subGroupName,
 }: {
   accountLevel: ApiChartAccountLevel;
   parentAccountId?: string | null;
+  accountType?: string;
+  subGroupName?: string;
 }) {
-  const response = await chartOfAccountsControllerFindNextCodeV1({
+  // accountType and subGroupName are not in the generated client yet.
+  const params = {
     accountLevel,
     parentAccountId: parentAccountId || undefined,
-  });
+    accountType: accountType || undefined,
+    subGroupName: subGroupName || undefined,
+  } as Parameters<typeof chartOfAccountsControllerFindNextCodeV1>[0];
+  const response = await chartOfAccountsControllerFindNextCodeV1(params);
 
   return response.accountCode;
+}
+
+/** Soft delete; the backend refuses an account that anything uses. Not in the generated client yet. */
+export async function DeleteChartAccount(accountId: string) {
+  const { data } = await ApiClient.delete<{ message: string }>(`/financial-setup/chart-of-accounts/${encodeURIComponent(accountId)}`);
+  return data.message;
 }
 
 export async function SaveChartAccount(
@@ -77,8 +92,10 @@ export async function UpdateChartAccountStatus(accountId: string, status: Accoun
 function CreateSaveChartAccountPayload(
   values: ChartAccountFormValues & { accountGroup?: string | string[] },
   account?: ChartAccount | null,
-): UpdateChartAccountDto {
-  const payload: UpdateChartAccountDto = {
+): UpdateChartAccountDto & { accountCode?: string; subGroupName?: string } {
+  // accountCode is used when Module Settings sets codes to CUSTOM or allows an override; it and subGroupName are not in the generated client yet.
+  const payload: UpdateChartAccountDto & { accountCode?: string; subGroupName?: string } = {
+    accountCode: values.accountNumber || undefined,
     accountGroup: values.accountGroup ?? "",
     accountNature: values.normalBalance || undefined,
     accountTitle: values.accountName,
@@ -89,6 +106,7 @@ function CreateSaveChartAccountPayload(
     statementSection: values.statementSection,
     showTotal: values.showInReports,
     status: values.status ? MapStatusToApi(values.status) : undefined,
+    ...(values.subGroupName ? { subGroupName: values.subGroupName } : {}),
   };
 
   if (!account || account.accountLevel !== values.accountLevel) {

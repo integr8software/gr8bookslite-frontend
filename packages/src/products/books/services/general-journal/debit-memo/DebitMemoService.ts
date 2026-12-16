@@ -137,6 +137,7 @@ type ApiDebitMemo = {
   projectCode?: string | null;
   projectName?: string | null;
   projectId?: string | number | null;
+  creditDebitTypeId?: string | null;
   debitMemoType?: string | null;
   currency?: string | null;
   currencyCode?: string | null;
@@ -267,7 +268,7 @@ export async function createDebitMemo(record: DebitMemoRecord, branchUnitId?: nu
   const dto: CreateDebitMemoDto = {
     branchUnitId: branchUnitId ?? record.branchUnitId ?? undefined,
     currencyCode: record.currency,
-    debitMemoType: record.debitMemoType,
+    creditDebitTypeId: record.creditDebitTypeId,
     documentDate: record.documentDate,
     exchangeRate: record.exchangeRate,
     partyCode: record.partyCode,
@@ -301,7 +302,7 @@ export async function updateDebitMemo(record: DebitMemoRecord, branchUnitId?: nu
   const dto: UpdateDebitMemoDto = {
     branchUnitId: branchUnitId ?? record.branchUnitId ?? undefined,
     currencyCode: record.currency,
-    debitMemoType: record.debitMemoType,
+    creditDebitTypeId: record.creditDebitTypeId,
     documentDate: record.documentDate,
     exchangeRate: record.exchangeRate,
     partyCode: record.partyCode,
@@ -355,6 +356,7 @@ function mapApiMemoToRecord(memo: ApiDebitMemo): DebitMemoRecord {
     projectCode: memo.projectCode ?? "",
     projectName: memo.projectName ?? "",
     projectId: memo.projectId ? String(memo.projectId) : null,
+    creditDebitTypeId: memo.creditDebitTypeId ?? "",
     debitMemoType: memo.debitMemoType ?? "",
     currency: memo.currencyCode ?? memo.currency ?? "PHP",
     exchangeRate: Number(memo.exchangeRate ?? 1),

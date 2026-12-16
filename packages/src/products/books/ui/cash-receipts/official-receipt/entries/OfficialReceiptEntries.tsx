@@ -1,3 +1,4 @@
+import { useReceiptTaxAccounts } from "@gr8books/frontend/products/books/hooks/cash-receipts/useReceiptTaxAccounts";
 import { useEffect, useMemo } from "react";
 import { CollectionTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/collection-types/CollectionTypeDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterDrawer";
@@ -59,6 +60,7 @@ export function OfficialReceiptEntries({
   }, [entryView, lookup.collectionTypeOptions, onRowsChange, rows]);
   const totals = useMemo(() => calculateOfficialReceiptTotals(rows), [rows]);
   const variance = Math.abs(totals.debit - totals.credit);
+  const taxAccounts = useReceiptTaxAccounts();
   const accountingRows = useMemo(() => createOfficialReceiptAccountingRows(
     rows.map((row) => {
       if (row.accountId) return row;
@@ -66,12 +68,13 @@ export function OfficialReceiptEntries({
       return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
     }),
     settlementAccount,
-  ), [lookup.collectionTypeOptions, rows, settlementAccount]);
+    taxAccounts,
+  ), [lookup.collectionTypeOptions, rows, settlementAccount, taxAccounts]);
   const displayedAccountingRows = useMemo(
     () => accountingRows.length ? accountingRows : [createBlankOfficialReceiptLineEntry({
       id: "official-receipt-empty-accounting",
       accountCode: settlementAccount?.accountCode ?? "",
-      accountTitle: settlementAccount?.accountTitle ?? "Cash in Bank",
+      accountTitle: settlementAccount?.accountTitle ?? "",
     })],
     [accountingRows, settlementAccount],
   );

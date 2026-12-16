@@ -29,7 +29,7 @@ export function useCreditDebitTypesListPage() {
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const records = useMemo(() => result.data?.records ?? [], [result.data]);
   const permissions = result.data?.permissions ?? { canView: false, canCreate: false, canUpdate: false, canExport: false };
-  const filteredRecords = useMemo(() => records.filter((record) => (!memoKind || record.memoKind === memoKind) && (!status || record.status === status) && [record.memoType, record.memoKind, record.purpose, record.defaultAccount].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))), [records, memoKind, status, query]);
+  const filteredRecords = useMemo(() => records.filter((record) => (!memoKind || record.memoKind === memoKind) && (!status || record.status === status) && [record.name, record.memoKind, record.description, record.defaultCoaCode, record.defaultCoaTitle].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))), [records, memoKind, status, query]);
   const saveMutation = useMutation({
     mutationFn: ({ values, id }: { values: CreditDebitTypesFormValues; id?: string }) => saveCreditDebitTypes(values, id),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setDrawer(null); toast.success("Memo type saved successfully."); },

@@ -1,79 +1,31 @@
 "use client";
 
 import type { GoodsReceiptFormValues } from "@gr8books/frontend/products/books/types/inventory/goods-receipt/GoodsReceiptTypes";
-import {
-	InventoryReportDocument,
-	formatInventoryReportCode,
-	formatInventoryReportDate,
-	formatInventoryReportNumber,
-	type InventoryReportTableColumn,
-} from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryReportLayout";
-import { ReportPreviewDrawer } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
+import type { InventoryReportTableColumn } from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryReportLayout";
+import { createGoodsReceiptReportValues } from "@gr8books/frontend/products/books/data/inventory/goods-receipt/GoodsReceiptCustomizedReportData";
+import { InventoryCustomizedReportPreview } from "@gr8books/frontend/products/books/ui/inventory/shared/report/InventoryCustomizedReportPreview";
 
 type GoodsReceiptReportPreviewProps = {
 	isOpen: boolean;
 	onClose: () => void;
-	onGeneratePdf: () => void;
 	values: GoodsReceiptFormValues;
 };
 
-export function GoodsReceiptReportPreview({
-	isOpen,
-	onClose,
-	onGeneratePdf,
-	values,
-}: GoodsReceiptReportPreviewProps) {
+/** Goods Receipt Print Preview, rendered from the GR Customized Reports layout. */
+export function GoodsReceiptReportPreview({ isOpen, onClose, values }: GoodsReceiptReportPreviewProps) {
 	return (
-		<ReportPreviewDrawer
+		<InventoryCustomizedReportPreview
 			isOpen={isOpen}
-			eyebrow="Inventory"
-			title="Goods Receipt Preview"
-			description="Review the printable goods receipt layout."
 			onClose={onClose}
-			onGeneratePdf={onGeneratePdf}
-		>
-			<GoodsReceiptReportDocument values={values} />
-		</ReportPreviewDrawer>
-	);
-}
-
-export function GoodsReceiptReportDocument({
-	values,
-}: {
-	values: GoodsReceiptFormValues;
-}) {
-	return (
-		<InventoryReportDocument
-			title="Goods Receipt"
-			afterTitle={
-				<div className="text-[11px] font-bold">
-					Date: {formatInventoryReportDate(values.documentDate)}
-				</div>
-			}
-			footerCodeLabel="GR NO."
-			footerCodeValue={formatInventoryReportCode(values.transactionNo, "000000")}
-			infoRows={[
-				{ label: "Source", value: values.sourceWarehouse },
-				{
-					label: "Issue To",
-					value: values.receivingWarehouse || values.projectRef || values.vceCode,
-				},
-				{ label: "Name", value: values.vceName },
-				{ label: "Remarks", value: values.remarks },
-			]}
-			tableColumns={GoodsReceiptReportColumns}
-			tableRows={values.lineEntries
-				.filter((entry) => entry.itemCode || entry.itemName)
-				.map((entry) => ({
-					itemCode: entry.itemCode,
-					itemName: entry.itemName,
-					uom: entry.uom,
-					quantity: formatInventoryReportNumber(entry.receivedQuantity),
-				}))}
+			values={createGoodsReceiptReportValues(values)}
+			moduleCode="GR"
+			reportId="inventory-goods-receipt"
+			label="Goods Receipt"
 		/>
 	);
 }
 
+/** Columns of the legacy pdfMake Goods Receipt (`GoodsReceiptPdf.ts`). */
 export const GoodsReceiptReportColumns = [
 	{ key: "itemCode", label: "Item Code", widthClassName: "w-[18%]" },
 	{ key: "itemName", label: "ItemName", widthClassName: "w-[55%]" },

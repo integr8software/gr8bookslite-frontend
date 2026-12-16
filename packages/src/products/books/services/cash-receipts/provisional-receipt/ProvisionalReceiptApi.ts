@@ -1,3 +1,4 @@
+import { fetchReceiptTaxAccounts, type ReceiptTaxAccounts } from "@gr8books/frontend/products/books/data/cash-receipts/ReceiptTaxAccountsData";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   provisionalReceiptControllerCreateV1,
@@ -99,7 +100,7 @@ export async function createProvisionalReceipt(
   values: ProvisionalReceiptFormValues,
   branchUnitId?: number | null,
 ): Promise<ProvisionalReceiptRecord> {
-  const response = await provisionalReceiptControllerCreateV1(toApiProvisionalReceiptPayload(values, branchUnitId));
+  const response = await provisionalReceiptControllerCreateV1(toApiProvisionalReceiptPayload(values, branchUnitId, await fetchReceiptTaxAccounts()));
 
   return mapApiProvisionalReceipt(response.receipt);
 }
@@ -110,7 +111,7 @@ export async function updateProvisionalReceipt(
 ): Promise<ProvisionalReceiptRecord> {
   const response = await provisionalReceiptControllerUpdateV1(
     record.id,
-    { ...toApiProvisionalReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId), transactionNo: record.transactionNo ?? record.receiptNo },
+    { ...toApiProvisionalReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId, await fetchReceiptTaxAccounts()), transactionNo: record.transactionNo ?? record.receiptNo },
   );
 
   return mapApiProvisionalReceipt(response.receipt);
@@ -182,7 +183,8 @@ function createFormValuesFromApi(receipt: ProvisionalReceiptResponseDto): Provis
 }
 
 function createLineEntriesFromApi(receipt: ProvisionalReceiptResponseDto): ProvisionalReceiptFormValues["lineEntries"] {
-  const revenueEntries = receipt.journalEntries.filter((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
+  const revenueEntries = // Each line posts settlement, CWT, Output VAT then its revenue credit: the revenue is the credit not followed by another credit.
+  receipt.journalEntries.filter((entry, index, entries) => entry.credit > 0 && !(entries[index + 1]?.credit > 0));
   return receipt.details.map((detail, index) => {
     const accountEntry = revenueEntries[index];
     const debit = detail.grossAmount;
@@ -216,7 +218,7 @@ function createLineEntriesFromApi(receipt: ProvisionalReceiptResponseDto): Provi
   });
 }
 
-function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, branchUnitId?: number | null): CreateProvisionalReceiptDto {
+function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, branchUnitId: number | null | undefined, taxAccounts: ReceiptTaxAccounts): CreateProvisionalReceiptDto {
   const syncedValues = syncProvisionalReceiptCheckDetails(values);
   const currencyCode = values.currency.trim();
   const exchangeRate = toExchangeRate(values.exchangeRate);
@@ -261,7 +263,7 @@ function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, br
     ewtAmount: totals.ewt,
     exchangeRate,
     grossAmount: totals.grossReceipt,
-    journalEntries: createProvisionalReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo),
+    journalEntries: createProvisionalReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo, taxAccounts),
     netAmount: Math.max(totals.grossReceipt - totals.vat, 0),
     paymentId: cleanOptional(syncedValues.paymentId),
     isMultiCheckNumber: Boolean(syncedValues.isMultiCheckNumber),
@@ -269,7 +271,7 @@ function toApiProvisionalReceiptPayload(values: ProvisionalReceiptFormValues, br
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
     receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
-    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (isCashPaymentClassification(syncedValues.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || "",
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     serviceInvoiceId: cleanOptional(syncedValues.serviceInvoiceId),
@@ -285,11 +287,12 @@ function createProvisionalReceiptJournalEntries(
   currencyCode: string,
   exchangeRate: number,
   fallbackReferenceNo: string | null,
+  taxAccounts: ReceiptTaxAccounts,
 ): ProvisionalReceiptJournalEntryDto[] {
   return createProvisionalReceiptAccountingRows(values.lineEntries, {
     accountCode: values.settlementAccountCode?.trim() || "",
-    accountTitle: values.settlementAccountTitle?.trim() || (isCashPaymentClassification(values.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
-  }).map((entry, index) => ({
+    accountTitle: values.settlementAccountTitle?.trim() || "",
+  }, taxAccounts).map((entry, index) => ({
     accountCode: entry.accountCode,
     accountTitle: entry.accountTitle,
     atcCode: cleanOptional(entry.cwtCode),

@@ -460,6 +460,10 @@ export type CashVoucherActionHeaderProps = {
 };
 
 export type CashVoucherDetailsFormProps = {
+  /** The account this voucher credits; defaults to Cash Voucher Settings. */
+  cashAccountCode?: string;
+  cashAccountOptions?: AppAdvancedDropdownOption[];
+  onCashAccountChange?: (accountCode: string) => void;
   canAddPartyName: boolean;
   canAddProjectName: boolean;
   errors: CashVoucherFormErrors;
@@ -479,7 +483,6 @@ export type CashVoucherReportPreviewProps = {
   isOpen: boolean;
   values: CashVoucherFormValues;
   onClose: () => void;
-  onGeneratePdf: () => void;
 };
 
 export type CashVoucherPdfText = string | Array<string | { text: string; bold?: boolean }>;

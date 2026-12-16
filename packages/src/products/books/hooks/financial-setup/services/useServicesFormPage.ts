@@ -2,24 +2,16 @@
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import toast from "react-hot-toast";
-import { useQuery } from "@tanstack/react-query";
 import {
   ServicesInitialFormValues,
   createServicesFormValues,
   updateServicesFromForm,
 } from "@gr8books/frontend/products/books/data/financial-setup/services/ServicesData";
-import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useServicesStore } from "@gr8books/frontend/products/books/hooks/financial-setup/services/useServices";
-import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
-import { FetchNextChartAccountCode } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
-import { ChartOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
-import { fetchDisbursementTypeExpenseParentOptions } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeApi";
-import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeQueryKeys";
 import type {
   Services,
-  ServicesAccountSetupMode,
   ServicesFormErrors,
   ServicesFormPageOptions,
   ServicesFormValues,
@@ -32,22 +24,11 @@ export function useServicesFormPage(options: ServicesFormPageOptions = {}) {
     addService,
     accountOptions,
     isAccountOptionsLoading,
-    isNextAccountCodeLoading,
-    nextAccountCode,
     permissions,
     refreshSetup,
     services,
     updateService,
   } = useServicesStore(undefined, { refetchOnMount: false });
-  const accessToken = useAppStore((state) => state.accessToken);
-  const authProfileQuery = useAuthProfileQuery({ accessToken });
-  const companyId = authProfileQuery.data?.activeCompanyId ?? null;
-  const expenseParentOptionsQuery = useQuery({
-    queryKey: DisbursementTypeQueryKeys.expenseParentOptions(companyId, "disbursement"),
-    queryFn: () => fetchDisbursementTypeExpenseParentOptions("disbursement"),
-    enabled: Boolean(companyId),
-    retry: false,
-  });
   const mode = options.mode ?? "add";
   const existingService = options.existingService;
   const isReadonly = mode === "view";
@@ -70,34 +51,16 @@ export function useServicesFormPage(options: ServicesFormPageOptions = {}) {
     values,
   });
 
-  const isPurchaseAuto = values.serviceType === "Purchase of Service" && values.accountSetupMode === "Auto";
-  const expenseNextAccountCodeQuery = useQuery({
-    queryKey: ChartOfAccountsQueryKeys.nextAccountCode(companyId, values.expenseParentCoaId, "SPECIFIC"),
-    queryFn: () =>
-      FetchNextChartAccountCode({
-        accountLevel: "SPECIFIC",
-        parentAccountId: values.expenseParentCoaId,
-      }),
-    enabled: Boolean(companyId && isPurchaseAuto && values.expenseParentCoaId),
-    retry: false,
-  });
-
   function updateField<Key extends keyof ServicesFormValues>(field: Key, value: ServicesFormValues[Key]) {
     if (isReadonly) return;
 
+    // A new service type needs an account of its own type (Revenue for sales, Expense for purchases).
     setValues((current) => ({
       ...current,
       [field]: value,
-      ...(field === "accountSetupMode" && value === "Auto" ? { revenueCoaId: "" } : {}),
-      ...(field === "accountSetupMode" && value === "Existing" ? { expenseParentCoaId: "" } : {}),
-      ...(field === "serviceType" && value !== "Purchase of Service" ? { expenseParentCoaId: "" } : {}),
+      ...(field === "serviceType" && value !== current.serviceType ? { accountCoaId: "" } : {}),
     }));
     setErrors((current) => ({ ...current, [field]: undefined }));
-  }
-
-  function handleExpenseParentChange(value: string | string[]) {
-    const parentId = Array.isArray(value) ? (value[0] ?? "") : value;
-    updateField("expenseParentCoaId", parentId);
   }
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
@@ -185,28 +148,21 @@ export function useServicesFormPage(options: ServicesFormPageOptions = {}) {
     clearDraft: draft.clearDraft,
     discardDraft: draft.discardDraft,
     saveDraft: draft.saveDraft,
-    accountOptions,
+    accountOptions: accountOptions.filter(
+      (account) => account.accountType.toUpperCase() === (values.serviceType === "Purchase of Service" ? "EXPENSE" : "REVENUE"),
+    ),
     errors,
     existingService,
-    expenseNextAccountCode: expenseNextAccountCodeQuery.data,
-    expenseParentOptions: expenseParentOptionsQuery.data ?? [],
-    handleExpenseParentChange,
     handleFieldChange: updateField,
     handleInputChange,
     handleSubmit,
     isAccountOptionsLoading,
-    isExpenseNextAccountCodeLoading: expenseNextAccountCodeQuery.isFetching,
-    isLoadingExpenseParentOptions: expenseParentOptionsQuery.isLoading,
-    isNextAccountCodeLoading,
     isReadonly,
     isSubmitting,
     mode,
-    nextAccountCode,
     permissions,
-    refreshExpenseParentOptions: expenseParentOptionsQuery.refetch,
     refreshSetup,
-    setAccountSetupMode: (value: ServicesAccountSetupMode) => updateField("accountSetupMode", value),
-    setRevenueAccount: (value: string) => updateField("revenueCoaId", value),
+    setAccount: (value: string) => updateField("accountCoaId", value),
     setStatus: (value: ServicesStatus) => updateField("status", value),
     validateBeforeSubmit,
     values,

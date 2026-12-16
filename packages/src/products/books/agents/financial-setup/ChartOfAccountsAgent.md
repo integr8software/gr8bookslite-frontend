@@ -67,7 +67,7 @@ Use this guide when working on the Chart of Accounts feature.
   - loading and mutation state
   - drawer open/close state
   - selected drawer account
-  - backend save and deactivate handlers
+  - backend save, deactivate and delete handlers
 
 The drawer is controlled here through `drawerAccount`, `isDrawerOpen`, `openAddDrawer`, `openEditDrawer`, and `closeDrawer`.
 
@@ -83,15 +83,24 @@ The drawer is controlled here through `drawerAccount`, `isDrawerOpen`, `openAddD
   Pure conversion helpers such as `accountToFormValues()`.
 
 - `ChartOfAccountsTree.ts`
-  Pure tree helpers such as `flattenAccounts()`, `isSpecificAccount()`, and `moveOrReorderAccount()`.
+  Pure tree helpers such as `flattenAccounts()`, `isSpecificAccount()`, and `moveOrReorderAccount()`. `isSpecificAccount()` checks `accountLevel`, not a `000` code suffix, because custom formats and uploaded codes do not follow it.
+
+- `ChartOfAccountsCodeFormat.ts`
+  The code format from Module Settings: `DefaultChartOfAccountsSettings` (same as the backend), `toChartOfAccountsSettings()`, `formatAccountCode()` (display separator), `isCodeEditable()` and `getSampleAccountCode()`.
 
 ## Services
 
 - `ChartOfAccountsApi.ts`
-  Calls `/api/v1/financial-setup/chart-of-accounts`, maps backend enum/field names to the existing UI model, and sends create/update/deactivate requests. The backend owns account code generation.
+  Calls `/api/v1/financial-setup/chart-of-accounts`, maps backend enum/field names to the existing UI model, and sends create/update/deactivate/delete requests. The backend owns account code generation and validation. `FetchNextChartAccountCode` sends `accountType` and `subGroupName`, and `DeleteChartAccount` calls `DELETE /:id` through `ApiClient`; neither is in the generated client yet, so regenerate Orval and switch them when the backend contract is published.
 
 - `ChartOfAccountsQueryKeys.ts`
   React Query keys for the COA tree.
+
+## Code format and delete (decision 2026-12-12)
+
+- Module Settings > Chart of Accounts (`ChartOfAccountsSettingsPanel.tsx`) edits the format: code mode, digits per level, Major Account numbers per type, Sub Account 1 sub-groups, display separator, numbering step, gap reuse and code override. `getChartOfAccountsSettingsError` (validations) mirrors the backend checks; the backend also refuses a format that existing codes break.
+- The drawer reads the format with `useChartAccountCodeSettings`. The code field is read-only unless the code mode is `CUSTOM` or override is allowed; `getTypedAccountCodeError` checks a typed `STRUCTURED` code's length. A Sub Account 1 shows a Sub-group select when the type has sub-groups. `getAvailableAccountLevels` skips levels with 0 digits and offers every lower used sub level, so a level may be skipped as in the standard chart (decision 2026-12-15, mirrors the backend `getAllowedChildLevels`).
+- The row Delete action (needs `COA:update`, like deactivate) is a soft delete. The backend refuses an account with children, transactions or links and its message is shown in the toast.
 
 ## Constants
 
@@ -130,6 +139,10 @@ Use constants for values React renders or JavaScript reads at runtime.
   - `SortDirection`
 
 Use types to describe what values are allowed. Types do not exist at runtime after TypeScript compiles.
+
+## Accounting Setup
+
+Accounting Setup (`/books/accounting-setup`) creates the first Chart of Accounts. It is its own Books area: see `packages/src/products/books/agents/accounting-setup/AccountingSetupAgent.md`.
 
 ## Simple Rule
 

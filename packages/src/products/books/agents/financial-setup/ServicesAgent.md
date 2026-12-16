@@ -11,7 +11,7 @@ Use this guide when implementing the Services module as a new Financial Setup fe
 
 ## Purpose
 
-Services lets users maintain sellable service records used by Sales and service-related transactions. Each service has its own accounting setup so revenue posting can resolve to either an automatically generated Chart of Accounts record or an existing active posting account.
+Services lets users maintain sellable service records used by Sales and service-related transactions. Each service links one existing active posting account (decision 2026-12-11: Services, Disbursement Types and Collection Types no longer generate Chart of Accounts records; the Service Revenue Group Default Account was removed).
 
 The module belongs under Financial Setup and should appear after Bank Accounts in navigation.
 
@@ -45,34 +45,18 @@ Accounting Setup tab:
 
 | Field | Required | Notes |
 | --- | ---: | --- |
-| Account setup mode | Yes | `Generate Account Automatically` or `Select Existing Account`. |
-| Revenue account | Yes when selected existing | Use advanced dropdown for active revenue posting accounts. |
-| Generated/selected account title | Yes | Display the resolved COA title in all modes. |
-
-Automatic account title format:
-
-```text
-[Name]
-```
-
-For configured services, this is still where the selected existing account title is shown.
+| Account Title | Yes | Advanced dropdown of active posting accounts. |
+| Account Code | Read-only | Filled from the selected Account Title. |
 
 ## Accounting Rules
 
 Services owns the service-to-revenue-account setup. Transaction modules should post using the resolved Chart of Accounts ID returned by the backend, not by rebuilding account names in the frontend.
 
-Automatic setup:
-
-1. Find the active company system account group under `Service Revenues`.
-2. Generate the next child posting account under that group.
-3. Create a Chart of Accounts record with account title matching the service name.
-4. Link the service record to the generated COA ID.
-5. Keep generated account status synchronized with service status.
-6. When the service name changes, rename the generated account to the same name.
+Legacy records created with automatic setup keep their generated account; editing them treats it as a selected existing account.
 
 Select existing setup:
 
-1. User selects an existing active posting account from `Service Revenues`.
+1. User selects an existing active posting account.
 2. Store the selected `revenueCoaId` on the service record.
 3. Do not rename the selected account when the service name changes.
 4. Do not deactivate the selected account when the service is inactivated.
@@ -81,8 +65,8 @@ Select existing setup:
 Validation:
 
 - Selected revenue account must belong to the active company.
-- Selected revenue account must be active, a posting account, and under `Service Revenues`.
-- Automatic generation requires the `Service Revenues` system account group to exist.
+- Selected account must be active and a posting account.
+- Import names the account by Account Code; the code must match an active posting account.
 - Service names must be unique per company among non-deleted services.
 - Inactive services must not be offered as normal transaction choices.
 

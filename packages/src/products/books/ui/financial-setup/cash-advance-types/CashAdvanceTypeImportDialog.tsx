@@ -74,7 +74,6 @@ export function CashAdvanceTypeImportDialog({
   );
   const importDialog = useCashAdvanceTypeImportDialog({ lookups, onImport, onClose });
   const lookupQueries = [advanceAccountsQuery, termsQuery, paymentTypesQuery];
-  // Rows are validated against these lookups, so block uploads until they resolve to avoid false validation errors.
   const isLookupsLoading = lookupQueries.some((query) => query.isLoading);
   const hasLookupsError = lookupQueries.some((query) => query.isError);
   const retryLookups = () => lookupQueries.filter((query) => query.isError).forEach((query) => void query.refetch());

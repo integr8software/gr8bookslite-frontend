@@ -18,7 +18,10 @@ import { AuthFormCard } from "@gr8books/frontend/platform/ui/auth/AuthFormCard";
 import { AuthSwitchLink } from "@gr8books/frontend/platform/ui/auth/AuthFormTransition";
 import { AuthGoogleButton } from "@gr8books/frontend/platform/ui/auth/AuthGoogleButton";
 import { AuthPageShell } from "@gr8books/frontend/platform/ui/auth/AuthPageShell";
-import { AuthPasswordRequirements } from "@gr8books/frontend/platform/ui/auth/AuthPasswordRequirements";
+import {
+  AuthPasswordMatchHint,
+  AuthPasswordRequirements,
+} from "@gr8books/frontend/platform/ui/auth/AuthPasswordRequirements";
 import { AuthSubmitButton } from "@gr8books/frontend/platform/ui/auth/AuthSubmitButton";
 
 type SignUpFormValues = Required<
@@ -140,17 +143,20 @@ export function SignUpForm() {
             />
             <AuthPasswordRequirements password={values.password} />
           </div>
-          <AuthField
-            label="Confirm password"
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Repeat your password"
-            value={values.confirmPassword}
-            onChange={(event) => updateValues({ confirmPassword: event.target.value })}
-            errors={state.errors?.confirmPassword}
-            leadingIcon={<LockKeyhole className="h-4 w-4" />}
-          />
+          <div>
+            <AuthField
+              label="Confirm password"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Repeat your password"
+              value={values.confirmPassword}
+              onChange={(event) => updateValues({ confirmPassword: event.target.value })}
+              errors={state.errors?.confirmPassword}
+              leadingIcon={<LockKeyhole className="h-4 w-4" />}
+            />
+            <AuthPasswordMatchHint password={values.password} confirmPassword={values.confirmPassword} />
+          </div>
 
           <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-darknavy/60 sm:col-span-2">
             <input type="hidden" name="termsAccepted" value={values.termsAccepted ? "true" : "false"} />

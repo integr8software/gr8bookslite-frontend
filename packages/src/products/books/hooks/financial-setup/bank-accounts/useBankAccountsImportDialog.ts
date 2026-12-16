@@ -66,7 +66,6 @@ export function useBankAccountsImportDialog({
     [previewRows],
   );
 
-  // Autofill a blank exchange rate once per currency; a failed lookup stays blank and fails validation.
   useEffect(() => {
     if (!missingRateCurrencies) return;
     let active = true;
@@ -277,7 +276,6 @@ export function useBankAccountsImportDialog({
               values: {
                 ...row.values,
                 [field]: normalizeCellValue(field, value),
-                // A new currency needs a new rate; the autofill effect loads it.
                 ...(field === "currencyCode" ? { currencyExchangeRate: "" } : {}),
               },
             }

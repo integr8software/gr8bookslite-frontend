@@ -7,10 +7,6 @@ import { useRouter } from "next/navigation";
 import {
   RequestForPaymentLink,
   RequestForPaymentModuleCode,
-  RequestForPaymentTotalsCustomizationKey,
-  RequestForPaymentTotalsNetPayableLabel,
-  RequestForPaymentTotalsRowLabels,
-  RequestForPaymentTotalsRowOptions,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
 import { getPartyDisplayName } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import { createRequestForPaymentReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentData";
@@ -45,9 +41,6 @@ import { RequestForPaymentNotFound } from "@gr8books/frontend/products/books/ui/
 import { RequestForPaymentReportPreview } from "@gr8books/frontend/products/books/ui/cash-disbursements/request-for-payment/reports/RequestForPaymentReportPreview";
 import { useFormSignatories } from "@gr8books/frontend/shared/hooks/form-signatory/useFormSignatories";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
-import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
-import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
-import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentActionMode }) {
   const router = useRouter();
   const hasApprovalSetup = useHasActiveApprovalWorkflow(RequestForPaymentModuleCode);
@@ -99,16 +92,9 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
         : [{ label: "No approval history", detail: "This request has not been submitted for approval." }];
   if (page.isRecordMissing) return <RequestForPaymentNotFound />;
   function handleCreateParty(record: PartyInformationRecord) {
-    // A new requestor fills the header from its defaults, exactly as when it is picked from the list.
     page.selectRequestor({ ...record, partyCode: record.partyCodeNo, partyName: getPartyDisplayName(record) });
     setIsPartyDrawerOpen(false);
   }
-  const totalsRows = [
-    { label: RequestForPaymentTotalsRowLabels.grossAmount, value: formatRequestForPaymentSummaryMoney(page.totals.grossAmount, page.values.currency) },
-    { label: RequestForPaymentTotalsRowLabels.netOfVat, value: formatRequestForPaymentSummaryMoney(page.totals.netAmount, page.values.currency) },
-    { label: RequestForPaymentTotalsRowLabels.vat, value: formatRequestForPaymentSummaryMoney(page.totals.vatAmount, page.values.currency) },
-    { label: RequestForPaymentTotalsRowLabels.withholding, value: formatRequestForPaymentSummaryMoney(page.totals.atcAmount, page.values.currency, true) },
-  ];
   return (
     <>
       <WorkflowSaveConfirmDialog dialog={page.workflowSaveDialog} />
@@ -141,17 +127,7 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
           onOpenResponsibilityCenterDrawer={entryDrawers.openResponsibilityCenterDrawer}
           onOpenSupplierDrawer={entryDrawers.openSupplierDrawer}
         />
-        <TransactionTotalsSummary
-          customizationKey={RequestForPaymentTotalsCustomizationKey}
-          number={5}
-          title="Request for Payment Totals"
-          rowOptions={RequestForPaymentTotalsRowOptions}
-          rows={totalsRows}
-          totalLabel={RequestForPaymentTotalsNetPayableLabel}
-          totalValue={formatRequestForPaymentSummaryMoney(page.totals.disburseAmount, page.values.currency)}
-          className="[&_h2]:text-black [&_dt]:text-black [&_dd]:text-black"
-        />
-        <TransactionSection collapsible number={6} title="Attachments, Approval & Audit" flush>
+        <TransactionSection collapsible number={5} title="Attachments, Approval & Audit" flush>
           <ModuleApprovalAuditPanel compact layout="three-column" moduleName="Request for Payment"
             recordId={page.record?.id} isUnsaved={!page.record?.id}
             attachments={<RequestForPaymentFileAttachmentFields page={page} />}
@@ -252,8 +228,4 @@ export function RequestForPaymentActionPage({ mode }: { mode: RequestForPaymentA
       />
     </>
   );
-}
-
-function formatRequestForPaymentSummaryMoney(amount: number | string, currency: string, deduction = false) {
-  return `${deduction ? "− " : ""}${currency.trim() || "PHP"} ${formatAmount(parseMoneyNumberInput(amount))}`;
 }

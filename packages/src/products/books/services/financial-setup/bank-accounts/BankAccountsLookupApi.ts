@@ -1,4 +1,6 @@
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import { bankAccountsControllerFindUsedCheckNumbersV1 } from "@gr8books/frontend/shared/generated/api/bank-accounts/bank-accounts";
+import type { BankUsedCheckNumbersResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   BankAccountLookupOption,
   BankAccountLookupQuery,
@@ -39,4 +41,9 @@ function mapBankToLookupOption(bank: BankBackendResponse): BankAccountLookupOpti
     bankName: bank.bankName,
     accountName: bank.accountName,
   };
+}
+
+export async function fetchBankUsedCheckNumbers(side: "ISSUED" | "RECEIVED"): Promise<BankUsedCheckNumbersResponseDto[]> {
+  const response = await bankAccountsControllerFindUsedCheckNumbersV1({ side });
+  return response.banks ?? [];
 }

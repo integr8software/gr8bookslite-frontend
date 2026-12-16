@@ -29,6 +29,7 @@ export function getApprovalNotifications(
       body,
       href,
       time: "Pending",
+      sortAt: Date.parse(transaction.requestedAt),
       isRead: previous.get(id)?.body === body ? previous.get(id)!.isRead : false,
     }];
   });
@@ -43,6 +44,7 @@ export function getApprovalOutcomeNotifications(records: ApprovalOutcomeNotifica
       getApprovalTransactionSourceHref({ moduleScope: record.moduleScope, referenceId: record.referenceId }) ??
       ApprovalTransactionsHref,
     time: new Date(record.createdAt).toLocaleString(),
+    sortAt: Date.parse(record.createdAt),
     isRead: record.isRead,
   }));
 }
@@ -54,10 +56,15 @@ export function getAnnouncementNotifications(records: ActiveAnnouncement[]): Mai
     body: record.body,
     href: undefined,
     time: new Date(record.publishAt).toLocaleString(),
+    sortAt: Date.parse(record.publishAt),
     isRead: record.isRead,
     tag: "Announcement",
     severity: record.severity,
   }));
+}
+
+export function sortNotificationsNewestFirst(notifications: MainNotification[]): MainNotification[] {
+  return [...notifications].sort((a, b) => (b.sortAt || 0) - (a.sortAt || 0));
 }
 
 export function getEmptyNotificationContent(tab: MainNotificationTab) {

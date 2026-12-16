@@ -11,7 +11,7 @@ export type NormalBalance = AccountNature;
 
 export type AccountStatus = "Active" | "Inactive";
 
-export type StatementGroup = "Balance Sheet" | "Income Statement" | "Cash Flow";
+export type StatementGroup = "Balance Sheet" | "Income Statement" | "Cash Flows";
 
 export type ChartAccount = {
   id: string;
@@ -73,7 +73,7 @@ export type FilterValue<TValue> = TValue | "All";
 
 export type ChartAccountStructureFilter = "All" | "With Submodules" | "Without Submodules";
 
-export type ChartOfAccountsNav = "All Accounts" | "Balance Sheet" | "Income Statement" | "Cash Flow";
+export type ChartOfAccountsNav = "All Accounts" | "Balance Sheet" | "Income Statement" | "Cash Flows";
 
 export type ChartOfAccountsDrawerMode = "add" | "edit" | "view";
 
@@ -137,7 +137,6 @@ export type ChartOfAccountsDrawerProps = {
   isSaving?: boolean;
   mode?: ChartOfAccountsDrawerMode;
   parentAccount?: ChartAccount | null;
-  /** Opened from a posting-account picker: the new account must be a posting (Specific) account of this type. */
   postingAccountType?: AccountType;
   /** Values a new account starts with, for example a group of a role's type or a bank's account code (applied last). */
   prefill?: Partial<ChartAccountFormValues>;

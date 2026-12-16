@@ -46,7 +46,6 @@ export function useBankAccountsFormPage(options: BankAccountsFormPageOptions = {
       value: account.accountId,
     }));
 
-    // Keep the saved account visible even when it is no longer an active posting account.
     return existingBank?.coaId && !options.some((option) => option.value === existingBank.coaId)
       ? [{ description: existingBank.accountTitle, label: existingBank.accountCode, name: existingBank.accountTitle, value: existingBank.coaId }, ...options]
       : options;
@@ -77,7 +76,6 @@ export function useBankAccountsFormPage(options: BankAccountsFormPageOptions = {
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
-  // The rate autofills from Multi-Currency Setup; base currency is always 1.00 (decision 2026-12-10).
   async function handleCurrencyChange(currencyCode: string) {
     if (isReadonly) {
       return;
@@ -132,7 +130,6 @@ export function useBankAccountsFormPage(options: BankAccountsFormPageOptions = {
   }
 
   const isBaseCurrency = values.currencyCode === transactionCurrency.baseCurrencyCode;
-  // The base currency always saves 1.00, even for older banks saved without a rate.
   const submitValues = isBaseCurrency ? { ...values, currencyExchangeRate: "1.00" } : values;
 
   function validateBeforeSubmit() {

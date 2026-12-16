@@ -149,6 +149,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
       return;
     }
     // Replenishment needs released cash, so a user who may release it can do both from the save dialog.
+    if (!page.isReadonly && !page.validate(PettyCashVoucherStatuses.ForApproval)) return;
     const choice = page.isReadonly ? "save" : await saveConfirmation.confirmChoice({ allowRelease: page.canReleaseCash });
     if (!choice) return;
     let savedPcv = page.isReadonly
@@ -259,10 +260,6 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
               <PettyCashVoucherApprovalDetail
                 hasApprovalSetup={hasApprovalSetup}
                 isActionPending={approvalActions.isPending}
-                onRequestConfirmation={(action, remarks) => {
-                  if (remarks !== undefined) setApprovalRemarks(remarks);
-                  setConfirmation(action);
-                }}
                 status={page.values.status as PettyCashVoucherStatus}
                 transaction={approvalTransaction}
               /> : undefined

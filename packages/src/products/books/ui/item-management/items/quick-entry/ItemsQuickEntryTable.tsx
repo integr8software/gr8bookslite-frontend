@@ -66,19 +66,19 @@ export function ItemsQuickEntryTable({ page, applyControls }: { page: QuickEntry
       renderCell: (row, _index, context) => <QuickEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.cost} onChange={(value) => page.updateRow(row.id, 'cost', value)} />,
     },
     {
-      id: 'wholesalePrice', header: 'Wholesale Price', isRequired: true, width: 160, widthClassName: 'min-w-40',
+      id: 'wholesalePrice', header: 'Wholesale Price', width: 160, widthClassName: 'min-w-40',
       renderCell: (row, _index, context) => <QuickEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.wholesalePrice} onChange={(value) => page.updateRow(row.id, 'wholesalePrice', value)} />,
     },
     {
-      id: 'wholesaleQuantity', header: 'Wholesale QTY', isRequired: true, width: 150, widthClassName: 'min-w-38',
+      id: 'wholesaleQuantity', header: 'Wholesale QTY', width: 150, widthClassName: 'min-w-38',
       renderCell: (row, _index, context) => <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} type="number" align="right" value={row.wholesaleQuantity} onChange={(value) => page.updateRow(row.id, 'wholesaleQuantity', Number(value))} />,
     },
     {
-      id: 'promoPrice', header: 'Promo Price', isRequired: true, width: 140, widthClassName: 'min-w-35',
+      id: 'promoPrice', header: 'Promo Price', width: 140, widthClassName: 'min-w-35',
       renderCell: (row, _index, context) => <QuickEntryMoneyCell id={context.fieldId} name={context.fieldName} value={row.promoPrice} onChange={(value) => page.updateRow(row.id, 'promoPrice', value)} />,
     },
     {
-      id: 'discount', header: 'Discount (%)', isRequired: true, width: 140, widthClassName: 'min-w-35',
+      id: 'discount', header: 'Discount (%)', width: 140, widthClassName: 'min-w-35',
       renderCell: (row, _index, context) => <ModuleDataEntryInputCell id={context.fieldId} name={context.fieldName} type="number" align="right" value={row.discount} onChange={(value) => page.updateRow(row.id, 'discount', Number(value))} />,
     },
     {

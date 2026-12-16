@@ -471,7 +471,6 @@ function createParentAccountOptions(
       return !isCurrentAccount && !isSpecific && !isDescendant;
     })
     .filter((item) => !accountType || item.accountType === accountType)
-    // Moving an account: the new parent must accept its level.
     .filter((item) => !account || item.id === account.parentId || getAvailableAccountLevels(accounts, item.id).includes(account.accountLevel))
     .map((item) => ({
       description: item.description || AccountTypeLabels[item.accountType],

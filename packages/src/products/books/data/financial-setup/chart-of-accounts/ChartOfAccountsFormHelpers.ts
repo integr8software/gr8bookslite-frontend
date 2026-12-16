@@ -83,6 +83,23 @@ export function getInitialFormValues(account: ChartAccount | null, parentAccount
   };
 }
 
+export function restoreChildAccountDraft(
+  draftValues: ChartAccountFormValues,
+  currentValues: ChartAccountFormValues,
+): ChartAccountFormValues {
+  return {
+    ...draftValues,
+    accountLevel: currentValues.accountLevel,
+    accountNumber: currentValues.accountNumber,
+    accountType: currentValues.accountType,
+    isPostingAccount: currentValues.isPostingAccount,
+    normalBalance: currentValues.normalBalance,
+    parentId: currentValues.parentId,
+    statementGroup: currentValues.statementGroup,
+    statementSection: currentValues.statementSection,
+  };
+}
+
 function findAccountById(accounts: ChartAccount[], accountId: string): ChartAccount | null {
   for (const account of accounts) {
     if (account.id === accountId) {

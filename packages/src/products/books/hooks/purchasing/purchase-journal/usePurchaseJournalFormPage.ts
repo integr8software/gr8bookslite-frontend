@@ -130,13 +130,17 @@ export function usePurchaseJournalFormPage() {
     if (id) await queryClient.invalidateQueries({ queryKey: PurchaseJournalQueryKeys.record(id) });
   }
 
-  async function handleSubmit(isDraft: boolean) {
+  /** Runs before the save confirmation opens (validation first, then confirmation). */
+  function validateBeforeSave(isDraft: boolean) {
     const nextErrors = validatePurchaseJournalForm(values, { isDraft, requireTransNo: !isTransactionNumberReadonly });
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
-      toast.error(Object.values(nextErrors).find(Boolean) ?? "Check the highlighted fields.");
-      return undefined;
-    }
+    if (Object.keys(nextErrors).length === 0) return true;
+    toast.error(Object.values(nextErrors).find(Boolean) ?? "Check the highlighted fields.");
+    return false;
+  }
+
+  async function handleSubmit(isDraft: boolean) {
+    if (!validateBeforeSave(isDraft)) return undefined;
 
     setIsSubmitting(true);
     try {
@@ -203,6 +207,7 @@ export function usePurchaseJournalFormPage() {
     changeStatus,
     handleDiscardDraft,
     handleSubmit,
+    validateBeforeSave,
     selectResponsibilityCenter,
     selectSupplier,
     setAttachments,

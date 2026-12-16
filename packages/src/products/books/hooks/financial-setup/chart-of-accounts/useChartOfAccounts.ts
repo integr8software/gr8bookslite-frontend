@@ -43,7 +43,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { useTablePreferences } from "@gr8books/frontend/shared/hooks/table-preferences/useTablePreferences";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { HasAuthProfileModulePermission } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
-import { ChartOfAccountsModuleCode } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
+import { ChartOfAccountsModuleCode, ChartOfAccountsRealtimeScope } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import type {
   AccountStatus,
   AccountType,
@@ -57,6 +57,8 @@ import type {
   FlattenedChartAccount,
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import toast from "react-hot-toast";
+import { RealtimeEvents } from "@gr8books/frontend/platform/constants/realtime/RealtimeConstants";
+import { useRealtimeInvalidate } from "@gr8books/frontend/platform/hooks/realtime/useRealtimeInvalidate";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useChartOfAccounts() {
@@ -70,6 +72,7 @@ export function useChartOfAccounts() {
     enabled: Boolean(companyId),
     retry: false,
   });
+  useRealtimeInvalidate(RealtimeEvents.dataChanged, ChartOfAccountsQueryKeys.scope(), ChartOfAccountsRealtimeScope);
   const { columnOrder, columnVisibility, sorting, setColumnOrder, setColumnVisibility, setSorting } = useTablePreferences({
     defaultColumnOrder: ChartOfAccountsDefaultColumnOrder,
     defaultColumnVisibility: ChartOfAccountsDefaultColumnVisibility,
@@ -117,7 +120,7 @@ export function useChartOfAccounts() {
     mutationFn: (values: ChartAccountFormValues) => SaveChartAccount(values, drawerAccount),
     onSuccess: async (account) => {
       await queryClient.invalidateQueries({
-        queryKey: ChartOfAccountsQueryKeys.tree(companyId),
+        queryKey: ChartOfAccountsQueryKeys.scope(),
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ServicesQueryKeys.accountOptions(companyId) }),
@@ -148,7 +151,7 @@ export function useChartOfAccounts() {
     mutationFn: ({ accountId, status }: { accountId: string; status: AccountStatus }) => UpdateChartAccountStatus(accountId, status),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ChartOfAccountsQueryKeys.tree(companyId),
+        queryKey: ChartOfAccountsQueryKeys.scope(),
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ServicesQueryKeys.accountOptions(companyId) }),
@@ -229,7 +232,7 @@ export function useChartOfAccounts() {
     () =>
       ChartOfAccountsTableColumns.filter((column) => column.key !== "parentPath").map((column) => {
         const meta = {
-          className: column.className ?? "",
+          className: `${column.className ?? ""} !whitespace-normal [&_.truncate]:!whitespace-normal`,
         };
 
         if (!column.key) {
@@ -238,11 +241,12 @@ export function useChartOfAccounts() {
             header: column.label,
             enableSorting: false,
             size: column.size,
-            meta: { ...meta, label: column.label },
+            minSize: column.minSize,
+            meta: { ...meta, label: column.label, preserveWidth: true },
           };
         }
 
-        return createAccountColumn(column.key, column.label, meta, column.size, column.sortable ?? true);
+        return { ...createAccountColumn(column.key, column.label, meta, column.size, column.sortable ?? true), minSize: column.minSize };
       }),
     [],
   );

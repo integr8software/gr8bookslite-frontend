@@ -101,7 +101,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         setInitialValues((current) => ({ ...current, transactionNo: nextNo }));
       }
     } catch {
-      // Keep the current add form if the number endpoint is temporarily unavailable.
     }
   }
 
@@ -125,7 +124,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   }, [activeBranchId, mode, searchParams]);
 
   const draft = useModuleDraft({
-    // Source-driven Add pages (copied from a PCV) never persist a draft.
     enabled: !isReadonly && !(mode === PettyCashReplenishmentActionModes.Add &&
       typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("sourcePcvId") || new URLSearchParams(window.location.search).get("assistantSourceCode") === "PCV")),
     initialValues,
@@ -135,7 +133,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     values,
   });
 
-  // The custodian (party) comes from the selected or copied fund, never from the signed-in user.
 
   const totals = useMemo(() => calculatePettyCashReplenishmentTotals(values.entries), [values.entries]);
   const accountingEntries = useMemo(() => createPettyCashReplenishmentAccountingRows(values.entries), [values.entries]);
@@ -153,7 +150,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     queryFn: () =>
       fetchPettyCashVoucherCopyFromCandidates({
         branchUnitId: activeBranchId,
-        // Only released vouchers of the replenishment's fund can be copied.
         fundId: values.fundId || undefined,
         search: sourcePcvId ? undefined : sourcePcvNo || undefined,
         sourceId: sourcePcvId || undefined,
@@ -161,7 +157,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     enabled: activeCompanyId !== null && mode === PettyCashReplenishmentActionModes.Add && Boolean(sourcePcvId || sourcePcvNo),
   });
   const pettyCashVoucherCandidates = useMemo(() => pettyCashVoucherCandidatesQuery.data ?? [], [pettyCashVoucherCandidatesQuery.data]);
-  // Same query as the Fund Name dropdown (cached), so copying a PCV can fill the fund it was paid from.
   const { funds: replenishableFunds } = useFundOptions(
     { classification: "PETTY_CASH", branchUnitId: activeBranchId, statuses: ["ACTIVE", "FOR_CLOSURE"] },
     mode === PettyCashReplenishmentActionModes.Add,
@@ -312,7 +307,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
   const saveMutation = useMutation({
     mutationFn: async ({ submitValues }: { submitValues: PettyCashReplenishmentFormValues; navigate: boolean }) => {
       const savedRecord = mode === PettyCashReplenishmentActionModes.Add ? await createPettyCashReplenishmentApi(submitValues) : await updatePettyCashReplenishmentApi(params.recordId!, submitValues);
-      // The saving user who is the current approver records that approval now.
       return recordOwnApprovalAfterSave(savedRecord, "PCR", fetchPettyCashReplenishmentById, activeBranchId);
     },
     onSuccess: (savedRecord, { navigate }) => {
@@ -342,7 +336,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       return false;
     }
 
@@ -360,7 +354,7 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
     const validationErrors = status === PettyCashReplenishmentStatuses.Draft ? {} : validatePettyCashReplenishmentForm(submitValues);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       return undefined;
     }
     try {
@@ -411,7 +405,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         nextValues.transactionNo = nextNo;
       }
     } catch {
-      // Keep the blank add form if the number endpoint is temporarily unavailable.
     }
 
     setValues(nextValues);
@@ -458,7 +451,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       toast.error(selectionError);
       return;
     }
-    // A replenishment restores one fund (decision 2026-11-28).
     const sourceFundId = selectedSources[0].fundId ?? "";
     if (selectedSources.some((source) => (source.fundId ?? "") !== sourceFundId)) {
       toast.error("All selected Petty Cash Vouchers must belong to the same Petty Cash Fund.");
@@ -544,7 +536,6 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         remarks: generateDocumentRangeRemarks(nextEntries.map((entry) => entry.pettyCashNo)),
         responsibilityCenter: current.responsibilityCenter,
         responsibilityCenterCode: current.responsibilityCenterCode,
-        // Fill the fund the same way picking it in Fund Name does.
         ...(sourceFund
           ? {
               fundId: sourceFund.id,
@@ -640,7 +631,9 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
       const nextValues = status ? { ...values, status } : values;
       const errs = nextValues.status === PettyCashReplenishmentStatuses.Draft ? {} : validatePettyCashReplenishmentForm(nextValues);
       setErrors(errs);
-      return Object.keys(errs).length === 0;
+      if (Object.keys(errs).length === 0) return true;
+      toast.error("Please fill in all required fields correctly.");
+      return false;
     },
     values,
   };

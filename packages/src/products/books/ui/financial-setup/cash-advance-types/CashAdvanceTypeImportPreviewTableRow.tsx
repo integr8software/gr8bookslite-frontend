@@ -33,10 +33,8 @@ export function CashAdvanceTypeImportPreviewTableRow({
 }: {
   row: CashAdvanceTypeImportPreviewRow;
   isSelected: boolean;
-  /** Term names, with "" first for "no term". */
   advanceAccountOptions: readonly string[];
   termOptions: readonly string[];
-  /** Disbursement Method names ("Cash", then Payment Types), with "" first for "no default". */
   paymentMethodOptions: readonly string[];
   onUpdateCell: (rowId: string, field: CashAdvanceTypeImportColumnId, value: string) => void;
   onPasteCell: (rowId: string, field: CashAdvanceTypeImportColumnId, text: string) => void;

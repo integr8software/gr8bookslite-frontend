@@ -8,6 +8,7 @@ import {
   getInitialFormValues,
   getStandardNormalBalance,
   getStandardStatementSection,
+  restoreChildAccountDraft,
 } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsFormHelpers";
 import {
   AccountLevelLabels,
@@ -87,7 +88,6 @@ function DrawerPanel({
 }: ChartOfAccountsDrawerProps) {
   const initialValues = useMemo(() => {
     const values = getInitialFormValues(account, parentAccount);
-    // From a posting-account picker the only valid new account is a Specific one of the picker's type: prefill it.
     const typed = postingAccountType && !account && !parentAccount
       ? { ...values, accountType: postingAccountType, normalBalance: getStandardNormalBalance(postingAccountType), statementSection: getStandardStatementSection(postingAccountType), accountLevel: SpecificAccountLevel, isPostingAccount: true }
       : values;
@@ -137,6 +137,7 @@ function DrawerPanel({
       moduleId: "financial-setup:chart-of-accounts",
       recordId: account?.id ?? (parentAccount ? `child-of-${parentAccount.id}` : undefined),
     }),
+    restoreValues: parentAccount && !account ? restoreChildAccountDraft : undefined,
     setValues,
     values,
   });
@@ -205,6 +206,7 @@ function DrawerPanel({
 
     return () => {
       isCurrent = false;
+      setIsAccountCodeLoading(false);
     };
   }, [account, availableAccountLevels, codeMode, isOpen, values.accountLevel, values.accountType, values.parentId, values.subGroupName]);
 
@@ -262,6 +264,7 @@ function DrawerPanel({
             statementSection: getStandardStatementSection(value as AccountType | ""),
             parentId: null,
             accountNumber: "",
+            isPostingAccount: current.accountLevel === SpecificAccountLevel,
           }
         : {}),
       ...(key === "accountLevel" || key === "accountType" ? { accountNumber: "", subGroupName: undefined } : {}),
@@ -273,12 +276,10 @@ function DrawerPanel({
     }));
   }
 
-  // A parent that cannot hold a posting (Specific) account is not a valid selection here: nothing is autofilled from it.
   const isInvalidPostingParent = Boolean(postingAccountType && !account && values.parentId && !availableAccountLevels.includes(SpecificAccountLevel));
 
   function updateParentAccount(parentId: string | null) {
     if (account) {
-      // Moving keeps the account level and its own settings; the backend regenerates its code and its children's.
       setIsAccountCodeLoading(false);
       setAccountCodeError("");
       setValues((current) => ({ ...current, parentId, accountNumber: parentId === account.parentId ? account.accountNumber : "" }));

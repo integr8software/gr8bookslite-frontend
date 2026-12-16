@@ -190,7 +190,6 @@ export function useCreditMemoFormPage() {
   }
 
   const hasAppliedNumberSuggestionRef = useRef(false);
-  // "Create Credit Memo" from a Sales Invoice opens /add?source=sales-invoice&siNo=...&partyCode=...
   const searchParams = useSearchParams();
   const sourceInvoiceNo = mode === "add" && searchParams.get("source") === "sales-invoice" ? searchParams.get("siNo")?.trim() ?? "" : "";
   const sourcePartyCode = sourceInvoiceNo ? searchParams.get("partyCode")?.trim() ?? "" : "";
@@ -219,12 +218,10 @@ export function useCreditMemoFormPage() {
 
   useEffect(() => {
     if (!sourceInvoiceNo || hasAppliedSalesInvoiceSourceRef.current) return;
-    // Wait for the party list so the address and contact fill in with the customer.
     if (sourcePartyCode && partyOptionsQuery.isLoading) return;
     hasAppliedSalesInvoiceSourceRef.current = true;
     setValues((current) => ({ ...current, referenceNo: sourceInvoiceNo }));
     if (sourcePartyCode) handleSelectParty(sourcePartyCode);
-    // handleSelectParty is recreated each render; this runs once per source.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partyOptionsQuery.isLoading, sourceInvoiceNo, sourcePartyCode]);
 
@@ -457,7 +454,7 @@ export function useCreditMemoFormPage() {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please fix the highlighted fields before saving.");
+      toast.error("Please fill in all required fields correctly.");
       return;
     }
 

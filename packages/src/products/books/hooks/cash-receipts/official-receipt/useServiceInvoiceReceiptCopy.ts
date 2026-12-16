@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { getSharedResponsibilityCenter } from "@gr8books/frontend/products/books/data/sales/service-invoice/ServiceInvoiceResponsibilityCenterData";
 import { fetchServiceInvoice } from "@gr8books/frontend/products/books/services/sales/service-invoice/ServiceInvoiceApi";
 import { ServiceInvoiceQueryKeys } from "@gr8books/frontend/products/books/services/sales/service-invoice/ServiceInvoiceQueryKeys";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
@@ -16,10 +17,9 @@ export function useServiceInvoiceReceiptCopy(sourceId: string | null, enabled: b
     retry: false,
   });
   const invoice = query.data?.status === "Posted" ? query.data : null;
-  const receivable = invoice?.formValues?.accountingEntries.find((entry) => entry.id === "accounts-receivable");
   const copyRecord: AppCopyFromRecord & {
     customerName?: string; partyCode?: string; grossReceipt?: string; accountCode?: string;
-    accountTitle?: string; collectionType?: string; exchangeRate?: string;
+    accountTitle?: string; collectionType?: string; exchangeRate?: string; responsibilityCenter?: string;
   } | null = invoice ? {
     id: `service-invoice-${invoice.id}`,
     source: "Service Invoice",
@@ -32,9 +32,10 @@ export function useServiceInvoiceReceiptCopy(sourceId: string | null, enabled: b
     partyCode: invoice.customerCode,
     currency: invoice.formValues?.currency,
     exchangeRate: invoice.formValues?.exchangeRate,
-    accountCode: receivable?.accountCode,
-    accountTitle: receivable?.accountTitle,
-    collectionType: receivable?.accountTitle,
+    accountCode: invoice.receivableAccountCode || undefined,
+    accountTitle: invoice.receivableAccountTitle || undefined,
+    collectionType: invoice.receivableAccountTitle || undefined,
+    responsibilityCenter: getSharedResponsibilityCenter(invoice.formValues?.lineEntries),
     remarks: invoice.formValues?.remarks ?? "",
   } : null;
   return { copyRecord, isError: query.isError, isFetched: query.isFetched, isUnposted: query.isSuccess && !invoice };

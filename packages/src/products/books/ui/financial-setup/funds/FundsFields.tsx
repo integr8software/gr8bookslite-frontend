@@ -30,7 +30,6 @@ import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
 
-/** Keeps a saved choice visible when the lookup no longer lists it (e.g. a center that became inactive). */
 function withSavedOption(options: { value: string; name: string; label?: string }[], value: string, name: string, label?: string) {
   return value && !options.some((option) => option.value === value) ? [{ value, name: name || "Selected", label }, ...options] : options;
 }
@@ -49,13 +48,11 @@ export function FundsFields({
   isFundingLocked: boolean;
 }) {
   const isReadonly = mode === "view";
-  // Custodian, center and currency change only through a controlled turnover once the fund is funded.
   const isLocked = isReadonly || isFundingLocked;
   const employees = useEmployeeLookup({ detail: "complete" }, { enabled: !isLocked });
   const centers = useResponsibilityCenterLookup({ status: "ACTIVE" }, { enabled: !isLocked });
   const fundAccount = useFundAccountTitle({ draft, setDraft, isReadonly, isNew: mode === "add" });
   const projects = useProjectMaintenanceLookup();
-  // Overages are revenue; shortages are expenses (the backend checks both).
   const revenueAccounts = usePostingAccountLookup({ accountType: "REVENUE" }, { enabled: !isReadonly });
   const expenseAccounts = usePostingAccountLookup({ accountType: "EXPENSE" }, { enabled: !isReadonly });
   const cashOverOptions = withSavedOption(
@@ -112,7 +109,7 @@ export function FundsFields({
 
   return (
     <>
-    <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
+    <div className="grid gap-x-6 gap-y-5 px-6 py-5 sm:grid-cols-2">
 
       <FormField label="Fund Type" required>
         {mode === "add" ? (

@@ -7,10 +7,6 @@ import type { EmployeeCashAdvanceLimit } from "@gr8books/frontend/products/books
 import { EmptyAmountRange, type AmountRangeValue } from "@gr8books/frontend/shared/data/amount-range-picker/AmountRangeData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
-/**
- * `selectHeader` renders the select-all checkbox in the selection column header (the UI owns the JSX).
- * Without edit access the selection column is dropped, since checked rows only feed "Set Limit".
- */
 export function useEmployeeCashAdvanceLimitsTable(
   employees: EmployeeCashAdvanceLimit[],
   canEdit: boolean,

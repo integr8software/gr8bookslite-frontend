@@ -21,3 +21,5 @@ export const UserManagementEditFromParam = "from";
 export const UserManagementEditFromViewValue = "view";
 
 export const UserManagementEditFromViewQuery = `${UserManagementEditFromParam}=${UserManagementEditFromViewValue}`;
+
+export const SuperAdminDeactivatedMessage = "Deactivated by the Super Admin. Only the Super Admin can activate this role.";

@@ -14,6 +14,7 @@ import { AppNavigationProgress } from "./AppNavigationProgress";
 import { AppSidebar } from "./sidebar/AppSidebar";
 import { AppTopbar } from "./topbar/AppTopbar";
 import { NoBranchAccess } from "./NoBranchAccess";
+import { NoModuleAccess } from "./NoModuleAccess";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 import { AiAssistantChat } from "@gr8books/frontend/shared/ui/ai-assistant/AiAssistantChat";
 import { LogoutLoadingScreen } from "@gr8books/frontend/platform/ui/auth/LogoutLoadingScreen";
@@ -71,6 +72,7 @@ function AppShellContent({ children, className }: AppShellProps) {
     companySwitchMessage,
     isLoggingOut,
     routeAccessDecision,
+    isModuleRouteDenied,
     isRedirectingToOnboarding,
     isShellLoading,
     isProfileLoading,
@@ -300,7 +302,13 @@ function AppShellContent({ children, className }: AppShellProps) {
             <AppPageHeader breadcrumbs={displayedBreadcrumbs} />
           </div>
           <div className={joinClasses("min-w-0 w-full", isApprovalTransactions && "min-h-0 flex flex-1 flex-col")}>
-            {shouldShowBranchContent ? children : <NoBranchAccess companyName={currentCompany.name} />}
+            {!shouldShowBranchContent ? (
+              <NoBranchAccess companyName={currentCompany.name} />
+            ) : isModuleRouteDenied && !isPayrollPreview ? (
+              <NoModuleAccess homeHref={displayedHomeHref} />
+            ) : (
+              children
+            )}
           </div>
           <div className={joinClasses("mt-auto w-full pt-4", isApprovalTransactions && "hidden md:block")}>
             <AppFooter />

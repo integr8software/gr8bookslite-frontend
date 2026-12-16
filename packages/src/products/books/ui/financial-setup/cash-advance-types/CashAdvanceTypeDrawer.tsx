@@ -85,7 +85,6 @@ export function CashAdvanceTypeDrawer({
   const isEdit = mode === "edit";
   const requireCode = mode === "add" && numberingMode === "Manual";
 
-  // Validate first so the confirmation only appears for a saveable draft.
   function requestSave() {
     if (isReadonly || saving) return;
     const validation = validateCashAdvanceTypeForm(draft, { requireCode });

@@ -158,6 +158,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const cashMenuItems = getCashVoucherCashMenuItems(cashRelease);
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
+    if (!voucherAction.isReadonly && !voucherAction.validateCashVoucherSubmit(voucherAction.hasApprovalSetup ? CashVoucherStatuses.ForApproval : CashVoucherStatuses.Posted)) return;
     if (!voucherAction.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedVoucher = voucherAction.isReadonly
       ? voucherAction.existingVoucher

@@ -24,7 +24,7 @@ type OfficialReceiptEntriesProps = {
   isMultiCheckNumber?: boolean;
   /**
    * The receipt was filled by Copy From: rows cannot be added, removed, reordered or cleared, and
-   * only Total Received and Particulars stay editable, so the copied source stays consistent.
+   * only Total Received, Particulars and Responsibility Center stay editable, so the copied source stays consistent.
    */
   isCopyLocked?: boolean;
   rows: OfficialReceiptLineEntry[];
@@ -112,7 +112,7 @@ export function OfficialReceiptEntries({
             lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
             maintenance.onAddCollectionType,
             maintenance.onAddResponsibilityCenter,
-            isCopyLocked ? new Set(["totalReceived", "particulars", ...(isMultiCheckNumber ? (["checkNo", "checkDate"] as const) : [])]) : undefined,
+            isCopyLocked ? new Set(["totalReceived", "particulars", "responsibilityCenter", ...(isMultiCheckNumber ? (["checkNo", "checkDate"] as const) : [])]) : undefined,
           )
         : createOfficialReceiptAccountingColumns(
             accountingColumnOrder,

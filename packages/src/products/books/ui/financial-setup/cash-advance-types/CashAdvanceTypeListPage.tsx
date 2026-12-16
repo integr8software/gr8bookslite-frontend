@@ -37,7 +37,6 @@ import {
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-/** `embedded` renders inside the Module Settings "Cash Advance Type" tab: compact header, no page title or statistic cards. */
 export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boolean } = {}) {
   const access = useCashAdvanceMaintenanceAccess();
   const queryClient = useQueryClient();
@@ -156,7 +155,6 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
       <div className="min-w-0 overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
         <ModuleTable
           table={table}
-          // Embedded: the section header already names the list and shows the Live status.
           tableTitle={embedded ? undefined : "Cash Advance Types"}
           isLoading={loading || access.isLoading}
           isSyncing={!embedded && refreshing && !loading}

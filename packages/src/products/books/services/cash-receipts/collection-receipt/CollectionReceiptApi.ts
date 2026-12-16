@@ -26,6 +26,7 @@ import {
   roundCollectionReceiptAmount,
   syncCollectionReceiptCheckDetails,
 } from "@gr8books/frontend/products/books/data/cash-receipts/collection-receipt/CollectionReceiptData";
+import { getSharedResponsibilityCenter } from "@gr8books/frontend/products/books/data/sales/service-invoice/ServiceInvoiceResponsibilityCenterData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import type {
   CollectionReceiptFormValues,
@@ -43,6 +44,7 @@ type CollectionReceiptCopyFromCandidatesResponse = {
     accountTitle?: string;
     amount: number;
     currency: string;
+    details?: Array<{ responsibilityCenter?: string | null }>;
     documentDate: string;
     exchangeRate: number;
     id: string;
@@ -84,7 +86,7 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     sourceReferences: record.sourceReferences ?? [],
     invoiceCwtAmount: record.invoiceCwtAmount ?? 0,
     partyName: record.partyName,
-    responsibilityCenter: record.responsibilityCenter ?? undefined,
+    responsibilityCenter: record.responsibilityCenter ?? (source === "service-invoice" ? getSharedResponsibilityCenter(record.details) || undefined : undefined),
     customerName: record.partyName,
     partyCode: record.partyCode,
     documentDate: record.documentDate,

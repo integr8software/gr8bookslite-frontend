@@ -103,6 +103,8 @@ function MapBranchRoleApiRecord(role: BranchRoleResponseDto): UserRoleRecord {
 		),
 		description: role.description ?? "",
 		id: String(role.id),
+		isDeactivatedBySuperAdmin: role.isDeactivatedBySuperAdmin,
+		isDefaultRole: role.isDefaultRole,
 		name: role.name,
 		status: role.isActive === false ? "Inactive" : "Active",
 	};

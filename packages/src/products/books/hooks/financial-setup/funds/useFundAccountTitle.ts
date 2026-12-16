@@ -39,7 +39,6 @@ export function useFundAccountTitle({ draft, setDraft, isReadonly, isNew = false
     }));
   }, [isNew, isReadonly, defaults.data, defaultAccount, draft.fundAccountId, setDraft]);
 
-  // A fund holds cash, so only asset accounts qualify (the backend rejects any other type).
   const accounts = usePostingAccountLookup({ accountType: "ASSET" }, { enabled: !isReadonly });
   const quickAdd = useChartAccountQuickAdd({
     isReadonly,
@@ -61,7 +60,6 @@ export function useFundAccountTitle({ draft, setDraft, isReadonly, isNew = false
   });
 
   const options = (accounts.data ?? []).map((account) => ({ value: account.accountId, name: account.accountTitle, label: account.accountCode }));
-  // Keeps a saved account visible when the lookup no longer lists it.
   if (draft.fundAccountId && !options.some((option) => option.value === draft.fundAccountId)) {
     options.unshift({ value: draft.fundAccountId, name: draft.fundAccountTitle || "Selected", label: draft.fundAccountCode ?? "" });
   }

@@ -11,7 +11,6 @@ import { ModuleTabs } from "@gr8books/frontend/shared/ui/modules/screen-elements
 
 type ItemDrawerTab = "basic-information" | "pricing";
 
-// Error keys rendered on the Pricing tab; every other key is on Basic Information.
 const PricingErrorKeys = new Set(["costPrice", "wholesalePrice", "wholesaleQuantity", "promoPrice", "discount", "taxTreatment"]);
 
 export function ItemMaintenanceDrawer({ onClose, onCreated, requiredItemType }: { onClose: () => void; onCreated: (item: ItemRecord) => void; requiredItemType?: ItemType }) {
@@ -37,7 +36,6 @@ export function ItemMaintenanceDrawer({ onClose, onCreated, requiredItemType }: 
     { id: "pricing", label: "Pricing", hasError: hasPricingError, badge: pricingErrorCount, badgeTone: "error" },
   ] as const;
 
-  // Jump to a tab with errors only right after a failed save; typing must not switch tabs.
   const jumpToErrorTabRef = useRef(false);
   useEffect(() => {
     if (!jumpToErrorTabRef.current) return;

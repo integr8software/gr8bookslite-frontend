@@ -131,9 +131,15 @@ export type WorkspaceCompanyUserRecord = {
   createdAt: string;
   lastLogin?: string;
   profileImageUrl?: string;
+  /** Also belongs to another workspace; name and contact are owned by the account. */
+  isSharedAccount?: boolean;
 };
 
+export type WorkspaceUserAccountType = "new" | "existing";
+
 export type WorkspaceCompanyUserFormValues = {
+  /** Add mode only: create a new account or add one that already exists. Defaults to "new". */
+  accountType?: WorkspaceUserAccountType;
   companyAssignments: WorkspaceUserCompanyAssignment[];
   partyAssignments?: { companyId: string; partyId?: string; partyCodeNo?: string }[];
   contactNumber: string;

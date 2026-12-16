@@ -52,7 +52,6 @@ export function useResponsibilityCenterFormPage({
   });
 
   const descendantIds = useMemo(() => collectDescendantIds(store.centers, center?.id), [store.centers, center?.id]);
-  // Add needs an active parent; a move (edit) may pick an inactive one and is warned on save.
   const parentOptions = useMemo(
     () =>
       store.centers.filter(
@@ -102,7 +101,6 @@ export function useResponsibilityCenterFormPage({
         setValues((current) => (current.typeId === values.typeId && !current.code ? { ...current, code } : current));
       })
       .catch(() => {
-        // Code remains manually editable if suggestion fails.
       });
 
     return () => {

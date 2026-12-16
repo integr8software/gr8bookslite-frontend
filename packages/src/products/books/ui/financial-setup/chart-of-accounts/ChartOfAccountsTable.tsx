@@ -160,6 +160,8 @@ export function ChartOfAccountsTable(props: ChartOfAccountsTableProps) {
       lastSyncedAt={props.lastSyncedAt}
       maxHeightClassName="max-h-none"
       paginationLabel="accounts"
+      minWidthClassName="min-w-0"
+      fitColumnsToContainer
       paginationStorageKey="maintenance:chart-of-accounts"
       pageSizeOptions={[25, 50, 100, 150, 200, 250]}
       rootClassName="overflow-hidden"

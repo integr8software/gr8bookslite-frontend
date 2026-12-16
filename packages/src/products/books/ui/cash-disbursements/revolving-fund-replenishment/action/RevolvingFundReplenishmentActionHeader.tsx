@@ -1,14 +1,11 @@
 "use client";
 
-import { ArrowLeft, FileText, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import {
   RevolvingFundReplenishmentConfirmationDialogConfirmLabels,
   RevolvingFundReplenishmentConfirmationDialogTitles,
   RevolvingFundReplenishmentLink,
-  RevolvingFundReplenishmentStatuses,
-  canApproveRevolvingFundReplenishment,
-  canDisapproveRevolvingFundReplenishment,
-  canEditRevolvingFundReplenishment,
+  RevolvingFundReplenishmentStatuses,  canEditRevolvingFundReplenishment,
   getRevolvingFundReplenishmentEditLink,
   getRevolvingFundReplenishmentStatusDialogCopy,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
@@ -107,12 +104,6 @@ export function RevolvingFundReplenishmentActionHeader({
                   ? getRevolvingFundReplenishmentEditLink(page.record.id)
                   : undefined}
               >
-                {page.record && hasApprovalSetup && canDecideApproval && canApproveRevolvingFundReplenishment(page.record.status) ? (
-                  <ModuleActionButton variant="secondary" icon={ThumbsUp} label="Approve" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("approve")} />
-                ) : null}
-                {page.record && hasApprovalSetup && canDecideApproval && canDisapproveRevolvingFundReplenishment(page.record.status) ? (
-                  <ModuleActionButton variant="secondary" icon={ThumbsDown} label="Disapprove" disabled={page.isSubmitting || isApprovalActionPending} onAction={() => onConfirmationChange("disapprove")} />
-                ) : null}
               </ModuleTransactionViewActions>
             ) : (
               <>

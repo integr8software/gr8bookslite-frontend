@@ -1,4 +1,8 @@
-import { PurchaseRequestUomOptions } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
+import {
+	PurchaseRequestNoItemOrServiceMessage,
+	PurchaseRequestNoServiceMessage,
+	PurchaseRequestUomOptions,
+} from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import type { PurchaseRequestItem } from "@gr8books/frontend/products/books/types/purchasing/purchase-request/PurchaseRequestTypes";
 import type { ResponsibilityCenter } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
@@ -37,6 +41,7 @@ export function createPurchaseRequestLineColumns(
 	responsibilityCenters: ResponsibilityCenter[] = [],
 	headerResponsibilityCenter?: { id: string; name: string },
 	onAddItem?: (rowId: string) => void,
+	onAddService?: (rowId: string) => void,
 ): ModuleDataEntryColumn<PurchaseRequestItem>[] {
 	// The header Responsibility Center wins over the item master's default when an item is picked.
 	// The item's own center is used only when the header has none. A center the user picks on the row is kept.
@@ -87,6 +92,7 @@ export function createPurchaseRequestLineColumns(
 				serviceDescriptionOptions={serviceDescriptionOptions}
 				onUpdateEntry={updateEntry}
 				onAddItem={onAddItem}
+				onAddService={onAddService}
 			/>
 		),
 	}));
@@ -104,6 +110,7 @@ function PurchaseRequestLineCell({
 	responsibilityCenters,
 	onUpdateEntry,
 	onAddItem,
+	onAddService,
 	row,
 	serviceDescriptionOptions,
 }: {
@@ -118,6 +125,7 @@ function PurchaseRequestLineCell({
 	responsibilityCenters: ResponsibilityCenter[];
 	onUpdateEntry: PurchaseRequestLineUpdater;
 	onAddItem?: (rowId: string) => void;
+	onAddService?: (rowId: string) => void;
 	row: PurchaseRequestItem;
 	serviceDescriptionOptions: ServiceMaintenanceOptionResponseDto[];
 }) {
@@ -142,6 +150,7 @@ function PurchaseRequestLineCell({
 				)}
 				placeholder=""
 				className={EntryDropdownClassName}
+				emptyMessage={PurchaseRequestNoItemOrServiceMessage}
 				addAction={createAddItemAction("Add Description")}
 				onChange={(nextValue) =>
 					onUpdateEntry(
@@ -188,6 +197,8 @@ function PurchaseRequestLineCell({
 				options={createServiceDescriptionDropdownOptions(serviceDescriptionOptions, value)}
 				placeholder=""
 				className={EntryDropdownClassName}
+				emptyMessage={PurchaseRequestNoServiceMessage}
+				addAction={!isReadonly && onAddService ? { label: "Add Service", onClick: () => onAddService(row.id) } : undefined}
 				onChange={(nextValue) =>
 					onUpdateEntry(
 						row.id,
@@ -463,12 +474,23 @@ function getPurchaseRequestServiceUpdates(
 	);
 
 	return {
-		barcode: "",
+		...getPurchaseRequestServiceUpdatesFromService(selectedService?.id ?? ""),
 		description,
+	};
+}
+
+/** Row updates for a service line: clears item-only fields and links the Services Maintenance record. */
+export function getPurchaseRequestServiceUpdatesFromService(
+	serviceId: string,
+	serviceName = "",
+): Partial<PurchaseRequestItem> {
+	return {
+		barcode: "",
+		description: serviceName,
 		itemId: "",
 		itemCode: "",
 		lotNo: "",
-		serviceMaintenanceId: selectedService?.id ?? "",
+		serviceMaintenanceId: serviceId,
 		uom: "",
 	};
 }

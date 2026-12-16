@@ -43,9 +43,16 @@ export function useWarehouseStorageFormPage() {
 		.map((location) => location.locationCode) ?? [];
 	const generatedStorageCode = createStorageCodeFromForm(form);
 
-	function handleSave(nextForm: WarehouseModuleFormValues) {
+	function validateBeforeSave(nextForm: WarehouseModuleFormValues = form) {
+		const validationErrors = getValidationErrors(nextForm);
+		if (Object.keys(validationErrors).length === 0) return true;
+		toast.error(Object.values(validationErrors)[0] ?? "Check the warehouse storage fields.");
+		return false;
+	}
+
+	function getValidationErrors(nextForm: WarehouseModuleFormValues) {
 		const storageCode = nextForm.locationCode.trim() || createStorageCodeFromForm(nextForm);
-		const validationErrors = validateWarehouseStorageForm(
+		return validateWarehouseStorageForm(
 			{
 				aisle: nextForm.aisle,
 				binNo: nextForm.binNo,
@@ -65,11 +72,11 @@ export function useWarehouseStorageFormPage() {
 			},
 			{ existingCodes, setup: storageSetup },
 		);
+	}
 
-		if (Object.keys(validationErrors).length > 0) {
-			toast.error(Object.values(validationErrors)[0] ?? "Check the warehouse storage fields.");
-			return;
-		}
+	function handleSave(nextForm: WarehouseModuleFormValues) {
+		const storageCode = nextForm.locationCode.trim() || createStorageCodeFromForm(nextForm);
+		if (!validateBeforeSave(nextForm)) return;
 
 		const nextWarehouses = upsertWarehouseStorageRecord({
 			form: {
@@ -107,6 +114,7 @@ export function useWarehouseStorageFormPage() {
 		warehouseHref: WarehouseStorageHref,
 		warehouses: displayWarehouses,
 		handleSave,
+		validateBeforeSave,
 	};
 }
 

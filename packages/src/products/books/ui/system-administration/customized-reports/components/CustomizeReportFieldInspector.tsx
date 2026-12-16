@@ -1,7 +1,12 @@
+import { Bold, ImagePlus, Italic, Underline } from "lucide-react";
+import { useId } from "react";
 import {
   AlignButton,
   FieldNumberControl,
+  InspectorSection,
+  PlacementCheckbox,
   TextControl,
+  TextStyleToggle,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/components/CustomizeReportFormControls";
 import { CustomizeReportElementActionPanel as ElementActionPanel } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/components/CustomizeReportElementActionPanel";
 import {
@@ -28,7 +33,9 @@ export function CustomizeReportFieldInspector({
   onDelete,
   onDuplicate,
   onLayer,
+  onReplaceImage,
   onToggleLock,
+  onToggleVisible,
   onUpdate,
   pageSetup,
   reportData,
@@ -37,104 +44,80 @@ export function CustomizeReportFieldInspector({
   onDelete: () => void;
   onDuplicate: () => void;
   onLayer: (action: "backward" | "forward" | "back" | "front") => void;
+  onReplaceImage: (file: File, fieldId: string) => void;
   onToggleLock: () => void;
+  onToggleVisible: () => void;
   onUpdate: (updater: (field: CustomizeReportField) => CustomizeReportField) => void;
   pageSetup: CustomizeReportPageSetup;
   reportData: Record<string, unknown>;
 }) {
+  const imageInputId = useId();
+  const isImageField = field.type === ImageFieldType;
   const isScannableCodeField = field.id === "pr-barcode" || field.binding === "referenceCodeImage";
-  const isVisualOnlyField = field.type === ImageFieldType || isScannableCodeField;
+  const isVisualOnlyField = isImageField || isScannableCodeField;
   const editableTextValue = field.value ?? getFieldPreviewValue(field, reportData);
 
   return (
     <>
       <ElementActionPanel
         isLocked={Boolean(field.locked)}
+        isVisible={field.visible}
         onDelete={onDelete}
         onDuplicate={onDuplicate}
         onLayer={onLayer}
         onToggleLock={onToggleLock}
+        onToggleVisible={onToggleVisible}
       />
 
-      <div className="grid grid-cols-2 gap-3">
-        <FieldNumberControl
-          label="X"
-          value={field.x}
-          onChange={(value) =>
-            onUpdate((currentField) => ({
-              ...currentField,
-              x: clamp(value, 0, pageSetup.width - currentField.width),
-            }))
-          }
-        />
-        <FieldNumberControl
-          label="Y"
-          value={field.y}
-          onChange={(value) =>
-            onUpdate((currentField) => ({
-              ...currentField,
-              y: clamp(value, 0, pageSetup.height - currentField.height),
-            }))
-          }
-        />
-        <FieldNumberControl
-          label="Width"
-          value={field.width}
-          onChange={(value) =>
-            onUpdate((currentField) => ({
-              ...currentField,
-              width: clamp(value, 40, pageSetup.width - currentField.x),
-            }))
-          }
-        />
-        <FieldNumberControl
-          label="Height"
-          value={field.height}
-          onChange={(value) =>
-            onUpdate((currentField) => ({
-              ...currentField,
-              height: clamp(value, MinFieldHeight, pageSetup.height - currentField.y),
-            }))
-          }
-        />
-        {!isVisualOnlyField ? (
-          <FieldNumberControl
-            label="Font"
-            value={field.fontSize}
-            onChange={(value) =>
-              onUpdate((currentField) => ({
-                ...currentField,
-                fontSize: clamp(value, 8, 36),
-              }))
-            }
+      {isImageField && !isScannableCodeField ? (
+        <InspectorSection title="Image">
+          <label className={`${ToolbarButtonClassName} w-full cursor-pointer`} htmlFor={imageInputId}>
+            <ImagePlus className="h-4 w-4" />
+            Replace image
+          </label>
+          <input
+            accept="image/*"
+            className="hidden"
+            id={imageInputId}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) {
+                onReplaceImage(file, field.id);
+              }
+              event.target.value = "";
+            }}
+            type="file"
           />
-        ) : null}
-      </div>
+          <p className="text-[11px] text-slate-500">You can also drag an image file onto the logo on the page.</p>
+        </InspectorSection>
+      ) : null}
 
       {isScannableCodeField ? (
-        <label className="mt-4 block space-y-1">
-          <span className="text-xs font-semibold uppercase text-slate-500">Reference Code Format</span>
-          <select
-            className={InspectorNumberInputClassName}
-            onChange={(event) =>
-              onUpdate((currentField) => ({
-                ...currentField,
-                codeFormat: event.target.value === "qrcode" ? "qrcode" : "barcode",
-              }))
-            }
-            value={field.codeFormat || "barcode"}
-          >
-            <option value="barcode">Barcode (Code 128)</option>
-            <option value="qrcode">QR Code</option>
-          </select>
-          <span className="block text-[11px] text-slate-500">Encodes the current document number as a scannable code.</span>
-        </label>
+        <InspectorSection title="Code">
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase text-slate-500">Code Type</span>
+            <select
+              className={InspectorNumberInputClassName}
+              onChange={(event) =>
+                onUpdate((currentField) => ({
+                  ...currentField,
+                  codeFormat: event.target.value === "qrcode" ? "qrcode" : "barcode",
+                }))
+              }
+              value={field.codeFormat || "barcode"}
+            >
+              <option value="barcode">Barcode (Code 128)</option>
+              <option value="qrcode">QR Code</option>
+            </select>
+            <span className="block text-[11px] text-slate-500">Turns the document number into a code you can scan.</span>
+          </label>
+        </InspectorSection>
       ) : null}
 
       {!isVisualOnlyField ? (
-        <div className="mt-4 space-y-3">
+        <InspectorSection title="Text">
           <TextControl
-            label="Label"
+            label="Name in list"
             onChange={(value) =>
               onUpdate((currentField) => ({
                 ...currentField,
@@ -145,7 +128,7 @@ export function CustomizeReportFieldInspector({
           />
           <TextControl
             multiline
-            label="Text"
+            label="Text shown on report"
             onChange={(value) =>
               onUpdate((currentField) => ({
                 ...currentField,
@@ -154,174 +137,183 @@ export function CustomizeReportFieldInspector({
             }
             value={editableTextValue}
           />
-        </div>
+        </InspectorSection>
       ) : null}
 
       {!isVisualOnlyField ? (
-        <div className="mt-4 space-y-3">
-          <label className="space-y-1">
-            <span className="text-xs font-semibold uppercase text-slate-500">Font Family</span>
-            <select
-              className={InspectorNumberInputClassName}
-              onChange={(event) =>
+        <InspectorSection title="Style">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1">
+              <span className="text-xs font-semibold uppercase text-slate-500">Font</span>
+              <select
+                className={InspectorNumberInputClassName}
+                onChange={(event) =>
+                  onUpdate((currentField) => ({
+                    ...currentField,
+                    fontFamily: event.target.value,
+                  }))
+                }
+                value={field.fontFamily || DefaultFontFamily}
+              >
+                {FontFamilyOptions.map((fontFamily) => (
+                  <option key={fontFamily} value={fontFamily}>
+                    {fontFamily.split(",")[0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <FieldNumberControl
+              label="Font Size"
+              value={field.fontSize}
+              onChange={(value) =>
                 onUpdate((currentField) => ({
                   ...currentField,
-                  fontFamily: event.target.value,
-                }))
-              }
-              value={field.fontFamily || DefaultFontFamily}
-            >
-              {FontFamilyOptions.map((fontFamily) => (
-                <option key={fontFamily} value={fontFamily}>
-                  {fontFamily.split(",")[0]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs font-semibold uppercase text-slate-500">Text Color</span>
-            <input
-              className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-100"
-              onChange={(event) =>
-                onUpdate((currentField) => ({
-                  ...currentField,
-                  color: event.target.value,
-                }))
-              }
-              type="color"
-              value={field.color || DefaultFieldColor}
-            />
-          </label>
-        </div>
-      ) : null}
-
-      {!isVisualOnlyField ? (
-        <div className="mt-4">
-          <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Alignment</p>
-          <div className="grid grid-cols-3 overflow-hidden rounded-md border border-slate-200">
-            <AlignButton
-              align="left"
-              currentAlign={field.align}
-              onClick={() =>
-                onUpdate((currentField) => ({
-                  ...currentField,
-                  align: "left",
-                }))
-              }
-            />
-            <AlignButton
-              align="center"
-              currentAlign={field.align}
-              onClick={() =>
-                onUpdate((currentField) => ({
-                  ...currentField,
-                  align: "center",
-                }))
-              }
-            />
-            <AlignButton
-              align="right"
-              currentAlign={field.align}
-              onClick={() =>
-                onUpdate((currentField) => ({
-                  ...currentField,
-                  align: "right",
+                  fontSize: clamp(value, 8, 36),
                 }))
               }
             />
           </div>
-        </div>
+
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase text-slate-500">Alignment</p>
+              <div className="grid grid-cols-3 overflow-hidden rounded-md border border-slate-200">
+                {(["left", "center", "right"] as const).map((align) => (
+                  <AlignButton
+                    align={align}
+                    currentAlign={field.align}
+                    key={align}
+                    onClick={() => onUpdate((currentField) => ({ ...currentField, align }))}
+                  />
+                ))}
+              </div>
+            </div>
+            <label className="space-y-1">
+              <span className="text-xs font-semibold uppercase text-slate-500">Color</span>
+              <input
+                className="block h-9 w-12 cursor-pointer rounded-md border border-slate-200 bg-white px-1"
+                onChange={(event) =>
+                  onUpdate((currentField) => ({
+                    ...currentField,
+                    color: event.target.value,
+                  }))
+                }
+                title="Text color"
+                type="color"
+                value={field.color || DefaultFieldColor}
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase text-slate-500">Emphasis</p>
+              <div className="grid grid-cols-3 overflow-hidden rounded-md border border-slate-200">
+                <TextStyleToggle
+                  isActive={field.bold}
+                  label="Bold"
+                  onClick={() => onUpdate((currentField) => ({ ...currentField, bold: !currentField.bold }))}
+                >
+                  <Bold className="h-4 w-4" />
+                </TextStyleToggle>
+                <TextStyleToggle
+                  isActive={Boolean(field.italic)}
+                  label="Italic"
+                  onClick={() => onUpdate((currentField) => ({ ...currentField, italic: !currentField.italic }))}
+                >
+                  <Italic className="h-4 w-4" />
+                </TextStyleToggle>
+                <TextStyleToggle
+                  isActive={Boolean(field.underline)}
+                  label="Underline"
+                  onClick={() => onUpdate((currentField) => ({ ...currentField, underline: !currentField.underline }))}
+                >
+                  <Underline className="h-4 w-4" />
+                </TextStyleToggle>
+              </div>
+            </div>
+            <label className="space-y-1">
+              <span className="text-xs font-semibold uppercase text-slate-500">Vertical</span>
+              <select
+                className={InspectorNumberInputClassName}
+                value={field.verticalAlign || (field.atEndOfReport ? "middle" : "top")}
+                onChange={(event) => {
+                  const verticalAlign = event.target.value as NonNullable<CustomizeReportField["verticalAlign"]>;
+                  onUpdate((currentField) => ({ ...currentField, verticalAlign }));
+                }}
+              >
+                <option value="top">Top</option>
+                <option value="middle">Middle</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </label>
+          </div>
+        </InspectorSection>
       ) : null}
 
-      {!isVisualOnlyField ? (
-        <label className="mt-4 block space-y-1">
-          <span className="text-xs font-semibold uppercase text-slate-500">Vertical Alignment</span>
-          <select
-            className={InspectorNumberInputClassName}
-            value={field.verticalAlign || (field.atEndOfReport ? "middle" : "top")}
-            onChange={(event) => {
-              const verticalAlign = event.target.value as NonNullable<CustomizeReportField["verticalAlign"]>;
-              onUpdate((currentField) => ({ ...currentField, verticalAlign }));
-            }}
-          >
-            <option value="top">Top</option>
-            <option value="middle">Middle</option>
-            <option value="bottom">Bottom</option>
-          </select>
-        </label>
-      ) : null}
-
-      <label className="mt-4 flex items-center gap-2 text-xs font-medium text-slate-700">
-        <input
+      <InspectorSection title="Placement">
+        <PlacementCheckbox
           checked={Boolean(field.repeatOnEveryPage)}
-          onChange={(event) =>
-            onUpdate((currentField) => ({ ...currentField, repeatOnEveryPage: event.target.checked, atEndOfReport: false }))
+          hint="Shows on all pages, like a page header."
+          label="Repeat on every page"
+          onChange={(checked) =>
+            onUpdate((currentField) => ({ ...currentField, repeatOnEveryPage: checked, atEndOfReport: false }))
           }
-          type="checkbox"
         />
-        Repeat on every page
-      </label>
-      <label className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-700">
-        <input
+        <PlacementCheckbox
           checked={Boolean(field.atEndOfReport)}
-          onChange={(event) =>
-            onUpdate((currentField) => ({ ...currentField, atEndOfReport: event.target.checked, repeatOnEveryPage: false }))
+          hint="Shows once after the last item, like signatures."
+          label="Place at end of report"
+          onChange={(checked) =>
+            onUpdate((currentField) => ({ ...currentField, atEndOfReport: checked, repeatOnEveryPage: false }))
           }
-          type="checkbox"
         />
-        Place at end of report
-      </label>
+      </InspectorSection>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        {!isVisualOnlyField ? (
-          <>
-            <button
-              className={`${ToolbarButtonClassName} justify-center ${field.bold ? "border-orange-300 text-orange-600" : ""}`}
-              onClick={() =>
-                onUpdate((currentField) => ({
-                  ...currentField,
-                  bold: !currentField.bold,
-                }))
-              }
-            >
-              Bold
-            </button>
-            <button
-              className={`${ToolbarButtonClassName} justify-center ${field.italic ? "border-orange-300 text-orange-600" : ""}`}
-              onClick={() =>
-                onUpdate((currentField) => ({
-                  ...currentField,
-                  italic: !currentField.italic,
-                }))
-              }
-            >
-              Italic
-            </button>
-            <button
-              className={`${ToolbarButtonClassName} justify-center ${field.underline ? "border-orange-300 text-orange-600" : ""}`}
-              onClick={() =>
-                onUpdate((currentField) => ({
-                  ...currentField,
-                  underline: !currentField.underline,
-                }))
-              }
-            >
-              Underline
-            </button>
-          </>
-        ) : null}
-        <button
-          className={`${ToolbarButtonClassName} justify-center`}
-          onClick={() =>
-            onUpdate((currentField) => ({
-              ...currentField,
-              visible: !currentField.visible,
-            }))
-          }
-        >
-          {field.visible ? "Hide" : "Show"}
-        </button>
-      </div>
+      <InspectorSection defaultOpen={false} hint="or drag on the page" title="Exact Position & Size">
+        <div className="grid grid-cols-2 gap-3">
+          <FieldNumberControl
+            label="Left"
+            value={field.x}
+            onChange={(value) =>
+              onUpdate((currentField) => ({
+                ...currentField,
+                x: clamp(value, 0, pageSetup.width - currentField.width),
+              }))
+            }
+          />
+          <FieldNumberControl
+            label="Top"
+            value={field.y}
+            onChange={(value) =>
+              onUpdate((currentField) => ({
+                ...currentField,
+                y: clamp(value, 0, pageSetup.height - currentField.height),
+              }))
+            }
+          />
+          <FieldNumberControl
+            label="Width"
+            value={field.width}
+            onChange={(value) =>
+              onUpdate((currentField) => ({
+                ...currentField,
+                width: clamp(value, 40, pageSetup.width - currentField.x),
+              }))
+            }
+          />
+          <FieldNumberControl
+            label="Height"
+            value={field.height}
+            onChange={(value) =>
+              onUpdate((currentField) => ({
+                ...currentField,
+                height: clamp(value, MinFieldHeight, pageSetup.height - currentField.y),
+              }))
+            }
+          />
+        </div>
+      </InspectorSection>
     </>
   );
 }

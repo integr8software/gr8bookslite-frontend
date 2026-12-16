@@ -2,7 +2,6 @@ import { useMemo, type ReactNode } from "react";
 import type { OfficialReceiptFormValues } from "@gr8books/frontend/products/books/types/cash-receipts/official-receipt/OfficialReceiptTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { useBankAccountsStore, useNextBankCheckNumber } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
-import { fetchOfficialReceipts } from "@gr8books/frontend/products/books/services/cash-receipts/official-receipt/OfficialReceiptApi";
 import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppLookupDropdown";
@@ -13,6 +12,7 @@ import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/mon
 import { ModuleFieldRequiredMark } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFieldRequiredMark";
 import { TransactionDateInput } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { isCashPaymentClassification } from "@gr8books/frontend/products/books/data/financial-setup/payment-methods/PaymentTypeData";
+import { ReceiptAccountNumberMaxLength } from "@gr8books/frontend/shared/constants/accounts/AccountNumberLimits";
 
 type OfficialReceiptDetailsFormProps = {
   section: "customer" | "receipt";
@@ -63,7 +63,7 @@ export function OfficialReceiptDetailsForm({
   const { banks, permissions } = useBankAccountsStore();
   const matchingBanks = banks.filter((bank) => bank.bankName.toLowerCase() === values.bankName.trim().toLowerCase());
   const selectedBank = banks.find((bank) => bank.id === values.fromBank) ?? (values.bankName && matchingBanks.length === 1 ? matchingBanks[0] : undefined);
-  useNextBankCheckNumber(selectedBank, values.checkNo, section === "receipt" && !isReadonly && isCheck && !values.isMultiCheckNumber, fetchOfficialReceipts, (checkNo) => {
+  useNextBankCheckNumber(selectedBank, values.checkNo, section === "receipt" && !isReadonly && isCheck && !values.isMultiCheckNumber, (checkNo) => {
     if (selectedBank && !values.fromBank) onUpdateField("fromBank", selectedBank.id);
     onUpdateField("checkNo", checkNo);
   });
@@ -275,6 +275,7 @@ export function OfficialReceiptDetailsForm({
                     id="official-receipt-to-account-no"
                     value={values.toAccountNo ?? ""}
                     readOnly={isReadonly}
+                    maxLength={ReceiptAccountNumberMaxLength}
                     onChange={(event) => onUpdateField("toAccountNo", event.target.value)}
                     className={FieldClassName}
                   />

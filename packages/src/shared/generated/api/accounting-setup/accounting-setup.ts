@@ -36,6 +36,8 @@ import type {
   CompleteAccountingSetupResponseDto,
   ImportChartOfAccountsDto,
   ImportChartOfAccountsResponseDto,
+  NewAccountSuggestionDto,
+  NewAccountSuggestionsDto,
   PreviewChartWorkbookDto,
   PreviewChartWorkbookResponseDto,
   PreviewItemCategoryAccountsDto,
@@ -1032,6 +1034,69 @@ export const useAccountingSetupControllerRecommendV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getAccountingSetupControllerRecommendV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Suggest a new chart account for each empty Default Accounts role
+ */
+export const accountingSetupControllerSuggestNewAccountsV1 = (
+    newAccountSuggestionsDto: NewAccountSuggestionsDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<NewAccountSuggestionDto[]>(
+      {url: `/api/v1/accounting-setup/default-accounts/new-account-suggestions`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: newAccountSuggestionsDto, signal
+    },
+      options);
+    }
+
+
+
+export const getAccountingSetupControllerSuggestNewAccountsV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountingSetupControllerSuggestNewAccountsV1>>, TError,{data: NewAccountSuggestionsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountingSetupControllerSuggestNewAccountsV1>>, TError,{data: NewAccountSuggestionsDto}, TContext> => {
+
+const mutationKey = ['accountingSetupControllerSuggestNewAccountsV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountingSetupControllerSuggestNewAccountsV1>>, {data: NewAccountSuggestionsDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountingSetupControllerSuggestNewAccountsV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountingSetupControllerSuggestNewAccountsV1MutationResult = NonNullable<Awaited<ReturnType<typeof accountingSetupControllerSuggestNewAccountsV1>>>
+    export type AccountingSetupControllerSuggestNewAccountsV1MutationBody = NewAccountSuggestionsDto
+    export type AccountingSetupControllerSuggestNewAccountsV1MutationError = unknown
+
+    /**
+ * @summary Suggest a new chart account for each empty Default Accounts role
+ */
+export const useAccountingSetupControllerSuggestNewAccountsV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountingSetupControllerSuggestNewAccountsV1>>, TError,{data: NewAccountSuggestionsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountingSetupControllerSuggestNewAccountsV1>>,
+        TError,
+        {data: NewAccountSuggestionsDto},
+        TContext
+      > => {
+      return useMutation(getAccountingSetupControllerSuggestNewAccountsV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Save the chosen accounts, create the selected records and finish setup

@@ -70,7 +70,7 @@ export function WarehouseStorageFormPage() {
 								type="button"
 								disabled={page.isMutating}
 								className={moduleHeaderActionClassNames.primary}
-								onClick={() => setIsSaveDialogOpen(true)}
+								onClick={() => page.validateBeforeSave() && setIsSaveDialogOpen(true)}
 							>
 								<Save className="h-4 w-4" aria-hidden="true" />
 								Save

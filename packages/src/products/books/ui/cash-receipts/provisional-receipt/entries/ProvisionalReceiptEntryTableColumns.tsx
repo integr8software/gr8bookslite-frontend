@@ -104,15 +104,20 @@ function renderCollectionCell(
   onAddResponsibilityCenter?: (rowId: string) => void,
 ) {
   switch (columnId) {
-    case "collectionType":
+    case "collectionType": {
+      // A copied invoice line carries the invoice's receivable account, which is not a Collection Type;
+      // list it so the cell shows it instead of looking blank.
+      const hasUnlistedType = Boolean(row.collectionType) && !collectionTypeOptions.some((option) => option.value === row.collectionType);
+
       return (
         <ProvisionalReceiptEntryDropdown
           addAction={!isReadonly && onAddCollectionType ? { label: "Add Collection Type", onClick: () => onAddCollectionType(row.id) } : undefined}
-          options={collectionTypeOptions}
+          options={hasUnlistedType ? [{ name: row.collectionType, value: row.collectionType, label: "" }, ...collectionTypeOptions] : collectionTypeOptions}
           placeholder=""
           readOnly={isReadonly}
           value={row.collectionType}
           onChange={(collectionType) => {
+            if (hasUnlistedType && collectionType === row.collectionType) return;
             const account = collectionTypeOptions.find((option) => option.value === collectionType);
             onUpdateEntry(row.id, {
               collectionType,
@@ -122,6 +127,7 @@ function renderCollectionCell(
           }}
         />
       );
+    }
     case "grossReceipt":
       return (
         <ProvisionalReceiptEntryAmountInput

@@ -292,8 +292,10 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 **Payment: CV or DV from a Request for Payment (process assist)**
 
 - The DV and CV source steps offer "Copy from Request for Payment" (`__choose_rfp__`).
-- The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification and Allow Partial Payments).
-- Choosing one opens the voucher with `?sourceRfpId=&sourceRfpNo=` (`createRequestForPaymentVoucherQuery`), the same hand-off as the RFP's process tracker. The voucher form's existing auto-copy fills it.
+- The picker lists `fetchRequestForPaymentVoucherCandidates` with the CV or DV voucher type: approved requests with an available amount, as the form's Copy From. The backend applies the voucher-type rule (Payment Method classification).
+- Choosing one asks how much to pay (step `rfp_payment_amount`): "Pay full balance" or a typed partial amount, which must not exceed the request's available amount.
+- The chat then opens the voucher with `?sourceRfpId=&sourceRfpNo=` (`createRequestForPaymentVoucherQuery`), the same hand-off as the RFP's process tracker, plus `&sourceRfpAmount=` for a partial payment. The voucher form's existing auto-copy fills it.
+- A partial amount is applied to the request lines in order: each line pays up to its remaining balance until the amount is used, and later lines stay open for another voucher (`getRequestForPaymentVoucherCopyLines`). Gross, VAT and EWT scale by the share paid. The backend still checks each line against its remaining balance.
 
 ## Cash Advance Settlement: Exact, Return Fund, Reimbursement
 

@@ -55,7 +55,9 @@ type CustomizeReportInspectorPanelProps = {
   onTableSetupChange: (
     updater: (setup: CustomizeReportTableSetup) => CustomizeReportTableSetup,
   ) => void;
+  onReplaceImage: (file: File, fieldId: string) => void;
   onToggleLock: () => void;
+  onToggleVisible: () => void;
   onUngroup: () => void;
   onUpdateField: (updater: (field: CustomizeReportField) => CustomizeReportField) => void;
   onUpdateLine: (updater: (line: CustomizeReportLine) => CustomizeReportLine) => void;
@@ -76,7 +78,9 @@ export function CustomizeReportInspectorPanel({
   onRemoveTableColumn,
   onTableColumnChange,
   onTableSetupChange,
+  onReplaceImage,
   onToggleLock,
+  onToggleVisible,
   onUngroup,
   onUpdateField,
   onUpdateLine,
@@ -94,15 +98,20 @@ export function CustomizeReportInspectorPanel({
   return (
     <aside className="rounded-md border border-slate-200 bg-white p-3 shadow-sm">
       <div className="mb-3">
-        <p className="text-sm font-bold text-slate-800">Inspector</p>
+        <p className="text-sm font-bold text-slate-800">Properties</p>
         <p className="text-xs text-slate-500">
           {hasMultiSelection
-            ? `${selectedElements.length} elements selected`
+            ? `${selectedElements.length} items selected`
             : selectedElementType === "line" && selectedLine
               ? selectedLine.label
               : selectedElementType === "table"
                 ? "Items Table"
               : selectedField.label}
+        </p>
+        <p className="mt-1 text-[11px] text-slate-400">
+          {hasMultiSelection
+            ? "Use the buttons below to align or group the selected items."
+            : "Click an item on the page to edit it. Shift+click to select more than one."}
         </p>
       </div>
 
@@ -137,6 +146,7 @@ export function CustomizeReportInspectorPanel({
           onDuplicate={onDuplicate}
           onLayer={onLayer}
           onToggleLock={onToggleLock}
+          onToggleVisible={onToggleVisible}
           pageSetup={pageSetup}
           onUpdate={onUpdateLine}
         />
@@ -147,35 +157,30 @@ export function CustomizeReportInspectorPanel({
           onDuplicate={onDuplicate}
           onLayer={onLayer}
           onToggleLock={onToggleLock}
+          onReplaceImage={onReplaceImage}
+          onToggleVisible={onToggleVisible}
           pageSetup={pageSetup}
           reportData={reportData}
           onUpdate={onUpdateField}
         />
       )}
 
-      <div className="mt-5 rounded-md border border-slate-200 bg-slate-50 p-3">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-xs font-semibold uppercase text-slate-500">jsreport Template</p>
-          <button
-            className="inline-flex h-8 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-orange-300 hover:text-orange-600"
-            onClick={() => setIsTemplatePreviewVisible((currentValue) => !currentValue)}
-            type="button"
-          >
-            {isTemplatePreviewVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            {isTemplatePreviewVisible ? "Hide" : "Show"}
-          </button>
-        </div>
+      <div className="mt-5 border-t border-slate-100 pt-3">
+        <button
+          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 transition hover:text-orange-600"
+          onClick={() => setIsTemplatePreviewVisible((currentValue) => !currentValue)}
+          type="button"
+        >
+          {isTemplatePreviewVisible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {isTemplatePreviewVisible ? "Hide template code (advanced)" : "Show template code (advanced)"}
+        </button>
         {isTemplatePreviewVisible ? (
           <textarea
             className="mt-3 h-52 w-full resize-none rounded-md border border-slate-200 bg-slate-950 p-3 font-mono text-[11px] text-slate-100 outline-none"
             readOnly
             value={templatePreview}
           />
-        ) : (
-          <p className="mt-2 text-xs text-slate-500">
-            Template source is hidden by default.
-          </p>
-        )}
+        ) : null}
       </div>
     </aside>
   );

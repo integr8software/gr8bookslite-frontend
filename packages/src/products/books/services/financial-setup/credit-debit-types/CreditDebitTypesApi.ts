@@ -41,7 +41,6 @@ export async function fetchCreditDebitTypes(): Promise<CreditDebitTypesListResul
   };
 }
 
-// Company-access-only route: memo forms must not need CDM:view.
 export async function fetchCreditDebitTypeOptions(): Promise<CreditDebitTypesRecord[]> {
   const response = await creditDebitTypesControllerFindOptionsV1();
   return response.records.map(mapRecord);

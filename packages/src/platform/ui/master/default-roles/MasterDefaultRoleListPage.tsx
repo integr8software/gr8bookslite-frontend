@@ -59,6 +59,18 @@ export function MasterDefaultRoleListPage() {
 				onCancel={() => listPage.setSyncingRecord(null)}
 				onConfirm={listPage.handleConfirmSync}
 			/>
+
+			<AppDialog
+				isOpen={Boolean(listPage.deletingRecord)}
+				title={`Delete "${listPage.deletingRecord?.name}"?`}
+				description="This deletes the default role and deactivates it in every company that has it. Users who already have the role keep it, but it can no longer be assigned to anyone."
+				confirmLabel="Delete Role"
+				pendingLabel="Deleting role..."
+				tone="danger"
+				isPending={listPage.isDeletePending}
+				onCancel={() => listPage.setDeletingRecord(null)}
+				onConfirm={listPage.handleConfirmDelete}
+			/>
 		</section>
 	);
 }

@@ -8,7 +8,6 @@ const amountValue = (value: string) => Number(String(value).replace(/,/g, "").tr
 let itemKey = 0;
 const nextKey = () => `opening-item-${++itemKey}`;
 
-/** `YYYY-MM-DDTHH:mm` in Asia/Manila for a stored ISO time. */
 export function toManilaDateTimeInput(iso: string) {
   const manila = new Date(new Date(iso).getTime() + 8 * 60 * 60 * 1000);
   return manila.toISOString().slice(0, 16);
@@ -33,7 +32,6 @@ export function createExternalOpeningItem(): FundOpeningItemDraft {
   };
 }
 
-/** An adopted app voucher is outstanding for its full amount (partly replenished vouchers cannot be adopted). */
 export function createAppOpeningItem(candidate: FundOpeningCandidate): FundOpeningItemDraft {
   return {
     ...createExternalOpeningItem(),
@@ -94,7 +92,6 @@ export function toFundOpeningPayload(draft: FundOpeningDraft, submit: boolean): 
             grossAmount: amountValue(item.grossAmount),
             vatAmount: amountValue(item.vatAmount),
             atcAmount: amountValue(item.atcAmount),
-            // Blank means "same as remaining"; a typed zero is sent as zero.
             ...(item.netPayableAmount.trim() ? { netPayableAmount: amountValue(item.netPayableAmount) } : {}),
             remainingAmount: amountValue(item.remainingAmount),
             attachments: item.attachments as unknown as Record<string, unknown>[],
@@ -103,10 +100,6 @@ export function toFundOpeningPayload(draft: FundOpeningDraft, submit: boolean): 
   };
 }
 
-/**
- * A replenishment line of a historical fund opening voucher has no expense type: the server charges it to the fund
- * account (the expense, VAT and withholding are already booked). Paying it debits that stored account, not an expense.
- */
 export function getHistoricalReplenishmentAccount(detail: { disbursementType?: string | null; accountCodeSnapshot?: string | null; accountTitleSnapshot?: string | null }) {
   if (detail.disbursementType?.trim() || !detail.accountCodeSnapshot?.trim()) return null;
   return { accountCode: detail.accountCodeSnapshot.trim(), accountName: detail.accountTitleSnapshot?.trim() || detail.accountCodeSnapshot.trim() };

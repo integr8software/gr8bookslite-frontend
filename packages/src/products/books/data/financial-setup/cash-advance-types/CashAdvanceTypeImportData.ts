@@ -58,7 +58,6 @@ export function normalizeCashAdvanceTypeImportName(value: string) {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-/** Drops rows whose name already appears in `baseRows` or earlier in `rows`. */
 export function removeDuplicateCashAdvanceTypeImportRows(rows: CashAdvanceTypeImportPreviewRow[], baseRows: CashAdvanceTypeImportPreviewRow[]) {
   const seenNames = new Set(baseRows.map((row) => normalizeCashAdvanceTypeImportName(row.values.name)).filter(Boolean));
   const uniqueRows: CashAdvanceTypeImportPreviewRow[] = [];
@@ -77,7 +76,6 @@ export function removeDuplicateCashAdvanceTypeImportRows(rows: CashAdvanceTypeIm
   return { rows: uniqueRows, skippedCount };
 }
 
-/** Maps a typed or pasted Due Date Basis (code or label) to its stored code; unknown text is kept so validation can flag it. */
 export function normalizeCashAdvanceTypeImportDueDateBasis(value: string) {
   const normalized = value.trim().toLowerCase().replace(/[^a-z]/g, "");
   if (!normalized || normalized.includes("default")) return "";
@@ -174,7 +172,6 @@ export function validateCashAdvanceTypeImportFileSize(file: File) {
   return null;
 }
 
-/** Grid-level paste only applies when focus is not inside an editable cell. */
 export function isCashAdvanceTypeImportGridPasteTarget(target: EventTarget | null) {
   return !(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement);
 }

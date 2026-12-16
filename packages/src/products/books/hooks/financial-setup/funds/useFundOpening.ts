@@ -26,15 +26,9 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { useApprovalTransactionsForRecord } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-/** Approval scope of a fund opening: the Funds module's Approval Management rules. */
 export const FundOpeningModuleCode = "FUND";
 export type FundOpeningPendingAction = "submit" | "recall" | "cancel" | "approve" | "disapprove";
 
-/**
- * Existing Fund opening of one fund (decision 2026-12-01): the draft form, its actions and the approval decision.
- * Approval goes through Approval Management (configured rules; self-approval when the rule allows it); there is no
- * direct activation. The server re-validates everything.
- */
 export function useFundOpening(fund: Fund, canUpdate: boolean, onFundChanged: () => void) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const queryClient = useQueryClient();
@@ -53,7 +47,6 @@ export function useFundOpening(fund: Fund, canUpdate: boolean, onFundChanged: ()
   const isEditable = canUpdate && fund.status === "PENDING" && (opening?.status === "DRAFT" || (!isLive && Boolean(container?.canPrepare)));
 
   useEffect(() => {
-    // A disapproved or cancelled opening is history: a correction starts from its values as a new draft.
     setDraft(createFundOpeningDraft(opening));
   }, [opening]);
 
@@ -126,7 +119,6 @@ export function useFundOpening(fund: Fund, canUpdate: boolean, onFundChanged: ()
     setDraft((current) => ({ ...current, items: current.items.filter((item) => item.key !== key) }));
   }
 
-  /** Save as draft, or open the submit confirmation once the opening is complete and balanced. */
   function save(submit: boolean) {
     const error = validateFundOpening(draft, submit);
     if (error) return void toast.error(error);
@@ -150,7 +142,6 @@ export function useFundOpening(fund: Fund, canUpdate: boolean, onFundChanged: ()
       else if (approvalTransaction) await decisionMutation.mutateAsync({ action, transactionId: approvalTransaction.id });
       setPendingAction(null);
     } catch {
-      // The mutation already showed the server message; keep the dialog open.
     }
   }
 

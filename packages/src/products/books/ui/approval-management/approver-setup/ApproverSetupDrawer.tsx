@@ -20,6 +20,7 @@ import {
 	AppAdvancedDropdown,
 	type AppAdvancedDropdownOption,
 } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { sortOptionsByName } from "@gr8books/frontend/shared/data/advanced-dropdown/AppAdvancedDropdownOptionData";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { normalizeSelectedApproverIds } from "@gr8books/frontend/products/books/validations/system-administration/user-management/approver-setup/ApproverSetupValidation";
 import {
@@ -77,16 +78,26 @@ export function ApproverSetupDrawer({
 		);
 	}, [records, mode, editingRecordId, formValues.assignmentType]);
 
-	const moduleSelectOptions = useMemo(() => {
-		const availableModules = moduleOptions.filter(
-			(module) => !configuredModuleCodesForType.has(module.code.trim().toLowerCase()),
-		);
+	const availableModuleCodes = useMemo(
+		() =>
+			moduleOptions
+				.filter(
+					(module) =>
+						!configuredModuleCodesForType.has(module.code.trim().toLowerCase()),
+				)
+				.map((module) => module.code),
+		[configuredModuleCodesForType, moduleOptions],
+	);
+	const isAllModulesSelected =
+		availableModuleCodes.length > 0 &&
+		availableModuleCodes.every((code) => selectedModuleScopes.includes(code));
 
+	const moduleSelectOptions = useMemo(() => {
 		return [
-			...(mode === "add" && availableModules.length > 0
-				? [{ name: "Select all modules", value: SelectAllModulesValue }]
+			...(mode === "add" && availableModuleCodes.length > 0
+				? [{ name: isAllModulesSelected ? "Unselect all modules" : "Select all modules", pinned: true, value: SelectAllModulesValue }]
 				: []),
-			...moduleOptions.map<AppAdvancedDropdownOption>((module) => {
+			...sortOptionsByName(moduleOptions.map<AppAdvancedDropdownOption>((module) => {
 				const isConfigured = configuredModuleCodesForType.has(
 					module.code.trim().toLowerCase(),
 				);
@@ -99,9 +110,16 @@ export function ApproverSetupDrawer({
 					name: module.name,
 					value: module.code,
 				};
-			}),
+			})),
 		];
-	}, [configuredModuleCodesForType, formValues.assignmentType, mode, moduleOptions]);
+	}, [
+		availableModuleCodes.length,
+		configuredModuleCodesForType,
+		isAllModulesSelected,
+		formValues.assignmentType,
+		mode,
+		moduleOptions,
+	]);
 
 	function updateField<TKey extends keyof ApproverSetupFormValues>(
 		key: TKey,
@@ -247,18 +265,27 @@ export function ApproverSetupDrawer({
 						disabled={moduleOptions.length === 0}
 						emptyMessage="No approver setup modules found."
 						options={moduleSelectOptions}
+						preserveOptionOrder
 						placeholder={mode === "add" ? "Select modules" : "Select module"}
 						searchPlaceholder="Search module"
 						selectionMode={mode === "add" ? "multiple" : "single"}
-						value={mode === "add" ? selectedModuleScopes : formValues.moduleScope}
+						value={
+							mode === "add" ? selectedModuleScopes : formValues.moduleScope
+						}
 						onChange={(value) => {
 							if (Array.isArray(value)) {
 								const selectedValues = value.map(String);
-								const moduleScopes = selectedValues.includes(
+								const hasSelectAll = selectedValues.includes(
 									SelectAllModulesValue,
-								)
-									? moduleOptions.map((module) => module.code)
-									: selectedValues;
+								);
+								const selectedModules = selectedValues.filter(
+									(selectedValue) => selectedValue !== SelectAllModulesValue,
+								);
+								const moduleScopes = hasSelectAll
+									? isAllModulesSelected
+										? []
+										: availableModuleCodes
+									: selectedModules;
 								onSelectedModuleScopesChange(moduleScopes);
 								updateField("moduleScope", moduleScopes[0] ?? "");
 								return;

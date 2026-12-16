@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCoreRowModel, getPaginationRowModel, useReactTable, type ColumnDef, type PaginationState } from "@tanstack/react-table";
 import toast from "react-hot-toast";
 import {
+  deleteMasterDefaultRoleApi,
   fetchMasterDefaultRoles,
   propagateMasterDefaultRoleApi,
   toggleMasterDefaultRoleStatusApi,
@@ -89,6 +90,8 @@ export function useMasterDefaultRoleListPage() {
 
   const [syncingRecord, setSyncingRecord] = useState<MasterDefaultRoleRecord | null>(null);
   const [isSyncPending, setIsSyncPending] = useState(false);
+  const [deletingRecord, setDeletingRecord] = useState<MasterDefaultRoleRecord | null>(null);
+  const [isDeletePending, setIsDeletePending] = useState(false);
 
   const refreshRecords = useCallback(async () => {
     setIsRefreshing(true);
@@ -191,6 +194,21 @@ export function useMasterDefaultRoleListPage() {
     }
   }, [syncingRecord]);
 
+  const handleConfirmDelete = useCallback(async () => {
+    if (!deletingRecord) return;
+    setIsDeletePending(true);
+    try {
+      const res = await deleteMasterDefaultRoleApi(deletingRecord.id);
+      setRecords((prev) => prev.filter((r) => r.id !== deletingRecord.id));
+      toast.success(res.message || `Default role "${deletingRecord.name}" deleted.`);
+      setDeletingRecord(null);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to delete default role."));
+    } finally {
+      setIsDeletePending(false);
+    }
+  }, [deletingRecord]);
+
   const summary = useMemo(() => {
     const totalRoles = records.length;
     const activeRoles = records.filter((r) => r.status === "ACTIVE").length;
@@ -207,9 +225,12 @@ export function useMasterDefaultRoleListPage() {
 
   return {
     applicabilityFilter,
+    deletingRecord,
     filteredRecords,
+    handleConfirmDelete,
     handleConfirmSync,
     hasActiveFilters,
+    isDeletePending,
     isLoading,
     isRefreshing,
     isSyncPending,
@@ -220,6 +241,7 @@ export function useMasterDefaultRoleListPage() {
     refreshRecords,
     resetFilters,
     setApplicabilityFilter,
+    setDeletingRecord,
     setPagination,
     setQuery,
     setStatusFilter,

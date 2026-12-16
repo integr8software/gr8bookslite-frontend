@@ -28,6 +28,8 @@ export type AppDialogProps = {
   confirmationLabel?: string;
   confirmationPhrase?: string;
   content?: ReactNode;
+  /** Where content renders relative to the typed confirmation; "beforeConfirmation" suits summaries to review first. */
+  contentPosition?: "beforeConfirmation" | "afterConfirmation";
   maxWidthClassName?: string;
   description: ReactNode;
   iconTone?: AppDialogIconTone | false;

@@ -10,27 +10,18 @@ type FundVoucherReleaseButtonsProps = {
   voucherNo: string;
   isApproved: boolean;
   releasedAt?: string | null;
-  /** Replenishment that already includes this voucher; its release can no longer be undone. */
   replenishmentNo?: string | null;
   disabled?: boolean;
-  /** Fund opening voucher (paid before the fund was set up): never released or undone here. */
   openingSource?: string | null;
-  /** Runs the release or undo; resolves true on success. */
   onAction: (action: "release" | "undo", reason?: string) => Promise<boolean>;
 };
 
-/**
- * Release Cash / Undo Release on an approved PCV or RF (decision 2026-11-28).
- * Only released vouchers reduce the fund's cash; an undo needs a reason and is blocked once replenished.
- */
 export function FundVoucherReleaseButtons({ voucherNo, isApproved, releasedAt, replenishmentNo, disabled, openingSource, onAction }: FundVoucherReleaseButtonsProps) {
   const [dialog, setDialog] = useState<"release" | "undo" | null>(null);
   const [reason, setReason] = useState("");
   const [isPending, setIsPending] = useState(false);
-  // An opening voucher changes only through its fund opening (decision 2026-12-01).
   if (openingSource) return <ModuleStatusBadge status={openingSource === "EXTERNAL" ? "Opening · Historical" : "Opening · Adopted"} />;
   if (!isApproved) return null;
-  // The backend refuses an undo once a replenishment holds the voucher; do not offer it.
   if (releasedAt && replenishmentNo) return null;
 
   const close = () => {

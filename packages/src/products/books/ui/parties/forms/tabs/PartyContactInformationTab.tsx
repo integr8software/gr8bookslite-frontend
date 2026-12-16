@@ -375,9 +375,6 @@ function AddressFields({
   ) => void;
 }) {
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
-  // Bumped on every map Apply to remount the Full Address autocomplete. It
-  // keeps its own typed text while editing, so without a remount a manually
-  // typed address hides the values applied from the map.
   const [mapApplyVersion, setMapApplyVersion] = useState(0);
 
   return (
@@ -431,8 +428,6 @@ function AddressFields({
           initialCity={address.cityMunicipality}
           initialBarangay={address.barangay}
           onApplyAddress={({ addressLine1, psgcItem, rawOsm, details }) => {
-            // The map address replaces any manually typed street details, so
-            // clear addressLine2 instead of keeping the old typed text.
             const appliedAddressLine1 = addressLine1 || details?.addressLine1 || "";
             setMapApplyVersion((current) => current + 1);
             if (psgcItem) {

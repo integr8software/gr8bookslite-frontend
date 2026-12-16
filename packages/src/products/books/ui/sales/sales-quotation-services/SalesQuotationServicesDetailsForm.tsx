@@ -10,9 +10,14 @@ type Props = {
 	isReadonly: boolean;
 	isTransactionNumberReadonly?: boolean;
 	partyOptions: AppAdvancedDropdownOption[];
+	projectOptions: AppAdvancedDropdownOption[];
+	projectEmptyMessage?: string;
 	values: SalesQuotationServicesFormValues;
 	onAddParty?: () => void;
+	onAddProject?: () => void;
+	onOpenProjectLookup?: () => void;
 	onSelectParty: (partyCode: string, partyName: string) => void;
+	onSelectProject: (projectName: string) => void;
 	onUpdateField: <Key extends keyof SalesQuotationServicesFormValues>(key: Key, value: SalesQuotationServicesFormValues[Key]) => void;
 };
 
@@ -20,7 +25,7 @@ type Props = {
 const PairedFieldClassName = "grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-[10rem_minmax(0,1fr)_7.5rem_minmax(0,1fr)] sm:items-center sm:gap-2";
 const PairedLabelClassName = "!self-center !pt-0 whitespace-nowrap text-sm font-semibold leading-none text-darknavy";
 
-export function SalesQuotationServicesDetailsForm({ isReadonly, isTransactionNumberReadonly = false, onAddParty, onSelectParty, onUpdateField, partyOptions, values }: Props) {
+export function SalesQuotationServicesDetailsForm({ isReadonly, isTransactionNumberReadonly = false, onAddParty, onAddProject, onOpenProjectLookup, onSelectParty, onSelectProject, onUpdateField, partyOptions, projectEmptyMessage, projectOptions, values }: Props) {
 	return <div className="grid min-w-0 gap-4 xl:grid-cols-2">
 		<TransactionSection number={1} title="Customer Information" collapsible>
 			<div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-y-1.5 gap-x-2.5">
@@ -49,12 +54,14 @@ export function SalesQuotationServicesDetailsForm({ isReadonly, isTransactionNum
 		</TransactionSection>
 		<TransactionSection number={2} title="Quotation Information" collapsible>
 			<div className="transaction-compact-fields transaction-square-compact-fields grid min-w-0 content-start gap-y-1.5 gap-x-2.5">
+				<SalesQuotationFieldShell controlId="service-quotation-project-name" label="Project Name" wideLabel>
+					<AppLookupDropdown id="service-quotation-project-name" value={values.projectName} readOnly={isReadonly} options={projectOptions} placeholder={isReadonly ? "" : "Select Project Name"} searchPlaceholder="Search Project Name" emptyMessage={projectEmptyMessage} onOpen={onOpenProjectLookup} addAction={onAddProject ? { label: "Add Project Name", onClick: onAddProject } : undefined} onChange={onSelectProject} />
+				</SalesQuotationFieldShell>
+				<SalesQuotationTextField id="service-quotation-project-code" label="Project Code" wideLabel readOnly value={values.projectCode} onChange={() => undefined} />
 				<SalesQuotationTextField id="service-quotation-trans-no" label="Service Quotation No." isRequired wideLabel readOnly={isReadonly || isTransactionNumberReadonly} value={values.transNo} onChange={(value) => onUpdateField("transNo", value)} />
 				<SalesQuotationDateField id="service-quotation-document-date" label="Service Quotation Date" wideLabel readOnly={isReadonly} value={values.prDate} onChange={(value) => onUpdateField("prDate", value)} />
 				<SalesQuotationTextField id="service-quotation-status" label="Status" wideLabel readOnly value={values.status} onChange={() => undefined} />
 				<SalesQuotationTextField id="service-quotation-reference-no" label="Reference No." wideLabel readOnly={isReadonly} value={values.referenceNo} onChange={(value) => onUpdateField("referenceNo", value)} />
-				<SalesQuotationTextField id="service-quotation-project-code" label="Project Code" wideLabel readOnly={isReadonly} value={values.projectCode} onChange={(value) => onUpdateField("projectCode", value)} />
-				<SalesQuotationTextField id="service-quotation-project-name" label="Project Name" wideLabel readOnly={isReadonly} value={values.projectName} onChange={(value) => onUpdateField("projectName", value)} />
 			</div>
 		</TransactionSection>
 	</div>;

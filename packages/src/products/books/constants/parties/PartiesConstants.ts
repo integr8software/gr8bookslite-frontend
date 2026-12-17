@@ -417,9 +417,7 @@ export const PartyImportTemplateHeaders = [
   "Status",
 ];
 
-export const PartyImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
 
-export const PartyImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const PartyImportDefaultColumnIndexes: Partial<Record<PartyImportColumnId, number>> = {
   partyCodeNo: 0,

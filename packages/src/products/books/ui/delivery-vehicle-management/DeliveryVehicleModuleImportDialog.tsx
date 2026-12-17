@@ -1,5 +1,9 @@
 "use client";
 
+import {
+	ModuleImportDefaultAcceptedFileExtensions,
+	ModuleImportDefaultAcceptedFileLabel,
+} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { AlertCircle } from "lucide-react";
 import { AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import {
@@ -26,8 +30,6 @@ import {
 import { ModuleImportResizableColumnHeader } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
 import { DeliveryVehicleImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/delivery-vehicle-management/import/DeliveryVehicleImportPreviewTableRow";
 import {
-  DeliveryVehicleImportAcceptedFileExtensions,
-  DeliveryVehicleImportAcceptedFileLabel,
   downloadDeliveryVehicleImportTemplate,
   getDeliveryVehicleImportColumnWidth,
   isDeliveryVehicleImportGridPasteTarget,
@@ -73,7 +75,7 @@ export function DeliveryVehicleModuleImportDialog({
       onClose={onClose}
       actions={
         <ModuleImportHeaderActions
-          accept={DeliveryVehicleImportAcceptedFileExtensions}
+          accept={ModuleImportDefaultAcceptedFileExtensions}
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() =>
@@ -213,8 +215,8 @@ export function DeliveryVehicleModuleImportDialog({
                       className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
                     >
                       <ModuleImportEmptyDropzone
-                        accept={DeliveryVehicleImportAcceptedFileExtensions}
-                        acceptedFileLabel={DeliveryVehicleImportAcceptedFileLabel}
+                        accept={ModuleImportDefaultAcceptedFileExtensions}
+                        acceptedFileLabel={ModuleImportDefaultAcceptedFileLabel}
                         disabled={Boolean(importDialog.progress)}
                         isParsing={importDialog.isParsing}
                         maxFileSizeLabel={AppMaxFileUploadSizeLabel}

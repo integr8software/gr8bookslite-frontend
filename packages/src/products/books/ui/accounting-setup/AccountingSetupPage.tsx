@@ -87,7 +87,14 @@ export function AccountingSetupPage() {
       <AppDialog
         isOpen={wizard.pendingAction !== null}
         isPending={wizard.busy === "reset"}
-        {...(pendingStartOver
+        {...(pendingStartOver && !wizard.hasChart
+          ? {
+              title: "Start over?",
+              description: "This clears the uploaded workbook, its column mapping and your edits so you can choose a chart again. Nothing has been saved yet.",
+              confirmLabel: "Clear and start over",
+              tone: "danger" as const,
+            }
+          : pendingStartOver
           ? {
               title: "Start over?",
               description:

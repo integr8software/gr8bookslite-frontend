@@ -92,8 +92,6 @@ export const CollectionTypeStatusOptions = [
 
 export const CollectionTypeImportTemplateHeaders = ["Collection Type Name", "Account Code", "Description", "Type"];
 
-export const CollectionTypeImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
-export const CollectionTypeImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const CollectionTypeImportDefaultColumnIndexes: Record<CollectionTypeImportColumnId, number> = {
   collectionTypeName: 0,

@@ -1,3 +1,4 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
   BIRAtcSourceUrl,
   PartyClassificationOptions,
@@ -41,7 +42,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
@@ -674,7 +675,7 @@ function createPartyImportTemplateCsv(headers = PartyImportTemplateHeaders) {
 export async function readPartyImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const rows = await readPartyImportXlsxRows(await file.arrayBuffer());
 
     return formatPartyImportRowsAsText(rows);
@@ -684,7 +685,7 @@ export async function readPartyImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 async function readPartyImportXlsxRows(buffer: ArrayBuffer) {

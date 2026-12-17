@@ -61,6 +61,14 @@
     opacity: 1;
   }
 
+  /* Accounting Setup uses square corners (decision 2026-12-15); the menu is portaled to body, hence :has. */
+  .accounting-setup .app-advanced-dropdown-control,
+  .accounting-setup .app-advanced-dropdown-control *,
+  body:has(.accounting-setup) .app-advanced-dropdown-menu,
+  body:has(.accounting-setup) .app-advanced-dropdown-menu * {
+    border-radius: 0 !important;
+  }
+
   [data-module-data-entry-table] th [data-required-indicator],
   .books-ui table th [data-required-indicator],
   :root[data-app-theme="midnight-dark"] .books-ui table th [data-required-indicator] {

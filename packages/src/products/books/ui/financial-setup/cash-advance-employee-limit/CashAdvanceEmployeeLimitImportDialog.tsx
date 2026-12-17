@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleImportDefaultAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { CashAdvanceEmployeeLimitImportHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/cash-advance-employee-limit/CashAdvanceEmployeeLimitConstants";
 import { downloadCashAdvanceEmployeeLimitImportTemplate } from "@gr8books/frontend/products/books/data/financial-setup/cash-advance-employee-limit/CashAdvanceEmployeeLimitImportData";
 import { useCashAdvanceEmployeeLimitImportDialog } from "@gr8books/frontend/products/books/hooks/financial-setup/cash-advance-employee-limit/useCashAdvanceEmployeeLimitImportDialog";
@@ -32,7 +33,7 @@ export function CashAdvanceEmployeeLimitImportDialog({
       onClose={onClose}
       actions={
         <ModuleImportHeaderActions
-          accept=".xlsx,.csv,.tsv,.txt"
+          accept={ModuleImportDefaultAcceptedFileExtensions}
           disabled={dialog.isImporting}
           isParsing={dialog.isParsing}
           onDownloadTemplate={downloadCashAdvanceEmployeeLimitImportTemplate}
@@ -76,7 +77,7 @@ export function CashAdvanceEmployeeLimitImportDialog({
         </label>
         {dialog.previewRows.length === 0 ? (
           <ModuleImportEmptyDropzone
-            accept=".xlsx,.csv,.tsv,.txt"
+            accept={ModuleImportDefaultAcceptedFileExtensions}
             disabled={dialog.isImporting}
             isParsing={dialog.isParsing}
             onFileSelect={(file) => void dialog.handleFileUpload(file)}

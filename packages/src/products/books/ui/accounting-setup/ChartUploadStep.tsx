@@ -1,3 +1,4 @@
+import { ExcelWorkbookAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useState } from "react";
 import { Upload } from "lucide-react";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -49,7 +50,7 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
         <span className="text-xs text-darknavy/60">Every sheet is read. Only column names and a few sample rows are sent to AI.</span>
         <input
           type="file"
-          accept=".xlsx"
+          accept={ExcelWorkbookAcceptedFileExtensions}
           className="sr-only"
           disabled={Boolean(wizard.busy)}
           onChange={(event) => {
@@ -110,6 +111,9 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
       <ChartPreviewTable wizard={wizard} />
 
       <AccountingSetupStepFooter onBack={wizard.backToChartChoice}>
+        <button type="button" className={moduleHeaderActionClassNames.secondary} disabled={Boolean(wizard.busy)} onClick={wizard.requestStartOver}>
+          Start over
+        </button>
         <button type="button" className={moduleHeaderActionClassNames.primary} disabled={Boolean(wizard.busy) || wizard.chartRows.length === 0} onClick={() => void wizard.saveChart()}>
           {wizard.busy === "chart" ? "Saving..." : `Save chart (${wizard.chartRows.length} accounts)`}
         </button>

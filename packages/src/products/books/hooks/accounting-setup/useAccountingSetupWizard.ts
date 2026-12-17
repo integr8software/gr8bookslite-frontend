@@ -586,7 +586,7 @@ export function useAccountingSetupWizard() {
         setChosenPath(null);
         setStepId(null);
         setVisitedStepIds([]);
-        toast.success("The saved chart was removed. Choose a chart to start again.");
+        toast.success(hasChart ? "The saved chart was removed. Choose a chart to start again." : "The upload was cleared. Choose a chart to start again.");
       },
       "Could not start over.",
     ).finally(() => setPendingAction(null));

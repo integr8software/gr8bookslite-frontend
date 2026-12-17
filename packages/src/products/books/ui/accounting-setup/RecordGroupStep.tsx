@@ -1,3 +1,4 @@
+import { ExcelWorkbookAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { Lock, Plus, Sparkles, Trash2, Upload } from "lucide-react";
@@ -198,7 +199,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
                   {wizard.busy === "records" ? "Reading your list..." : "Upload your list"}
                   <input
                     type="file"
-                    accept=".xlsx"
+                    accept={ExcelWorkbookAcceptedFileExtensions}
                     className="sr-only"
                     disabled={Boolean(wizard.busy)}
                     onChange={(event) => {

@@ -5,10 +5,7 @@ import {
   DiscountsTypeOptions,
   DiscountsValueTypeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import type {
   Discount,
   DiscountImportCellErrors,
@@ -21,7 +18,7 @@ import type {
   DiscountType,
 } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export const DiscountsInitialFormValues: DiscountsFormValues = {
@@ -246,7 +243,7 @@ function createDiscountImportTemplateCsv() {
 export async function readDiscountImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const rows = await readDiscountImportXlsxRows(await file.arrayBuffer());
 
     return formatDiscountImportRowsAsText(rows);
@@ -256,7 +253,7 @@ export async function readDiscountImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 async function readDiscountImportXlsxRows(buffer: ArrayBuffer) {

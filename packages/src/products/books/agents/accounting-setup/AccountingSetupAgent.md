@@ -37,7 +37,7 @@ Both paths share the same 12 steps: `SetupSteps` in `constants/accounting-setup/
 - Start over is a button on Step 1 and always asks first. It calls `POST accounting-setup/reset`, which deletes the chart, its Default Accounts and the Finish results. The backend refuses when other records, such as banks or parties, use the chart.
 - Stepper: the own chart's later steps open only after its chart is saved. Default Accounts cannot be skipped (user decision 2026-12-16): it has no Skip button, "Save and continue" moves on only when every required account is set (`continueAfterDefaultAccounts`), and the steps after it open only then (`canOpenStep`). A restored draft on a later step goes back to Default Accounts while required accounts are missing.
 - Step issues count missing Default Accounts only while a chart's steps show (`showSteps && hasChart`); Start over also removes the cached setup roles. A disabled query keeps its old data, which showed "23 required account(s) missing" on the chart choice screen (fixed 2026-12-16).
-- Loading (2026-12-16): `AccountingSetupGuard` shows `AccountingSetupLoading` while the status loads or the redirect runs, never the other Books page or a blank screen, and the wizard waits for the status and the restored draft (`wizard.ready`), so it opens on its saved step without a jump.
+- Loading (2026-12-16, updated 2026-12-17): `AccountingSetupGuard` shows the full-screen `MainLoadingScreen` while the status loads or the redirect runs, never the other Books page or a blank screen. An inline placeholder let the Books chrome (topbar, "Dashboard" breadcrumb) flash after onboarding before the redirect to setup. The setup page itself still uses `AccountingSetupLoading`, and the wizard waits for the status and the restored draft (`wizard.ready`), so it opens on its saved step without a jump.
 - Step issues (`stepIssues`) show, for example, "2 required account(s) missing", "3 row(s) to complete" or "1 row(s) failed".
 - Old drafts store a step number in the old order. `fromAccountingSetupDraft` maps it through `LegacySetupStepIds` to the matching step id.
 
@@ -195,3 +195,11 @@ The Tax Account Defaults module (`TAD`) was removed. Its `TXM` roles are the Tax
 - Storage: `gr8booksneo.spotlightTutorial./books/accounting-setup` for `start` (the key of the first tour), and the same key plus `:<tourId>` for the others. No version in the keys.
 - Anchors on each step: `accounting-setup-step-intro`, `accounting-setup-step-actions`, `accounting-setup-step-table`, and `accounting-setup-step-footer` (on `AccountingSetupStepFooter`). Only one step renders at a time, so the ids are shared. A card whose anchor is not on the page is left out when the tour opens.
 - The topbar Sparkles button replays the current screen's tour (`SpotlightTutorialRegistry`).
+
+## Excel uploads accept .xlsm (user decision 2026-12-17)
+
+Every Accounting Setup upload (chart, item category tree, record groups) accepts `.xlsx` and `.xlsm` through `isExcelWorkbookFileName` in `packages/src/shared/utils/file.util.ts`. ExcelJS reads the sheets of a `.xlsm` and ignores its macros. The same check gates every other module importer.
+
+## Own chart upload: Start over (user decision 2026-12-17)
+
+The own-chart upload step has a Start over button next to Save chart. Before a chart is saved it clears the workbook, mapping, edits and draft through the same reset as the saved-chart Start over, then returns to the chart choice. The confirm dialog and toast say nothing was saved.

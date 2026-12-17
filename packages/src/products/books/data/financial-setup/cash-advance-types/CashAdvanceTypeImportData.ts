@@ -10,13 +10,10 @@ import type {
   CashAdvanceTypeImportPreviewRow,
   CashAdvanceTypeImportValues,
 } from "@gr8books/frontend/products/books/types/financial-setup/cash-advance-types/CashAdvanceTypeTypes";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 
 const TemplateFileName = "cash-advance-types-import-template";
 const TemplateValidationRowCount = 100;
@@ -226,7 +223,7 @@ function columnLetter(field: CashAdvanceTypeImportColumnId) {
 export async function readCashAdvanceTypeImportFileText(file: File): Promise<string> {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     await workbook.xlsx.load(await file.arrayBuffer());
@@ -251,7 +248,7 @@ export async function readCashAdvanceTypeImportFileText(file: File): Promise<str
     return (await file.text()).replace(/^﻿/, "").trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 function formatExcelCellValue(value: unknown, displayText?: string): string {

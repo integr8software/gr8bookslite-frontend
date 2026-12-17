@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { HasAuthProfileModulePermission } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
@@ -13,6 +14,7 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountQuickAdd";
 import { useAllAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
+import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 import { createSuggestedAccountFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsFormHelpers";
 import { SaveChartAccount } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
@@ -31,9 +33,10 @@ import type {
   AccountDefaultsScope,
 } from "@gr8books/frontend/products/books/types/financial-setup/account-defaults/AccountDefaultsTypes";
 
-const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-5";
+const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-4";
 // Accounting Setup uses square corners (decision 2026-12-15); the Default Accounts page keeps its own look.
-const wizardCard = "min-w-0 rounded-none border border-black/10 bg-white p-3 sm:p-5";
+const wizardCard = "min-w-0 rounded-none border border-black/10 bg-white p-3 sm:p-4";
+const dropdownStyle = { height: "2rem", minHeight: "2rem" };
 
 const roleKey = (role: Pick<AccountDefaultRole, "moduleCode" | "accountRole">) => `${role.moduleCode}:${role.accountRole}`;
 
@@ -281,8 +284,10 @@ export function AccountDefaultsForm({
       )}
       {sections.map((section) => (
         <div key={section} className={isWizard ? wizardCard : card}>
-          <h3 className="mb-3 font-semibold">{section}</h3>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="mb-2 flex items-center gap-1">
+            <h3 className="font-semibold">{section}</h3>
+          </div>
+          <div className={joinClasses("grid gap-x-4 gap-y-3 md:grid-cols-2", section === "Item Categories" ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
             {roles
               .filter((role) => role.section === section)
               .map((role) => {
@@ -292,17 +297,21 @@ export function AccountDefaultsForm({
                 const replacementAccount = replacement ? accountsQuery.data?.find((account) => account.accountId === replacement) : undefined;
                 const autoFilled = !role.account && selected[roleKey(role)] === undefined && Boolean(value);
                 return (
-                  <div key={roleKey(role)} className="grid min-w-0 gap-1">
-                    <label className="flex items-center gap-1 text-sm font-semibold">
-                      {role.label}
-                      {role.required && (
-                        <span className="text-red-600" aria-label="required">
-                          *
-                        </span>
-                      )}
-                    </label>
+                  <div key={roleKey(role)} className="grid min-w-0 content-start gap-0.5">
+                    <div className="flex min-h-6 items-center gap-0.5 [&_button_svg]:-translate-y-px">
+                      <label className="flex items-center gap-1 text-sm font-semibold">
+                        {role.label}
+                        {role.required && (
+                          <span className="text-red-600" aria-label="required">
+                            *
+                          </span>
+                        )}
+                      </label>
+                      {role.description && <SetupHelp title={role.label}>{role.description}</SetupHelp>}
+                    </div>
                     <AppAdvancedDropdown
                       className="w-full min-w-0"
+                      controlStyle={dropdownStyle}
                       disabled={isReadonly}
                       readOnly={isReadonly}
                       options={optionsFor(role)}
@@ -325,7 +334,6 @@ export function AccountDefaultsForm({
                       }
                       onChange={(next) => setSelected((current) => ({ ...current, [roleKey(role)]: typeof next === "string" ? next : "" }))}
                     />
-                    <p className="text-xs text-darknavy/60">{role.description}</p>
                     {autoFilled && <p className="text-xs text-violet-800">Suggested from your chart; it is saved only when you save this step.</p>}
                     {!changed && role.issue && (
                       <p className="text-xs text-red-600">

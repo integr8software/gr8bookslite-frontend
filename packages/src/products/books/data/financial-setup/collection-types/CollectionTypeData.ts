@@ -1,3 +1,4 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
   CollectionTypeImportDefaultColumnIndexes,
   CollectionTypeImportMaxFileSizeBytes,
@@ -13,7 +14,7 @@ import type {
   CollectionTypeType,
 } from "@gr8books/frontend/products/books/types/financial-setup/collection-types/CollectionTypeTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { getModuleImportOptionValue, isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export function getCollectionTypeTableMinWidthClassName(visibleColumnCount: number) {
@@ -95,7 +96,7 @@ export async function downloadCollectionTypeImportTemplate() {
 export async function readCollectionTypeImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     return formatImportRowsAsText(await readImportXlsxRows(await file.arrayBuffer()));
   }
 
@@ -103,7 +104,7 @@ export async function readCollectionTypeImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 export function parseCollectionTypeImportText(text: string, startRowNumber = 1): CollectionTypeImportPreviewRow[] {

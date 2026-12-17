@@ -273,10 +273,6 @@ function normalizeImportedCollectionTypeType(value: string): CollectionTypeType 
   const typeOptions = CollectionTypeTypeOptions.map((option) => option.value);
 
   if (["collection", "collections", "collectiontype"].includes(normalized)) return "COLLECTION";
-  if (["service", "services", "servicetype", "expense", "expensetype"].includes(normalized)) {
-    return "EXPENSE";
-  }
-
   return (getModuleImportOptionValue(value, typeOptions) ?? value) as CollectionTypeType;
 }
 

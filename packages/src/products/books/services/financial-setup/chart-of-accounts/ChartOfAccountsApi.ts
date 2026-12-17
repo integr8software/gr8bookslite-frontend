@@ -2,6 +2,7 @@ import {
   chartOfAccountsControllerCreateV1,
   chartOfAccountsControllerFindNextCodeV1,
   chartOfAccountsControllerFindTreeV1,
+  chartOfAccountsControllerRemoveV1,
   chartOfAccountsControllerUpdateStatusV1,
   chartOfAccountsControllerUpdateV1,
 } from "@gr8books/frontend/shared/generated/api/chart-of-accounts/chart-of-accounts";
@@ -19,6 +20,33 @@ import type {
   ChartAccountFormValues,
   StatementGroup,
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
+import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import type { ChartAccountImportField } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartsOfAccountsImportConstants";
+
+const replacementPath = "/api/v1/financial-setup/chart-of-accounts/import/replacements";
+
+export async function AnalyzeChartImportHeaders(headers: string[]) {
+  const response = await ApiClient.post<{ assistance: "ai" | "rules"; mapping: (ChartAccountImportField | null)[] }>(
+    "/api/v1/financial-setup/chart-of-accounts/import/analyze", { headers },
+  );
+  return response.data;
+}
+
+export async function ReplaceChartAccounts<TRow>(rows: TRow[]) {
+  const response = await ApiClient.post<{ importedCount: number; backupId: string }>(
+    "/api/v1/financial-setup/chart-of-accounts/import/replace", { rows }, { timeout: 180000 },
+  );
+  return response.data;
+}
+
+export async function FetchLatestChartReplacement() {
+  const response = await ApiClient.get<{ backup: { id: string; createdAt: string } | null }>(`${replacementPath}/latest`);
+  return response.data.backup;
+}
+
+export async function RestoreChartReplacement(backupId: string) {
+  await ApiClient.post(`${replacementPath}/${backupId}/restore`, {}, { timeout: 180000 });
+}
 
 type ApiChartAccountLevel = "MAJOR" | "SUB1" | "SUB2" | "SUB3" | "SPECIFIC";
 
@@ -31,13 +59,19 @@ export async function FetchChartAccountsTree() {
 export async function FetchNextChartAccountCode({
   accountLevel,
   parentAccountId,
+  accountType,
+  subGroupName,
 }: {
   accountLevel: ApiChartAccountLevel;
   parentAccountId?: string | null;
+  accountType?: CreateChartAccountDto["accountType"];
+  subGroupName?: string;
 }) {
   const response = await chartOfAccountsControllerFindNextCodeV1({
     accountLevel,
     parentAccountId: parentAccountId || undefined,
+    accountType: accountType || undefined,
+    subGroupName: subGroupName || undefined,
   });
 
   return response.accountCode;
@@ -64,6 +98,11 @@ export async function SaveChartAccount(
 
 export async function DeactivateChartAccount(accountId: string) {
   return UpdateChartAccountStatus(accountId, "Inactive");
+}
+
+export async function DeleteChartAccount(accountId: string) {
+  const response = await chartOfAccountsControllerRemoveV1(accountId);
+  return response.message;
 }
 
 export async function UpdateChartAccountStatus(accountId: string, status: AccountStatus) {

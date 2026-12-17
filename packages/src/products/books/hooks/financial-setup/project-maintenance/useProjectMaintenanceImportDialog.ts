@@ -8,6 +8,7 @@ import {
   ProjectImportColumns,
   ProjectImportColumnWidths,
   ProjectImportPageSize,
+  ProjectImportMappingStorageKey,
 } from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceImportConstants";
 import {
   createProjectImportSource,
@@ -57,7 +58,7 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
   const [mappingName, setMappingName] = useState("");
   useEffect(() => {
     try {
-      const value: unknown = JSON.parse(window.localStorage.getItem("gr8books:project-import-mappings") || "[]");
+      const value: unknown = JSON.parse(window.localStorage.getItem(ProjectImportMappingStorageKey) || "[]");
       if (Array.isArray(value))
         setSavedMappings(
           value.filter((item) => item && typeof item.name === "string" && Array.isArray(item.headers) && Array.isArray(item.mapping)),
@@ -222,7 +223,7 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
     if (!source || !mappingName.trim()) return;
     const saved = { name: mappingName.trim(), headers: source.headers, mapping: source.mapping };
     const next = [saved, ...savedMappings.filter((item) => item.name !== saved.name)].slice(0, 20);
-    window.localStorage.setItem("gr8books:project-import-mappings", JSON.stringify(next));
+    window.localStorage.setItem(ProjectImportMappingStorageKey, JSON.stringify(next));
     setSavedMappings(next);
     setMappingName("");
   }

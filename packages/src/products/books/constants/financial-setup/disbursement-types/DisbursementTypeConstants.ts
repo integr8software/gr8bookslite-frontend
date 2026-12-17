@@ -76,15 +76,12 @@ export const DisbursementTypeDefaultSorting: SortingState = [{ id: DisbursementT
 
 export const DisbursementTypeTypeOptions = [
   { value: "EXPENSE", label: "Expenses" },
-  { value: "COLLECTION", label: "Collections" },
 ] as const satisfies readonly { value: DisbursementTypeType; label: string }[];
 
 export const DisbursementTypeAccountSetupModeOptions = ["Existing", "Auto"] as const;
 
 export const DisbursementTypeTypeLabels: Record<DisbursementTypeType, string> = {
   EXPENSE: "Expenses",
-  COLLECTION: "Collections",
-  FIXED_ASSET: "Fixed Asset",
 };
 
 export const DisbursementTypeStatuses = {

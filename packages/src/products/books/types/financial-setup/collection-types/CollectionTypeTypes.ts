@@ -86,7 +86,7 @@ export type CollectionTypeAccountingSetupTabProps = {
   mode: CollectionTypeActionMode;
   selectedCollectionType?: CollectionType;
   values: CollectionTypeFormValues;
-  onAccountSetupModeChange: (value: CollectionTypeAccountSetupMode) => void;
+  onAccountSetupModeChange?: (value: CollectionTypeAccountSetupMode) => void;
   onRevenueAccountChange: (value: string) => void;
 };
 

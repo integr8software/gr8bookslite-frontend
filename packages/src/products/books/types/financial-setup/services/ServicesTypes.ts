@@ -1,6 +1,5 @@
 import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
-import type { ServiceMaintenanceNextAccountCodeResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 import type { AccountLevel } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
@@ -17,6 +16,9 @@ export type Services = {
   status: ServicesStatus;
   accountSetupMode: ServicesAccountSetupMode;
   revenueCoaId: string;
+  accountCoaId: string;
+  accountCode: string;
+  accountTitle: string;
   revenueAccountCode: string;
   revenueAccountTitle: string;
   isGeneratedRevenueAccount: boolean;
@@ -37,6 +39,7 @@ export type ServicesFormValues = {
   status: ServicesStatus;
   accountSetupMode: ServicesAccountSetupMode;
   revenueCoaId: string;
+  accountCoaId?: string;
   expenseParentCoaId?: string;
 };
 
@@ -113,24 +116,11 @@ export type ServicesFieldsProps = {
 
 export type ServicesAccountingSetupTabProps = {
   accountOptions: ModuleChartAccount[];
-  canAddExpenseTypeSubAccount?: boolean;
   errors: ServicesFormErrors;
-  expenseNextAccountCode?: string;
-  expenseParentOptions?: AppAdvancedDropdownOption[];
-  isAccountCodeLoading: boolean;
-  isExpenseNextAccountCodeLoading?: boolean;
-  isLoadingExpenseParentOptions?: boolean;
   isReadonly: boolean;
-  mode: ServicesActionMode;
-  nextAccountCode: ServiceMaintenanceNextAccountCodeResponseDto | null;
-  nextExpenseSubAccountLevel?: AccountLevel | null;
   selectedService?: Services;
   values: ServicesFormValues;
-  onAccountSetupModeChange: (value: ServicesAccountSetupMode) => void;
-  onAddAccountTitle: () => void;
-  onExpenseParentChange?: (value: string | string[]) => void;
-  onOpenExpenseSubAccountDialog?: () => void;
-  onRevenueAccountChange: (value: string) => void;
+  onAccountChange: (value: string) => void;
 };
 
 import type { ModuleFormFieldProps } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";

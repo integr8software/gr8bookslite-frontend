@@ -175,7 +175,7 @@ function DrawerPanel({
     FetchNextChartAccountCode({
       accountLevel: values.accountLevel,
       parentAccountId: values.parentId,
-      accountType: values.accountType,
+      accountType: values.accountType || undefined,
       subGroupName: values.subGroupName,
     })
       .then((accountCode) => {

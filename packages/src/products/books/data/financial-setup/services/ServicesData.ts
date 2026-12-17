@@ -29,6 +29,7 @@ export const ServicesInitialFormValues: ServicesFormValues = {
   status: "Active",
   accountSetupMode: "Existing",
   revenueCoaId: "",
+  accountCoaId: "",
   expenseParentCoaId: "",
 };
 
@@ -40,6 +41,7 @@ export function createServicesFormValues(service: Services): ServicesFormValues 
     status: service.status,
     accountSetupMode: service.accountSetupMode,
     revenueCoaId: service.accountSetupMode === "Existing" ? service.revenueCoaId : "",
+    accountCoaId: service.accountCoaId || service.revenueCoaId,
     expenseParentCoaId: "",
   };
 }

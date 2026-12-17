@@ -8,6 +8,7 @@ export const ProjectImportColumns: { id: ProjectImportColumnId; label: string }[
   { id: "status", label: "Status" },
 ];
 export const ProjectImportPageSize = 20;
+export const ProjectImportMappingStorageKey = "gr8books:project-import-mappings";
 
 export const ProjectImportHeaderAliases: Record<ProjectImportColumnId, string[]> = {
   projectName: ["project name", "name of project", "project title", "proj name", "proj title", "job name", "title", "name"],

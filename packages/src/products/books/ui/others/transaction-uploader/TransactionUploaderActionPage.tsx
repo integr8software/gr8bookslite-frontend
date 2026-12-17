@@ -28,6 +28,7 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 type VoucherMatches = ReturnType<typeof getDisbursementVoucherUploadMatches>;
+const FailedUploadStatus = "failed" as const;
 type ReviewRow = TransactionUploadRow & {
   status: "ready" | "invalid" | "creating" | "created" | "failed";
   result: string;
@@ -80,7 +81,7 @@ export function TransactionUploaderActionPage() {
 
   const counts = useMemo(
     () => ({
-      ready: rows.filter((row) => row.status === "ready" || row.status === "failed").length,
+      ready: rows.filter((row) => row.status === "ready" || row.status === FailedUploadStatus).length,
       created: rows.filter((row) => row.status === "created").length,
       invalid: rows.filter((row) => row.status === "invalid").length,
     }),
@@ -208,7 +209,7 @@ export function TransactionUploaderActionPage() {
   const createTransactions = async () => {
     setConfirmOpen(false);
     if (creating || isValidating || counts.invalid) return;
-    const attempt = rows.filter((row) => row.status === "ready" || row.status === "failed");
+    const attempt = rows.filter((row) => row.status === "ready" || row.status === FailedUploadStatus);
     if (!attempt.length) return;
     setCreating(true);
     setError("");
@@ -228,7 +229,7 @@ export function TransactionUploaderActionPage() {
         const message = getApiErrorMessage(cause, "The target module rejected this record.");
         failures.push(`Row ${row.rowNumber}: ${message}`);
         setRows((current) =>
-          current.map((item) => (item.rowNumber === row.rowNumber ? { ...item, status: "failed", result: message } : item)),
+          current.map((item) => (item.rowNumber === row.rowNumber ? { ...item, status: FailedUploadStatus, result: message } : item)),
         );
       }
     }
@@ -434,7 +435,7 @@ export function TransactionUploaderActionPage() {
                     </td>}
                     <td className="px-4 py-3 capitalize">{row.status}</td>
                     <td
-                      className={`max-w-xs px-4 py-3 text-xs ${row.error || row.status === "failed" ? "text-red-700" : "text-darknavy/65"}`}
+                      className={`max-w-xs px-4 py-3 text-xs ${row.error || row.status === FailedUploadStatus ? "text-red-700" : "text-darknavy/65"}`}
                     >
                       {row.error || row.result || "—"}
                     </td>

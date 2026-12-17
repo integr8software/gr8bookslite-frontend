@@ -12,6 +12,7 @@ import { isBlankResponsibilityCenterImportRow } from "@gr8books/frontend/product
 import { normalizeCodeWithHyphens } from "@gr8books/frontend/shared/utils/string.util";
 import { getResponsibilityCenterImportTypeError, resolveResponsibilityCenterClassification, resolveResponsibilityCenterType, responsibilityCenterTypeDisplayName } from "@gr8books/frontend/products/books/validations/financial-setup/responsibility-centers/ResponsibilityCenterImportLookup";
 
+const InactiveCenterStatus = "Inactive" as const;
 const ImportValuesSchema = z.object({
   code: z.string().trim().max(50, "Code must be 50 characters or fewer."),
   name: z.string().trim().min(1, "Name is required.").max(150, "Name must be 150 characters or fewer."),
@@ -64,7 +65,7 @@ export function validateResponsibilityCenterImportRows(
       const parent = centers.find((center) => center.id === values.parent.trim() || codeKey(center.code) === codeKey(values.parent) || key(center.name) === key(values.parent));
       const priorRow = rows.slice(0, index).find((candidate) => codeKey(candidate.values.code) === codeKey(values.parent) || key(candidate.values.name) === key(values.parent));
       if (!parent && !priorRow) cellErrors.parent = ["Parent must exist or appear in an earlier import row."];
-      if (parent?.status === "Inactive" || priorRow?.values.status === "Inactive") cellErrors.parent = ["Choose an active parent center, as in Add Responsibility Center."];
+      if (parent?.status === InactiveCenterStatus || priorRow?.values.status === InactiveCenterStatus) cellErrors.parent = ["Choose an active parent center, as in Add Responsibility Center."];
       if ((values.code.trim() && codeKey(values.parent) === codeKey(values.code)) || key(values.parent) === key(values.name)) cellErrors.parent = ["A center cannot be its own parent."];
     }
     return { ...row, values: {
@@ -98,7 +99,7 @@ export function toResponsibilityCenterImportFormValues(
     ? centers.find((center) => center.id === values.parent.trim() || codeKey(center.code) === codeKey(values.parent) || key(center.name) === key(values.parent))
     : undefined;
   if (values.parent.trim() && !parent) throw new Error(`Parent center ${values.parent} must be imported first.`);
-  if (parent?.status === "Inactive") throw new Error(`Parent center ${values.parent} must be active.`);
+  if (parent?.status === InactiveCenterStatus) throw new Error(`Parent center ${values.parent} must be active.`);
   return {
     code: values.code.trim(),
     name: values.name.trim(),

@@ -1,5 +1,6 @@
 import type { ResponsibilityCenterClassification, ResponsibilityCenterTypeOption } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 
+const ActiveLookupStatus = "ACTIVE" as const;
 const tokenAliases: Record<string, string> = {
   br: "branch", cntr: "center", ctr: "center", dept: "department", div: "division",
   inv: "investment", prof: "profit", proj: "project", rev: "revenue", sec: "section",
@@ -42,7 +43,7 @@ function uniqueMatch<T>(value: string, items: T[], getNames: (item: T) => string
 }
 
 export function resolveResponsibilityCenterClassification(value: string, classifications: ResponsibilityCenterClassification[]) {
-  return uniqueMatch(value, classifications.filter((classification) => classification.status === "ACTIVE"),
+  return uniqueMatch(value, classifications.filter((classification) => classification.status === ActiveLookupStatus),
     (classification) => [classification.id, classification.name, classification.code]);
 }
 
@@ -51,7 +52,7 @@ export function responsibilityCenterTypeDisplayName(type: ResponsibilityCenterTy
 }
 
 export function resolveResponsibilityCenterType(value: string, classificationId: string, types: ResponsibilityCenterTypeOption[]) {
-  return uniqueMatch(value, types.filter((type) => type.status === "ACTIVE" && type.classificationId === classificationId),
+  return uniqueMatch(value, types.filter((type) => type.status === ActiveLookupStatus && type.classificationId === classificationId),
     (type) => [type.id, type.name, type.codePrefix, responsibilityCenterTypeDisplayName(type)]);
 }
 
@@ -61,7 +62,7 @@ export function getResponsibilityCenterImportTypeError(
   classifications: ResponsibilityCenterClassification[],
   types: ResponsibilityCenterTypeOption[],
 ) {
-  const otherType = uniqueMatch(value, types.filter((item) => item.status === "ACTIVE"),
+  const otherType = uniqueMatch(value, types.filter((item) => item.status === ActiveLookupStatus),
     (item) => [item.id, item.name, item.codePrefix, responsibilityCenterTypeDisplayName(item)]);
   const otherClassification = classifications.find((item) => item.id === otherType?.classificationId);
   return otherClassification

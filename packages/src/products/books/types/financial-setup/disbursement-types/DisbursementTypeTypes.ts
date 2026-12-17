@@ -88,7 +88,7 @@ export type DisbursementTypeAccountingSetupTabProps = {
   mode: DisbursementTypeActionMode;
   selectedDisbursementType?: DisbursementType;
   values: DisbursementTypeFormValues;
-  onAccountSetupModeChange: (value: DisbursementTypeAccountSetupMode) => void;
+  onAccountSetupModeChange?: (value: DisbursementTypeAccountSetupMode) => void;
   onExpenseAccountChange: (value: string) => void;
   onExpenseParentChange?: (value: string | string[]) => void;
 };

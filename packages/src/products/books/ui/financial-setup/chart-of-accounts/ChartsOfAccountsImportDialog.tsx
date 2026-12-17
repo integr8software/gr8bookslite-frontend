@@ -8,7 +8,8 @@ import { ChartAccountImportFields, ChartAccountImportRequiredFields, type ChartA
 import { createChartAccountImportSource, downloadChartAccountImportTemplate, mapChartAccountImportSource, readChartAccountImportFile, setChartAccountImportHeader, type ChartAccountImportRow, type ChartAccountImportSource } from '@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartsOfAccountsImportData';
 import { validateChartAccountImportRows } from '@gr8books/frontend/products/books/validations/financial-setup/chart-of-accounts/ChartsOfAccountsImportValidation';
 import { ChartsOfAccountsImportPreviewGrid } from '@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartsOfAccountsImportPreviewGrid';
-import { ApiClient } from '@gr8books/frontend/shared/services/api/ApiClient';
+import { AnalyzeChartImportHeaders, ReplaceChartAccounts } from '@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi';
+import { ChartOfAccountsQueryKeys } from '@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys';
 import { getApiErrorMessage } from '@gr8books/frontend/shared/utils/error.util';
 import { parseClipboardRows } from '@gr8books/frontend/shared/utils/clipboard.util';
 import { ModuleImportDialog } from '@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog';
@@ -121,19 +122,19 @@ export function ChartsOfAccountsImportDialog({ isOpen, onClose }: { isOpen: bool
     setIsSuggesting(true);
     resetPreview();
     try {
-      const response = await ApiClient.post<{ assistance: 'ai' | 'rules'; mapping: (ChartAccountImportField | null)[] }>('/api/v1/financial-setup/chart-of-accounts/import/analyze', { headers: source.headers });
-      if (response.data.mapping.length !== source.headers.length) throw new Error('Invalid mapping response.');
+      const response = await AnalyzeChartImportHeaders(source.headers);
+      if (response.mapping.length !== source.headers.length) throw new Error('Invalid mapping response.');
       const used = new Set(source.mapping.filter((field): field is ChartAccountImportField => field !== null));
       const mapping = source.mapping.map((field, index) => {
         if (field) return field;
-        const suggestion = response.data.mapping[index];
+        const suggestion = response.mapping[index];
         if (!suggestion || !ChartAccountImportFields.some((option) => option.id === suggestion) || used.has(suggestion)) return null;
         used.add(suggestion);
         return suggestion;
       });
-      setSource({ ...source, mapping, assistance: response.data.assistance });
+      setSource({ ...source, mapping, assistance: response.assistance });
       setVisibleOptionalFields((current) => new Set([...current, ...mappedOptionalFields(mapping)]));
-      setNotice(response.data.assistance === 'ai' ? 'AI assistant suggested mappings from the headers. Review them before importing.' : 'Suggested mappings from known header names. Review them before importing.');
+      setNotice(response.assistance === 'ai' ? 'AI assistant suggested mappings from the headers. Review them before importing.' : 'Suggested mappings from known header names. Review them before importing.');
     } catch { setNotice('Known header matches remain available. Review them before importing.'); }
     finally { setIsSuggesting(false); }
   }
@@ -236,10 +237,10 @@ export function ChartsOfAccountsImportDialog({ isOpen, onClose }: { isOpen: bool
     setError('');
     setProgress(`Replacing the chart with ${replacementRows.length} accounts...`);
     try {
-      const response = await ApiClient.post<{ importedCount: number; backupId: string }>('/api/v1/financial-setup/chart-of-accounts/import/replace', { rows: replacementRows }, { timeout: 180000 });
-      toast.success(`${response.data.importedCount} chart accounts imported. The previous chart can be restored from this page.`);
-      await queryClient.invalidateQueries({ queryKey: ['maintenance', 'financial-management', 'chart-of-accounts'] });
-      await queryClient.invalidateQueries({ queryKey: ['chart-of-accounts-replacement'] });
+      const response = await ReplaceChartAccounts(replacementRows);
+      toast.success(`${response.importedCount} chart accounts imported. The previous chart can be restored from this page.`);
+      await queryClient.invalidateQueries({ queryKey: ChartOfAccountsQueryKeys.scope() });
+      await queryClient.invalidateQueries({ queryKey: ChartOfAccountsQueryKeys.replacementScope() });
       onClose();
     } catch (cause) {
       setError(getApiErrorMessage(cause, 'Could not replace the chart. No accounts were changed.'));

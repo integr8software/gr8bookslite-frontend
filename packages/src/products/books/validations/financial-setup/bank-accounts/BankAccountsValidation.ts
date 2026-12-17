@@ -75,6 +75,17 @@ export function validateBankAccountsForm(values: BankAccountsFormValues): BankAc
   return parsed.success ? {} : mapFormIssues(parsed.error.issues);
 }
 
+export function validateBankImportValues(values: Omit<BankAccountsFormValues, "coaId">): Record<string, string> {
+  const parsed = BankImportRowSchema.safeParse(values);
+  if (parsed.success) return {};
+  const errors: Record<string, string> = {};
+  for (const issue of parsed.error.issues) {
+    const field = String(issue.path[0] ?? "accountNumber");
+    errors[field] ??= issue.message;
+  }
+  return errors;
+}
+
 export function validateBankImportRows(
   rows: BankImportPreviewRow[],
   existingBanks: BankAccounts[],

@@ -8,25 +8,60 @@ import type {
   NormalBalance,
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 
-export function getAvailableAccountLevels(accounts: ChartAccount[], parentAccountId: string | null): AccountLevel[] {
+export function getAvailableAccountLevels(accounts: ChartAccount[], parentAccountId: string | null, segmentDigits?: Partial<Record<AccountLevel, number>>): AccountLevel[] {
+  const available = (levels: AccountLevel[]) => segmentDigits ? levels.filter((level) => level === "MAJOR" || (segmentDigits[level] ?? 0) > 0) : levels;
   if (!parentAccountId) {
-    return ["SPECIFIC"];
+    return available(["MAJOR", "SPECIFIC"]);
   }
 
   const parentAccount = findAccountById(accounts, parentAccountId);
 
   switch (parentAccount?.accountLevel) {
     case "MAJOR":
-      return ["SUB1", "SUB2", "SUB3", "SPECIFIC"];
+      return available(["SUB1", "SUB2", "SUB3", "SPECIFIC"]);
     case "SUB1":
-      return ["SUB2", "SUB3", "SPECIFIC"];
+      return available(["SUB2", "SUB3", "SPECIFIC"]);
     case "SUB2":
-      return ["SUB3", "SPECIFIC"];
+      return available(["SUB3", "SPECIFIC"]);
     case "SUB3":
-      return ["SPECIFIC"];
+      return available(["SPECIFIC"]);
     default:
-      return ["SPECIFIC"];
+      return available(["SPECIFIC"]);
   }
+}
+
+export function restoreChildAccountDraft(draft: ChartAccountFormValues, current: ChartAccountFormValues): ChartAccountFormValues {
+  return {
+    ...draft,
+    parentId: current.parentId,
+    accountType: current.accountType,
+    statementGroup: current.statementGroup,
+    statementSection: current.statementSection,
+    normalBalance: current.normalBalance,
+  };
+}
+
+export function createSuggestedAccountFormValues(suggestion: {
+  parentId: string;
+  accountCode: string;
+  accountTitle: string;
+  accountType: AccountType;
+  accountLevel: AccountLevel;
+  isPostingAccount: boolean;
+}): ChartAccountFormValues {
+  const statementSection = suggestion.accountType === "REVENUE" || suggestion.accountType === "EXPENSE" ? "Income Statement" : "Balance Sheet";
+  return {
+    ...EmptyAccountFormValues,
+    accountNumber: suggestion.accountCode,
+    accountName: suggestion.accountTitle,
+    accountType: suggestion.accountType,
+    accountLevel: suggestion.accountLevel,
+    parentId: suggestion.parentId,
+    normalBalance: getStandardNormalBalance(suggestion.accountType),
+    statementGroup: statementSection,
+    statementSection,
+    isPostingAccount: suggestion.isPostingAccount,
+  };
 }
 
 export function currentAccountLevelOrDefault(

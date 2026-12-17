@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { ServicesQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesQueryKeys";
 import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
@@ -48,7 +49,7 @@ export function useServicesImportDialog({
   onClose,
   onImportServices,
 }: Pick<ServicesImportDialogProps, "existingServices" | "isOpen" | "onClose" | "onImportServices">) {
-  const accountOptionsQuery = useQuery({ queryKey: ["services-import-account-options"], queryFn: fetchServicesAccountOptions, enabled: isOpen });
+  const accountOptionsQuery = useQuery({ queryKey: ServicesQueryKeys.accountOptions(), queryFn: fetchServicesAccountOptions, enabled: isOpen });
   const accountOptions = accountOptionsQuery.data ?? [];
   const audit = useModuleImportAudit("services-maintenance");
   const [importError, setImportError] = useState<string | null>(null);

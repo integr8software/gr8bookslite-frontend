@@ -75,16 +75,13 @@ export const CollectionTypeDefaultColumnVisibility: VisibilityState = {
 export const CollectionTypeDefaultSorting: SortingState = [{ id: CollectionTypeNameColumnId, desc: false }];
 
 export const CollectionTypeTypeOptions = [
-  { value: "EXPENSE", label: "Expenses" },
   { value: "COLLECTION", label: "Collections" },
 ] as const satisfies readonly { value: CollectionTypeType; label: string }[];
 
 export const CollectionTypeAccountSetupModeOptions = ["Existing", "Auto"] as const satisfies readonly CollectionTypeAccountSetupMode[];
 
 export const CollectionTypeTypeLabels: Record<CollectionTypeType, string> = {
-  EXPENSE: "Expenses",
   COLLECTION: "Collections",
-  FIXED_ASSET: "Fixed Asset",
 };
 
 export const CollectionTypeStatuses = {

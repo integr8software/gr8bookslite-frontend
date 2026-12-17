@@ -16,6 +16,7 @@ import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/Al
 type ImportField = VoucherImportField;
 const fields = voucherImportFields;
 const accountFields = accountVoucherImportFields;
+const UnicodeNormalizationForm = "NFKC" as const;
 
 type Props = {
   isReadonly: boolean;
@@ -148,7 +149,7 @@ export function VoucherDetailImportPanel({ isReadonly, partyOptions, taxCodes, d
     const imported: DisbursementLineEntry[] = [];
     const preview: ImportPreviewRow[] = [];
     const partyPool = [...parties];
-    const partyKey = (value: string) => value.normalize("NFKC").replace(/\u00a0/g, " ").replace(/[.,]/g, " ").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    const partyKey = (value: string) => value.normalize(UnicodeNormalizationForm).replace(/\u00a0/g, " ").replace(/[.,]/g, " ").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     const editDistance = (left: string, right: string) => {
       const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
       for (let i = 1; i <= left.length; i += 1) {
@@ -305,7 +306,7 @@ export function VoucherDetailImportPanel({ isReadonly, partyOptions, taxCodes, d
     const template = savedMappings.find((item) => item.id === selectedMappingId);
     const headers = rows[0] ?? [];
     if (!template || !headers.length) return;
-    const normalize = (value: string) => value.normalize("NFKC").replace(/\u00a0/g, " ").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    const normalize = (value: string) => value.normalize(UnicodeNormalizationForm).replace(/\u00a0/g, " ").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     const next: Record<ImportField, number> = { disbursementType: -1, party: -1, particulars: -1, amount: -1, reference: -1 };
     template.columns.forEach(({ header, field }) => {
       const index = headers.findIndex((value) => normalize(value) === normalize(header));
@@ -324,7 +325,7 @@ export function VoucherDetailImportPanel({ isReadonly, partyOptions, taxCodes, d
     if (!template?.rows?.length) return;
     const sourceRows = template.rows;
     const sourceHeaders = sourceRows[0] ?? [];
-    const normalize = (value: string) => value.normalize("NFKC").replace(/\u00a0/g, " ").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    const normalize = (value: string) => value.normalize(UnicodeNormalizationForm).replace(/\u00a0/g, " ").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     const savedColumnMapping: Record<ImportField, number> = { disbursementType: -1, party: -1, particulars: -1, amount: -1, reference: -1 };
     template.columns.forEach(({ header, field }) => {
       const index = sourceHeaders.findIndex((value) => normalize(value) === normalize(header));

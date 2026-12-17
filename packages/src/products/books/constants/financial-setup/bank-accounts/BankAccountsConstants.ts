@@ -133,6 +133,7 @@ export const BankImportTemplateHeaders = [
   "Series End",
   "Series Digits",
   "Account Code",
+  "Status",
 ] as const;
 
 export const BankImportTemplateSampleRow = [
@@ -146,6 +147,7 @@ export const BankImportTemplateSampleRow = [
   "",
   "",
   "",
+  "Active",
 ] as const;
 
 export const BankImportFieldOrder: BankImportColumnId[] = [
@@ -159,6 +161,7 @@ export const BankImportFieldOrder: BankImportColumnId[] = [
   "seriesEnd",
   "seriesDigits",
   "accountCode",
+  "status",
 ];
 
 export const BankImportPreviewColumns = BankImportFieldOrder.map((id, index) => ({ id, label: BankImportTemplateHeaders[index] }));

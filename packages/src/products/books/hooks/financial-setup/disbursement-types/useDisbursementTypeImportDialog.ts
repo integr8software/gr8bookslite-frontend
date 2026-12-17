@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeQueryKeys";
 import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
@@ -47,7 +48,7 @@ export function useDisbursementTypeImportDialog({
   onClose,
   onImportDisbursementTypes,
 }: Pick<DisbursementTypeImportDialogProps, "existingDisbursementTypes" | "isOpen" | "onClose" | "onImportDisbursementTypes">) {
-  const accountsQuery = useQuery({ queryKey: ["disbursement-type-import-account-options"], queryFn: () => fetchDisbursementTypeAccountOptions("disbursement"), enabled: isOpen });
+  const accountsQuery = useQuery({ queryKey: DisbursementTypeQueryKeys.accountOptions(), queryFn: () => fetchDisbursementTypeAccountOptions("disbursement"), enabled: isOpen });
   const accountOptions = accountsQuery.data ?? [];
   const audit = useModuleImportAudit("disbursement-type");
   const [importError, setImportError] = useState<string | null>(null);

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { CollectionTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/collection-types/CollectionTypeQueryKeys";
 import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
@@ -46,7 +47,7 @@ export function useCollectionTypeImportDialog({
   onClose,
   onImportCollectionTypes,
 }: Pick<CollectionTypeImportDialogProps, "existingCollectionTypes" | "isOpen" | "onClose" | "onImportCollectionTypes">) {
-  const accountsQuery = useQuery({ queryKey: ["collection-type-import-account-options"], queryFn: () => fetchCollectionTypeAccountOptions("collection"), enabled: isOpen });
+  const accountsQuery = useQuery({ queryKey: CollectionTypeQueryKeys.accountOptions(), queryFn: () => fetchCollectionTypeAccountOptions("collection"), enabled: isOpen });
   const accountOptions = accountsQuery.data ?? [];
   const audit = useModuleImportAudit("collection-type");
   const [importError, setImportError] = useState<string | null>(null);

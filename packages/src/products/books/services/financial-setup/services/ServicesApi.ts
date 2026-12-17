@@ -98,8 +98,11 @@ function mapApiService(service: ServiceMaintenanceResponseDto): Services {
     accountSetupMode: mapSetupModeFromApi(service.accountSetupMode),
     // A Sale of Service links a revenue account, a Purchase of Service an expense account.
     accountCoaId: service.revenueCoaId ?? service.expenseCoaId ?? "",
+    revenueCoaId: service.revenueCoaId ?? "",
     accountCode: service.revenueAccountCode ?? service.expenseAccountCode ?? "",
     accountTitle: service.revenueAccountTitle ?? service.expenseAccountTitle ?? "",
+    revenueAccountCode: service.revenueAccountCode ?? "",
+    revenueAccountTitle: service.revenueAccountTitle ?? "",
     isGeneratedRevenueAccount: service.isGeneratedRevenueAccount,
     createdBy: service.createdBy,
     createdAt: service.createdAt,
@@ -131,7 +134,7 @@ function toApiServicePayload(service: Services | ServicesFormValues): CreateServ
     description: service.description.trim(),
     status: mapStatusToApi(service.status),
     accountSetupMode: "EXISTING",
-    ...(serviceType === "PURCHASES" ? { expenseCoaId: service.accountCoaId } : { revenueCoaId: service.accountCoaId }),
+    ...(serviceType === "PURCHASES" ? { expenseCoaId: service.accountCoaId || service.revenueCoaId } : { revenueCoaId: service.accountCoaId || service.revenueCoaId }),
   };
 }
 

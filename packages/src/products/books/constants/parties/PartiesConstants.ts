@@ -521,6 +521,7 @@ export const PartyImportFieldOrder: PartyImportColumnId[] = [
 export const PartyImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const PartyImportDefaultColumnWidths: PartyImportColumnWidths = {
+  status: 140,
   partyCodeNo: 112,
   classification: 132,
   partyEntityType: 160,

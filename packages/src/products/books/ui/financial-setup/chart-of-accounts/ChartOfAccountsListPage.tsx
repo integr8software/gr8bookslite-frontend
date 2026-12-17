@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import type { ChartAccount } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
@@ -12,9 +11,9 @@ import { ChartOfAccountsStatisticCards } from "@gr8books/frontend/products/books
 import { ChartOfAccountsTable } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsTable";
 import { ChartOfAccountsSpotlightTutorial } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsSpotlightTutorial";
 import { useChartOfAccounts } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccounts";
+import { useChartAccountReplacement } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountReplacement";
 import { useMaintenanceAddDrawerSpotlight } from "@gr8books/frontend/products/books/hooks/useMaintenanceAddDrawerSpotlight";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
-import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -28,13 +27,7 @@ export function ChartOfAccountsListPage() {
   const [pendingStatusAccount, setPendingStatusAccount] = useState<ChartAccount | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isRestoreOpen, setIsRestoreOpen] = useState(false);
-  const [isRestoring, setIsRestoring] = useState(false);
-  const queryClient = useQueryClient();
-  const backupQuery = useQuery({
-    queryKey: ['chart-of-accounts-replacement', companyId],
-    queryFn: async () => (await ApiClient.get<{ backup: { id: string; createdAt: string } | null }>('/api/v1/financial-setup/chart-of-accounts/import/replacements/latest')).data.backup,
-    enabled: coa.permissions.canUpdate && companyId !== null,
-  });
+  const { backupQuery, restoreMutation } = useChartAccountReplacement(companyId, coa.permissions.canUpdate);
   useMaintenanceAddDrawerSpotlight(coa.openAddDrawer, coa.closeDrawer);
 
   function handleConfirmStatusChange() {
@@ -47,18 +40,13 @@ export function ChartOfAccountsListPage() {
   }
 
   async function restorePreviousChart() {
-    if (!backupQuery.data || isRestoring) return;
-    setIsRestoring(true);
+    if (!backupQuery.data || restoreMutation.isPending) return;
     try {
-      await ApiClient.post(`/api/v1/financial-setup/chart-of-accounts/import/replacements/${backupQuery.data.id}/restore`, {}, { timeout: 180000 });
-      await queryClient.invalidateQueries({ queryKey: ['maintenance', 'financial-management', 'chart-of-accounts'] });
-      await queryClient.invalidateQueries({ queryKey: ['chart-of-accounts-replacement'] });
+      await restoreMutation.mutateAsync(backupQuery.data.id);
       toast.success('Previous chart and linked setup records restored.');
       setIsRestoreOpen(false);
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Could not restore the previous chart.'));
-    } finally {
-      setIsRestoring(false);
     }
   }
 
@@ -69,6 +57,12 @@ export function ChartOfAccountsListPage() {
       {isImportOpen && <ChartsOfAccountsImportDialog isOpen onClose={() => setIsImportOpen(false)} />}
 
       <ChartOfAccountsStatisticCards flatAccounts={coa.flatAccounts} isLoading={coa.isLoading} />
+
+      {!coa.isLoading && accountOptions.length === 0 && (
+        <p className="rounded-md border border-darknavy/15 bg-white px-4 py-3 text-sm text-darknavy/70">
+          No chart accounts found. Add an account or import a chart to get started.
+        </p>
+      )}
 
       <ChartOfAccountsTable
         accounts={accountOptions}
@@ -102,6 +96,7 @@ export function ChartOfAccountsListPage() {
         showHierarchyGuides={coa.structureFilter !== "Without Submodules"}
         showParentColumn={false}
         onAddChild={coa.openAddDrawer}
+        onDelete={(account) => coa.deleteAccount(account.id)}
         onEdit={coa.openEditDrawer}
         onReorderAccount={coa.reorderAccount}
         onStatusChange={setPendingStatusAccount}
@@ -122,7 +117,7 @@ export function ChartOfAccountsListPage() {
       />
       <AppDialog
         isOpen={isRestoreOpen}
-        isPending={isRestoring}
+        isPending={restoreMutation.isPending}
         title="Restore previous Chart of Accounts?"
         description="This restores the chart and linked setup records saved before the latest import. Restore is blocked if new accounts or linked records were added afterward."
         confirmLabel="Restore chart"

@@ -65,7 +65,8 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
   const pageCount = Math.max(1, Math.ceil(rows.length / ChartPreviewPageSize));
   const safePage = Math.min(page, pageCount);
   const visibleRows = rows.slice((safePage - 1) * ChartPreviewPageSize, safePage * ChartPreviewPageSize);
-  const rowsWithProblems = problemsByRow.size;
+  // An edited row shows "Edited; checked on save", so it is not counted as still to fix (QA 2026-12-17).
+  const rowsWithProblems = [...problemsByRow.keys()].filter((row) => !editedRows.has(row)).length;
   const toggleProblemsOnly = (value: boolean) => {
     setProblemsOnly(value);
     setPage(1);

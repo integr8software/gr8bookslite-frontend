@@ -1158,14 +1158,18 @@ function validateImportedPartyAddresses(
         "Address line 1 is blank. You can complete it after import.",
       ];
     }
+    // Accounting Setup (QA 2026-12-17): an address the address list could not match keeps its text and is completed after import,
+    // like a blank one; the backend import stores a partial address without resolving it.
+    const missing = allowBlankAddress ? cellWarnings : cellErrors;
+    const suffix = allowBlankAddress ? " Not matched to the address list; you can complete it after import." : "";
     if (!address.barangay.trim()) {
-      cellErrors[fieldMap.barangay] = ["Barangay is required."];
+      missing[fieldMap.barangay] = [`Barangay is required.${suffix}`];
     }
     if (!address.cityMunicipality.trim()) {
-      cellErrors[fieldMap.cityMunicipality] = ["City/Municipality is required."];
+      missing[fieldMap.cityMunicipality] = [`City/Municipality is required.${suffix}`];
     }
     if (!address.province.trim()) {
-      cellErrors[fieldMap.province] = ["Province is required."];
+      missing[fieldMap.province] = [`Province is required.${suffix}`];
     }
   });
 }

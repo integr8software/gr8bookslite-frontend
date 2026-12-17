@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -132,8 +132,11 @@ export function AccountDefaultsForm({
     if (missingCount !== null) onMissingCountChange?.(missingCount);
   }, [missingCount, onMissingCountChange]);
   const canSuggestNew = isWizard && quickAdd.canAdd && Boolean(suggestedAccountIds) && accountsQuery.isSuccess && Boolean(rolesQuery.data);
+  // A ref, not the state, marks the request: a re-run before the state lands (React Strict Mode) would ask AI twice.
+  const askedNewSuggestions = useRef(false);
   useEffect(() => {
-    if (!canSuggestNew || newSuggestions !== null) return;
+    if (!canSuggestNew || newSuggestions !== null || askedNewSuggestions.current) return;
+    askedNewSuggestions.current = true;
     if (missingRoleKeys.length === 0) {
       setNewSuggestions([]);
       return;
@@ -145,7 +148,13 @@ export function AccountDefaultsForm({
     // Asked once per form; roles filled later only hide their suggestion.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canSuggestNew, newSuggestions]);
-  const openSuggestions = (newSuggestions ?? []).filter((item) => missingRoleKeys.includes(item.role));
+  // A posting account already set for another role is not offered again (QA 2026-12-17: AI gave Creditable Withholding Tax to CWVAT too).
+  const usedPostingIds = new Set(roles.filter((role) => role.postingAccount).map(valueFor).filter(Boolean));
+  const openSuggestions = (newSuggestions ?? []).filter(
+    (item) =>
+      missingRoleKeys.includes(item.role) &&
+      !(item.existingAccountId && usedPostingIds.has(item.existingAccountId) && roles.find((role) => roleKey(role) === item.role)?.postingAccount),
+  );
 
   async function applyNewSuggestion(item: NewAccountSuggestion) {
     if (item.existingAccountId) {

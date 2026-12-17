@@ -1,5 +1,9 @@
 "use client";
 
+import {
+	ModuleImportDefaultAcceptedFileExtensions,
+	ModuleImportDefaultAcceptedFileLabel,
+} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { AlertCircle } from "lucide-react";
 import { AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import {
@@ -9,8 +13,6 @@ import {
   ModuleImportSelectionColumnWidth,
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
-  CollectionTypeImportAcceptedFileExtensions,
-  CollectionTypeImportAcceptedFileLabel,
   CollectionTypeImportColumnHeaders,
   CollectionTypeImportFieldOrder,
   CollectionTypeImportPreviewColumnCount,
@@ -60,7 +62,7 @@ export function CollectionTypeImportDialog({
       onClose={onClose}
       actions={
         <ModuleImportHeaderActions
-          accept={CollectionTypeImportAcceptedFileExtensions}
+          accept={ModuleImportDefaultAcceptedFileExtensions}
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() => void downloadCollectionTypeImportTemplate()}
@@ -182,8 +184,8 @@ export function CollectionTypeImportDialog({
                       className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
                     >
                       <ModuleImportEmptyDropzone
-                        accept={CollectionTypeImportAcceptedFileExtensions}
-                        acceptedFileLabel={CollectionTypeImportAcceptedFileLabel}
+                        accept={ModuleImportDefaultAcceptedFileExtensions}
+                        acceptedFileLabel={ModuleImportDefaultAcceptedFileLabel}
                         disabled={Boolean(importDialog.progress)}
                         isParsing={importDialog.isParsing}
                         maxFileSizeLabel={AppMaxFileUploadSizeLabel}

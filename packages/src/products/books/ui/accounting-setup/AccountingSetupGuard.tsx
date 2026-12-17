@@ -9,9 +9,8 @@ import {
   useAccountingSetupStatus,
 } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupStatus";
 import { DashboardHref } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
-import { AccountingSetupLoading } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupLoading";
+import { MainLoadingScreen } from "@gr8books/frontend/shared/ui/feedback/MainLoadingScreen";
 
-/** Books needs a finished Chart of Accounts setup; until then Accounting Setup is the only page users can open. */
 export function AccountingSetupGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -19,7 +18,6 @@ export function AccountingSetupGuard({ children }: { children: ReactNode }) {
   const { data, isPending } = useAccountingSetupStatus();
   const onSetupPage = isAccountingSetupHref(pathname);
   const blocked = data !== undefined && data.status !== "COMPLETE" && !onSetupPage;
-  // A finished setup is never opened again (decision 2026-12-16): its page sends users to the dashboard.
   const setupDone = data?.status === "COMPLETE" && onSetupPage;
 
   useEffect(() => {
@@ -38,8 +36,8 @@ export function AccountingSetupGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  // While the status loads or the redirect runs, one placeholder shows: never the other page, never a blank screen.
-  // Without an active company there is no status to wait for, and the setup page shows its own placeholder.
-  if (blocked || setupDone || (companyId !== null && isPending && !onSetupPage)) return <AccountingSetupLoading />;
+  if (blocked) return <MainLoadingScreen message="Opening accounting setup..." />;
+  if (setupDone) return <MainLoadingScreen message="Opening your dashboard..." />;
+  if (companyId !== null && isPending && !onSetupPage) return <MainLoadingScreen />;
   return children;
 }

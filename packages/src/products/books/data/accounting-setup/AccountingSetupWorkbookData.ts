@@ -1,3 +1,5 @@
+import { ExcelWorkbookUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { WorkbookBlankCellValues } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
@@ -16,7 +18,7 @@ const cleanCell = (text: string) => {
 /** Reads every worksheet as text. A sheet's headers are its first filled row. */
 export async function readSetupWorkbook(file: File): Promise<WorkbookSheet[]> {
   if (file.size > AppMaxFileUploadSizeBytes) throw new Error(`Upload a file smaller than ${AppMaxFileUploadSizeLabel}.`);
-  if (!/\.xlsx$/i.test(file.name)) throw new Error("Upload an Excel .xlsx file.");
+  if (!isExcelWorkbookFileName(file.name)) throw new Error(ExcelWorkbookUnsupportedFileMessage);
 
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.default.Workbook();

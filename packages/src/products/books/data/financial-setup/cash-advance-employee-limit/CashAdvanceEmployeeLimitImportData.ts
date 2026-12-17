@@ -1,3 +1,5 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { CashAdvanceEmployeeLimitImportHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/cash-advance-employee-limit/CashAdvanceEmployeeLimitConstants";
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
@@ -12,7 +14,7 @@ export async function readCashAdvanceEmployeeLimitImportFile(file: File): Promis
     throw new Error(`File size must not exceed ${AppMaxFileUploadSizeLabel}.`);
   }
 
-  if (file.name.toLowerCase().endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(file.name)) {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     await workbook.xlsx.load(await file.arrayBuffer());
@@ -34,5 +36,5 @@ export async function readCashAdvanceEmployeeLimitImportFile(file: File): Promis
     return (await file.text()).replace(/^\uFEFF/, "");
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }

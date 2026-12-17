@@ -137,11 +137,7 @@ export const UnitOfMeasurementImportTemplateHeaders = [
 	"Quantity Type",
 ];
 
-export const UnitOfMeasurementImportAcceptedFileExtensions =
-	".xlsx,.csv,.tsv,.txt";
 
-export const UnitOfMeasurementImportAcceptedFileLabel =
-	".xlsx, .csv, .tsv, .txt";
 
 export const UnitOfMeasurementImportDefaultColumnIndexes: Record<
 	UnitOfMeasurementImportColumnId,

@@ -92,8 +92,6 @@ export const DisbursementTypeStatusOptions = [
 
 export const DisbursementTypeImportTemplateHeaders = ["Disbursement Type Name", "Account Code", "Description"];
 
-export const DisbursementTypeImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
-export const DisbursementTypeImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const DisbursementTypeImportDefaultColumnIndexes: Record<DisbursementTypeImportColumnId, number> = {
   disbursementTypeName: 0,

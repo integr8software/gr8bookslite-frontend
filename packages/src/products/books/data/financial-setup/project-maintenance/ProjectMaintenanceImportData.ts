@@ -1,3 +1,5 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { ProjectImportColumns } from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceImportConstants";
 import type { ProjectMaintenanceFormValues } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
@@ -34,7 +36,7 @@ export function parseProjectImportRows(rows: string[][], columns = ProjectImport
 
 export async function readProjectImportFile(file: File, columns = ProjectImportColumns) {
   if (file.size > AppMaxFileUploadSizeBytes) throw new Error(`Upload a file smaller than ${AppMaxFileUploadSizeLabel}.`);
-  if (/\.xlsx$/i.test(file.name)) {
+  if (isExcelWorkbookFileName(file.name)) {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     await workbook.xlsx.load(await file.arrayBuffer());
@@ -50,7 +52,7 @@ export async function readProjectImportFile(file: File, columns = ProjectImportC
     });
     return parseProjectImportRows(rows, columns);
   }
-  if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error("Upload an .xlsx, .csv, .tsv, or .txt file.");
+  if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error(ModuleImportUnsupportedFileMessage);
   return parseProjectImportRows(parseClipboardRows((await file.text()).replace(/^\uFEFF/, "")), columns);
 }
 

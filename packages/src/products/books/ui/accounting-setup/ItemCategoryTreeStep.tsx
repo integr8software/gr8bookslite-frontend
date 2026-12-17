@@ -1,3 +1,4 @@
+import { ExcelWorkbookAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Lock, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -106,7 +107,7 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
               {wizard.busy === "categories" ? "Reading your list..." : "Upload your list"}
               <input
                 type="file"
-                accept=".xlsx"
+                accept={ExcelWorkbookAcceptedFileExtensions}
                 className="sr-only"
                 disabled={Boolean(wizard.busy)}
                 onChange={(event) => {

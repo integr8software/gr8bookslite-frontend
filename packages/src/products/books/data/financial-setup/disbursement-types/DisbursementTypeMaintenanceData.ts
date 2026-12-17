@@ -1,3 +1,4 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
   DisbursementTypeImportDefaultColumnIndexes,
   DisbursementTypeImportMaxFileSizeBytes,
@@ -13,7 +14,7 @@ import type {
   DisbursementTypeType,
 } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 
 export function getDisbursementTypeTableMinWidthClassName(visibleColumnCount: number) {
   if (visibleColumnCount >= 7) return "min-w-[104rem]";
@@ -85,7 +86,7 @@ export async function downloadDisbursementTypeImportTemplate() {
 export async function readDisbursementTypeImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     return formatImportRowsAsText(await readImportXlsxRows(await file.arrayBuffer()));
   }
 
@@ -93,7 +94,7 @@ export async function readDisbursementTypeImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 export function parseDisbursementTypeImportText(text: string, startRowNumber = 1): DisbursementTypeImportPreviewRow[] {

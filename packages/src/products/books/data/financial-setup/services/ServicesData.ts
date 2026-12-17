@@ -11,12 +11,9 @@ import {
   ServicesImportTemplateHeaders,
   ServicesServiceTypeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/services/ServicesConstants";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { getModuleImportOptionValue, isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export const ServicesInitialFormValues: ServicesFormValues = {
@@ -132,7 +129,7 @@ export async function downloadServicesImportTemplate() {
 export async function readServicesImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     return formatImportRowsAsText(await readImportXlsxRows(await file.arrayBuffer()));
   }
 
@@ -140,7 +137,7 @@ export async function readServicesImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 export function parseServicesImportText(text: string, startRowNumber = 1): ServicesImportPreviewRow[] {

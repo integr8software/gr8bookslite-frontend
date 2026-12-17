@@ -1,8 +1,10 @@
 "use client";
 
 import {
-  PartyImportAcceptedFileExtensions,
-  PartyImportAcceptedFileLabel,
+	ModuleImportDefaultAcceptedFileExtensions,
+	ModuleImportDefaultAcceptedFileLabel,
+} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import {
   PartyImportColumnHeaders,
   PartyImportPreviewGridLabel,
 } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
@@ -70,7 +72,7 @@ export function PartiesImportDialog({
         </select>
       </label>
       <ModuleImportHeaderActions
-        accept={PartyImportAcceptedFileExtensions}
+        accept={ModuleImportDefaultAcceptedFileExtensions}
         disabled={Boolean(importDialog.progress)}
         isParsing={importDialog.isParsing}
         onDownloadTemplate={() => void downloadPartyImportTemplate(importDialog.fieldOrder)}
@@ -203,8 +205,8 @@ export function PartiesImportDialog({
                     className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
                   >
                     <ModuleImportEmptyDropzone
-                      accept={PartyImportAcceptedFileExtensions}
-                      acceptedFileLabel={PartyImportAcceptedFileLabel}
+                      accept={ModuleImportDefaultAcceptedFileExtensions}
+                      acceptedFileLabel={ModuleImportDefaultAcceptedFileLabel}
                       disabled={Boolean(importDialog.progress)}
                       isParsing={importDialog.isParsing}
                       maxFileSizeLabel={AppMaxFileUploadSizeLabel}

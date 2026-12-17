@@ -1,3 +1,5 @@
+import { ExcelWorkbookFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+
 export function formatFileSize(bytes: number) {
 	if (bytes < 1024) {
 		return `${bytes} B`;
@@ -24,3 +26,6 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 	const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
 	return new Blob([bytes], { type: mimeType });
 }
+
+export const isExcelWorkbookFileName = (fileName: string) =>
+	ExcelWorkbookFileExtensions.some((extension) => fileName.toLowerCase().endsWith(extension));

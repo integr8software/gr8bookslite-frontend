@@ -3,10 +3,7 @@ import {
   TermImportTemplateHeaders,
   PaymentTermsDatemodeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/payment-terms/PaymentTermsConstants";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import type {
   TermImportCellErrors,
   TermImportCellWarnings,
@@ -17,7 +14,7 @@ import type {
   PaymentTermsFormValues,
 } from "@gr8books/frontend/products/books/types/financial-setup/payment-terms/PaymentTermsTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export const PaymentTermsInitialFormValues: PaymentTermsFormValues = {
@@ -186,7 +183,7 @@ function createTermImportTemplateCsv() {
 export async function readTermImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const rows = await readTermImportXlsxRows(await file.arrayBuffer());
 
     return formatTermImportRowsAsText(rows);
@@ -196,7 +193,7 @@ export async function readTermImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 async function readTermImportXlsxRows(buffer: ArrayBuffer) {

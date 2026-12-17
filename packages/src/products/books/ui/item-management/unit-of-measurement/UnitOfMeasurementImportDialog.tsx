@@ -1,5 +1,9 @@
 "use client";
 
+import {
+	ModuleImportDefaultAcceptedFileExtensions,
+	ModuleImportDefaultAcceptedFileLabel,
+} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { AlertCircle } from "lucide-react";
 import { AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import {
@@ -9,8 +13,6 @@ import {
 	ModuleImportSelectionColumnWidth,
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
-	UnitOfMeasurementImportAcceptedFileExtensions,
-	UnitOfMeasurementImportAcceptedFileLabel,
 	UnitOfMeasurementImportColumnHeaders,
 	UnitOfMeasurementImportFieldOrder,
 	UnitOfMeasurementImportPreviewColumnCount,
@@ -57,7 +59,7 @@ export function UnitOfMeasurementImportDialog({
 			onClose={onClose}
 			actions={
 				<ModuleImportHeaderActions
-					accept={UnitOfMeasurementImportAcceptedFileExtensions}
+					accept={ModuleImportDefaultAcceptedFileExtensions}
 					disabled={Boolean(importDialog.progress)}
 					isParsing={importDialog.isParsing}
 					onDownloadTemplate={() =>
@@ -266,10 +268,10 @@ export function UnitOfMeasurementImportDialog({
 										>
 											<ModuleImportEmptyDropzone
 												accept={
-													UnitOfMeasurementImportAcceptedFileExtensions
+													ModuleImportDefaultAcceptedFileExtensions
 												}
 												acceptedFileLabel={
-													UnitOfMeasurementImportAcceptedFileLabel
+													ModuleImportDefaultAcceptedFileLabel
 												}
 												disabled={Boolean(
 													importDialog.progress,

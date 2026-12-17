@@ -9,14 +9,14 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
+import { suggestImportHeaderMapping } from "@gr8books/frontend/shared/data/imports/ImportHeaderMappingCore";
+import { normalizeProjectImportBudget, normalizeProjectImportStatus } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceImportNormalization";
 
-const normalizeHeader = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-function matchProjectColumn(header: string): ProjectImportColumnId | null {
-  const normalized = normalizeHeader(header);
-  return ProjectImportColumns.find((column) =>
-    [column.id, column.label, ...ProjectImportHeaderAliases[column.id]].some((alias) => normalizeHeader(alias) === normalized),
-  )?.id ?? null;
+export function suggestProjectImportColumns(headers: string[]): (ProjectImportColumnId | null)[] {
+  const labels = ProjectImportColumns.map((column) => column.label);
+  const aliases = Object.fromEntries(ProjectImportColumns.map((column) => [column.label, [column.id, ...ProjectImportHeaderAliases[column.id]]]));
+  return suggestImportHeaderMapping(headers, labels, aliases).map((label) =>
+    ProjectImportColumns.find((column) => column.label === label)?.id ?? null);
 }
 
 export function createProjectImportSource(rows: string[][]): ProjectImportSource {
@@ -24,13 +24,7 @@ export function createProjectImportSource(rows: string[][]): ProjectImportSource
   if (!nonempty.length) return { originalRows: [], headers: [], rows: [], mapping: [], hasHeader: true };
   const width = Math.max(...nonempty.map((row) => row.length));
   const headers = Array.from({ length: width }, (_, index) => nonempty[0][index]?.trim() || `Column ${index + 1}`);
-  const used = new Set<ProjectImportColumnId>();
-  const mapping = headers.map((header) => {
-    const field = matchProjectColumn(header);
-    if (!field || used.has(field)) return null;
-    used.add(field);
-    return field;
-  });
+  const mapping = suggestProjectImportColumns(headers);
   return { originalRows: nonempty, headers, rows: nonempty.slice(1), mapping, hasHeader: true };
 }
 
@@ -61,11 +55,8 @@ export function mapProjectImportSource(source: ProjectImportSource): ProjectMain
     source.mapping.forEach((field, index) => {
       if (field) values[field] = (row[index] ?? "").trim();
     });
-    values.status = !values.status || values.status.toLowerCase() === "active"
-      ? "Active"
-      : values.status.toLowerCase() === "inactive"
-        ? "Inactive"
-        : values.status;
+    values.status = normalizeProjectImportStatus(values.status);
+    values.projectBudget = normalizeProjectImportBudget(values.projectBudget);
     return values as ProjectMaintenanceFormValues;
   });
 }

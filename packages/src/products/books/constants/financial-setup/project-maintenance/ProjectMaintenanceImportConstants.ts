@@ -10,11 +10,11 @@ export const ProjectImportColumns: { id: ProjectImportColumnId; label: string }[
 export const ProjectImportPageSize = 20;
 
 export const ProjectImportHeaderAliases: Record<ProjectImportColumnId, string[]> = {
-  projectName: ["project name", "name of project", "project title", "title", "name"],
-  projectBudget: ["project budget", "budget", "budget amount", "amount", "estimated cost", "cost"],
-  address: ["address", "project address", "location", "project location", "site"],
-  description: ["description", "project description", "details", "notes", "remarks"],
-  status: ["status", "project status", "active status"],
+  projectName: ["project name", "name of project", "project title", "proj name", "proj title", "job name", "title", "name"],
+  projectBudget: ["project budget", "proj budget", "budget", "budget amount", "budget amt", "approved budget", "amount", "estimated cost", "cost"],
+  address: ["address", "project address", "proj address", "site address", "location", "project location", "project site", "site"],
+  description: ["description", "project description", "project details", "details", "notes", "remarks", "scope of work"],
+  status: ["status", "project status", "active status", "is active", "state"],
 };
 
 export const ProjectImportColumnWidths: Record<ProjectImportColumnId, number> = {

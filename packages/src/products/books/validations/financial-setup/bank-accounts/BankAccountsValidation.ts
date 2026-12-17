@@ -16,6 +16,7 @@ import type {
   BankAccountsFormErrors,
   BankAccountsFormValues,
 } from "@gr8books/frontend/products/books/types/financial-setup/bank-accounts/BankAccountsTypes";
+import { getBankImportAccountCodeError } from "@gr8books/frontend/products/books/validations/financial-setup/bank-accounts/BankImportAccountCodeValidation";
 
 const DigitsOnlyPattern = /^\d+$/;
 const BankAccountsAccountTypeSchema = z.enum(BankAccountsAccountTypeOptions);
@@ -49,7 +50,7 @@ const BankAccountsFormSchema = z
 
 const BankImportRowSchema = z
   .object({
-    accountCode: z.string().trim().min(1, "Account code is required."),
+    accountCode: z.string().trim(),
     bankName: z.string().trim().min(1, "Bank is required.").max(100, "Bank must be 100 characters or fewer."),
     branch: z.string().trim().max(100, "Branch must be 100 characters or fewer."),
     accountNumber: z.string().trim().max(100, "Account number must be 100 characters or fewer."),
@@ -57,8 +58,8 @@ const BankImportRowSchema = z
     currencyCode: z.string().trim().min(1, "Currency is required.").max(10, "Currency must be 10 characters or fewer."),
     currencyExchangeRate: BankAccountsExchangeRateSchema,
     isDefault: z.boolean(),
-    seriesStart: z.string().trim().min(1, "Series start is required.").max(50, "Series start must be 50 characters or fewer."),
-    seriesEnd: z.string().trim().min(1, "Series end is required.").max(50, "Series end must be 50 characters or fewer."),
+    seriesStart: z.string().trim().max(50, "Series start must be 50 characters or fewer."),
+    seriesEnd: z.string().trim().max(50, "Series end must be 50 characters or fewer."),
     seriesDigits: z.string().trim().min(1, "Series digits are required."),
     status: BankAccountsStatusSchema,
   })
@@ -74,7 +75,12 @@ export function validateBankAccountsForm(values: BankAccountsFormValues): BankAc
   return parsed.success ? {} : mapFormIssues(parsed.error.issues);
 }
 
-export function validateBankImportRows(rows: BankImportPreviewRow[], existingBanks: BankAccounts[]) {
+export function validateBankImportRows(
+  rows: BankImportPreviewRow[],
+  existingBanks: BankAccounts[],
+  activePostingCodes?: ReadonlySet<string>,
+  accountLookupFailed = false,
+) {
   const existingKeys = new Set(existingBanks.map(getBankKey));
   const importCounts = new Map<string, number>();
 
@@ -93,7 +99,11 @@ export function validateBankImportRows(rows: BankImportPreviewRow[], existingBan
     const key = getBankKey(values);
     const isBlank = isBlankBankImportRow(row);
     const parsed = isBlank ? null : BankImportRowSchema.safeParse(values);
-    const cellErrors = !parsed || parsed.success ? {} : mapImportIssues(parsed.error.issues);
+    const cellErrors: BankImportCellErrors = !parsed || parsed.success ? {} : mapImportIssues(parsed.error.issues);
+    if (!isBlank) {
+      const accountCodeError = getBankImportAccountCodeError(values.accountCode, activePostingCodes, accountLookupFailed);
+      if (accountCodeError) cellErrors.accountCode = [accountCodeError];
+    }
 
     if (!isBlank && existingKeys.has(key)) rowErrors.push("This bank account already exists.");
     if (!isBlank && (importCounts.get(key) ?? 0) > 1) rowErrors.push("Duplicate bank account in import.");

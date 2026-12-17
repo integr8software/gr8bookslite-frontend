@@ -521,11 +521,11 @@ export const PartyImportFieldOrder: PartyImportColumnId[] = [
 export const PartyImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const PartyImportDefaultColumnWidths: PartyImportColumnWidths = {
-  partyCodeNo: 150,
-  classification: 160,
-  partyEntityType: 240,
-  partyTypes: 180,
-  partyName: 240,
+  partyCodeNo: 112,
+  classification: 132,
+  partyEntityType: 160,
+  partyTypes: 132,
+  partyName: 380,
   tradeName: 220,
   honorific: 150,
   firstName: 180,
@@ -592,4 +592,8 @@ export const PartyImportBatchSize = 25;
 export const PartyImportMinFileSizeBytes = 1;
 export const PartyImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 
-export const PartyImportBasicFieldOrder: PartyImportColumnId[] = ["partyCodeNo", "classification", "partyEntityType", "partyTypes", "partyName", "tradeName", "tin", "contactPerson", "email", "contactNo"];
+// Identity and contact fields are available in Basic; Details adds addresses and accounting settings.
+export const PartyImportBasicFieldOrder: PartyImportColumnId[] = PartyImportFieldOrder.slice(0, 21);
+export const PartyImportBasicTemplateHeaders = PartyImportBasicFieldOrder.map(
+  (field) => PartyImportTemplateHeaders[PartyImportDefaultColumnIndexes[field] ?? 0],
+);

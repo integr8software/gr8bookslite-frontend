@@ -5,6 +5,7 @@ import {
   DisbursementTypeImportTemplateHeaders,
   DisbursementTypeTypeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/disbursement-types/DisbursementTypeConstants";
+import { getDisbursementTypeImportHeaderField } from "@gr8books/frontend/products/books/constants/financial-setup/disbursement-types/DisbursementTypeImportHeaderAliases";
 import type {
   DisbursementType,
   DisbursementTypeImportCellErrors,
@@ -14,6 +15,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 
 export function getDisbursementTypeTableMinWidthClassName(visibleColumnCount: number) {
   if (visibleColumnCount >= 7) return "min-w-[104rem]";
@@ -30,6 +32,8 @@ export function createBlankDisbursementTypeImportRow(rowNumber: number): Disburs
     rowNumber,
       disbursementType: {
         disbursementTypeName: "",
+        accountCode: "",
+        accountTitle: "",
         description: "",
         accountSetupMode: "Auto",
         expenseCoaId: "",
@@ -53,6 +57,12 @@ export function normalizeDisbursementTypeName(value: string) {
 }
 
 export function normalizeImportedDisbursementTypeCellValue(field: DisbursementTypeImportColumnId, value: string) {
+  const normalized = value.trim();
+  if (field === "status") {
+    if (!normalized) return "Active";
+    if (/^(active|yes|true|1)$/i.test(normalized)) return "Active";
+    if (/^(inactive|no|false|0)$/i.test(normalized)) return "Inactive";
+  }
   return value;
 }
 
@@ -63,7 +73,7 @@ export async function downloadDisbursementTypeImportTemplate() {
     const worksheet = workbook.addWorksheet("Disbursement Types");
 
     worksheet.addRow(DisbursementTypeImportTemplateHeaders);
-    worksheet.columns = [{ width: 30 }, { width: 42 }];
+    worksheet.columns = [{ width: 30 }, { width: 20 }, { width: 36 }, { width: 42 }, { width: 15 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
 
@@ -103,7 +113,9 @@ export function parseDisbursementTypeImportText(text: string, startRowNumber = 1
   if (rows.length === 0) return [];
 
   const headerIndexes = getDisbursementTypeImportHeaderIndexes(rows[0]);
-  const indexes = headerIndexes ?? DisbursementTypeImportDefaultColumnIndexes;
+  const indexes = headerIndexes ?? (rows[0].length <= 2
+    ? { disbursementTypeName: 0, description: 1 }
+    : DisbursementTypeImportDefaultColumnIndexes);
   const dataRows = headerIndexes ? rows.slice(1) : rows;
   const importBatchId = Date.now();
 
@@ -121,16 +133,18 @@ export function parseDisbursementTypeImportText(text: string, startRowNumber = 1
           disbursementTypeName: getImportedValue(row, indexes.disbursementTypeName),
           description: getImportedValue(row, indexes.description),
           accountSetupMode: "Auto",
+          accountCode: getImportedValue(row, indexes.accountCode),
+          accountTitle: getImportedValue(row, indexes.accountTitle),
           expenseCoaId: "",
           expenseParentCoaId: "",
-          status: "Active",
+          status: (normalizeImportedDisbursementTypeCellValue("status", getImportedValue(row, indexes.status)) || "Active") as "Active" | "Inactive",
           type: "EXPENSE",
         },
       };
     });
 }
 
-export function validateDisbursementTypeImportRows(rows: DisbursementTypeImportPreviewRow[], existingDisbursementTypes: DisbursementType[]) {
+export function validateDisbursementTypeImportRows(rows: DisbursementTypeImportPreviewRow[], existingDisbursementTypes: DisbursementType[], accounts: ModuleChartAccount[] = [], accountsReady = true) {
   const existingNames = new Map(
     existingDisbursementTypes.map((account) => [normalizeDisbursementTypeName(account.disbursementTypeName), account.disbursementTypeName]),
   );
@@ -151,6 +165,45 @@ export function validateDisbursementTypeImportRows(rows: DisbursementTypeImportP
     if (!row.disbursementType.disbursementTypeName.trim()) {
       cellErrors.disbursementTypeName = ["Disbursement type name is required."];
     }
+    if (row.disbursementType.disbursementTypeName.trim().length > 250) {
+      cellErrors.disbursementTypeName = [...(cellErrors.disbursementTypeName ?? []), "Disbursement type name must be 250 characters or fewer."];
+    }
+    if (row.disbursementType.description.trim().length > 500) {
+      cellErrors.description = ["Description must be 500 characters or fewer."];
+    }
+    const values = { ...row.disbursementType };
+    const normalizedCode = values.accountCode.trim().toLowerCase();
+    const normalizedTitle = values.accountTitle.trim().toLowerCase();
+    const byCode = normalizedCode ? accounts.find((account) => account.accountNumber.trim().toLowerCase() === normalizedCode) : undefined;
+    const titleMatches = normalizedTitle ? accounts.filter((account) => account.accountName.trim().toLowerCase() === normalizedTitle) : [];
+    const byTitle = byCode && titleMatches.some((account) => account.id === byCode.id) ? byCode : titleMatches[0];
+    if (accountsReady) {
+      if (!normalizedCode && !normalizedTitle) {
+        cellErrors.accountCode = ["Select an account from the maintained Chart of Accounts."];
+        cellErrors.accountTitle = ["Enter an Account Code or Account Title."];
+      } else {
+        if (normalizedCode && !byCode) cellErrors.accountCode = ["Account Code was not found in the maintained Chart of Accounts."];
+        if (normalizedTitle && !byTitle) cellErrors.accountTitle = ["Account Title was not found in the maintained Chart of Accounts."];
+        if (!normalizedCode && titleMatches.length > 1) cellErrors.accountTitle = ["Multiple accounts have this title. Enter Account Code to choose one."];
+        if (byCode && byTitle && byCode.id !== byTitle.id) {
+          cellErrors.accountCode = ["Account Code and Account Title refer to different accounts."];
+          cellErrors.accountTitle = ["Account Code and Account Title refer to different accounts."];
+        }
+        const account = byCode ?? byTitle;
+        if (account && !cellErrors.accountCode && !cellErrors.accountTitle) {
+          values.accountCode = account.accountNumber;
+          values.accountTitle = account.accountName;
+          values.accountSetupMode = "Existing";
+          values.expenseCoaId = account.id;
+          values.expenseParentCoaId = "";
+        }
+      }
+    } else {
+      cellErrors.accountTitle = ["Account suggestions are loading or unavailable."];
+    }
+    if (values.status !== "Active" && values.status !== "Inactive") {
+      cellErrors.status = ["Choose Active or Inactive status."];
+    }
 
     const existingName = existingNames.get(normalizedName);
 
@@ -162,7 +215,7 @@ export function validateDisbursementTypeImportRows(rows: DisbursementTypeImportP
       cellErrors.disbursementTypeName = [...(cellErrors.disbursementTypeName ?? []), "Duplicate name in import."];
     }
 
-    return { ...row, cellErrors };
+    return { ...row, disbursementType: values, cellErrors };
   });
 }
 
@@ -204,24 +257,12 @@ function getDisbursementTypeImportHeaderIndexes(row: string[]) {
   const indexes: Partial<Record<DisbursementTypeImportColumnId, number>> = {};
 
   row.forEach((cell, index) => {
-    const key = normalizeDisbursementTypeImportHeader(cell);
+    const key = getDisbursementTypeImportHeaderField(cell);
 
     if (key) indexes[key] = index;
   });
 
-  return Object.keys(indexes).length >= 2 ? indexes : null;
-}
-
-function normalizeDisbursementTypeImportHeader(value: string): DisbursementTypeImportColumnId | null {
-  const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-  if (["disbursementTypeName", "defaultname", "name"].includes(normalized)) {
-    return "disbursementTypeName";
-  }
-  if (["description", "remarks", "details"].includes(normalized)) {
-    return "description";
-  }
-  return null;
+  return Object.keys(indexes).length > 0 ? indexes : null;
 }
 
 function parseImportCsvRows(text: string) {

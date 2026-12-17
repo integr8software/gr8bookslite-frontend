@@ -9,6 +9,7 @@ import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/m
 import {
   createBlankResponsibilityCenterImportRow,
   isBlankResponsibilityCenterImportRow,
+  normalizeResponsibilityCenterImportStatus,
   parseResponsibilityCenterImportCells,
   parseResponsibilityCenterImportText,
   readResponsibilityCenterImportFile,
@@ -87,16 +88,16 @@ export function useResponsibilityCenterImportDialog({ centers, classifications, 
     setImportError(rows.length > unique.length ? `${rows.length - unique.length} duplicate rows skipped.` : null);
   }
 
-  async function handleFileUpload(file?: File) {
+  async function handleFileUpload(file?: File, originalFileName?: string) {
     if (!file || progress) return;
-    if (!file.size || file.size > AppMaxFileUploadSizeBytes) { setImportError("Choose a nonempty file within the upload size limit."); return; }
+    if (!file.size || file.size > AppMaxFileUploadSizeBytes) { const message = "Choose a nonempty file within the upload size limit."; setImportError(message); throw new Error(message); }
     setIsParsing(true);
     try {
       const rows = parseResponsibilityCenterImportText(await readResponsibilityCenterImportFile(file), previewRows.length + 1);
       if (!rows.length) throw new Error("No responsibility centers were found in the file.");
       appendRows(rows);
-      setSourceNames((names) => [...names, file.name]);
-    } catch (error) { setImportError(error instanceof Error ? error.message : "Could not read the file."); }
+      setSourceNames((names) => [...names, originalFileName ?? file.name]);
+    } catch (error) { setImportError(error instanceof Error ? error.message : "Could not read the file."); throw error; }
     finally { setIsParsing(false); }
   }
 
@@ -107,7 +108,7 @@ export function useResponsibilityCenterImportDialog({ centers, classifications, 
   }
 
   function updatePreviewCell(rowId: string, field: ResponsibilityCenterImportField, value: string) {
-    setPreviewRows((rows) => rows.map((row) => row.id === rowId ? { ...row, values: { ...row.values, [field]: value } } : row));
+    setPreviewRows((rows) => rows.map((row) => row.id === rowId ? { ...row, values: { ...row.values, [field]: field === "status" ? normalizeResponsibilityCenterImportStatus(value) : value } } : row));
     setPristineRowIds((current) => { const next = new Set(current); next.delete(rowId); return next; });
     setImportError(null);
   }
@@ -135,7 +136,7 @@ export function useResponsibilityCenterImportDialog({ centers, classifications, 
         const values = { ...row.values };
         pastedRow.forEach((value, columnOffset) => {
           const target = previewFields[startColumn + columnOffset];
-          if (target) values[target] = value;
+          if (target) values[target] = target === "status" ? normalizeResponsibilityCenterImportStatus(value) : value;
         });
         next[index] = { ...row, values };
       });
@@ -177,7 +178,7 @@ export function useResponsibilityCenterImportDialog({ centers, classifications, 
       setPristineRowIds(new Set()); setImportError("Fix or remove invalid rows before importing. No rows were imported."); release(); return;
     }
     if (!rows.length || progress || isParsing) { setImportError("Select at least one valid row to import."); release(); return; }
-    const importedKeys = new Set(centers.flatMap((center) => [center.code.trim().toLowerCase(), center.name.trim().toLowerCase()]));
+    const importedKeys = new Set(centers.filter((center) => center.status === "Active").flatMap((center) => [center.id, center.code.trim().toLowerCase(), center.name.trim().toLowerCase()]));
     for (const row of rows) {
       const parent = row.values.parent.trim().toLowerCase();
       if (parent && !importedKeys.has(parent)) {
@@ -185,8 +186,10 @@ export function useResponsibilityCenterImportDialog({ centers, classifications, 
         release();
         return;
       }
-      if (row.values.code.trim()) importedKeys.add(row.values.code.trim().toLowerCase());
-      importedKeys.add(row.values.name.trim().toLowerCase());
+      if (row.values.status === "Active") {
+        if (row.values.code.trim()) importedKeys.add(row.values.code.trim().toLowerCase());
+        importedKeys.add(row.values.name.trim().toLowerCase());
+      }
     }
     setProgress({ imported: 0, total: rows.length }); setImportError(null);
     const savedIds = new Set<string>();

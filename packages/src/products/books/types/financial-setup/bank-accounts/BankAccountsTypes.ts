@@ -242,6 +242,7 @@ export type BankAccountsImportDialogProps = {
 export type BankImportRowProps = {
   fields: BankImportColumnId[];
   row: BankImportPreviewRow;
+  stickyLeftByField: Partial<Record<BankImportColumnId, number>>;
   selected: boolean;
   disabled: boolean;
   onToggle: (rowId: string, selected: boolean) => void;

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import {
+  CashAdvanceTypeCashDisbursementMethodName,
   CashAdvanceTypeImportDefaultColumnWidths,
   CashAdvanceTypeImportFieldOrder,
 } from "@gr8books/frontend/products/books/constants/financial-setup/cash-advance-types/CashAdvanceTypeConstants";
@@ -27,6 +28,7 @@ import type {
   CashAdvanceTypeImportMode,
   CashAdvanceTypeImportPreviewRow,
   CashAdvanceTypeImportProgress,
+  CashAdvanceTypeImportValues,
 } from "@gr8books/frontend/products/books/types/financial-setup/cash-advance-types/CashAdvanceTypeTypes";
 import {
   cashAdvanceTypeImportRowHasErrors,
@@ -85,6 +87,16 @@ export function useCashAdvanceTypeImportDialog({
   const visibleRows = displayedRows.slice((safePreviewPage - 1) * PageSize, safePreviewPage * PageSize);
   const importTableWidth = ModuleImportFixedColumnsWidth + CashAdvanceTypeImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
 
+  function withSelectionDefaults(values: CashAdvanceTypeImportValues): CashAdvanceTypeImportValues {
+    return {
+      ...values,
+      liquidationTerm: values.liquidationTerm || [...lookups.terms].sort((first, second) => first.name.localeCompare(second.name, undefined, { numeric: true, sensitivity: "base" }))[0]?.name || "",
+      dueDateBasis: values.dueDateBasis || "CASH_RELEASE",
+      defaultPaymentMethod: values.defaultPaymentMethod || CashAdvanceTypeCashDisbursementMethodName,
+      status: values.status || "ACTIVE",
+    };
+  }
+
   function markTouched(rowId: string) {
     setPristineManualRowIds((current) => {
       if (!current.has(rowId)) return current;
@@ -112,7 +124,8 @@ export function useCashAdvanceTypeImportDialog({
 
   function appendImportText(text: string) {
     try {
-      const parsedRows = parseCashAdvanceTypeImportText(text, getNextCashAdvanceTypeImportRowNumber(previewRows));
+      const parsedRows = parseCashAdvanceTypeImportText(text, getNextCashAdvanceTypeImportRowNumber(previewRows))
+        .map((row) => ({ ...row, values: withSelectionDefaults(row.values) }));
       const { rows: uniqueRows, skippedCount } = removeDuplicateCashAdvanceTypeImportRows(parsedRows, previewRows);
       const nextRows = renumberCashAdvanceTypeImportRows([...previewRows, ...uniqueRows]);
 
@@ -133,7 +146,8 @@ export function useCashAdvanceTypeImportDialog({
   }
 
   function addBlankRow() {
-    const blankRow = createBlankCashAdvanceTypeImportRow(getNextCashAdvanceTypeImportRowNumber(previewRows));
+    const blank = createBlankCashAdvanceTypeImportRow(getNextCashAdvanceTypeImportRowNumber(previewRows));
+    const blankRow = { ...blank, values: withSelectionDefaults(blank.values) };
     const nextRows = [...previewRows, blankRow];
 
     setPreviewRows(nextRows);
@@ -200,27 +214,39 @@ export function useCashAdvanceTypeImportDialog({
       }
     }
 
-    setPreviewRows((rows) =>
-      rows.map((row) =>
-        row.id === rowId ? { ...row, values: { ...row.values, [field]: normalizeCashAdvanceTypeImportCellValue(field, value) } } : row,
-      ),
-    );
+    setPreviewRows((rows) => rows.map((row) => {
+      if (row.id !== rowId) return row;
+      const nextValues = { ...row.values, [field]: normalizeCashAdvanceTypeImportCellValue(field, value) };
+      if (field === "accountCode" || field === "accountTitle") {
+        const normalized = normalizeCashAdvanceTypeImportName(value);
+        const matches = lookups.advanceAccounts.filter((account) =>
+          normalizeCashAdvanceTypeImportName(field === "accountCode" ? account.code : account.name) === normalized);
+        const match = matches.length === 1 ? matches[0] : null;
+        nextValues[field === "accountCode" ? "accountTitle" : "accountCode"] = match
+          ? field === "accountCode" ? match.name : match.code
+          : "";
+      }
+      return { ...row, values: withSelectionDefaults(nextValues) };
+    }));
     setImportError(null);
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) return;
     const sizeError = validateCashAdvanceTypeImportFileSize(file);
     if (sizeError) {
       setImportError(sizeError);
-      return;
+      throw new Error(sizeError);
     }
 
     setIsParsing(true);
     try {
-      appendImportText(await readCashAdvanceTypeImportFileText(file));
+      const text = await readCashAdvanceTypeImportFileText(file);
+      if (!parseCashAdvanceTypeImportText(text).length) throw new Error("No Cash Advance Type rows were found.");
+      appendImportText(text);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported Cash Advance Types."));
+      throw error;
     } finally {
       setIsParsing(false);
     }
@@ -267,7 +293,7 @@ export function useCashAdvanceTypeImportDialog({
         }
         if (originalName) seenNames.delete(originalName);
         if (normalizedName) seenNames.add(normalizedName);
-        nextRows[targetIndex] = { ...targetRow, values: nextValues };
+        nextRows[targetIndex] = { ...targetRow, values: withSelectionDefaults(nextValues) };
       });
 
       if (skippedCount > 0) setImportError(`${skippedCount} duplicate ${skippedCount === 1 ? "row was" : "rows were"} skipped.`);

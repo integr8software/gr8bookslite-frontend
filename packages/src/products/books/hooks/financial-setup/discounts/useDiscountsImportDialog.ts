@@ -237,25 +237,27 @@ export function useDiscountsImportDialog({
     setImportError(null);
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) return;
 
     const sizeError = validateImportFileSize(file);
 
     if (sizeError) {
       setImportError(sizeError);
-      return;
+      throw new Error(sizeError);
     }
 
     setIsParsing(true);
 
     try {
       const text = await readDiscountImportFileText(file);
+      if (!parseDiscountImportText(text).length) throw new Error("No discount rows were found.");
 
       previewImportText(text, true);
-      audit.setFileName(file.name);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported discounts."));
+      throw error;
     } finally {
       setIsParsing(false);
     }
@@ -480,6 +482,8 @@ function updateDiscountImportField(discount: Discount, field: DiscountImportColu
       return { ...discount, name: normalizedValue };
     case "type":
       return { ...discount, type: normalizedValue as Discount["type"] };
+    case "status":
+      return { ...discount, status: normalizedValue as Discount["status"] };
     default:
       return discount;
   }

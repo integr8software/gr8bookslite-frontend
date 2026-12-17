@@ -221,7 +221,7 @@ export type CollectionTypeTableRowProps = {
   onViewCollectionType?: (account: CollectionType) => void;
 };
 
-export type CollectionTypeImportColumnId = "collectionTypeName" | "description" | "type";
+export type CollectionTypeImportColumnId = "collectionTypeName" | "accountCode" | "accountTitle" | "description" | "type" | "status";
 
 export type CollectionTypeImportColumnHeader = {
   className: string;
@@ -239,7 +239,7 @@ export type CollectionTypeImportPreviewRow = {
   id: string;
   rowErrors: string[];
   rowNumber: number;
-  collectionType: CollectionTypeFormValues;
+  collectionType: CollectionTypeFormValues & { accountCode: string; accountTitle: string };
 };
 
 export type CollectionTypeImportProgress = {

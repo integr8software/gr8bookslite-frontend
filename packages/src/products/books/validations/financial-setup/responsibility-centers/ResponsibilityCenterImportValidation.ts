@@ -9,6 +9,8 @@ import type {
   ResponsibilityCenterTypeOption,
 } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import { isBlankResponsibilityCenterImportRow } from "@gr8books/frontend/products/books/data/financial-setup/responsibility-centers/ResponsibilityCenterImportData";
+import { normalizeCodeWithHyphens } from "@gr8books/frontend/shared/utils/string.util";
+import { getResponsibilityCenterImportTypeError, resolveResponsibilityCenterClassification, resolveResponsibilityCenterType, responsibilityCenterTypeDisplayName } from "@gr8books/frontend/products/books/validations/financial-setup/responsibility-centers/ResponsibilityCenterImportLookup";
 
 const ImportValuesSchema = z.object({
   code: z.string().trim().max(50, "Code must be 50 characters or fewer."),
@@ -21,17 +23,8 @@ const ImportValuesSchema = z.object({
   description: z.string().trim().max(500, "Description must be 500 characters or fewer."),
 });
 
-const key = (value: string) => value.trim().toLowerCase();
-
-export function resolveResponsibilityCenterClassification(value: string, classifications: ResponsibilityCenterClassification[]) {
-  return classifications.find((classification) => classification.status === "ACTIVE" &&
-    (key(classification.name) === key(value) || key(classification.code) === key(value)));
-}
-
-export function resolveResponsibilityCenterType(value: string, classificationId: string, types: ResponsibilityCenterTypeOption[]) {
-  return types.find((type) => type.status === "ACTIVE" && type.classificationId === classificationId &&
-    (key(type.name) === key(value) || key(type.codePrefix) === key(value)));
-}
+const key = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+const codeKey = (value: string) => normalizeCodeWithHyphens(value, { case: "upper" });
 
 export function validateResponsibilityCenterImportRows(
   rows: ResponsibilityCenterImportRow[],
@@ -39,16 +32,16 @@ export function validateResponsibilityCenterImportRows(
   classifications: ResponsibilityCenterClassification[],
   types: ResponsibilityCenterTypeOption[],
 ): ResponsibilityCenterImportRow[] {
-  const existingCodes = new Set(centers.map((center) => key(center.code)).filter(Boolean));
+  const existingCodes = new Set(centers.map((center) => codeKey(center.code)).filter(Boolean));
   const existingNames = new Set(centers.map((center) => key(center.name)));
   const codes = new Map<string, number>();
   const names = new Map<string, number>();
   rows.forEach(({ values }) => {
-    if (key(values.code)) codes.set(key(values.code), (codes.get(key(values.code)) ?? 0) + 1);
+    if (codeKey(values.code)) codes.set(codeKey(values.code), (codes.get(codeKey(values.code)) ?? 0) + 1);
     if (key(values.name)) names.set(key(values.name), (names.get(key(values.name)) ?? 0) + 1);
   });
 
-  return rows.map((row, index) => {
+  const validated = rows.map((row, index) => {
     if (isBlankResponsibilityCenterImportRow(row.values)) return { ...row, cellErrors: {}, rowErrors: [] };
     const cellErrors: ResponsibilityCenterImportRow["cellErrors"] = {};
     const parsed = ImportValuesSchema.safeParse(row.values);
@@ -60,19 +53,36 @@ export function validateResponsibilityCenterImportRows(
     const classification = resolveResponsibilityCenterClassification(values.classification, classifications);
     const type = classification && resolveResponsibilityCenterType(values.type, classification.id, types);
     if (values.classification.trim() && !classification) cellErrors.classification = ["Choose an active classification."];
-    if (values.type.trim() && classification && !type) cellErrors.type = ["Choose an active type in this classification."];
-    if (key(values.code) && (existingCodes.has(key(values.code)) || (codes.get(key(values.code)) ?? 0) > 1))
+    if (values.type.trim() && classification && !type) {
+      cellErrors.type = [getResponsibilityCenterImportTypeError(values.type, classification, classifications, types)];
+    }
+    if (codeKey(values.code) && (existingCodes.has(codeKey(values.code)) || (codes.get(codeKey(values.code)) ?? 0) > 1))
       cellErrors.code = ["Code already exists."];
     if (key(values.name) && (existingNames.has(key(values.name)) || (names.get(key(values.name)) ?? 0) > 1))
       cellErrors.name = ["Name already exists."];
     if (values.parent.trim()) {
-      const parent = centers.find((center) => key(center.code) === key(values.parent) || key(center.name) === key(values.parent));
-      const priorRow = rows.slice(0, index).find((candidate) => key(candidate.values.code) === key(values.parent) || key(candidate.values.name) === key(values.parent));
+      const parent = centers.find((center) => center.id === values.parent.trim() || codeKey(center.code) === codeKey(values.parent) || key(center.name) === key(values.parent));
+      const priorRow = rows.slice(0, index).find((candidate) => codeKey(candidate.values.code) === codeKey(values.parent) || key(candidate.values.name) === key(values.parent));
       if (!parent && !priorRow) cellErrors.parent = ["Parent must exist or appear in an earlier import row."];
-      if (key(values.parent) === key(values.code) || key(values.parent) === key(values.name)) cellErrors.parent = ["A center cannot be its own parent."];
+      if (parent?.status === "Inactive" || priorRow?.values.status === "Inactive") cellErrors.parent = ["Choose an active parent center, as in Add Responsibility Center."];
+      if ((values.code.trim() && codeKey(values.parent) === codeKey(values.code)) || key(values.parent) === key(values.name)) cellErrors.parent = ["A center cannot be its own parent."];
     }
-    return { ...row, cellErrors, rowErrors: [] };
+    return { ...row, values: {
+      ...values,
+      classification: classification?.name ?? values.classification,
+      type: type ? responsibilityCenterTypeDisplayName(type) : values.type,
+    }, cellErrors, rowErrors: Object.entries(cellErrors).flatMap(([field, messages]) =>
+      (messages ?? []).map((message) => `${field === "parent" ? "Parent Center" : field.charAt(0).toUpperCase() + field.slice(1)}: ${message}`)) };
   });
+  return validated.reduce<ResponsibilityCenterImportRow[]>((result, row, index) => {
+    if (!row.values.parent.trim() || row.cellErrors.parent?.length) return [...result, row];
+    const priorIndex = rows.slice(0, index).findIndex((candidate) =>
+      (candidate.values.code.trim() && codeKey(candidate.values.code) === codeKey(row.values.parent)) ||
+      key(candidate.values.name) === key(row.values.parent));
+    if (priorIndex < 0 || !result[priorIndex].rowErrors.length) return [...result, row];
+    const message = "Parent Center must be a valid earlier import row.";
+    return [...result, { ...row, cellErrors: { ...row.cellErrors, parent: [message] }, rowErrors: [...row.rowErrors, message] }];
+  }, []);
 }
 
 export function toResponsibilityCenterImportFormValues(
@@ -85,9 +95,10 @@ export function toResponsibilityCenterImportFormValues(
   const type = classification && resolveResponsibilityCenterType(values.type, classification.id, types);
   if (!classification || !type) throw new Error(`Invalid classification or type for ${values.name}.`);
   const parent = values.parent.trim()
-    ? centers.find((center) => key(center.code) === key(values.parent) || key(center.name) === key(values.parent))
+    ? centers.find((center) => center.id === values.parent.trim() || codeKey(center.code) === codeKey(values.parent) || key(center.name) === key(values.parent))
     : undefined;
   if (values.parent.trim() && !parent) throw new Error(`Parent center ${values.parent} must be imported first.`);
+  if (parent?.status === "Inactive") throw new Error(`Parent center ${values.parent} must be active.`);
   return {
     code: values.code.trim(),
     name: values.name.trim(),

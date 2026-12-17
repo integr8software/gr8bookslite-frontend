@@ -1,6 +1,10 @@
-import { ChartAccountImportFields, type ChartAccountImportField } from '@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartsOfAccountsImportConstants';
+import { ChartAccountImportFields, ChartAccountImportHeaderAliases, type ChartAccountImportField } from '@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartsOfAccountsImportConstants';
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from '@gr8books/frontend/shared/constants/app/AppConstants';
 import { parseClipboardRows } from '@gr8books/frontend/shared/utils/clipboard.util';
+import { suggestImportHeaderMapping } from '@gr8books/frontend/shared/data/imports/ImportHeaderMappingCore';
+import { inferChartAccountImportLevels, inferChartAccountImportParents, normalizeChartAccountImportLevel, uniqueChartAccountImportRows } from '@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartAccountImportHierarchy';
+import { carryForwardChartAccountImportTypes, normalizeChartAccountImportName, normalizeChartAccountImportStatementSection, normalizeChartAccountImportType } from '@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartAccountImportValueNormalization';
+import { downloadBlob } from '@gr8books/frontend/shared/services/export/ModuleTableExportDownload';
 
 export type ChartAccountImportRow = Record<ChartAccountImportField, string>;
 export type ChartAccountImportSource = {
@@ -12,34 +16,26 @@ export type ChartAccountImportSource = {
   assistance: 'ai' | 'rules';
 };
 
-const aliases: Partial<Record<ChartAccountImportField, string[]>> = {
-  accountName: ['title', 'name', 'account title'],
-  sourceAccountCode: ['account code', 'account number', 'code', 'old account code'],
-  accountLevel: ['level', 'hierarchy level'],
-  parentAccount: ['parent', 'parent code', 'parent account code', 'parent account name'],
-  accountType: ['type', 'classification'],
-  normalBalance: ['normal balance', 'nature', 'debit credit'],
-  statementSection: ['financial statement', 'report section'],
-  status: ['account status'],
-  isPostingAccount: ['allow posting', 'is posting account'],
-  showInReports: ['show total', 'reporting'],
-  currency: ['currency code'],
-  currencyExchangeRate: ['exchange rate'],
-};
 const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export function suggestChartAccountImportMapping(headers: string[]): (ChartAccountImportField | null)[] {
+  const labels = ChartAccountImportFields.map((field) => field.label);
+  const aliases = Object.fromEntries(ChartAccountImportFields.map((field) => [field.label, [field.id, ...(ChartAccountImportHeaderAliases[field.id] ?? [])]]));
+  return suggestImportHeaderMapping(headers, labels, aliases).map((label) =>
+    ChartAccountImportFields.find((field) => field.label === label)?.id ?? null);
+}
+
+export function downloadChartAccountImportTemplate() {
+  const headers = ChartAccountImportFields.map((field) => `"${field.label.replaceAll('"', '""')}"`).join(',');
+  downloadBlob(new Blob([`${headers}\n`], { type: 'text/csv;charset=utf-8' }), 'chart-of-accounts-import-template.csv');
+}
 
 export function createChartAccountImportSource(rows: string[][]): ChartAccountImportSource {
   const originalRows = rows.filter((row) => row.some((cell) => cell?.trim()));
   if (!originalRows.length) throw new Error('No account rows were found.');
   const width = Math.max(...originalRows.map((row) => row.length));
   const headers = Array.from({ length: width }, (_, index) => originalRows[0][index]?.trim() || `Column ${index + 1}`);
-  const used = new Set<ChartAccountImportField>();
-  const mapping = headers.map((header) => {
-    const field = ChartAccountImportFields.find((candidate) => [candidate.id, candidate.label, ...(aliases[candidate.id] ?? [])].some((alias) => normalize(alias) === normalize(header)))?.id ?? null;
-    if (!field || used.has(field)) return null;
-    used.add(field);
-    return field;
-  });
+  const mapping = suggestChartAccountImportMapping(headers);
   return { originalRows, headers, rows: originalRows.slice(1), mapping, hasHeader: true, assistance: 'rules' };
 }
 
@@ -50,29 +46,35 @@ export function setChartAccountImportHeader(source: ChartAccountImportSource, ha
 }
 
 export function mapChartAccountImportSource(source: ChartAccountImportSource): ChartAccountImportRow[] {
-  return source.rows.filter((row) => row.some((cell) => cell?.trim())).map((cells) => {
+  const mapped = source.rows.filter((row) => row.some((cell) => cell?.trim())).map((cells) => {
     const row = Object.fromEntries(ChartAccountImportFields.map((field) => [field.id, ''])) as ChartAccountImportRow;
     source.mapping.forEach((field, index) => { if (field) row[field] = cells[index]?.trim() ?? ''; });
-    const level = normalize(row.accountLevel);
-    row.accountLevel = ({ major: 'MAJOR', majoraccount: 'MAJOR', sub1: 'SUB1', subaccount1: 'SUB1', sub2: 'SUB2', subaccount2: 'SUB2', sub3: 'SUB3', subaccount3: 'SUB3', specific: 'SPECIFIC', specificaccount: 'SPECIFIC' } as Record<string, string>)[level] ?? row.accountLevel.toUpperCase();
-    const type = normalize(row.accountType);
-    row.accountType = ({ assets: 'ASSET', asset: 'ASSET', liabilities: 'LIABILITY', liability: 'LIABILITY', equity: 'EQUITY', revenue: 'REVENUE', income: 'REVENUE', expenses: 'EXPENSE', expense: 'EXPENSE' } as Record<string, string>)[type] ?? row.accountType.toUpperCase();
+    row.accountName = normalizeChartAccountImportName(row.accountName);
+    row.accountLevel = normalizeChartAccountImportLevel(row.accountLevel);
+    row.accountType = normalizeChartAccountImportType(row.accountType);
     row.normalBalance = row.normalBalance.trim().toUpperCase();
-    const section = normalize(row.statementSection);
-    row.statementSection = section === 'balancesheet' ? 'Balance Sheet' : section === 'incomestatement' ? 'Income Statement' : row.statementSection;
+    row.statementSection = normalizeChartAccountImportStatementSection(row.statementSection);
     row.status = normalize(row.status) === 'inactive' ? 'Inactive' : normalize(row.status) === 'active' ? 'Active' : row.status;
     for (const field of ['isPostingAccount', 'showInReports'] as const) {
       if (/^(true|1|yes)$/i.test(row[field])) row[field] = 'Yes';
       else if (/^(false|0|no)$/i.test(row[field])) row[field] = 'No';
     }
-    const bankType = normalize(row.bankAccountType);
-    row.bankAccountType = ({ checking: 'Checking', savings: 'Savings', current: 'Current', timedeposit: 'Time Deposit', creditcard: 'Credit Card' } as Record<string, string>)[bankType] ?? row.bankAccountType;
+    if (/^posting$/i.test(row.isPostingAccount)) row.isPostingAccount = 'Yes';
+    if (/^grouping$/i.test(row.isPostingAccount)) row.isPostingAccount = 'No';
     row.status ||= 'Active';
-    row.isPostingAccount ||= row.accountLevel.toUpperCase() === 'SPECIFIC' ? 'Yes' : 'No';
     row.showInReports ||= 'Yes';
-    row.currency ||= 'PHP';
     return row;
   });
+  const unique = uniqueChartAccountImportRows(mapped);
+  const defaulted = carryForwardChartAccountImportTypes(unique).map((row) => ({
+    ...row,
+    normalBalance: row.normalBalance || (row.accountType ? ['ASSET', 'EXPENSE'].includes(row.accountType) ? 'DEBIT' : 'CREDIT' : ''),
+    statementSection: row.statementSection || (row.accountType ? ['REVENUE', 'EXPENSE'].includes(row.accountType) ? 'Income Statement' : 'Balance Sheet' : ''),
+  }));
+  return inferChartAccountImportParents(inferChartAccountImportLevels(defaulted)).map((row) => ({
+    ...row,
+    isPostingAccount: row.isPostingAccount || (row.accountLevel === 'SPECIFIC' ? 'Yes' : 'No'),
+  }));
 }
 
 export async function readChartAccountImportFile(file: File): Promise<ChartAccountImportSource> {

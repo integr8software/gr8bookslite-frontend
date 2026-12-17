@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CashAdvanceTypeImportFieldOrder,
   CashAdvanceTypeImportDueDateBasisValues,
   CashAdvanceTypeImportStatusValues,
 } from "@gr8books/frontend/products/books/constants/financial-setup/cash-advance-types/CashAdvanceTypeConstants";
@@ -10,6 +11,7 @@ import {
 } from "@gr8books/frontend/products/books/data/financial-setup/cash-advance-types/CashAdvanceTypeImportData";
 import type {
   CashAdvanceTypeImportColumnId,
+  CashAdvanceTypeImportLookups,
   CashAdvanceTypeImportPreviewRow,
 } from "@gr8books/frontend/products/books/types/financial-setup/cash-advance-types/CashAdvanceTypeTypes";
 import { cashAdvanceTypeImportRowHasErrors } from "@gr8books/frontend/products/books/validations/financial-setup/cash-advance-types/CashAdvanceTypeImportValidation";
@@ -23,7 +25,8 @@ import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-ta
 export function CashAdvanceTypeImportPreviewTableRow({
   row,
   isSelected,
-  advanceAccountOptions,
+  accountOptions,
+  frozenLefts,
   termOptions,
   paymentMethodOptions,
   onUpdateCell,
@@ -33,8 +36,8 @@ export function CashAdvanceTypeImportPreviewTableRow({
 }: {
   row: CashAdvanceTypeImportPreviewRow;
   isSelected: boolean;
-  /** Term names, with "" first for "no term". */
-  advanceAccountOptions: readonly string[];
+  accountOptions: CashAdvanceTypeImportLookups["advanceAccounts"];
+  frozenLefts: { code: number; name: number; description: number };
   termOptions: readonly string[];
   /** Disbursement Method names ("Cash", then Payment Types), with "" first for "no default". */
   paymentMethodOptions: readonly string[];
@@ -69,13 +72,13 @@ export function CashAdvanceTypeImportPreviewTableRow({
           </div>
         </td>
         <ModuleImportRowNumberCell rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
-        <td className="px-3 py-2 align-middle">
+        <td className={joinClasses("sticky z-20 px-3 py-2 align-middle", rowBackground)} style={{ left: frozenLefts.code }}>
           <ModuleImportEditableCell {...cellProps("code")} />
         </td>
-        <td className="px-3 py-2 align-middle">
+        <td className={joinClasses("sticky z-20 px-3 py-2 align-middle", rowBackground)} style={{ left: frozenLefts.name }}>
           <ModuleImportEditableCell {...cellProps("name")} />
         </td>
-        <td className="px-3 py-2 align-middle">
+        <td className={joinClasses("sticky z-20 px-3 py-2 align-middle", rowBackground)} style={{ left: frozenLefts.description }}>
           <ModuleImportEditableCell {...cellProps("description")} />
         </td>
         <td className="px-3 py-2 align-middle">
@@ -110,14 +113,17 @@ export function CashAdvanceTypeImportPreviewTableRow({
           />
         </td>
         <td className="px-3 py-2 align-middle">
-          <ModuleImportEditableSelect {...cellProps("advanceAccount")} options={advanceAccountOptions} />
+          <ModuleImportEditableCell {...cellProps("accountCode")} suggestions={accountOptions.map((account) => ({ value: account.code, label: `${account.code} — ${account.name}` }))} />
+        </td>
+        <td className="px-3 py-2 align-middle">
+          <ModuleImportEditableCell {...cellProps("accountTitle")} suggestions={accountOptions.map((account) => ({ value: account.name, label: `${account.name} — ${account.code}` }))} />
         </td>
       </tr>
       {row.rowErrors.length > 0 ? (
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td colSpan={9} className="px-3 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={CashAdvanceTypeImportFieldOrder.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>

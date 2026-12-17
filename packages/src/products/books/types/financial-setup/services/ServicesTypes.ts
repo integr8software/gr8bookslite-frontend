@@ -186,7 +186,7 @@ export type ServicesCellContentProps = {
   onViewService: (service: Services) => void;
 };
 
-export type ServicesImportColumnId = "serviceName" | "serviceType" | "description" | "accountSetupMode" | "revenueCoaId";
+export type ServicesImportColumnId = "serviceName" | "serviceType" | "description" | "accountCode" | "accountTitle" | "status";
 
 export type ServicesImportColumnHeader = {
   className: string;
@@ -204,7 +204,7 @@ export type ServicesImportPreviewRow = {
   id: string;
   rowErrors: string[];
   rowNumber: number;
-  service: ServicesFormValues;
+  service: ServicesFormValues & { accountCode: string; accountTitle: string };
 };
 
 export type ServicesImportProgress = {

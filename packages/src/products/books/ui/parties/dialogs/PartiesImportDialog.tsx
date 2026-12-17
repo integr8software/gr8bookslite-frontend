@@ -1,5 +1,10 @@
 "use client";
 
+import { PartyImportBasicTemplateHeaders, PartyImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { PartyImportHeaderAliases } from "@gr8books/frontend/products/books/constants/parties/PartyImportHeaderAliases";
+import { useImportHeaderMapping } from "@gr8books/frontend/shared/hooks/module/useImportHeaderMapping";
+import { ImportHeaderMappingFooter, ImportHeaderMappingPanel, ImportPreviewHeading } from "@gr8books/frontend/shared/ui/modules/imports/ImportHeaderMappingPanel";
+
 import {
   PartyImportAcceptedFileExtensions,
   PartyImportAcceptedFileLabel,
@@ -41,16 +46,23 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
     onImportParties,
   });
 
+  const headerMapping = useImportHeaderMapping({
+    moduleKey: "party-management",
+    fields: importDialog.fieldMode === "basic" ? PartyImportBasicTemplateHeaders : PartyImportTemplateHeaders,
+    aliases: PartyImportHeaderAliases,
+    isOpen,
+    onBackToMapping: importDialog.resetImportState,
+    onMappedFile: (file, originalName) => importDialog.handleFileUpload(file, originalName),
+  });
   return (
     <ModuleImportDialog
       isOpen={isOpen}
       isBusy={Boolean(importDialog.progress)}
       title="Import Parties"
       titleId="party-management-import-title"
-      description="Upload a template, paste spreadsheet rows into the grid, or focus a column header and paste its Excel cells. Review validation before importing."
+      description="Choose Basic or Details, paste or upload spreadsheet rows, map headers, then validate and preview before importing."
       onClose={onClose}
-      actions={
-        <div className="flex flex-wrap items-center gap-3">
+      actions={headerMapping.isMapping ? null : (<div className="flex flex-wrap items-center gap-3">
           <ModuleDataEntryColumnSettingsButton
             columns={importDialog.columnOptions}
             menuZIndex={150}
@@ -63,16 +75,14 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
             disabled={Boolean(importDialog.progress)}
             isParsing={importDialog.isParsing}
             onDownloadTemplate={() => void downloadPartyImportTemplate(importDialog.fieldOrder)}
-            onFileSelect={(file) => void importDialog.handleFileUpload(file)}
+            onFileSelect={(file) => void headerMapping.openFile(file)}
           />
-        </div>
-      }
+        </div>)}
       progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
-      footer={
-        <ModuleImportFooter
-          canImportAllRows={importDialog.canImportAllRows}
-          canImportAllValid={importDialog.canImportAllValid}
-          canImportSelectedValid={importDialog.canImportSelectedValid}
+      footer={headerMapping.isMapping ? <ImportHeaderMappingFooter mapping={headerMapping} onCancel={onClose} importLabel="Import Parties" /> : (<ModuleImportFooter
+          canImportAllRows={!headerMapping.isMapping && importDialog.canImportAllRows}
+          canImportAllValid={!headerMapping.isMapping && importDialog.canImportAllValid}
+          canImportSelectedValid={!headerMapping.isMapping && importDialog.canImportSelectedValid}
           importLabel="Import Parties"
           importMode={importDialog.importMode}
           isBusy={Boolean(importDialog.progress)}
@@ -81,14 +91,34 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
           totalRowsCount={importDialog.validatedRows.length}
           validRowsCount={importDialog.validRows.length}
           onCancel={onClose}
+          onBackToMapping={headerMapping.canGoBack ? headerMapping.backToMapping : undefined}
           onImport={(mode) => void importDialog.handleImport(mode)}
-          onReset={importDialog.resetImportState}
+          onReset={() => { importDialog.resetImportState(); headerMapping.reset(); }}
           onSetImportMode={importDialog.setImportSelection}
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((isOpen) => !isOpen)}
-        />
-      }
+        />)}
     >
+      <ImportHeaderMappingPanel
+        mapping={headerMapping}
+        headerContent={
+          <fieldset className="flex flex-wrap items-center gap-3 rounded-md border border-darknavy/10 bg-offwhite px-3 py-2 text-xs">
+            <legend className="sr-only">Import field selection</legend>
+            <span className="font-semibold">Import fields</span>
+            <label className="flex cursor-pointer items-center gap-1.5">
+              <input type="radio" name="party-import-fields" value="basic" checked={importDialog.fieldMode === "basic"} disabled={headerMapping.isBusy} onChange={() => importDialog.setImportFieldMode("basic")} />
+              Basic and contact information
+            </label>
+            <label className="flex cursor-pointer items-center gap-1.5">
+              <input type="radio" name="party-import-fields" value="details" checked={importDialog.fieldMode === "details"} disabled={headerMapping.isBusy} onChange={() => importDialog.setImportFieldMode("details")} />
+              Details (all fields)
+            </label>
+          </fieldset>
+        }
+      />
+      <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
       <div className="flex h-full min-h-0 flex-col gap-3">
+        <ImportPreviewHeading title="Parties" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
+        <p className="text-xs text-darknavy/65">Blank Party Entity values for non-individual Vendors or Customers default to Other. You can change them in the grid.</p>
         {importDialog.importError ? (
           <div className="flex gap-2 rounded-md border border-coralpink/25 bg-coralpink/8 px-3 py-2 text-sm font-medium text-coralpink">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -103,7 +133,7 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
           }}
           onDrop={(event) => {
             event.preventDefault();
-            if (!importDialog.progress) void importDialog.handleFileUpload(event.dataTransfer.files[0]);
+            if (!importDialog.progress) void headerMapping.openFile(event.dataTransfer.files[0]);
           }}
           onPaste={(event) => {
             if (!isPartyImportGridPasteTarget(event.target)) {
@@ -114,15 +144,15 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
 
             if (text.trim()) {
               event.preventDefault();
-              importDialog.pasteIntoPreviewGrid(text);
+              headerMapping.setPasteText(text);
             }
           }}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm outline-none transition focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/10"
+          className="module-import-reference-preview flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-darknavy/15 bg-white shadow-sm outline-none transition focus:border-skyblue/45 focus:ring-4 focus:ring-skyblue/10"
           aria-label={PartyImportPreviewGridLabel}
         >
           <div className="min-h-36 flex-1 overflow-auto">
             <table
-              className="module-import-preview-table table-fixed text-left text-sm text-darknavy"
+              className="module-import-preview-table party-import-preview-table table-fixed text-left text-sm text-darknavy"
               style={{ width: `max(100%, ${importDialog.importTableWidth}px)` }}
             >
               <colgroup>
@@ -155,8 +185,8 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
                   {importDialog.fieldOrder.map((field) => PartyImportColumnHeaders.find((column) => column.id === field)!).map((column) => (
                     <ModuleImportResizableColumnHeader
                       key={column.id}
-                      className={column.className}
-                      left={column.id === importDialog.fieldOrder[0] ? ModuleImportFixedColumnsWidth : undefined}
+                      className={`${column.className} ${column.id === "partyCodeNo" || column.id === "partyName" ? "z-[35]" : ""}`}
+                      left={column.id === "partyCodeNo" ? ModuleImportFixedColumnsWidth : column.id === "partyName" ? ModuleImportFixedColumnsWidth + importDialog.columnWidths.partyCodeNo : undefined}
                       width={importDialog.columnWidths[column.id]}
                       onResize={(width) => importDialog.updateColumnWidth(column.id, width)}
                       onPaste={(text) => importDialog.pasteIntoPreviewColumn(column.id, text)}
@@ -173,6 +203,7 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
                       key={row.id}
                       row={row}
                       fields={importDialog.fieldOrder}
+                      partyCodeWidth={importDialog.columnWidths.partyCodeNo}
                       isSelected={importDialog.selectedRowIds.has(row.id)}
                       onUpdateCell={importDialog.updatePreviewCell}
                       onPasteCell={importDialog.pasteIntoPreviewCell}
@@ -192,7 +223,7 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
                         disabled={Boolean(importDialog.progress)}
                         isParsing={importDialog.isParsing}
                         maxFileSizeLabel={AppMaxFileUploadSizeLabel}
-                        onFileSelect={(file) => void importDialog.handleFileUpload(file)}
+                        onFileSelect={(file) => void headerMapping.openFile(file)}
                       />
                     </td>
                   </tr>
@@ -215,6 +246,7 @@ export function PartiesImportDialog({ existingParties, isOpen, onClose, onImport
           />
         </div>
       </div>
+    </div>
     </ModuleImportDialog>
   );
 }

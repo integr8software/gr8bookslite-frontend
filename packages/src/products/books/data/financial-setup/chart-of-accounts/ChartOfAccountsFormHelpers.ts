@@ -17,9 +17,9 @@ export function getAvailableAccountLevels(accounts: ChartAccount[], parentAccoun
 
   switch (parentAccount?.accountLevel) {
     case "MAJOR":
-      return ["SUB1"];
+      return ["SUB1", "SUB2", "SUB3", "SPECIFIC"];
     case "SUB1":
-      return ["SUB2", "SPECIFIC"];
+      return ["SUB2", "SUB3", "SPECIFIC"];
     case "SUB2":
       return ["SUB3", "SPECIFIC"];
     case "SUB3":

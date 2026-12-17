@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
@@ -39,12 +40,16 @@ import type {
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { fetchServicesAccountOptions } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesApi";
 
 export function useServicesImportDialog({
   existingServices,
+  isOpen,
   onClose,
   onImportServices,
-}: Pick<ServicesImportDialogProps, "existingServices" | "onClose" | "onImportServices">) {
+}: Pick<ServicesImportDialogProps, "existingServices" | "isOpen" | "onClose" | "onImportServices">) {
+  const accountOptionsQuery = useQuery({ queryKey: ["services-import-account-options"], queryFn: fetchServicesAccountOptions, enabled: isOpen });
+  const accountOptions = accountOptionsQuery.data ?? [];
   const audit = useModuleImportAudit("services-maintenance");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -58,8 +63,8 @@ export function useServicesImportDialog({
   const [columnWidths, setColumnWidths] = useState<ServicesImportColumnWidths>(ServicesImportDefaultColumnWidths);
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set());
   const validatedRows = useMemo(
-    () => validateServicesImportRows(previewRows, existingServices),
-    [existingServices, previewRows],
+    () => validateServicesImportRows(previewRows, existingServices, accountOptions, accountOptionsQuery.isSuccess),
+    [existingServices, previewRows, accountOptions, accountOptionsQuery.isSuccess],
   );
   const displayedRows = useMemo(
     () => validatedRows.map((row) => (pristineManualRowIds.has(row.id) ? { ...row, cellErrors: {}, rowErrors: [] } : row)),
@@ -75,7 +80,7 @@ export function useServicesImportDialog({
     (safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize,
     safePreviewPage * ModuleImportDefaultPreviewPageSize,
   );
-  const isBusy = Boolean(progress) || isParsing;
+  const isBusy = Boolean(progress) || isParsing || accountOptionsQuery.isLoading;
   const canImportAllRows = validatedRows.length > 0 && !isBusy;
   const canImportAllValid = validRows.length > 0 && !isBusy;
   const canImportSelectedValid = validSelectedRows.length > 0 && !isBusy;
@@ -125,13 +130,13 @@ export function useServicesImportDialog({
     );
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) return;
     const sizeError = validateServicesImportFileSize(file);
 
     if (sizeError) {
       setImportError(sizeError);
-      return;
+      throw new Error(sizeError);
     }
 
     setIsParsing(true);
@@ -140,9 +145,10 @@ export function useServicesImportDialog({
       const rows = parseServicesImportText(text, getNextServicesImportRowNumber(previewRows));
       if (rows.length === 0) throw new Error("No service rows were found.");
       appendRows(rows);
-      audit.setFileName(file.name);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported services."));
+      throw error;
     } finally {
       setIsParsing(false);
     }
@@ -159,6 +165,11 @@ export function useServicesImportDialog({
   }
 
   function updatePreviewCell(rowId: string, field: ServicesImportColumnId, value: string) {
+    const normalized = normalizeImportedServicesCellValue(field, value);
+    const titleMatches = field === "accountTitle" ? accountOptions.filter((account) => account.accountName.trim().toLowerCase() === normalized.trim().toLowerCase()) : [];
+    const account = field === "accountCode"
+      ? accountOptions.find((option) => option.accountNumber.trim().toLowerCase() === normalized.trim().toLowerCase() || option.id === normalized.trim())
+      : field === "accountTitle" && titleMatches.length === 1 ? titleMatches[0] : undefined;
     setPristineManualRowIds((current) => {
       if (!current.has(rowId)) return current;
       const next = new Set(current);
@@ -172,7 +183,8 @@ export function useServicesImportDialog({
               ...row,
               service: {
                 ...row.service,
-                [field]: normalizeImportedServicesCellValue(field, value) as never,
+                [field]: normalized as never,
+                ...(account ? { accountCode: account.accountNumber, accountTitle: account.accountName, revenueCoaId: account.id, accountSetupMode: "Existing" as const } : field === "accountCode" || field === "accountTitle" ? { [field === "accountCode" ? "accountTitle" : "accountCode"]: "", revenueCoaId: "", accountSetupMode: "Auto" as const } : {}),
               },
             }
           : row,
@@ -306,7 +318,7 @@ export function useServicesImportDialog({
     try {
       for (let index = 0; index < rowsToImport.length; index += ModuleImportDefaultBatchSize) {
         const batch = rowsToImport.slice(index, index + ModuleImportDefaultBatchSize);
-        await onImportServices(batch.map((row) => row.service));
+        await onImportServices(batch.map((row) => ({ serviceName: row.service.serviceName, serviceType: row.service.serviceType, description: row.service.description, status: row.service.status, accountSetupMode: row.service.accountSetupMode, revenueCoaId: row.service.revenueCoaId, expenseParentCoaId: "" })));
         importedCount += batch.length;
         setProgress({
           imported: Math.min(index + batch.length, rowsToImport.length),
@@ -334,6 +346,7 @@ export function useServicesImportDialog({
   }
 
   return {
+    accountOptions,
     addBlankRow,
     canImportAllRows,
     canImportAllValid,

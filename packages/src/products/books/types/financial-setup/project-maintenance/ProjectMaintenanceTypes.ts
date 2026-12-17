@@ -162,6 +162,7 @@ export type ProjectImportColumnId = Exclude<keyof ProjectMaintenanceFormValues, 
 export type ProjectImportMode = "all-rows" | "all-valid" | "selected-valid";
 export type ProjectImportRow = ProjectMaintenanceFormValues & { id: string };
 export type ProjectImportSource = {
+  fileName?: string;
   assistance?: "ai" | "rules";
   originalRows: string[][];
   headers: string[];

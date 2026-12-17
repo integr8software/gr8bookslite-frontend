@@ -233,16 +233,17 @@ export type DisbursementTypeTableRowProps = {
   onViewDisbursementType?: (account: DisbursementType) => void;
 };
 
-export type DisbursementTypeImportColumnId = "disbursementTypeName" | "description";
+export type DisbursementTypeImportColumnId = "disbursementTypeName" | "accountCode" | "accountTitle" | "description" | "status";
+export type DisbursementTypeImportPreviewColumnId = DisbursementTypeImportColumnId;
 
 export type DisbursementTypeImportColumnHeader = {
   className: string;
-  id: DisbursementTypeImportColumnId;
+  id: DisbursementTypeImportPreviewColumnId;
   label: string;
   stickyLeft?: number;
 };
 
-export type DisbursementTypeImportColumnWidths = Record<DisbursementTypeImportColumnId, number>;
+export type DisbursementTypeImportColumnWidths = Record<DisbursementTypeImportPreviewColumnId, number>;
 
 export type DisbursementTypeImportCellErrors = Partial<Record<DisbursementTypeImportColumnId, string[]>>;
 
@@ -251,7 +252,7 @@ export type DisbursementTypeImportPreviewRow = {
   id: string;
   rowErrors: string[];
   rowNumber: number;
-  disbursementType: DisbursementTypeFormValues;
+  disbursementType: DisbursementTypeFormValues & { accountCode: string; accountTitle: string };
 };
 
 export type DisbursementTypeImportProgress = {

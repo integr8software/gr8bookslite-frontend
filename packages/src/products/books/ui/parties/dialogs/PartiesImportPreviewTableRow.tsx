@@ -3,11 +3,12 @@
 import {
   PartyClassificationOptions,
   PartyImportBillingAddressRole,
+  PartyImportColumnHeaders,
   PartyImportDefaultAddressRole,
   PartyImportDeliveryAddressRole,
-  PartyImportFieldOrder,
   PartyImportHomeAddressRole,
 } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
+import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { partyImportRowHasErrors } from "@gr8books/frontend/products/books/data/parties/PartiesData";
 import type {
   PartyImportColumnId,
@@ -22,14 +23,16 @@ import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-ta
 
 export function PartiesImportPreviewTableRow({
   row,
-  fields = PartyImportFieldOrder,
+  fields,
+  partyCodeWidth,
   isSelected,
   onUpdateCell,
   onPasteCell,
   onMoveRow,
   onToggleSelected,
 }: {
-  fields?: PartyImportColumnId[];
+  fields: PartyImportColumnId[];
+  partyCodeWidth: number;
   row: PartyImportPreviewRow;
   isSelected: boolean;
   onUpdateCell: (rowId: string, field: PartyImportColumnId, value: string) => void;
@@ -38,10 +41,17 @@ export function PartiesImportPreviewTableRow({
   onMoveRow: (sourceRowId: string, targetRowId: string, position: "before" | "after") => void;
 }) {
   const stickyCellBackground = isSelected ? "bg-skyblue/10" : partyImportRowHasErrors(row) ? "bg-coralpink/[0.025]" : "bg-white";
+  const issueMessages = [
+    ...row.rowErrors,
+    ...Object.entries(row.cellErrors).flatMap(([field, messages]) => {
+      const label = PartyImportColumnHeaders.find((column) => column.id === field)?.label ?? field;
+      return (messages ?? []).map((message) => `${label}: ${message}`);
+    }),
+  ];
 
   return (
     <>
-      <tr className={isSelected ? "bg-skyblue/10" : partyImportRowHasErrors(row) ? "bg-coralpink/[0.025]" : undefined}>
+      <tr data-selected={isSelected || undefined} data-invalid={partyImportRowHasErrors(row) || undefined} className={isSelected ? "bg-skyblue/10" : partyImportRowHasErrors(row) ? "bg-coralpink/[0.025]" : undefined}>
         <td className={joinClasses("module-import-selection-column sticky left-0 z-20 text-center", stickyCellBackground)}>
           <div className="flex items-center justify-center">
             <input
@@ -60,9 +70,10 @@ export function PartiesImportPreviewTableRow({
             key={field}
             className={joinClasses(
               "px-3 py-2 align-middle",
-              field === fields[0] && "module-import-first-data-column sticky z-10",
-              field === fields[0] && stickyCellBackground,
+              (field === "partyCodeNo" || field === "partyName") && "module-import-frozen-data-column sticky z-10",
+              (field === "partyCodeNo" || field === "partyName") && stickyCellBackground,
             )}
+            style={field === "partyCodeNo" ? { left: ModuleImportFixedColumnsWidth } : field === "partyName" ? { left: ModuleImportFixedColumnsWidth + partyCodeWidth } : undefined}
           >
             {field === "classification" ? (
               <ModuleImportEditableSelect
@@ -79,12 +90,12 @@ export function PartiesImportPreviewTableRow({
           </td>
         ))}
       </tr>
-      {row.rowErrors.length > 0 ? (
+      {issueMessages.length > 0 ? (
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
-          <td />
-          <td />
-          <td colSpan={fields.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
-            {row.rowErrors.join(" ")}
+          <td colSpan={fields.length + 2} className="px-3 pb-2 text-xs font-semibold text-coralpink">
+            <div className="sticky left-2 max-w-[950px] whitespace-normal">
+              {issueMessages.join(" · ")}
+            </div>
           </td>
         </tr>
       ) : null}

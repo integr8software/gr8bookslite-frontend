@@ -167,7 +167,7 @@ export type PaymentTermsTableFiltersProps = {
   onStatusFilterChange: (value: PaymentTermsStatusFilter) => void;
 };
 
-export type TermImportColumnId = "name" | "datemode" | "period";
+export type TermImportColumnId = "name" | "datemode" | "period" | "description" | "status";
 
 export type TermImportColumnHeader = {
   className: string;

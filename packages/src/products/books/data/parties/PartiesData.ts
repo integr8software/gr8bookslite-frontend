@@ -23,6 +23,7 @@ import {
   normalizePartyTypesForClassification,
 } from "@gr8books/frontend/products/books/data/parties/PartiesAddressData";
 import type { PartyAddressRole } from "@gr8books/frontend/products/books/data/parties/PartiesAddressData";
+import { getPartyImportEntityDefault } from "@gr8books/frontend/products/books/data/parties/PartyImportEntityDefault";
 import type {
   PartyAddress,
   PartyClassification,
@@ -628,8 +629,9 @@ export async function downloadPartyImportTemplate(fields?: PartyImportColumnId[]
     const worksheet = workbook.addWorksheet("Parties");
 
     worksheet.addRow(headers);
-    for (let rowNumber = 2; rowNumber <= 101; rowNumber += 1) {
-      worksheet.getCell(`B${rowNumber}`).dataValidation = {
+    const classificationColumn = headers.indexOf("Classification") + 1;
+    for (let rowNumber = 2; classificationColumn > 0 && rowNumber <= 101; rowNumber += 1) {
+      worksheet.getRow(rowNumber).getCell(classificationColumn).dataValidation = {
         allowBlank: false,
         formulae: [`"${PartyClassificationOptions.join(",")}"`],
         showErrorMessage: true,
@@ -741,10 +743,10 @@ function createPartyImportPreviewRow(
   );
   const partyTypes = normalizeImportedPartyTypes(getImportedPartyValue(row, indexes.partyTypes));
   const normalizedPartyTypes = normalizePartyTypesForClassification(partyTypes, classification);
-  const partyEntityType = normalizeImportedPartyEntityType(
-    getImportedPartyValue(row, indexes.partyEntityType),
-    classification,
-  );
+  const importedEntityType = getImportedPartyValue(row, indexes.partyEntityType);
+  const partyEntityType = importedEntityType.trim()
+    ? normalizeImportedPartyEntityType(importedEntityType, classification)
+    : getPartyImportEntityDefault(classification, normalizedPartyTypes);
   const accountingAccounts = applyPartyDefaultAccountingAccounts(
     {
       customerAdvanceAccount: getImportedPartyValue(row, indexes.customerAdvanceAccount),
@@ -899,6 +901,7 @@ function getImportedPartyAddressByRole(
 export function validatePartyImportRows(
   rows: PartyImportPreviewRow[],
   existingPartyIdentities: ReturnType<typeof createExistingPartyIdentityMap>,
+  fieldMode: "basic" | "details" = "details",
 ) {
   const importedCodeCounts = new Map<string, number>();
   const importedNameCounts = new Map<string, number>();
@@ -1048,7 +1051,7 @@ export function validatePartyImportRows(
       ];
     }
 
-    validateImportedPartyAddresses(row.party, cellErrors, cellWarnings);
+    if (fieldMode === "details") validateImportedPartyAddresses(row.party, cellErrors, cellWarnings);
 
     return { ...row, cellErrors, cellWarnings, rowErrors };
   });

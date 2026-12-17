@@ -11,6 +11,7 @@ import type {
   ResponsibilityCenterTypeOption,
 } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
+import { getFinancialSetupImportHeaderField, ResponsibilityCenterImportHeaderAliases } from "@gr8books/frontend/products/books/constants/financial-setup/FinancialSetupImportAliases";
 
 export function createBlankResponsibilityCenterImportRow(rowNumber: number): ResponsibilityCenterImportRow {
   return {
@@ -31,11 +32,18 @@ export function parseResponsibilityCenterImportText(text: string, startRowNumber
     const preview = createBlankResponsibilityCenterImportRow(startRowNumber + index);
     const values = { ...preview.values };
     ResponsibilityCenterImportFields.forEach((field, fieldIndex) => {
-      values[field] = cells[headerMap?.[field] ?? fieldIndex]?.trim() ?? "";
+      const columnIndex = headerMap ? headerMap[field] : fieldIndex;
+      values[field] = typeof columnIndex === "number" ? cells[columnIndex]?.trim() ?? "" : "";
     });
-    values.status ||= "Active";
+    values.status = normalizeResponsibilityCenterImportStatus(values.status);
     return { ...preview, values };
   });
+}
+
+export function normalizeResponsibilityCenterImportStatus(value: string) {
+  if (!value.trim() || /^(active|yes|true|1)$/i.test(value.trim())) return "Active";
+  if (/^(inactive|no|false|0)$/i.test(value.trim())) return "Inactive";
+  return value;
 }
 
 export function parseResponsibilityCenterImportCells(text: string): string[][] {
@@ -63,9 +71,7 @@ export function parseResponsibilityCenterImportCells(text: string): string[][] {
 function getHeaderMap(row: string[]): Partial<Record<ResponsibilityCenterImportField, number>> | null {
   const map: Partial<Record<ResponsibilityCenterImportField, number>> = {};
   row.forEach((cell, index) => {
-    const normalized = cell.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const field = ResponsibilityCenterImportFields.find((candidate, fieldIndex) =>
-      normalized === candidate || normalized === ResponsibilityCenterImportHeaders[fieldIndex].toLowerCase().replace(/[^a-z0-9]/g, ""));
+    const field = getFinancialSetupImportHeaderField(cell, ResponsibilityCenterImportHeaders, ResponsibilityCenterImportFields, ResponsibilityCenterImportHeaderAliases);
     if (field) map[field] = index;
   });
   return map.name !== undefined && Object.keys(map).length >= 2 ? map : null;

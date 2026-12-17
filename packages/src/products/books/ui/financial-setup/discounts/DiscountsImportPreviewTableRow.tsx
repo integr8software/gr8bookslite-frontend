@@ -103,6 +103,9 @@ export function DiscountsImportPreviewTableRow({
             onPaste={(text) => onPasteCell(row.id, "amount", text)}
           />
         </td>
+        <td className="px-3 py-2 align-middle">
+          <ModuleImportEditableSelect value={row.discount.status} errors={row.cellErrors.status} options={["Active", "Inactive"]} onChange={(value) => onUpdateCell(row.id, "status", value)} onPaste={(text) => onPasteCell(row.id, "status", text)} />
+        </td>
         </ModuleImportPreviewRowCells>
       </tr>
       {row.rowErrors.length > 0 ? (

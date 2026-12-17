@@ -97,25 +97,31 @@ export const CollectionTypeStatusOptions = [
   CollectionTypeStatuses.Inactive,
 ] as const satisfies readonly CollectionTypeStatus[];
 
-export const CollectionTypeImportTemplateHeaders = ["Collection Type Name", "Description", "Type"];
+export const CollectionTypeImportTemplateHeaders = ["Collection Type Name", "Account Code", "Account Title", "Description", "Type", "Status"];
 
 export const CollectionTypeImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
 export const CollectionTypeImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const CollectionTypeImportDefaultColumnIndexes: Record<CollectionTypeImportColumnId, number> = {
   collectionTypeName: 0,
-  description: 1,
-  type: 2,
+  accountCode: 1,
+  accountTitle: 2,
+  description: 3,
+  type: 4,
+  status: 5,
 };
 
-export const CollectionTypeImportFieldOrder: CollectionTypeImportColumnId[] = [CollectionTypeNameColumnId, "description", "type"];
+export const CollectionTypeImportFieldOrder: CollectionTypeImportColumnId[] = [CollectionTypeNameColumnId, "accountCode", "accountTitle", "description", "type", "status"];
 
 export const CollectionTypeImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const CollectionTypeImportDefaultColumnWidths: CollectionTypeImportColumnWidths = {
   collectionTypeName: 240,
+  accountCode: 170,
+  accountTitle: 280,
   description: 280,
   type: 176,
+  status: 130,
 };
 
 export const CollectionTypeImportColumnHeaders: CollectionTypeImportColumnHeader[] = [
@@ -125,8 +131,11 @@ export const CollectionTypeImportColumnHeaders: CollectionTypeImportColumnHeader
     label: "Collection Type Name",
     stickyLeft: CollectionTypeImportSelectionColumnWidth,
   },
+  { className: "px-3", id: "accountCode", label: "Account Code" },
+  { className: "px-3", id: "accountTitle", label: "Account Title" },
   { className: "px-3", id: "description", label: "Description" },
   { className: "px-3", id: "type", label: "Type" },
+  { className: "px-3", id: "status", label: "Status" },
 ];
 
 export const CollectionTypeImportPreviewColumnCount = CollectionTypeImportFieldOrder.length + 1;

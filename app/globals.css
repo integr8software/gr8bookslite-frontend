@@ -53,6 +53,75 @@
   }
 }
 
+/* Financial Setup and Parties import previews follow the Chart of Accounts grid. */
+.module-import-reference-preview .module-import-preview-table {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.module-import-reference-preview .module-import-preview-table thead {
+  background: var(--color-offwhite, #f8fafc);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.module-import-reference-preview .module-import-preview-table td {
+  height: 36px;
+  vertical-align: top;
+}
+
+.module-import-reference-preview .module-import-preview-table td > label:not(.module-import-empty-dropzone) {
+  height: auto;
+  padding: 3px;
+}
+
+.module-import-reference-preview .module-import-preview-table input:not([type="checkbox"]):not([type="file"]),
+.module-import-reference-preview .module-import-preview-table select {
+  height: 29px;
+  min-height: 29px;
+  border: 1px solid rgb(15 23 42 / 0.17) !important;
+  border-radius: 4px;
+  background: #fff !important;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 400;
+  caret-color: #0ea5e9 !important;
+}
+
+.module-import-reference-preview .module-import-preview-table input:not([type="checkbox"]):not([type="file"]):focus,
+.module-import-reference-preview .module-import-preview-table select:focus {
+  box-shadow: 0 0 0 2px rgb(14 165 233 / 0.15) !important;
+}
+
+.coa-import-preview .module-import-preview-table th {
+  height: 34px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.coa-import-preview .module-import-preview-table td {
+  height: 30px;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.coa-import-preview .module-import-preview-table td > label:not(.module-import-empty-dropzone),
+.coa-import-preview .module-import-preview-table td fieldset,
+.coa-import-preview .module-import-preview-table td fieldset label {
+  height: auto;
+}
+
+.coa-import-preview .module-import-preview-table .coa-import-error-row td {
+  height: 18px;
+}
+
+.coa-import-preview .module-import-preview-table input:not([type="checkbox"]):not([type="file"]),
+.coa-import-preview .module-import-preview-table select {
+  height: 26px;
+  min-height: 26px;
+  font-size: 11px;
+}
+
 .sales-invoice-entry .module-data-entry-compact button:has(> svg.lucide-plus),
 .sales-invoice-entry .module-data-entry-compact button:has(> svg.lucide-plus) + button {
   background-color: #071f55 !important;
@@ -2094,6 +2163,42 @@ button {
   left: 96px;
 }
 
+.bank-import-preview-table tbody .module-import-frozen-data-column,
+.bank-import-preview-table tbody .module-import-selection-column,
+.bank-import-preview-table tbody .module-import-row-number {
+  background-color: var(--surface-primary, #ffffff);
+}
+
+.bank-import-preview-table tbody tr[data-invalid="true"] > .module-import-frozen-data-column,
+.bank-import-preview-table tbody tr[data-invalid="true"] > .module-import-selection-column,
+.bank-import-preview-table tbody tr[data-invalid="true"] > .module-import-row-number {
+  background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 97%, #ef4444 3%);
+}
+
+.bank-import-preview-table tbody tr[data-selected="true"] > .module-import-frozen-data-column,
+.bank-import-preview-table tbody tr[data-selected="true"] > .module-import-selection-column,
+.bank-import-preview-table tbody tr[data-selected="true"] > .module-import-row-number {
+  background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 90%, #0ea5e9 10%);
+}
+
+.party-import-preview-table tbody .module-import-frozen-data-column,
+.party-import-preview-table tbody .module-import-selection-column,
+.party-import-preview-table tbody .module-import-row-number {
+  background-color: var(--surface-primary, #ffffff);
+}
+
+.party-import-preview-table tbody tr[data-invalid="true"] > .module-import-frozen-data-column,
+.party-import-preview-table tbody tr[data-invalid="true"] > .module-import-selection-column,
+.party-import-preview-table tbody tr[data-invalid="true"] > .module-import-row-number {
+  background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 97%, #ef4444 3%);
+}
+
+.party-import-preview-table tbody tr[data-selected="true"] > .module-import-frozen-data-column,
+.party-import-preview-table tbody tr[data-selected="true"] > .module-import-selection-column,
+.party-import-preview-table tbody tr[data-selected="true"] > .module-import-row-number {
+  background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 90%, #0ea5e9 10%);
+}
+
 .module-import-preview-table th:first-child,
 .module-import-preview-table td:first-child {
   border-right-color: rgb(15 23 42 / 0.08);
@@ -2177,6 +2282,18 @@ button {
 
 .module-import-preview-table tbody tr:hover > td {
   background-color: rgb(163 71 234 / 0.025);
+}
+
+.bank-import-preview-table tbody tr:hover > td.module-import-frozen-data-column,
+.bank-import-preview-table tbody tr:hover > td.module-import-selection-column,
+.bank-import-preview-table tbody tr:hover > td.module-import-row-number {
+  background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 97%, #a347ea 3%);
+}
+
+.party-import-preview-table tbody tr:hover > td.module-import-frozen-data-column,
+.party-import-preview-table tbody tr:hover > td.module-import-selection-column,
+.party-import-preview-table tbody tr:hover > td.module-import-row-number {
+  background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 97%, #a347ea 3%);
 }
 
 .module-import-preview-table tbody tr:focus-within > td {

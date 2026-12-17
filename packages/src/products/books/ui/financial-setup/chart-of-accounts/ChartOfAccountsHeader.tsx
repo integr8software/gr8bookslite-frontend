@@ -1,9 +1,9 @@
 "use client";
 
-import { Plus, Upload } from "lucide-react";
+import { Plus, RotateCcw, Upload } from "lucide-react";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
-export function ChartOfAccountsHeader({ onAddAccount, onImport, canCreate }: { onAddAccount: () => void; onImport: () => void; canCreate: boolean }) {
+export function ChartOfAccountsHeader({ onAddAccount, onImport, onRestore, canCreate, canImport, canRestore }: { onAddAccount: () => void; onImport: () => void; onRestore: () => void; canCreate: boolean; canImport: boolean; canRestore: boolean }) {
   return (
     <ModuleHeader
       variant="plain"
@@ -12,13 +12,17 @@ export function ChartOfAccountsHeader({ onAddAccount, onImport, canCreate }: { o
       title="Chart of Accounts"
       description="Manage all company accounts and financial statement mapping."
       actions={
-        canCreate ? (
+        canCreate || canImport || canRestore ? (
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onImport}>
+            {canRestore && <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onRestore}>
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Restore previous chart
+            </button>}
+            {canImport && <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onImport}>
               <Upload className="h-4 w-4" aria-hidden="true" />
               Import Accounts
-            </button>
-            <button
+            </button>}
+            {canCreate && <button
               type="button"
               className={moduleHeaderActionClassNames.primary}
               onClick={onAddAccount}
@@ -26,7 +30,7 @@ export function ChartOfAccountsHeader({ onAddAccount, onImport, canCreate }: { o
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add Account
-            </button>
+            </button>}
           </div>
         ) : null
       }

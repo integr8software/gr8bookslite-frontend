@@ -1,5 +1,11 @@
 # Responsibility Center Instructions
 
+## Implemented importer alignment
+
+The importer maps the Add form's Code, Name, Classification, Type, Parent Responsibility Center, Manager, Description, and Status fields. Classification and Type are required; Code remains optional because the create API can generate it. Header aliases include the Add form's classification-specific Name labels. The grid offers active Classification and Type dropdowns, with Type choices limited to the selected Classification, and suggests active parent centers. It uses the Add form's Section and Unit display names for Project and Warehouse Types. An imported Type that belongs to another Classification stays visible as an invalid selection with a specific correction message. Preview validation rejects inactive parents, duplicate names and codes, missing or invalid Classification and Type, self-parenting, and field lengths. Blank Status defaults to Active. Imported parents must precede their children.
+
+On preview validation, Classification and Type values resolve to their maintained dropdown labels when an exact name or code, a unique abbreviation, or a close spelling has one clear active match. Type matching stays within the resolved Classification. Ambiguous matches remain invalid for manual selection; the importer never chooses a Type from another Classification.
+
 ## Implemented upload history
 
 The responsibility center import dialog records each attempted import through the backend upload-history endpoint after the row create loop finishes. It sends the source name, selection mode, attempted count, successfully created center IDs, and any failure reason. The backend resolves the authenticated user's account name and login email; the browser does not supply uploader identity. The list page displays the latest company-scoped audit events with uploader name and email, timestamp, counts, failure summary, and created centers. A failed row leaves earlier successful rows in place.

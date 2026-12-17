@@ -19,6 +19,7 @@ import {
   createPartyImportRecord,
   getNextPartyImportRowNumber,
   normalizeImportedPartyCellValue,
+  normalizePartyEntityTypeForClassification,
   normalizePartyIdentity,
   parsePartyImportTabularRows,
   parsePartyImportText,
@@ -30,6 +31,7 @@ import {
   validatePartyImportRows,
   waitForNextPartyImportBatch,
 } from "@gr8books/frontend/products/books/data/parties/PartiesData";
+import { getPartyImportEntityDefault } from "@gr8books/frontend/products/books/data/parties/PartyImportEntityDefault";
 import type {
   PartyAccountingAccountField,
   PartyAccountingAccountOption,
@@ -56,13 +58,18 @@ export function usePartiesImportDialog({
   onClose,
   onImportParties,
 }: Pick<PartiesImportDialogProps, "existingParties" | "onClose" | "onImportParties">) {
-  const [columnOrder, setColumnOrder] = useState<PartyImportColumnId[]>(PartyImportFieldOrder);
+  const [fieldMode, setFieldMode] = useState<"basic" | "details">("basic");
+  const [columnOrder, setColumnOrder] = useState<PartyImportColumnId[]>([
+    "partyCodeNo",
+    "partyName",
+    ...PartyImportFieldOrder.filter((field) => field !== "partyCodeNo" && field !== "partyName"),
+  ]);
   const [visibleColumnIds, setVisibleColumnIds] = useState<PartyImportColumnId[]>(PartyImportBasicFieldOrder);
   const fieldOrder = columnOrder.filter((field) => visibleColumnIds.includes(field));
   const columnOptions = columnOrder.map((id) => ({
     id,
     label: PartyImportColumnHeaders.find((column) => column.id === id)?.label ?? id,
-    isHideable: id !== "partyName",
+    isHideable: id !== "partyCodeNo" && id !== "partyName",
     isVisible: visibleColumnIds.includes(id),
   }));
   const partyAccountOptions = usePartiesAccountOptions();
@@ -80,8 +87,8 @@ export function usePartiesImportDialog({
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set());
   const existingPartyIdentities = useMemo(() => createExistingPartyIdentityMap(existingParties), [existingParties]);
   const validatedRows = useMemo(
-    () => validatePartyImportRows(previewRows, existingPartyIdentities),
-    [existingPartyIdentities, previewRows],
+    () => validatePartyImportRows(previewRows, existingPartyIdentities, fieldMode),
+    [existingPartyIdentities, fieldMode, previewRows],
   );
   const displayedRows = useMemo(
     () =>
@@ -103,13 +110,13 @@ export function usePartiesImportDialog({
   const importTableWidth = PartyImportSelectionColumnWidth + fieldOrder.reduce((total, field) => total + columnWidths[field], 0);
 
   function toggleColumnVisibility(id: string, isVisible: boolean) {
-    if (progress || isParsing || id === "partyName" || !PartyImportFieldOrder.some((field) => field === id)) return;
+    if (progress || isParsing || id === "partyCodeNo" || id === "partyName" || !PartyImportFieldOrder.some((field) => field === id)) return;
     setVisibleColumnIds((current) =>
       isVisible ? columnOrder.filter((field) => field === id || current.includes(field)) : current.filter((field) => field !== id),
     );
   }
   function moveColumn(fromId: string, toId: string) {
-    if (progress || isParsing || fromId === toId) return;
+    if (progress || isParsing || fromId === toId || fromId === "partyCodeNo" || toId === "partyCodeNo" || fromId === "partyName" || toId === "partyName") return;
     setColumnOrder((current) => {
       const source = current.find((id) => id === fromId);
       const target = current.find((id) => id === toId);
@@ -121,8 +128,14 @@ export function usePartiesImportDialog({
   }
   function resetColumns() {
     if (progress || isParsing) return;
-    setColumnOrder(PartyImportFieldOrder);
-    setVisibleColumnIds(PartyImportBasicFieldOrder);
+    setColumnOrder(["partyCodeNo", "partyName", ...PartyImportFieldOrder.filter((field) => field !== "partyCodeNo" && field !== "partyName")]);
+    setVisibleColumnIds(fieldMode === "basic" ? PartyImportBasicFieldOrder : PartyImportFieldOrder);
+  }
+
+  function setImportFieldMode(mode: "basic" | "details") {
+    if (progress || isParsing) return;
+    setFieldMode(mode);
+    setVisibleColumnIds(mode === "basic" ? PartyImportBasicFieldOrder : PartyImportFieldOrder);
   }
 
   function updateColumnWidth(field: PartyImportColumnId, width: number) {
@@ -284,7 +297,7 @@ export function usePartiesImportDialog({
     setImportError(null);
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) {
       return;
     }
@@ -302,7 +315,7 @@ export function usePartiesImportDialog({
       const text = await readPartyImportFileText(file);
 
       previewImportText(text, true);
-      audit.setFileName(file.name);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported parties."));
     } finally {
@@ -507,6 +520,8 @@ export function usePartiesImportDialog({
   }
 
   return {
+    fieldMode,
+    setImportFieldMode,
     addBlankRow,
     columnOptions,
     toggleColumnVisibility,
@@ -597,6 +612,8 @@ function syncPartyImportRow(
     party.classification === "Non-Individual"
       ? party.partyTypes.filter((partyType) => partyType !== "Employee" && partyType !== "Member")
       : party.partyTypes;
+  const partyEntityType = normalizePartyEntityTypeForClassification(party.partyEntityType, party.classification)
+    || getPartyImportEntityDefault(party.classification, partyTypes);
   const accountingAccounts = applyPartyDefaultAccountingAccounts(party, partyTypes, defaultAccounts);
   const addresses = normalizePartyImportAddresses(party.addresses.length > 0 ? party.addresses : [party.address], partyTypes);
   const address = addresses[0] ?? party.address;
@@ -605,6 +622,7 @@ function syncPartyImportRow(
   return {
     ...party,
     ...accountingAccounts,
+    partyEntityType,
     partyTypes,
     status: "Active" as const,
     gender: hasPersonalInformation ? party.gender : "",

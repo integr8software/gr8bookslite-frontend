@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
@@ -10,12 +10,17 @@ import {
   ProjectImportPageSize,
 } from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceImportConstants";
 import {
+  createProjectImportSource,
   mapProjectImportSource,
   parseProjectImportRows,
   readProjectImportFile,
   setProjectImportSourceHeader,
 } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceImportData";
-import { analyzeProjectImportHeaders, createProject } from "@gr8books/frontend/products/books/services/financial-setup/project-maintenance/ProjectMaintenanceApi";
+import { normalizeProjectImportBudget, normalizeProjectImportStatus } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceImportNormalization";
+import {
+  analyzeProjectImportHeaders,
+  createProject,
+} from "@gr8books/frontend/products/books/services/financial-setup/project-maintenance/ProjectMaintenanceApi";
 import { ProjectMaintenanceQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/project-maintenance/ProjectMaintenanceQueryKeys";
 import type {
   ProjectMaintenance,
@@ -30,13 +35,40 @@ import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[], canImport: boolean) {
+export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[], canImport: boolean, isOpen: boolean) {
   const audit = useModuleImportAudit("project-maintenance");
   const queryClient = useQueryClient();
   const [rows, setRows] = useState<ProjectImportRow[]>([]);
   const [source, setSource] = useState<ProjectImportSource | null>(null);
+  const [lastSource, setLastSource] = useState<ProjectImportSource | null>(null);
+  const [isMapping, setIsMapping] = useState(true);
+  const [pasteText, setPasteText] = useState("");
+  const [hasHeader, setHasHeader] = useState(true);
+  useEffect(() => {
+    if (isOpen) return;
+    setRows([]);
+    setSource(null);
+    setLastSource(null);
+    setIsMapping(true);
+    setPasteText("");
+    setHasHeader(true);
+  }, [isOpen]);
+  const [savedMappings, setSavedMappings] = useState<{ name: string; headers: string[]; mapping: (ProjectImportColumnId | null)[] }[]>([]);
+  const [mappingName, setMappingName] = useState("");
+  useEffect(() => {
+    try {
+      const value: unknown = JSON.parse(window.localStorage.getItem("gr8books:project-import-mappings") || "[]");
+      if (Array.isArray(value))
+        setSavedMappings(
+          value.filter((item) => item && typeof item.name === "string" && Array.isArray(item.headers) && Array.isArray(item.mapping)),
+        );
+    } catch {
+      setSavedMappings([]);
+    }
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
+  const [isSuggesting, setIsSuggesting] = useState(false);
   const [progress, setProgress] = useState<{ imported: number; total: number } | null>(null);
   const [page, setPage] = useState(1);
   const [columnOrder, setColumnOrder] = useState<ProjectImportColumnId[]>(ProjectImportColumns.map((column) => column.id));
@@ -61,7 +93,7 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
   const currentPage = Math.min(page, totalPages);
   const visibleRows = rows.slice((currentPage - 1) * ProjectImportPageSize, currentPage * ProjectImportPageSize);
   const importTableWidth = ModuleImportFixedColumnsWidth + columns.reduce((total, column) => total + columnWidths[column.id], 0);
-  const isBusy = isParsing || Boolean(progress);
+  const isBusy = isParsing || isSuggesting || Boolean(progress);
 
   function toggleColumnVisibility(id: string, isVisible: boolean) {
     if (busy.current || id === "projectName" || !ProjectImportColumns.some((column) => column.id === id)) return;
@@ -92,6 +124,10 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
     if (busy.current) return;
     setRows([]);
     setSource(null);
+    setLastSource(null);
+    setIsMapping(true);
+    setPasteText("");
+    setHasHeader(true);
     setError(null);
     setPage(1);
     setSelectedRowIds(new Set());
@@ -103,9 +139,6 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
     setRows((current) => [...current, ...parsed.map((values) => ({ ...values, id: crypto.randomUUID() }))]);
     setError(parsed.length ? null : "No project details were found.");
   }
-  function paste(text: string) {
-    if (!busy.current) append(parseProjectImportRows(parseClipboardRows(text), columns));
-  }
   async function upload(file?: File) {
     if (!file || busy.current) return;
     busy.current = true;
@@ -114,18 +147,11 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
     try {
       const parsed = await readProjectImportFile(file);
       if (!parsed.originalRows.length) throw new Error("No project details were found.");
-      if (parsed.rows.length) {
-        try {
-          const analysis = await analyzeProjectImportHeaders(parsed.headers);
-          if (analysis.mapping.length === parsed.mapping.length) {
-            parsed.mapping = analysis.mapping.map((field) => ProjectImportColumns.some((column) => column.id === field) ? field : null);
-            parsed.assistance = analysis.assistance;
-          }
-        } catch {
-          parsed.assistance = "rules";
-        }
-      }
-      setSource(parsed);
+      setSource({ ...parsed, fileName: file.name });
+      setLastSource(null);
+      setPasteText(parsed.originalRows.map((row) => row.join("\t")).join("\n"));
+      setHasHeader(true);
+      setIsMapping(true);
       audit.setFileName(file.name);
     } catch (cause) {
       setError(getApiErrorMessage(cause, "Could not read the file."));
@@ -134,16 +160,88 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
       setIsParsing(false);
     }
   }
+  function pasteSourceText(value: string) {
+    setIsMapping(true);
+    setPasteText(value);
+    setLastSource(null);
+    setError(null);
+    if (!value.trim()) {
+      setSource(null);
+      return;
+    }
+    const parsed = createProjectImportSource(parseClipboardRows(value));
+    const adjusted = hasHeader ? parsed : setProjectImportSourceHeader(parsed, false);
+    setSource((current) =>
+      current &&
+      current.headers.length === adjusted.headers.length &&
+      current.headers.every((header, index) => header === adjusted.headers[index]) &&
+      current.hasHeader === adjusted.hasHeader
+        ? { ...adjusted, mapping: current.mapping, fileName: "Pasted spreadsheet" }
+        : { ...adjusted, fileName: "Pasted spreadsheet" },
+    );
+  }
+  async function suggestWithAssistant() {
+    if (!source?.hasHeader || isSuggesting || busy.current) return;
+    setIsSuggesting(true);
+    setError(null);
+    try {
+      const analysis = await analyzeProjectImportHeaders(source.headers);
+      if (analysis.mapping.length !== source.mapping.length) throw new Error("Invalid mapping response.");
+      const used = new Set(source.mapping.filter((field): field is ProjectImportColumnId => field !== null));
+      const mapping = source.mapping.map((field, index) => {
+        if (field) return field;
+        const suggestion = analysis.mapping[index];
+        if (!suggestion || !ProjectImportColumns.some((column) => column.id === suggestion) || used.has(suggestion)) return null;
+        used.add(suggestion);
+        return suggestion;
+      });
+      setSource({ ...source, mapping, assistance: analysis.assistance });
+    } catch (cause) {
+      setError(getApiErrorMessage(cause, "Assistant unavailable. Review the mappings manually."));
+    } finally {
+      setIsSuggesting(false);
+    }
+  }
   function setSourceHeader(hasHeader: boolean) {
-    setSource((current) => current ? setProjectImportSourceHeader(current, hasHeader) : null);
+    setHasHeader(hasHeader);
+    setSource((current) => (current ? { ...setProjectImportSourceHeader(current, hasHeader), fileName: current.fileName } : null));
     setError(null);
   }
   function setSourceMapping(index: number, field: ProjectImportColumnId | null) {
-    setSource((current) => current ? {
-      ...current,
-      mapping: current.mapping.map((mapped, position) => position === index ? field : mapped === field && field ? null : mapped),
-    } : null);
+    setSource((current) =>
+      current
+        ? {
+            ...current,
+            mapping: current.mapping.map((mapped, position) => (position === index ? field : mapped === field && field ? null : mapped)),
+          }
+        : null,
+    );
     setError(null);
+  }
+  function saveSourceMapping() {
+    if (!source || !mappingName.trim()) return;
+    const saved = { name: mappingName.trim(), headers: source.headers, mapping: source.mapping };
+    const next = [saved, ...savedMappings.filter((item) => item.name !== saved.name)].slice(0, 20);
+    window.localStorage.setItem("gr8books:project-import-mappings", JSON.stringify(next));
+    setSavedMappings(next);
+    setMappingName("");
+  }
+  function applySourceMapping(name: string) {
+    const saved = savedMappings.find((item) => item.name === name);
+    if (!source || !saved) return;
+    const used = new Set<ProjectImportColumnId>();
+    setSource({
+      ...source,
+      mapping: source.headers.map((header) => {
+        const index = saved.headers.findIndex(
+          (value) => value.normalize("NFKC").trim().toLowerCase() === header.normalize("NFKC").trim().toLowerCase(),
+        );
+        const field = saved.mapping[index];
+        if (!field || !ProjectImportColumns.some((column) => column.id === field) || used.has(field)) return null;
+        used.add(field);
+        return field;
+      }),
+    });
   }
   function addMappedRows() {
     if (!source || busy.current) return;
@@ -151,14 +249,26 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
       const parsed = mapProjectImportSource(source);
       if (!parsed.length) throw new Error("No project details were found below the header row.");
       append(parsed);
+      setLastSource(source);
       setSource(null);
+      setIsMapping(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not map the file columns.");
     }
   }
+  function backToMapping() {
+    if (!lastSource || busy.current) return;
+    setRows([]);
+    setSelectedRowIds(new Set());
+    setSource(lastSource);
+    setPasteText(lastSource.originalRows.map((row) => row.join("\t")).join("\n"));
+    setHasHeader(lastSource.hasHeader);
+    setIsMapping(true);
+  }
   function update(id: string, field: ProjectImportColumnId, value: string) {
     if (busy.current) return;
-    setRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+    const normalized = field === "status" ? normalizeProjectImportStatus(value) : field === "projectBudget" ? normalizeProjectImportBudget(value) : value;
+    setRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: normalized } : row)));
   }
   function addBlankRow() {
     if (busy.current) return;
@@ -216,15 +326,10 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
         };
         cells.forEach((value, columnOffset) => {
           const target = columns[startColumn + columnOffset]?.id;
-          if (target)
-            Object.assign(row, {
-              [target]:
-                target === "status" && /^(active|inactive)$/i.test(value.trim())
-                  ? value.trim().toLowerCase() === "active"
-                    ? "Active"
-                    : "Inactive"
-                  : value,
-            });
+          if (target) Object.assign(row, {
+            [target]: target === "status" ? normalizeProjectImportStatus(value)
+              : target === "projectBudget" ? normalizeProjectImportBudget(value) : value,
+          });
         });
         next[index] = row;
       });
@@ -276,6 +381,12 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
   return {
     rows,
     source,
+    canGoBack: Boolean(lastSource) && !isMapping,
+    backToMapping,
+    isMapping,
+    pasteText,
+    hasHeader,
+    pasteSourceText,
     errors,
     error,
     isParsing,
@@ -287,10 +398,16 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
     visibleRows,
     setPage,
     reset,
-    paste,
     upload,
     setSourceHeader,
     setSourceMapping,
+    savedMappings,
+    mappingName,
+    setMappingName,
+    saveSourceMapping,
+    applySourceMapping,
+    suggestWithAssistant,
+    isSuggesting,
     addMappedRows,
     update,
     importProjects,

@@ -1,5 +1,10 @@
 "use client";
 
+import { DiscountImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
+import { DiscountImportHeaderAliases } from "@gr8books/frontend/products/books/constants/financial-setup/FinancialSetupImportAliases";
+import { useImportHeaderMapping } from "@gr8books/frontend/shared/hooks/module/useImportHeaderMapping";
+import { ImportHeaderMappingFooter, ImportHeaderMappingPanel, ImportPreviewHeading } from "@gr8books/frontend/shared/ui/modules/imports/ImportHeaderMappingPanel";
+
 import { AlertCircle } from "lucide-react";
 import {
   getModuleImportDataColumnWidth,
@@ -45,6 +50,7 @@ export function DiscountsImportDialog({
     onImportDiscounts,
   });
 
+  const headerMapping = useImportHeaderMapping({ moduleKey: "discount-maintenance", fields: DiscountImportTemplateHeaders, requiredFields: [DiscountImportTemplateHeaders[0]], aliases: DiscountImportHeaderAliases, isOpen, onBackToMapping: importDialog.resetImportState, onMappedFile: (file, originalName) => importDialog.handleFileUpload(file, originalName) });
   return (
     <ModuleImportDialog
       isOpen={isOpen}
@@ -53,8 +59,7 @@ export function DiscountsImportDialog({
       titleId="discounts-import-title"
       description="Upload, validate, edit, and import discount records in queued batches."
       onClose={onClose}
-      actions={
-        <div className="flex flex-wrap items-center gap-3">
+      actions={headerMapping.isMapping ? null : (<div className="flex flex-wrap items-center gap-3">
           <ModuleDataEntryColumnSettingsButton
             columns={importDialog.previewColumns.options}
             menuZIndex={150}
@@ -66,16 +71,14 @@ export function DiscountsImportDialog({
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() => void downloadDiscountImportTemplate()}
-          onFileSelect={(file) => void importDialog.handleFileUpload(file)}
+          onFileSelect={(file) => void headerMapping.openFile(file)}
           />
-        </div>
-      }
+        </div>)}
       progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
-      footer={
-        <ModuleImportFooter
-          canImportAllRows={importDialog.canImportAllRows}
-          canImportAllValid={importDialog.canImportAllValid}
-          canImportSelectedValid={importDialog.canImportSelectedValid}
+      footer={headerMapping.isMapping ? <ImportHeaderMappingFooter mapping={headerMapping} onCancel={onClose} importLabel="Import Discounts" /> : (<ModuleImportFooter
+          canImportAllRows={!headerMapping.isMapping && importDialog.canImportAllRows}
+          canImportAllValid={!headerMapping.isMapping && importDialog.canImportAllValid}
+          canImportSelectedValid={!headerMapping.isMapping && importDialog.canImportSelectedValid}
           importLabel="Import Discounts"
           importMode={importDialog.importMode}
           isBusy={Boolean(importDialog.progress)}
@@ -84,14 +87,17 @@ export function DiscountsImportDialog({
           totalRowsCount={importDialog.validatedRows.length}
           validRowsCount={importDialog.validRows.length}
           onCancel={onClose}
+          onBackToMapping={headerMapping.canGoBack ? headerMapping.backToMapping : undefined}
           onImport={(mode) => void importDialog.handleImport(mode)}
-          onReset={importDialog.resetImportState}
+          onReset={() => { importDialog.resetImportState(); headerMapping.reset(); }}
           onSetImportMode={importDialog.setImportSelection}
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((isOpen) => !isOpen)}
-        />
-      }
+        />)}
     >
+      <ImportHeaderMappingPanel mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match discount fields to spreadsheet columns. Review Type, Discount Type, Value, and Status in the preview grid.</p>} />
+      <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
       <div className="flex h-full min-h-0 flex-col gap-3">
+        <ImportPreviewHeading title="Discounts" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
         {importDialog.importError ? (
           <div className="flex gap-2 rounded-md border border-coralpink/25 bg-coralpink/8 px-3 py-2 text-sm font-medium text-coralpink">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -106,7 +112,7 @@ export function DiscountsImportDialog({
           }}
           onDrop={(event) => {
             event.preventDefault();
-            if (!importDialog.progress) void importDialog.handleFileUpload(event.dataTransfer.files[0]);
+            if (!importDialog.progress) void headerMapping.openFile(event.dataTransfer.files[0]);
           }}
           onPaste={(event) => {
             if (!isDiscountImportGridPasteTarget(event.target)) return;
@@ -115,10 +121,10 @@ export function DiscountsImportDialog({
 
             if (text.trim()) {
               event.preventDefault();
-              importDialog.pasteIntoPreviewGrid(text);
+              headerMapping.setPasteText(text);
             }
           }}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-purple-200 shadow-[0_0_0_2px_rgba(168,85,247,0.08)] outline-none focus:ring-2 focus:ring-purple-500/15"
+          className="module-import-reference-preview flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-darknavy/15 bg-white shadow-sm outline-none focus:ring-2 focus:ring-skyblue/15"
           aria-label={ModuleImportDefaultPreviewGridLabel}
         >
           <div className="min-h-36 flex-1 overflow-auto">
@@ -199,7 +205,7 @@ export function DiscountsImportDialog({
                       <ModuleImportEmptyDropzone
                         disabled={Boolean(importDialog.progress)}
                         isParsing={importDialog.isParsing}
-                        onFileSelect={(file) => void importDialog.handleFileUpload(file)}
+                        onFileSelect={(file) => void headerMapping.openFile(file)}
                       />
                     </td>
                   </tr>
@@ -222,6 +228,7 @@ export function DiscountsImportDialog({
           />
         </div>
       </div>
+    </div>
     </ModuleImportDialog>
   );
 }

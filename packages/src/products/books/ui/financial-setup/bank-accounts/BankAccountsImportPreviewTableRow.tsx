@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { BankAccountsAccountTypeOptions } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { BankImportFieldOrder } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import type {
@@ -17,13 +18,13 @@ import { isTabularPaste } from "@gr8books/frontend/shared/utils/clipboard.util";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { ModuleImportPreviewRowCells } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportPreviewRowCells";
 
-export function BankImportRow({ row, fields, selected, disabled, onToggle, onUpdate, onPasteCell, onMoveRow }: BankImportRowProps) {
+export function BankImportRow({ row, fields, stickyLeftByField, selected, disabled, onToggle, onUpdate, onPasteCell, onMoveRow }: BankImportRowProps) {
   const hasErrors = rowHasBankImportErrors(row);
   const stickyCellBackground = selected ? "bg-skyblue/10" : hasErrors ? "bg-coralpink/[0.025]" : "bg-white";
 
   return (
     <>
-      <tr className={selected ? "bg-skyblue/10" : hasErrors ? "bg-coralpink/[0.025]" : undefined}>
+      <tr data-selected={selected || undefined} data-invalid={hasErrors || undefined} className={selected ? "bg-skyblue/10" : hasErrors ? "bg-coralpink/[0.025]" : undefined}>
         <td className={joinClasses("module-import-selection-column sticky left-0 z-20 text-center", stickyCellBackground)}>
           <div className="flex items-center justify-center">
             <input
@@ -37,7 +38,7 @@ export function BankImportRow({ row, fields, selected, disabled, onToggle, onUpd
           </div>
         </td>
         <ModuleImportRowNumberCell disabled={disabled} rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
-        <ModuleImportPreviewRowCells defaultFieldOrder={BankImportFieldOrder} fieldOrder={fields}>
+        <ModuleImportPreviewRowCells defaultFieldOrder={BankImportFieldOrder} fieldOrder={fields} stickyLeftByField={stickyLeftByField} backgroundClassName={stickyCellBackground}>
         <EditableCell row={row} field="bankName" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="branch" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="accountNumber" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
@@ -54,6 +55,7 @@ export function BankImportRow({ row, fields, selected, disabled, onToggle, onUpd
         <EditableCell row={row} field="seriesStart" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="seriesEnd" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         <EditableCell row={row} field="seriesDigits" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
+        <EditableCell row={row} field="accountCode" disabled={disabled} onUpdate={onUpdate} onPasteCell={onPasteCell} />
         </ModuleImportPreviewRowCells>
       </tr>
       {row.rowErrors.length > 0 ? (
@@ -78,20 +80,26 @@ function EditableCell({
   disabled,
   onUpdate,
   onPasteCell,
+  className,
+  style,
 }: {
   row: BankImportPreviewRow;
   field: Exclude<BankImportColumnId, "accountType" | "isDefault" | "status">;
   disabled: boolean;
   onUpdate: (rowId: string, field: BankImportColumnId, value: string) => void;
   onPasteCell: (rowId: string, field: BankImportColumnId, text: string) => void;
+  className?: string;
+  style?: CSSProperties;
 }) {
   const errors = row.cellErrors[field];
 
   return (
-    <td className="px-1 py-1 align-top">
+    <td className={joinClasses("px-1 py-1 align-top", className)} style={style}>
       <label className="relative block">
         <input
           value={String(row.values[field])}
+          list={field === "accountCode" ? "bank-import-account-code-options" : undefined}
+          aria-label={field === "accountCode" ? `Account Code for row ${row.rowNumber}; Cash in Bank suggestions available` : undefined}
           disabled={disabled}
           onChange={(event) => onUpdate(row.id, field, event.target.value)}
           onPaste={(event) => {
@@ -122,6 +130,8 @@ function EditableSelect({
   disabled,
   onUpdate,
   onPasteCell,
+  className,
+  style,
 }: {
   row: BankImportPreviewRow;
   field: "accountType";
@@ -129,12 +139,14 @@ function EditableSelect({
   disabled: boolean;
   onUpdate: (rowId: string, field: BankImportColumnId, value: string | boolean) => void;
   onPasteCell: (rowId: string, field: BankImportColumnId, text: string) => void;
+  className?: string;
+  style?: CSSProperties;
 }) {
   const value = String(row.values[field]);
   const errors = row.cellErrors[field];
 
   return (
-    <td className="px-1 py-1 align-top">
+    <td className={joinClasses("px-1 py-1 align-top", className)} style={style}>
       <label className="relative block">
         <select
           value={value}

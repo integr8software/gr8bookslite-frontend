@@ -44,12 +44,15 @@ import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/
 import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
+import { getBankImportCurrencyDefaults } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankImportCurrencyDefaults";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 
 export function useBankAccountsImportDialog({
   existingBanks,
+  isOpen,
   onClose,
   onImportBanks,
-}: Pick<BankAccountsImportDialogProps, "existingBanks" | "onClose" | "onImportBanks">) {
+}: Pick<BankAccountsImportDialogProps, "existingBanks" | "isOpen" | "onClose" | "onImportBanks">) {
   const audit = useModuleImportAudit("bank-masterfile");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -64,10 +67,26 @@ export function useBankAccountsImportDialog({
   const [importMode, setImportMode] = useState<BankImportMode>("all-rows");
   const previewColumns = useModuleImportPreviewColumns(BankImportPreviewColumns, ["bankName"]);
   const previewFields = previewColumns.columns.map((column) => column.id);
-  const validatedRows = useMemo(() => validateBankImportRows(previewRows, existingBanks), [existingBanks, previewRows]);
+  const postingAccountsQuery = usePostingAccountLookup({}, { enabled: isOpen });
+  const postingAccounts = postingAccountsQuery.data ?? [];
+  const activePostingCodes = useMemo(
+    () => postingAccountsQuery.data ? new Set(postingAccountsQuery.data.map((account) => account.accountCode)) : undefined,
+    [postingAccountsQuery.data],
+  );
+  const validatedRows = useMemo(
+    () => validateBankImportRows(previewRows, existingBanks, activePostingCodes, postingAccountsQuery.isError),
+    [activePostingCodes, existingBanks, postingAccountsQuery.isError, previewRows],
+  );
   const { loadExchangeRate } = useTransactionCurrency();
   const missingRateCurrencies = useMemo(
-    () => [...new Set(previewRows.filter((row) => row.values.currencyCode && !row.values.currencyExchangeRate.trim()).map((row) => row.values.currencyCode))].join(","),
+    () =>
+      [
+        ...new Set(
+          previewRows
+            .filter((row) => row.values.currencyCode && !row.values.currencyExchangeRate.trim())
+            .map((row) => row.values.currencyCode),
+        ),
+      ].join(","),
     [previewRows],
   );
 
@@ -76,10 +95,14 @@ export function useBankAccountsImportDialog({
     if (!missingRateCurrencies) return;
     let active = true;
     void Promise.all(
-      missingRateCurrencies.split(",").map(async (currencyCode) => [currencyCode, await loadExchangeRate(currencyCode).catch(() => null)] as const),
+      missingRateCurrencies
+        .split(",")
+        .map(async (currencyCode) => [currencyCode, await loadExchangeRate(currencyCode).catch(() => null)] as const),
     ).then((rates) => {
       if (!active) return;
-      const rateByCurrency = new Map(rates.filter(([, rate]) => rate != null).map(([code, rate]) => [code, formatLoadedExchangeRate(rate as number)]));
+      const rateByCurrency = new Map(
+        rates.filter(([, rate]) => rate != null).map(([code, rate]) => [code, formatLoadedExchangeRate(rate as number)]),
+      );
       setPreviewRows((rows) =>
         rows.map((row) => {
           const rate = rateByCurrency.get(row.values.currencyCode);
@@ -103,13 +126,17 @@ export function useBankAccountsImportDialog({
   const importableRows = importMode === "selected-valid" ? validSelectedRows : importMode === "all-valid" ? validRows : nonBlankRows;
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / ModuleImportDefaultPreviewPageSize));
   const safePreviewPage = Math.min(previewPage, totalPages);
-  const visibleRows = displayedRows.slice((safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize, safePreviewPage * ModuleImportDefaultPreviewPageSize);
+  const visibleRows = displayedRows.slice(
+    (safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize,
+    safePreviewPage * ModuleImportDefaultPreviewPageSize,
+  );
   const isBusy = Boolean(progress) || isParsing;
   const canImport = importableRows.length > 0 && !isBusy;
   const canImportAllRows = validatedRows.length > 0 && !isBusy;
   const canImportAllValid = validRows.length > 0 && !isBusy;
   const canImportSelectedValid = validSelectedRows.length > 0 && !isBusy;
-  const importTableWidth = ModuleImportFixedColumnsWidth + previewFields.reduce((total, field) => total + columnWidths[BankImportFieldOrder.indexOf(field)], 0);
+  const importTableWidth =
+    ModuleImportFixedColumnsWidth + previewFields.reduce((total, field) => total + columnWidths[BankImportFieldOrder.indexOf(field)], 0);
 
   function updateColumnWidth(index: number, width: number) {
     setColumnWidths((current) =>
@@ -160,7 +187,7 @@ export function useBankAccountsImportDialog({
     }
   }
 
-  async function handleFileUpload(file?: File) {
+  async function handleFileUpload(file?: File, originalFileName?: string) {
     if (!file || progress) return;
 
     const sizeError = validateImportFileSize(file);
@@ -182,7 +209,7 @@ export function useBankAccountsImportDialog({
       }
 
       appendRows(parsedRows);
-      audit.setFileName(file.name);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "The selected file could not be read."));
     } finally {
@@ -283,8 +310,9 @@ export function useBankAccountsImportDialog({
               values: {
                 ...row.values,
                 [field]: normalizeCellValue(field, value),
-                // A new currency needs a new rate; the autofill effect loads it.
-                ...(field === "currencyCode" ? { currencyExchangeRate: "" } : {}),
+                // A new foreign currency needs a lookup; PHP defaults to 1.00.
+                ...(field === "currencyCode" ? getBankImportCurrencyDefaults(String(value), "") : {}),
+                ...(field === "currencyExchangeRate" ? getBankImportCurrencyDefaults(row.values.currencyCode, String(value)) : {}),
               },
             }
           : row,
@@ -423,6 +451,9 @@ export function useBankAccountsImportDialog({
   }
 
   return {
+    postingAccounts,
+    isAccountLookupError: postingAccountsQuery.isError,
+    retryAccountLookup: postingAccountsQuery.refetch,
     addBlankRow,
     canImport,
     canImportAllRows,

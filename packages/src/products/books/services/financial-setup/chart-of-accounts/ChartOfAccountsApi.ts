@@ -79,7 +79,7 @@ function CreateSaveChartAccountPayload(
   account?: ChartAccount | null,
 ): UpdateChartAccountDto {
   const payload: UpdateChartAccountDto = {
-    accountGroup: values.accountGroup ?? "",
+    accountGroup: values.accountGroup ?? account?.accountGroup ?? "",
     accountNature: values.normalBalance || undefined,
     accountTitle: values.accountName,
     accountType: values.accountType || undefined,

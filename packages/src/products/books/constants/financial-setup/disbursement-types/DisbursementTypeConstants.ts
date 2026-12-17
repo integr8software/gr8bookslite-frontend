@@ -3,6 +3,7 @@ import type {
   DisbursementType,
   DisbursementTypeImportColumnHeader,
   DisbursementTypeImportColumnId,
+  DisbursementTypeImportPreviewColumnId,
   DisbursementTypeImportColumnWidths,
   DisbursementTypeStatus,
   DisbursementTypeType,
@@ -96,23 +97,29 @@ export const DisbursementTypeStatusOptions = [
   DisbursementTypeStatuses.Inactive,
 ] as const satisfies readonly DisbursementTypeStatus[];
 
-export const DisbursementTypeImportTemplateHeaders = ["Disbursement Type Name", "Description"];
+export const DisbursementTypeImportTemplateHeaders = ["Disbursement Type Name", "Account Code", "Account Title", "Description", "Status"];
 
 export const DisbursementTypeImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
 export const DisbursementTypeImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const DisbursementTypeImportDefaultColumnIndexes: Record<DisbursementTypeImportColumnId, number> = {
   disbursementTypeName: 0,
-  description: 1,
+  accountCode: 1,
+  accountTitle: 2,
+  description: 3,
+  status: 4,
 };
 
-export const DisbursementTypeImportFieldOrder: DisbursementTypeImportColumnId[] = [DisbursementTypeNameColumnId, "description"];
+export const DisbursementTypeImportFieldOrder: DisbursementTypeImportPreviewColumnId[] = [DisbursementTypeNameColumnId, "accountCode", "accountTitle", "description", "status"];
 
 export const DisbursementTypeImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const DisbursementTypeImportDefaultColumnWidths: DisbursementTypeImportColumnWidths = {
   disbursementTypeName: 240,
+  accountCode: 160,
+  accountTitle: 280,
   description: 280,
+  status: 130,
 };
 
 export const DisbursementTypeImportColumnHeaders: DisbursementTypeImportColumnHeader[] = [
@@ -122,7 +129,10 @@ export const DisbursementTypeImportColumnHeaders: DisbursementTypeImportColumnHe
     label: "Expense/Disbursement Type Name",
     stickyLeft: DisbursementTypeImportSelectionColumnWidth,
   },
+  { className: "px-3", id: "accountCode", label: "Account Code" },
+  { className: "px-3", id: "accountTitle", label: "Account Title" },
   { className: "px-3", id: "description", label: "Description" },
+  { className: "px-3", id: "status", label: "Status" },
 ];
 
 export const DisbursementTypeImportPreviewColumnCount = DisbursementTypeImportFieldOrder.length + 1;

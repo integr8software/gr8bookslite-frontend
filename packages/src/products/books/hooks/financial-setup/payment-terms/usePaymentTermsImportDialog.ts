@@ -259,7 +259,7 @@ export function usePaymentTermsImportDialog({
     setImportError(null);
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) {
       return;
     }
@@ -268,18 +268,20 @@ export function usePaymentTermsImportDialog({
 
     if (sizeError) {
       setImportError(sizeError);
-      return;
+      throw new Error(sizeError);
     }
 
     setIsParsing(true);
 
     try {
       const text = await readTermImportFileText(file);
+      if (!parseTermImportText(text).length) throw new Error("No payment term rows were found.");
 
       previewImportText(text, true);
-      audit.setFileName(file.name);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported terms."));
+      throw error;
     } finally {
       setIsParsing(false);
     }

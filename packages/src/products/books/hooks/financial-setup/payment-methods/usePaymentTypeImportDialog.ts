@@ -261,7 +261,7 @@ export function usePaymentTypeImportDialog({
     setImportError(null);
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) return;
 
     const sizeError = validatePaymentTypeImportFileSize(file);
@@ -277,7 +277,7 @@ export function usePaymentTypeImportDialog({
       const text = await readPaymentTypeImportFileText(file);
 
       previewImportText(text, true);
-      audit.setFileName(file.name);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported payment types."));
     } finally {

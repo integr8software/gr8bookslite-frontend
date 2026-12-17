@@ -1,0 +1,9 @@
+# Beginning Balance import
+
+The Beginning Balance Uploader accounting grid offers Import in add and edit mode. It accepts XLSX, CSV, TSV, TXT, or pasted spreadsheet rows. The user maps uploaded columns to the grid's Account Title, Debit, Credit, Party Code, Party Name, Particulars, VAT Type, EWT Code, Responsibility Center, and Reference No fields. Account Code is not a separate mapping; Account Title accepts either an account code or title. Known headers are suggested, including Account Code headers as Account Title input. Headerless files start in import grid order, with Account Title first. Mappings and uploaded rows can be saved in the browser and reused.
+
+The preview uses the same active leaf chart accounts as the grid. An exact account code or title, or a unique shortened account name, resolves automatically. Similar names, codes, and account types are suggested for explicit review; the selector also lists every available account. The chosen account supplies both code and title to the imported row. Debit and credit must be nonnegative amounts with at most two decimal places. Exactly one side must be positive. Rows needing review must be corrected or removed before import. Import appends to the editor and replaces a trailing empty row; the existing form validation remains authoritative for party, particulars, and balanced totals on final save.
+
+The module currently uses frontend in-memory record storage, with no Beginning Balance backend endpoint. Header suggestions and account matching therefore run locally. They do not call the Journal Voucher import endpoint or require Journal Voucher permissions.
+
+Regression: `packages/src/products/books/data/others/beginning-balance-uploader/BeginningBalanceUploaderImportData.test.mjs`. Also run frontend TypeScript and targeted ESLint for integration checks.

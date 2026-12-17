@@ -1,6 +1,5 @@
 import { EmptyAccountFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsDefaults";
 import { accountToFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsMappers";
-import { DefaultChartOfAccountsSettings } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsCodeFormat";
 import type {
   AccountLevel,
   AccountType,
@@ -9,28 +8,60 @@ import type {
   NormalBalance,
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 
-const SubLevels: AccountLevel[] = ["SUB1", "SUB2", "SUB3"];
-
-/**
- * Mirrors the backend (getAllowedChildLevels, decision 2026-12-15): any lower used sub level, so a level may be skipped,
- * and Specific under any sub level. A Major holds Specific only when no sub level is used. A 0-digit level is skipped.
- */
-export function getAvailableAccountLevels(
-  accounts: ChartAccount[],
-  parentAccountId: string | null,
-  segmentDigits: Record<AccountLevel, number> = DefaultChartOfAccountsSettings.segmentDigits,
-): AccountLevel[] {
+export function getAvailableAccountLevels(accounts: ChartAccount[], parentAccountId: string | null, segmentDigits?: Partial<Record<AccountLevel, number>>): AccountLevel[] {
+  const available = (levels: AccountLevel[]) => segmentDigits ? levels.filter((level) => level === "MAJOR" || (segmentDigits[level] ?? 0) > 0) : levels;
   if (!parentAccountId) {
-    return ["SPECIFIC"];
+    return available(["MAJOR", "SPECIFIC"]);
   }
 
-  const parentLevel = findAccountById(accounts, parentAccountId)?.accountLevel;
-  if (!parentLevel || parentLevel === "SPECIFIC") {
-    return ["SPECIFIC"];
-  }
+  const parentAccount = findAccountById(accounts, parentAccountId);
 
-  const lower = SubLevels.slice(SubLevels.indexOf(parentLevel) + 1).filter((level) => segmentDigits[level] > 0);
-  return parentLevel === "MAJOR" && lower.length > 0 ? lower : [...lower, "SPECIFIC"];
+  switch (parentAccount?.accountLevel) {
+    case "MAJOR":
+      return available(["SUB1", "SUB2", "SUB3", "SPECIFIC"]);
+    case "SUB1":
+      return available(["SUB2", "SUB3", "SPECIFIC"]);
+    case "SUB2":
+      return available(["SUB3", "SPECIFIC"]);
+    case "SUB3":
+      return available(["SPECIFIC"]);
+    default:
+      return available(["SPECIFIC"]);
+  }
+}
+
+export function restoreChildAccountDraft(draft: ChartAccountFormValues, current: ChartAccountFormValues): ChartAccountFormValues {
+  return {
+    ...draft,
+    parentId: current.parentId,
+    accountType: current.accountType,
+    statementGroup: current.statementGroup,
+    statementSection: current.statementSection,
+    normalBalance: current.normalBalance,
+  };
+}
+
+export function createSuggestedAccountFormValues(suggestion: {
+  parentId: string;
+  accountCode: string;
+  accountTitle: string;
+  accountType: AccountType;
+  accountLevel: AccountLevel;
+  isPostingAccount: boolean;
+}): ChartAccountFormValues {
+  const statementSection = suggestion.accountType === "REVENUE" || suggestion.accountType === "EXPENSE" ? "Income Statement" : "Balance Sheet";
+  return {
+    ...EmptyAccountFormValues,
+    accountNumber: suggestion.accountCode,
+    accountName: suggestion.accountTitle,
+    accountType: suggestion.accountType,
+    accountLevel: suggestion.accountLevel,
+    parentId: suggestion.parentId,
+    normalBalance: getStandardNormalBalance(suggestion.accountType),
+    statementGroup: statementSection,
+    statementSection,
+    isPostingAccount: suggestion.isPostingAccount,
+  };
 }
 
 export function currentAccountLevelOrDefault(
@@ -83,23 +114,6 @@ export function getInitialFormValues(account: ChartAccount | null, parentAccount
   };
 }
 
-export function restoreChildAccountDraft(
-  draftValues: ChartAccountFormValues,
-  currentValues: ChartAccountFormValues,
-): ChartAccountFormValues {
-  return {
-    ...draftValues,
-    accountLevel: currentValues.accountLevel,
-    accountNumber: currentValues.accountNumber,
-    accountType: currentValues.accountType,
-    isPostingAccount: currentValues.isPostingAccount,
-    normalBalance: currentValues.normalBalance,
-    parentId: currentValues.parentId,
-    statementGroup: currentValues.statementGroup,
-    statementSection: currentValues.statementSection,
-  };
-}
-
 function findAccountById(accounts: ChartAccount[], accountId: string): ChartAccount | null {
   for (const account of accounts) {
     if (account.id === accountId) {
@@ -114,28 +128,4 @@ function findAccountById(accounts: ChartAccount[], accountId: string): ChartAcco
   }
 
   return null;
-}
-
-/** Form values for an account made in one click from a suggestion (Accounting Setup): standard nature and section for its type. */
-export function createSuggestedAccountFormValues(suggestion: {
-  parentId: string;
-  accountCode: string;
-  accountTitle: string;
-  accountType: AccountType;
-  accountLevel: AccountLevel;
-  isPostingAccount: boolean;
-}): ChartAccountFormValues {
-  const statementSection = getStandardStatementSection(suggestion.accountType);
-  return {
-    ...EmptyAccountFormValues,
-    accountNumber: suggestion.accountCode,
-    accountName: suggestion.accountTitle,
-    accountLevel: suggestion.accountLevel,
-    accountType: suggestion.accountType,
-    parentId: suggestion.parentId,
-    normalBalance: getStandardNormalBalance(suggestion.accountType),
-    statementSection,
-    statementGroup: statementSection === "Income Statement" ? "Income Statement" : "Balance Sheet",
-    isPostingAccount: suggestion.isPostingAccount,
-  };
 }

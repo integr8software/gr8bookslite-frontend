@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { useDiscountsListPage } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscountsListPage";
 import { useMaintenanceAddDrawerSpotlight } from "@gr8books/frontend/products/books/hooks/useMaintenanceAddDrawerSpotlight";
@@ -60,6 +62,7 @@ export function DiscountsListPage() {
         mode={drawerState?.mode ?? "add"}
         onClose={closeDrawer}
       />
+      <ModuleImportHistory moduleKey="discount-maintenance" />
       {page.permissions.canImport ? (
         <DiscountsImportDialog
           existingDiscounts={page.discounts}

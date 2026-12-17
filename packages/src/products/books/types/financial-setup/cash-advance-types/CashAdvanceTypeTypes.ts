@@ -32,7 +32,8 @@ export type CashAdvanceTypeImport = {
 };
 
 export type CashAdvanceTypeImportColumnId =
-  | "advanceAccount"
+  | "accountCode"
+  | "accountTitle"
   | "code"
   | "name"
   | "description"

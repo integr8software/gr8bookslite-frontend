@@ -2,10 +2,10 @@ import {
   chartOfAccountsControllerCreateV1,
   chartOfAccountsControllerFindNextCodeV1,
   chartOfAccountsControllerFindTreeV1,
+  chartOfAccountsControllerRemoveV1,
   chartOfAccountsControllerUpdateStatusV1,
   chartOfAccountsControllerUpdateV1,
 } from "@gr8books/frontend/shared/generated/api/chart-of-accounts/chart-of-accounts";
-import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 import type {
   ChartAccountResponseDto,
   ChartAccountResponseDtoStatus,
@@ -20,6 +20,33 @@ import type {
   ChartAccountFormValues,
   StatementGroup,
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
+import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import type { ChartAccountImportField } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartsOfAccountsImportConstants";
+
+const replacementPath = "/api/v1/financial-setup/chart-of-accounts/import/replacements";
+
+export async function AnalyzeChartImportHeaders(headers: string[]) {
+  const response = await ApiClient.post<{ assistance: "ai" | "rules"; mapping: (ChartAccountImportField | null)[] }>(
+    "/api/v1/financial-setup/chart-of-accounts/import/analyze", { headers },
+  );
+  return response.data;
+}
+
+export async function ReplaceChartAccounts<TRow>(rows: TRow[]) {
+  const response = await ApiClient.post<{ importedCount: number; backupId: string }>(
+    "/api/v1/financial-setup/chart-of-accounts/import/replace", { rows }, { timeout: 180000 },
+  );
+  return response.data;
+}
+
+export async function FetchLatestChartReplacement() {
+  const response = await ApiClient.get<{ backup: { id: string; createdAt: string } | null }>(`${replacementPath}/latest`);
+  return response.data.backup;
+}
+
+export async function RestoreChartReplacement(backupId: string) {
+  await ApiClient.post(`${replacementPath}/${backupId}/restore`, {}, { timeout: 180000 });
+}
 
 type ApiChartAccountLevel = "MAJOR" | "SUB1" | "SUB2" | "SUB3" | "SPECIFIC";
 
@@ -37,25 +64,17 @@ export async function FetchNextChartAccountCode({
 }: {
   accountLevel: ApiChartAccountLevel;
   parentAccountId?: string | null;
-  accountType?: string;
+  accountType?: CreateChartAccountDto["accountType"];
   subGroupName?: string;
 }) {
-  // accountType and subGroupName are not in the generated client yet.
-  const params = {
+  const response = await chartOfAccountsControllerFindNextCodeV1({
     accountLevel,
     parentAccountId: parentAccountId || undefined,
     accountType: accountType || undefined,
     subGroupName: subGroupName || undefined,
-  } as Parameters<typeof chartOfAccountsControllerFindNextCodeV1>[0];
-  const response = await chartOfAccountsControllerFindNextCodeV1(params);
+  });
 
   return response.accountCode;
-}
-
-/** Soft delete; the backend refuses an account that anything uses. Not in the generated client yet. */
-export async function DeleteChartAccount(accountId: string) {
-  const { data } = await ApiClient.delete<{ message: string }>(`/financial-setup/chart-of-accounts/${encodeURIComponent(accountId)}`);
-  return data.message;
 }
 
 export async function SaveChartAccount(
@@ -81,6 +100,11 @@ export async function DeactivateChartAccount(accountId: string) {
   return UpdateChartAccountStatus(accountId, "Inactive");
 }
 
+export async function DeleteChartAccount(accountId: string) {
+  const response = await chartOfAccountsControllerRemoveV1(accountId);
+  return response.message;
+}
+
 export async function UpdateChartAccountStatus(accountId: string, status: AccountStatus) {
   const response = await chartOfAccountsControllerUpdateStatusV1(accountId, {
     status: MapStatusToApi(status),
@@ -92,11 +116,9 @@ export async function UpdateChartAccountStatus(accountId: string, status: Accoun
 function CreateSaveChartAccountPayload(
   values: ChartAccountFormValues & { accountGroup?: string | string[] },
   account?: ChartAccount | null,
-): UpdateChartAccountDto & { accountCode?: string; subGroupName?: string } {
-  // accountCode is used when Module Settings sets codes to CUSTOM or allows an override; it and subGroupName are not in the generated client yet.
-  const payload: UpdateChartAccountDto & { accountCode?: string; subGroupName?: string } = {
-    accountCode: values.accountNumber || undefined,
-    accountGroup: values.accountGroup ?? "",
+): UpdateChartAccountDto {
+  const payload: UpdateChartAccountDto = {
+    accountGroup: values.accountGroup ?? account?.accountGroup ?? "",
     accountNature: values.normalBalance || undefined,
     accountTitle: values.accountName,
     accountType: values.accountType || undefined,
@@ -106,7 +128,6 @@ function CreateSaveChartAccountPayload(
     statementSection: values.statementSection,
     showTotal: values.showInReports,
     status: values.status ? MapStatusToApi(values.status) : undefined,
-    ...(values.subGroupName ? { subGroupName: values.subGroupName } : {}),
   };
 
   if (!account || account.accountLevel !== values.accountLevel) {

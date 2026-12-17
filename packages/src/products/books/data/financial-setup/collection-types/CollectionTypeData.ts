@@ -1,4 +1,3 @@
-import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
   CollectionTypeImportDefaultColumnIndexes,
   CollectionTypeImportMaxFileSizeBytes,
@@ -14,8 +13,10 @@ import type {
   CollectionTypeType,
 } from "@gr8books/frontend/products/books/types/financial-setup/collection-types/CollectionTypeTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
 import { getModuleImportOptionValue, isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getCollectionTypeImportHeaderField } from "@gr8books/frontend/products/books/constants/financial-setup/collection-types/CollectionTypeImportHeaderAliases";
+import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 
 export function getCollectionTypeTableMinWidthClassName(visibleColumnCount: number) {
   if (visibleColumnCount >= 7) return "min-w-[104rem]";
@@ -33,7 +34,10 @@ export function createBlankCollectionTypeImportRow(rowNumber: number): Collectio
     collectionType: {
       collectionTypeName: "",
       accountCode: "",
+      accountTitle: "",
       description: "",
+      expenseParentCoaId: "",
+      accountSetupMode: "Auto",
       revenueCoaId: "",
       status: "Active",
       type: "COLLECTION",
@@ -55,6 +59,11 @@ export function normalizeCollectionTypeName(value: string) {
 
 export function normalizeImportedCollectionTypeCellValue(field: CollectionTypeImportColumnId, value: string) {
   if (field === "type") return normalizeImportedCollectionTypeType(value);
+  if (field === "status") {
+    const normalized = value.trim();
+    if (!normalized || /^(active|yes|true|1)$/i.test(normalized)) return "Active";
+    if (/^(inactive|no|false|0)$/i.test(normalized)) return "Inactive";
+  }
   return value;
 }
 
@@ -66,14 +75,14 @@ export async function downloadCollectionTypeImportTemplate() {
 
     worksheet.addRow(CollectionTypeImportTemplateHeaders);
     for (let rowNumber = 2; rowNumber <= 101; rowNumber += 1) {
-      worksheet.getCell(`C${rowNumber}`).dataValidation = {
+      worksheet.getCell(`E${rowNumber}`).dataValidation = {
         allowBlank: false,
         formulae: [`"${CollectionTypeTypeOptions.map((option) => option.value).join(",")}"`],
         showErrorMessage: true,
         type: "list",
       };
     }
-    worksheet.columns = [{ width: 30 }, { width: 42 }, { width: 18 }];
+    worksheet.columns = [{ width: 30 }, { width: 20 }, { width: 36 }, { width: 42 }, { width: 18 }, { width: 15 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
 
@@ -96,7 +105,7 @@ export async function downloadCollectionTypeImportTemplate() {
 export async function readCollectionTypeImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (isExcelWorkbookFileName(fileName)) {
+  if (fileName.endsWith(".xlsx")) {
     return formatImportRowsAsText(await readImportXlsxRows(await file.arrayBuffer()));
   }
 
@@ -104,7 +113,7 @@ export async function readCollectionTypeImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error(ModuleImportUnsupportedFileMessage);
+  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
 }
 
 export function parseCollectionTypeImportText(text: string, startRowNumber = 1): CollectionTypeImportPreviewRow[] {
@@ -113,7 +122,9 @@ export function parseCollectionTypeImportText(text: string, startRowNumber = 1):
   if (rows.length === 0) return [];
 
   const headerIndexes = getCollectionTypeImportHeaderIndexes(rows[0]);
-  const indexes = headerIndexes ?? CollectionTypeImportDefaultColumnIndexes;
+  const indexes = headerIndexes ?? (rows[0].length <= 3
+    ? { collectionTypeName: 0, description: 1, type: 2 }
+    : CollectionTypeImportDefaultColumnIndexes);
   const dataRows = headerIndexes ? rows.slice(1) : rows;
   const importBatchId = Date.now();
 
@@ -130,22 +141,19 @@ export function parseCollectionTypeImportText(text: string, startRowNumber = 1):
         collectionType: {
           collectionTypeName: getImportedValue(row, indexes.collectionTypeName),
           accountCode: getImportedValue(row, indexes.accountCode),
+          accountTitle: getImportedValue(row, indexes.accountTitle),
           description: getImportedValue(row, indexes.description),
+          expenseParentCoaId: "",
+          accountSetupMode: "Auto",
           revenueCoaId: "",
-          status: "Active",
-          type: normalizeImportedCollectionTypeType(getImportedValue(row, indexes.type)),
+          status: normalizeImportedCollectionTypeCellValue("status", getImportedValue(row, indexes.status)) as "Active" | "Inactive",
+          type: normalizeImportedCollectionTypeType(getImportedValue(row, indexes.type) || "COLLECTION"),
         },
       };
     });
 }
 
-/** Checks names and resolves each Account Code to an active posting account (decision 2026-12-11: no generated accounts). */
-export function validateCollectionTypeImportRows(
-  rows: CollectionTypeImportPreviewRow[],
-  existingCollectionTypes: CollectionType[],
-  postingAccounts: Array<{ accountId: string; accountCode: string }>,
-) {
-  const accountIdByCode = new Map(postingAccounts.map((account) => [account.accountCode.trim().toLowerCase(), account.accountId]));
+export function validateCollectionTypeImportRows(rows: CollectionTypeImportPreviewRow[], existingCollectionTypes: CollectionType[], accounts: ModuleChartAccount[] = [], accountsReady = true) {
   const existingNames = new Map(
     existingCollectionTypes.map((account) => [normalizeCollectionTypeName(account.collectionTypeName), account.collectionTypeName]),
   );
@@ -167,6 +175,43 @@ export function validateCollectionTypeImportRows(
     if (!row.collectionType.collectionTypeName.trim()) {
       cellErrors.collectionTypeName = ["Collection type name is required."];
     }
+    if (row.collectionType.collectionTypeName.trim().length > 250) cellErrors.collectionTypeName = [...(cellErrors.collectionTypeName ?? []), "Collection type name must be 250 characters or fewer."];
+    if (row.collectionType.description.trim().length > 500) cellErrors.description = ["Description must be 500 characters or fewer."];
+    const values = { ...row.collectionType };
+    if (values.status !== "Active" && values.status !== "Inactive") cellErrors.status = ["Choose Active or Inactive status."];
+    if (values.type === "COLLECTION") {
+      const code = values.accountCode.trim().toLowerCase();
+      const title = values.accountTitle.trim().toLowerCase();
+      const byCode = code ? accounts.find((account) => account.accountNumber.trim().toLowerCase() === code) : undefined;
+      const titleMatches = title ? accounts.filter((account) => account.accountName.trim().toLowerCase() === title) : [];
+      const byTitle = byCode && titleMatches.some((account) => account.id === byCode.id) ? byCode : titleMatches[0];
+      if (accountsReady) {
+        if (!code && !title) {
+          cellErrors.accountCode = ["Select an account from the maintained Chart of Accounts."];
+          cellErrors.accountTitle = ["Enter an Account Code or Account Title."];
+        } else {
+          if (code && !byCode) cellErrors.accountCode = ["Account Code was not found in the maintained Chart of Accounts."];
+          if (title && !byTitle) cellErrors.accountTitle = ["Account Title was not found in the maintained Chart of Accounts."];
+          if (!code && titleMatches.length > 1) cellErrors.accountTitle = ["Multiple accounts have this title. Enter Account Code to choose one."];
+          if (byCode && byTitle && byCode.id !== byTitle.id) {
+            cellErrors.accountCode = ["Account Code and Account Title refer to different accounts."];
+            cellErrors.accountTitle = ["Account Code and Account Title refer to different accounts."];
+          }
+          const account = byCode ?? byTitle;
+          if (account && !cellErrors.accountCode && !cellErrors.accountTitle) {
+            values.accountCode = account.accountNumber;
+            values.accountTitle = account.accountName;
+            values.accountSetupMode = "Existing";
+            values.revenueCoaId = account.id;
+          }
+        }
+      } else cellErrors.accountTitle = ["Account suggestions are loading or unavailable."];
+    } else if (values.type === "EXPENSE") {
+      values.accountSetupMode = "Auto";
+      values.revenueCoaId = "";
+      if (values.accountCode.trim()) cellErrors.accountCode = ["Expense accounts are generated; leave Account Code blank."];
+      if (values.accountTitle.trim()) cellErrors.accountTitle = ["Expense accounts are generated; leave Account Title blank."];
+    }
 
     const existingName = existingNames.get(normalizedName);
 
@@ -182,16 +227,7 @@ export function validateCollectionTypeImportRows(
       cellErrors.type = ["Choose a valid type."];
     }
 
-    const accountCode = row.collectionType.accountCode.trim();
-    const revenueCoaId = accountIdByCode.get(accountCode.toLowerCase()) ?? "";
-
-    if (!accountCode) {
-      cellErrors.accountCode = ["Account Code is required."];
-    } else if (!revenueCoaId) {
-      cellErrors.accountCode = [`No active posting account has code ${accountCode}.`];
-    }
-
-    return { ...row, cellErrors, collectionType: { ...row.collectionType, revenueCoaId } };
+    return { ...row, collectionType: values, cellErrors };
   });
 }
 
@@ -237,7 +273,6 @@ function normalizeImportedCollectionTypeType(value: string): CollectionTypeType 
   const typeOptions = CollectionTypeTypeOptions.map((option) => option.value);
 
   if (["collection", "collections", "collectiontype"].includes(normalized)) return "COLLECTION";
-
   return (getModuleImportOptionValue(value, typeOptions) ?? value) as CollectionTypeType;
 }
 
@@ -245,28 +280,12 @@ function getCollectionTypeImportHeaderIndexes(row: string[]) {
   const indexes: Partial<Record<CollectionTypeImportColumnId, number>> = {};
 
   row.forEach((cell, index) => {
-    const key = normalizeCollectionTypeImportHeader(cell);
+    const key = getCollectionTypeImportHeaderField(cell);
 
     if (key) indexes[key] = index;
   });
 
-  return Object.keys(indexes).length >= 2 ? indexes : null;
-}
-
-function normalizeCollectionTypeImportHeader(value: string): CollectionTypeImportColumnId | null {
-  const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-  if (["collectiontypename", "defaultname", "name"].includes(normalized)) {
-    return "collectionTypeName";
-  }
-  if (["accountcode", "code", "account"].includes(normalized)) {
-    return "accountCode";
-  }
-  if (["description", "remarks", "details"].includes(normalized)) {
-    return "description";
-  }
-  if (["type", "collectiontypetype"].includes(normalized)) return "type";
-  return null;
+  return Object.keys(indexes).length > 0 ? indexes : null;
 }
 
 function parseImportCsvRows(text: string) {

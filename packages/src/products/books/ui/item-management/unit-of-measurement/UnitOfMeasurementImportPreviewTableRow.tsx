@@ -1,6 +1,7 @@
 "use client";
 
-import { UnitOfMeasurementQuantityModeOptions } from "@gr8books/frontend/products/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
+import { UnitOfMeasurementImportFieldOrder, UnitOfMeasurementQuantityModeOptions } from "@gr8books/frontend/products/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
+import { ModuleImportPreviewRowCells } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportPreviewRowCells";
 import { unitOfMeasurementImportRowHasErrors } from "@gr8books/frontend/products/books/data/item-management/unit-of-measurement/UnitOfMeasurementData";
 import type {
 	UnitOfMeasurementImportColumnId,
@@ -14,6 +15,7 @@ import {
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 export function UnitOfMeasurementImportPreviewTableRow({
+	fields,
 	row,
 	isSelected,
 	onUpdateCell,
@@ -21,6 +23,7 @@ export function UnitOfMeasurementImportPreviewTableRow({
 	onMoveRow,
 	onToggleSelected,
 }: {
+	fields: UnitOfMeasurementImportColumnId[];
 	row: UnitOfMeasurementImportPreviewRow;
 	isSelected: boolean;
 	onUpdateCell: (
@@ -81,6 +84,7 @@ export function UnitOfMeasurementImportPreviewTableRow({
 					rowNumber={row.rowNumber}
 					onMoveRow={onMoveRow}
 				/>
+				<ModuleImportPreviewRowCells defaultFieldOrder={UnitOfMeasurementImportFieldOrder} fieldOrder={fields} backgroundClassName={stickyCellBackground}>
 				<td
 					className={joinClasses(
 						"module-import-first-data-column sticky z-10 px-3 py-2 align-middle",
@@ -124,6 +128,7 @@ export function UnitOfMeasurementImportPreviewTableRow({
 						}
 					/>
 				</td>
+				</ModuleImportPreviewRowCells>
 			</tr>
 			{row.rowErrors.length > 0 ? (
 				<tr
@@ -134,7 +139,7 @@ export function UnitOfMeasurementImportPreviewTableRow({
 					<td />
 					<td />
 					<td
-						colSpan={3}
+						colSpan={fields.length}
 						className="px-3 pb-3 text-xs font-semibold text-coralpink"
 					>
 						{row.rowErrors.join(" ")}

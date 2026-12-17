@@ -10,4 +10,6 @@ export const ChartOfAccountsQueryKeys = {
     [...ChartOfAccountsQueryKeys.all(companyId), "next-code", parentAccountId, accountLevel] as const,
   postingAccounts: (query?: unknown) => [...ChartOfAccountsScope, QueryLookupScope, "posting", query ?? "all"] as const,
   allAccounts: (query?: unknown) => [...ChartOfAccountsScope, QueryLookupScope, "all-accounts", query ?? "all"] as const,
+  replacementScope: () => [...ChartOfAccountsScope, "replacement"] as const,
+  replacement: (companyId?: number | null) => [...ChartOfAccountsQueryKeys.replacementScope(), companyId ?? "no-company"] as const,
 };

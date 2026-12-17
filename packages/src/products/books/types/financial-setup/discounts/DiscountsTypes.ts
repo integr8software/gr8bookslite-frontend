@@ -176,7 +176,7 @@ export type DiscountsTableFiltersProps = {
   onTypeFilterChange: (value: DiscountTypeFilter) => void;
 };
 
-export type DiscountImportColumnId = "name" | "type" | "description" | "discountType" | "amount";
+export type DiscountImportColumnId = "name" | "type" | "description" | "discountType" | "amount" | "status";
 
 export type DiscountImportColumnHeader = {
   className: string;

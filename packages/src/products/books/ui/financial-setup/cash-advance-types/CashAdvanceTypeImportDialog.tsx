@@ -1,5 +1,10 @@
 "use client";
 
+import { CashAdvanceTypeImportHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/cash-advance-types/CashAdvanceTypeConstants";
+import { useImportHeaderMapping } from "@gr8books/frontend/shared/hooks/module/useImportHeaderMapping";
+import { CashAdvanceTypeImportHeaderAliases } from "@gr8books/frontend/products/books/constants/financial-setup/FinancialSetupImportAliases";
+import { ImportHeaderMappingFooter, ImportHeaderMappingPanel, ImportPreviewHeading } from "@gr8books/frontend/shared/ui/modules/imports/ImportHeaderMappingPanel";
+
 import { useQuery } from "@tanstack/react-query";
 import { fetchCashAdvanceAdvanceAccountOptions } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceQueryKeys";
@@ -73,6 +78,7 @@ export function CashAdvanceTypeImportDialog({
     [paymentTypes],
   );
   const importDialog = useCashAdvanceTypeImportDialog({ lookups, onImport, onClose });
+  const headerMapping = useImportHeaderMapping({ moduleKey: "cash-advance-types", fields: CashAdvanceTypeImportHeaders, requiredFields: [CashAdvanceTypeImportHeaders[1]], aliases: CashAdvanceTypeImportHeaderAliases, isOpen, onBackToMapping: importDialog.resetImportState, onMappedFile: (file, originalName) => importDialog.handleFileUpload(file, originalName) });
   const lookupQueries = [advanceAccountsQuery, termsQuery, paymentTypesQuery];
   const isLookupsLoading = lookupQueries.some((query) => query.isLoading);
   const hasLookupsError = lookupQueries.some((query) => query.isError);
@@ -80,6 +86,11 @@ export function CashAdvanceTypeImportDialog({
   const isBusy = Boolean(importDialog.progress);
   const isUploadDisabled = isBusy || isLookupsLoading || hasLookupsError;
   const totalColumnWidth = Object.values(importDialog.columnWidths).reduce((total, width) => total + width, 0);
+  const frozenLefts = {
+    code: ModuleImportFixedColumnsWidth,
+    name: ModuleImportFixedColumnsWidth + importDialog.columnWidths.code,
+    description: ModuleImportFixedColumnsWidth + importDialog.columnWidths.code + importDialog.columnWidths.name,
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -102,20 +113,17 @@ export function CashAdvanceTypeImportDialog({
       titleId="cash-advance-type-import-title"
       description="Upload, validate, edit, and import data in queued batches."
       onClose={onClose}
-      actions={
-        <ModuleImportHeaderActions
+      actions={headerMapping.isMapping ? null : (<ModuleImportHeaderActions
           disabled={isUploadDisabled}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() => void downloadCashAdvanceTypeImportTemplate()}
-          onFileSelect={(file) => void importDialog.handleFileUpload(file)}
-        />
-      }
+          onFileSelect={(file) => void headerMapping.openFile(file)}
+        />)}
       progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
-      footer={
-        <ModuleImportFooter
-          canImportAllRows={importDialog.canImportAllRows}
-          canImportAllValid={importDialog.canImportAllValid}
-          canImportSelectedValid={importDialog.canImportSelectedValid}
+      footer={headerMapping.isMapping ? <ImportHeaderMappingFooter mapping={headerMapping} onCancel={onClose} importLabel="Import Cash Advance Types" /> : (<ModuleImportFooter
+          canImportAllRows={!headerMapping.isMapping && importDialog.canImportAllRows}
+          canImportAllValid={!headerMapping.isMapping && importDialog.canImportAllValid}
+          canImportSelectedValid={!headerMapping.isMapping && importDialog.canImportSelectedValid}
           importLabel="Import Cash Advance Types"
           importMode={importDialog.importMode}
           isBusy={isBusy}
@@ -124,14 +132,17 @@ export function CashAdvanceTypeImportDialog({
           totalRowsCount={importDialog.validatedRows.length}
           validRowsCount={importDialog.validRows.length}
           onCancel={onClose}
+          onBackToMapping={headerMapping.canGoBack ? headerMapping.backToMapping : undefined}
           onImport={(mode) => void importDialog.handleImport(mode)}
-          onReset={importDialog.resetImportState}
+          onReset={() => { importDialog.resetImportState(); headerMapping.reset(); }}
           onSetImportMode={importDialog.setImportSelection}
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((open) => !open)}
-        />
-      }
+        />)}
     >
+      <ImportHeaderMappingPanel mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match Cash Advance Type fields to spreadsheet columns. Review account and lookup matches in the grid before import.</p>} />
+      <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
       <div className="flex h-full min-h-0 flex-col gap-3">
+        <ImportPreviewHeading title="Cash Advance Types" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
         {hasLookupsError ? (
           <div role="alert" className="flex items-center gap-2 rounded-md border border-coralpink/25 bg-coralpink/8 px-3 py-2 text-sm font-medium text-coralpink">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -161,17 +172,17 @@ export function CashAdvanceTypeImportDialog({
           }}
           onDrop={(event) => {
             event.preventDefault();
-            if (!isUploadDisabled) void importDialog.handleFileUpload(event.dataTransfer.files[0]);
+            if (!isUploadDisabled) void headerMapping.openFile(event.dataTransfer.files[0]);
           }}
           onPaste={(event) => {
             if (!isCashAdvanceTypeImportGridPasteTarget(event.target)) return;
             const text = event.clipboardData.getData("text");
             if (text.trim()) {
               event.preventDefault();
-              importDialog.pasteIntoPreviewGrid(text);
+              headerMapping.setPasteText(text);
             }
           }}
-          className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-purple-200 shadow-[0_0_0_2px_rgba(168,85,247,0.08)] outline-none focus:ring-2 focus:ring-purple-500/15"
+          className="module-import-reference-preview flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-darknavy/15 bg-white shadow-sm outline-none focus:ring-2 focus:ring-skyblue/15"
           aria-label={ModuleImportDefaultPreviewGridLabel}
         >
           <div className="min-h-36 flex-1 overflow-auto">
@@ -202,7 +213,7 @@ export function CashAdvanceTypeImportDialog({
                     <ModuleImportResizableColumnHeader
                       key={column.id}
                       className={column.className}
-                      left={column.stickyLeft === undefined ? undefined : ModuleImportFixedColumnsWidth}
+                      left={column.id in frozenLefts ? frozenLefts[column.id as keyof typeof frozenLefts] : undefined}
                       width={importDialog.columnWidths[column.id]}
                       onResize={(width) => importDialog.updateColumnWidth(column.id, width)}
                     >
@@ -218,7 +229,8 @@ export function CashAdvanceTypeImportDialog({
                       key={row.id}
                       row={row}
                       isSelected={importDialog.selectedRowIds.has(row.id)}
-                      advanceAccountOptions={(advanceAccounts ?? []).map((item) => item.accountTitle)}
+                      accountOptions={lookups.advanceAccounts}
+                      frozenLefts={frozenLefts}
                       termOptions={termOptions}
                       paymentMethodOptions={paymentMethodOptions}
                       onUpdateCell={importDialog.updatePreviewCell}
@@ -236,7 +248,7 @@ export function CashAdvanceTypeImportDialog({
                       <ModuleImportEmptyDropzone
                         disabled={isUploadDisabled}
                         isParsing={importDialog.isParsing}
-                        onFileSelect={(file) => void importDialog.handleFileUpload(file)}
+                        onFileSelect={(file) => void headerMapping.openFile(file)}
                       />
                     </td>
                   </tr>
@@ -259,6 +271,7 @@ export function CashAdvanceTypeImportDialog({
           />
         </div>
       </div>
+    </div>
     </ModuleImportDialog>
   );
 }

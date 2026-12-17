@@ -1,11 +1,8 @@
-import { z } from "zod";
 import type {
   ProjectMaintenance,
   ProjectMaintenanceFormValues,
 } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import { validateProjectMaintenanceForm } from "@gr8books/frontend/products/books/validations/financial-setup/project-maintenance/ProjectMaintenanceValidation";
-
-const ProjectImportBudgetSchema = z.coerce.number().max(999_999_999_999.99);
 
 export function validateProjectImportRows(rows: ProjectMaintenanceFormValues[], existing: ProjectMaintenance[]) {
   const normalize = (value: string) => value.trim().toLowerCase();
@@ -20,7 +17,7 @@ export function validateProjectImportRows(rows: ProjectMaintenanceFormValues[], 
     const name = normalize(values.projectName);
     if (name && (names.has(name) || (counts.get(name) ?? 0) > 1))
       errors.projectName = "Project name already exists or is repeated in this upload.";
-    if (!ProjectImportBudgetSchema.safeParse(values.projectBudget).success)
+    if (!errors.projectBudget && values.projectBudget.trim() && Number(values.projectBudget) > 999_999_999_999.99)
       errors.projectBudget = "Project budget must be at most 999,999,999,999.99.";
     return errors;
   });

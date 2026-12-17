@@ -11,6 +11,7 @@ export function ModuleDataEntryColumnSettingsButton({
   align = "left",
   columns,
   columnResetLabel = "Default",
+  menuZIndex,
   onMoveColumn,
   onResetColumns,
   onToggleColumnVisibility,
@@ -132,7 +133,7 @@ export function ModuleDataEntryColumnSettingsButton({
               data-column-settings-menu
               role="menu"
               onClick={(event) => event.stopPropagation()}
-              style={menuStyle}
+              style={{ ...menuStyle, zIndex: menuZIndex }}
               className="fixed z-130 flex w-[22.5rem] flex-col overflow-hidden rounded-lg border border-darknavy/10 bg-white p-2 text-left shadow-[0_18px_46px_rgba(33,39,56,0.18)]"
             >
               <div className="shrink-0 border-b border-darknavy/10 px-2 pb-2 pt-1">

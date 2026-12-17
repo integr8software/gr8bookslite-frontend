@@ -16,6 +16,7 @@ import type {
   BankAccountsStatus,
 } from "@gr8books/frontend/products/books/types/financial-setup/bank-accounts/BankAccountsTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
+import { getBankImportCurrencyDefaults } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankImportCurrencyDefaults";
 
 export const BankAccountsInitialFormValues: BankAccountsFormValues = {
   coaId: "",
@@ -158,6 +159,8 @@ export function parseBankImportRows(rows: string[][], startRowNumber = 1): BankI
       (values as Record<string, string | boolean>)[field] = normalizeCellValue(field, rawValue);
     });
 
+    Object.assign(values, getBankImportCurrencyDefaults(values.currencyCode, values.currencyExchangeRate));
+
     return {
       ...row,
       id: `bank-import-${Date.now()}-${rowNumber}-${index}`,
@@ -177,7 +180,7 @@ export function normalizeCellValue(field: BankImportColumnId, value: string | bo
     const normalized = String(value).trim().toLowerCase();
     return (BankAccountsAccountTypeOptions.find((option) => option.toLowerCase() === normalized) ?? String(value).trim()) as never;
   }
-  if (field === "currencyCode") return String(value).trim().toUpperCase() as never;
+  if (field === "currencyCode") return (String(value).trim().toUpperCase() || "PHP") as never;
   return String(value) as never;
 }
 

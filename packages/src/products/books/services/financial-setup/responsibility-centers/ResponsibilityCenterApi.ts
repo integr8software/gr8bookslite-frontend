@@ -7,6 +7,7 @@ import {
   responsibilityCentersControllerUpdateStatusV1,
   responsibilityCentersControllerUpdateV1,
 } from "@gr8books/frontend/shared/generated/api/responsibility-centers/responsibility-centers";
+import { OrvalApiClient } from "@gr8books/frontend/shared/services/api/OrvalApiClient";
 import type {
   CreateResponsibilityCenterDto,
   CreateResponsibilityCenterDtoStatus,
@@ -25,7 +26,24 @@ import type {
   ResponsibilityCenterListResult,
   ResponsibilityCenterStatus,
   ResponsibilityCenterTypeOption,
+  ResponsibilityCenterUpload,
 } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
+
+const uploadHistoryPath = "/api/v1/maintenance/financial-management/responsibility-centers/upload-history";
+
+export async function fetchResponsibilityCenterUploadHistory(): Promise<ResponsibilityCenterUpload[]> {
+  return (await OrvalApiClient<{ uploads: ResponsibilityCenterUpload[] }>({ url: uploadHistoryPath, method: "GET" })).uploads;
+}
+
+export async function recordResponsibilityCenterUpload(input: {
+  fileName: string;
+  mode: "all-rows" | "all-valid" | "selected-valid";
+  attemptedCount: number;
+  centerIds: string[];
+  failureReason?: string;
+}): Promise<void> {
+  await OrvalApiClient({ url: uploadHistoryPath, method: "POST", data: input });
+}
 
 export async function fetchResponsibilityCenters(): Promise<ResponsibilityCenterListResult> {
   const response = await responsibilityCentersControllerFindAllV1({

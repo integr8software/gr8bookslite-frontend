@@ -165,6 +165,7 @@ export type DisbursementVoucherAccountingEntryTableProps = {
 
 export type DisbursementVoucherDetailEntryTableProps = {
   sectionNumber?: number;
+  headerActions?: ReactNode;
   isCashAdvanceFlow?: boolean;
   fundName?: string;
   accountingColumns: Record<DisbursementEntryColumnId, ModuleDataEntryColumn<DisbursementLineEntry>>;

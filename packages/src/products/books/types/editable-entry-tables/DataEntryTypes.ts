@@ -75,6 +75,7 @@ export type ModuleDataEntrySelection =
   | { type: "row"; rowId: string };
 
 export type ModuleDataEntryProps<TRow extends { id: string }> = {
+  disableClipboardShortcuts?: boolean;
   addButtonLabel?: string;
   hideAddButton?: boolean;
   addMenuActions?: ModuleDataEntryAddMenuAction[];
@@ -147,6 +148,7 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
 };
 
 export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
+  disableClipboardShortcuts?: boolean;
   columns: ModuleDataEntryColumn<TRow>[];
   emptyRowLabel: string;
   getCellValue?: (row: TRow, columnId: string) => string;
@@ -213,6 +215,7 @@ export type ModuleDataEntryColumnSettingsButtonProps = {
   align?: "left" | "right";
   columns: ModuleDataEntryColumnOption[];
   columnResetLabel?: string;
+  menuZIndex?: number;
   onMoveColumn?: (fromColumnId: string, toColumnId: string) => void;
   onResetColumns?: () => void;
   onAutoColumnWidth?: (columnId: string) => void;

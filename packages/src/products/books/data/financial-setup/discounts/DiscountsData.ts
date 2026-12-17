@@ -1,11 +1,16 @@
 import {
   DiscountImportDefaultColumnIndexes,
+  DiscountImportFieldOrder,
   DiscountImportTemplateHeaders,
   DiscountsMaxPercentage,
   DiscountsTypeOptions,
   DiscountsValueTypeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
-import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { DiscountImportHeaderAliases, getFinancialSetupImportHeaderField } from "@gr8books/frontend/products/books/constants/financial-setup/FinancialSetupImportAliases";
+import {
+  ModuleImportDefaultMaxFileSizeBytes,
+  ModuleImportDefaultMinFileSizeBytes,
+} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import type {
   Discount,
   DiscountImportCellErrors,
@@ -18,7 +23,7 @@ import type {
   DiscountType,
 } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export const DiscountsInitialFormValues: DiscountsFormValues = {
@@ -190,6 +195,10 @@ export function getNextDiscountImportRowNumber(rows: DiscountImportPreviewRow[])
 }
 
 export function normalizeImportedDiscountCellValue(field: DiscountImportColumnId, value: string) {
+  if (field === "status") {
+    if (!value.trim() || /^(active|yes|true|1)$/i.test(value.trim())) return "Active";
+    if (/^(inactive|no|false|0)$/i.test(value.trim())) return "Inactive";
+  }
   if (field === "type") return normalizeImportedDiscountType(value);
   if (field === "discountType") return normalizeImportedDiscountValueType(value);
   return value;
@@ -216,7 +225,7 @@ export async function downloadDiscountImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = [{ width: 28 }, { width: 14 }, { width: 36 }, { width: 18 }, { width: 16 }];
+    worksheet.columns = [{ width: 28 }, { width: 14 }, { width: 36 }, { width: 18 }, { width: 16 }, { width: 15 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
 
@@ -243,7 +252,7 @@ function createDiscountImportTemplateCsv() {
 export async function readDiscountImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (isExcelWorkbookFileName(fileName)) {
+  if (fileName.endsWith(".xlsx")) {
     const rows = await readDiscountImportXlsxRows(await file.arrayBuffer());
 
     return formatDiscountImportRowsAsText(rows);
@@ -253,7 +262,7 @@ export async function readDiscountImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error(ModuleImportUnsupportedFileMessage);
+  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
 }
 
 async function readDiscountImportXlsxRows(buffer: ArrayBuffer) {
@@ -305,7 +314,7 @@ export function parseDiscountImportText(text: string, startRowNumber = 1): Disco
         description: getImportedDiscountValue(row, indexes.description),
         discountType: normalizeImportedDiscountValueType(getImportedDiscountValue(row, indexes.discountType)),
         amount: Number(getImportedDiscountValue(row, indexes.amount) || 0),
-        status: "Active",
+        status: normalizeImportedDiscountCellValue("status", getImportedDiscountValue(row, indexes.status)) as "Active" | "Inactive",
       });
 
       return {
@@ -339,6 +348,8 @@ export function validateDiscountImportRows(rows: DiscountImportPreviewRow[], exi
     if (!row.discount.name.trim()) {
       cellErrors.name = ["Name is required."];
     }
+    if (row.discount.name.trim().length > 150) cellErrors.name = [...(cellErrors.name ?? []), "Discount name must be 150 characters or fewer."];
+    if (row.discount.status !== "Active" && row.discount.status !== "Inactive") cellErrors.status = ["Choose Active or Inactive."];
 
     const existingDiscountName = existingDiscountNames.get(normalizedName);
 
@@ -497,28 +508,12 @@ function getDiscountImportHeaderIndexes(row: string[]) {
   const indexes: Partial<Record<DiscountImportColumnId, number>> = {};
 
   row.forEach((cell, index) => {
-    const key = normalizeDiscountImportHeader(cell);
+    const key = getFinancialSetupImportHeaderField(cell, DiscountImportTemplateHeaders, DiscountImportFieldOrder, DiscountImportHeaderAliases);
 
     if (key) indexes[key] = index;
   });
 
   return Object.keys(indexes).length >= 3 ? indexes : null;
-}
-
-function normalizeDiscountImportHeader(value: string): DiscountImportColumnId | null {
-  const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-  if (["name", "discount", "discountname"].includes(normalized)) return "name";
-  if (["type", "transactiontype"].includes(normalized)) return "type";
-  if (["description", "desc"].includes(normalized)) return "description";
-  if (["discounttype", "valuetype", "valuekind"].includes(normalized)) {
-    return "discountType";
-  }
-  if (["discountvalue", "value", "amount"].includes(normalized)) {
-    return "amount";
-  }
-
-  return null;
 }
 
 function getImportedDiscountValue(row: string[], index?: number) {

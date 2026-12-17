@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { ProjectMaintenanceStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceConstants";
 import { useProjectMaintenanceListPage } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenanceListPage";
@@ -64,6 +66,7 @@ export function ProjectMaintenanceListPage() {
         onClose={closeDrawer}
         project={drawerState?.project}
       />
+      <ModuleImportHistory moduleKey="project-maintenance" />
       <AppDialog
         isOpen={Boolean(page.pendingStatusProject)}
         isPending={page.isMutating}

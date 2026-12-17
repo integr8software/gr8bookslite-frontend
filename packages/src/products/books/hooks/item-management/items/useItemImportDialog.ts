@@ -11,6 +11,7 @@ import { fetchItemCategoryOptions } from "@gr8books/frontend/products/books/serv
 import { ItemCategoryActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/item-category/ItemCategoryConstants";
 import { ItemActiveStatus, ItemDefaultStatus, ItemInactiveStatus } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import {
   ItemImportBasicColumns,
   ItemImportColumns,
@@ -45,6 +46,7 @@ import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/use
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) {
+  const audit = useModuleImportAudit("items");
   const queryClient = useQueryClient();
 
   const branchId = useAppStore((state) => state.activeBranchId);
@@ -63,13 +65,23 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
   const [progress, setProgress] = useState<{ imported: number; total: number } | null>(null);
   const [page, setPage] = useState(1);
   const [uploaderMode, setUploaderMode] = useState<"basic" | "detailed">("detailed");
+  const [columnOrder, setColumnOrder] = useState<ItemImportColumnId[]>(ItemImportColumns.map((column) => column.id));
+  const [visibleColumnIds, setVisibleColumnIds] = useState<ItemImportColumnId[]>(ItemImportColumns.map((column) => column.id));
   const [columnWidths, setColumnWidths] = useState(ItemImportColumnWidths);
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
   const [isSelectionMenuOpen, setIsSelectionMenuOpen] = useState(false);
   const [isImportMenuOpen, setIsImportMenuOpen] = useState(false);
   const [importMode, setImportMode] = useState<ItemImportMode>("all-rows");
   const busy = useRef(false);
-  const columns = uploaderMode === "basic" ? ItemImportBasicColumns : ItemImportColumns;
+  const availableColumns = uploaderMode === "basic" ? ItemImportBasicColumns : ItemImportColumns;
+  const availableColumnIds = new Set<string>(availableColumns.map((column) => column.id));
+  const columns = columnOrder
+    .filter((id) => availableColumnIds.has(id) && visibleColumnIds.includes(id))
+    .map((id) => ItemImportColumns.find((column) => column.id === id)!);
+  const columnOptions = columnOrder.filter((id) => availableColumnIds.has(id)).map((id) => {
+    const column = ItemImportColumns.find((item) => item.id === id)!;
+    return { ...column, isHideable: id !== "name", isVisible: visibleColumnIds.includes(id) };
+  });
   const autoCode = Boolean(getNextItemCodePreview(getItemNumberSetup(numbering.setups, branchId)));
   const errors = useMemo(
     () =>
@@ -95,6 +107,31 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
   const importTableWidth = ModuleImportFixedColumnsWidth + columns.reduce((total, column) => total + columnWidths[column.id], 0);
   const isBusy = isParsing || Boolean(progress);
 
+  function toggleColumnVisibility(id: string, isVisible: boolean) {
+    if (busy.current || id === "name" || !availableColumnIds.has(id)) return;
+    setVisibleColumnIds((current) =>
+      isVisible
+        ? columnOrder.filter((columnId) => columnId === id || current.includes(columnId))
+        : current.filter((columnId) => columnId !== id),
+    );
+  }
+  function moveColumn(fromId: string, toId: string) {
+    if (busy.current || fromId === toId) return;
+    setColumnOrder((current) => {
+      const source = current.find((id) => id === fromId);
+      const target = current.find((id) => id === toId);
+      if (!source || !target) return current;
+      const next = current.filter((id) => id !== source);
+      next.splice(next.indexOf(target), 0, source);
+      return next;
+    });
+  }
+  function resetColumns() {
+    if (busy.current) return;
+    setColumnOrder(ItemImportColumns.map((column) => column.id));
+    setVisibleColumnIds(ItemImportColumns.map((column) => column.id));
+  }
+
   function reset() {
     if (busy.current) return;
     setRows([]);
@@ -119,6 +156,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
     setError(null);
     try {
       append(await readItemImportFile(file, columns));
+      audit.setFileName(file.name);
     } catch (cause) {
       setError(getApiErrorMessage(cause, "Could not read the file."));
     } finally {
@@ -229,6 +267,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
     setError(null);
     setIsImportMenuOpen(false);
     const imported = new Set<string>();
+    let failureReason: string | undefined;
 
     setProgress({ imported: 0, total: queue.length });
     try {
@@ -238,6 +277,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
         batch.slice(0, result.importedCount).forEach((row) => imported.add(row.id));
         setProgress({ imported: imported.size, total: queue.length });
         if (result.failure) {
+          failureReason = result.failure.message;
           const failed = batch[result.failure.row - 1];
           const rowNumber = rows.findIndex((row) => row.id === failed?.id) + 1;
           setError(
@@ -247,10 +287,12 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
         }
       }
     } catch (cause) {
+      failureReason = itemSaveError(cause);
       setError(
         `${imported.size} of ${queue.length} items imported. ${itemSaveError(cause)} Remaining rows are available for correction and retry.`,
       );
     } finally {
+      await audit.record({ mode, rows: queue, importedCount: imported.size, failureReason });
       setRows((current) => current.filter((row) => !imported.has(row.id)));
       setSelectedRowIds((current) => new Set([...current].filter((id) => !imported.has(id))));
       try {
@@ -284,6 +326,10 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
     update,
     importItems,
     columns,
+    columnOptions,
+    toggleColumnVisibility,
+    moveColumn,
+    resetColumns,
     columnWidths,
     setColumnWidths,
     importTableWidth,

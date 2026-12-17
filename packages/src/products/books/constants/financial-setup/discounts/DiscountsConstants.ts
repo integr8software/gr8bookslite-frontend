@@ -148,7 +148,7 @@ export const DiscountsActionCopy = {
   },
 } as const;
 
-export const DiscountImportTemplateHeaders = ["Discount Name", "Type", "Description", "Discount Type", "Discount Value"];
+export const DiscountImportTemplateHeaders = ["Discount Name", "Type", "Description", "Discount Type", "Discount Value", "Status"];
 
 export const DiscountImportDefaultColumnIndexes: Record<DiscountImportColumnId, number> = {
   name: 0,
@@ -156,9 +156,10 @@ export const DiscountImportDefaultColumnIndexes: Record<DiscountImportColumnId, 
   description: 2,
   discountType: 3,
   amount: 4,
+  status: 5,
 };
 
-export const DiscountImportFieldOrder: DiscountImportColumnId[] = ["name", "type", "description", "discountType", "amount"];
+export const DiscountImportFieldOrder: DiscountImportColumnId[] = ["name", "type", "description", "discountType", "amount", "status"];
 
 export const DiscountImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
@@ -168,6 +169,7 @@ export const DiscountImportDefaultColumnWidths: DiscountImportColumnWidths = {
   description: 280,
   discountType: 160,
   amount: 144,
+  status: 130,
 };
 
 export const DiscountImportColumnHeaders: DiscountImportColumnHeader[] = [
@@ -197,6 +199,7 @@ export const DiscountImportColumnHeaders: DiscountImportColumnHeader[] = [
     id: "amount",
     label: "Discount Value",
   },
+  { className: "px-3", id: "status", label: "Status" },
 ];
 
 export const DiscountImportPreviewColumnCount = DiscountImportFieldOrder.length + 1;

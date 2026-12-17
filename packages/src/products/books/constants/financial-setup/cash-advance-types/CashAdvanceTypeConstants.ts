@@ -74,7 +74,8 @@ export const CashAdvanceTypeImportHeaders = [
   "Due Date Basis",
   "Default Disbursement Method",
   "Status",
-  "Advance Disbursement Type",
+  "Account Code",
+  "Account Title",
 ] as const;
 
 export const CashAdvanceTypeImportFieldOrder: CashAdvanceTypeImportColumnId[] = [
@@ -86,7 +87,8 @@ export const CashAdvanceTypeImportFieldOrder: CashAdvanceTypeImportColumnId[] = 
   "dueDateBasis",
   "defaultPaymentMethod",
   "status",
-  "advanceAccount",
+  "accountCode",
+  "accountTitle",
 ];
 
 export const CashAdvanceTypeImportDefaultColumnIndexes = Object.fromEntries(
@@ -102,7 +104,8 @@ export const CashAdvanceTypeImportDefaultColumnWidths: CashAdvanceTypeImportColu
   dueDateBasis: 210,
   defaultPaymentMethod: 220,
   status: 130,
-  advanceAccount: 240,
+  accountCode: 170,
+  accountTitle: 280,
 };
 
 export const CashAdvanceTypeImportColumnHeaders: CashAdvanceTypeImportColumnHeader[] = [
@@ -114,7 +117,8 @@ export const CashAdvanceTypeImportColumnHeaders: CashAdvanceTypeImportColumnHead
   { className: "px-3", id: "dueDateBasis", label: "Due Date Basis" },
   { className: "px-3", id: "defaultPaymentMethod", label: "Default Disbursement Method" },
   { className: "px-3", id: "status", label: "Status" },
-  { className: "px-3", id: "advanceAccount", label: "Advance Disbursement Type *" },
+  { className: "px-3", id: "accountCode", label: "Account Code" },
+  { className: "px-3", id: "accountTitle", label: "Account Title" },
 ];
 
 export const CashAdvanceTypeImportPreviewColumnCount = CashAdvanceTypeImportFieldOrder.length + 1;

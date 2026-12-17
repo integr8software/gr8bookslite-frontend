@@ -84,7 +84,10 @@ export function ProjectMaintenanceImportPreviewTableRow({
           <td />
           <td />
           <td colSpan={columns.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
-            {Object.values(errors).join(" ")}
+            {Object.entries(errors).map(([field, message]) => {
+              const label = columns.find((column) => column.id === field)?.label ?? "Project Code";
+              return `${label}: ${message}`;
+            }).join(" ")}
           </td>
         </tr>
       ) : null}

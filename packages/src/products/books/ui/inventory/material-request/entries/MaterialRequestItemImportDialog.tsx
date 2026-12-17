@@ -1,3 +1,4 @@
+import { ModuleImportDefaultAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useMemo, useState } from "react";
 import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import {
@@ -266,7 +267,7 @@ export function MaterialRequestItemImportDialog({
 							<input
 								key={fileInputKey}
 								type="file"
-								accept=".xlsx,.csv,.tsv,.txt"
+								accept={ModuleImportDefaultAcceptedFileExtensions}
 								onChange={(event) => handleFiles(event.target.files)}
 								className="sr-only"
 							/>

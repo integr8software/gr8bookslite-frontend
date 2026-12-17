@@ -26,6 +26,7 @@ import type {
 
 import type {
   ChartAccountContainerResponseDto,
+  ChartAccountDeleteResponseDto,
   ChartAccountListResponseDto,
   ChartAccountNextCodeResponseDto,
   ChartAccountOptionsResponseDto,
@@ -838,6 +839,67 @@ export const useChartOfAccountsControllerUpdateV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getChartOfAccountsControllerUpdateV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Soft delete an unused chart of account record
+ */
+export const chartOfAccountsControllerRemoveV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<ChartAccountDeleteResponseDto>(
+      {url: `/api/v1/financial-setup/chart-of-accounts/${id}`, method: 'DELETE', signal
+    },
+      options);
+    }
+
+
+
+export const getChartOfAccountsControllerRemoveV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerRemoveV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerRemoveV1>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['chartOfAccountsControllerRemoveV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chartOfAccountsControllerRemoveV1>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  chartOfAccountsControllerRemoveV1(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChartOfAccountsControllerRemoveV1MutationResult = NonNullable<Awaited<ReturnType<typeof chartOfAccountsControllerRemoveV1>>>
+
+    export type ChartOfAccountsControllerRemoveV1MutationError = unknown
+
+    /**
+ * @summary Soft delete an unused chart of account record
+ */
+export const useChartOfAccountsControllerRemoveV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerRemoveV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chartOfAccountsControllerRemoveV1>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getChartOfAccountsControllerRemoveV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Update chart of account status

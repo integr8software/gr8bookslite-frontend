@@ -1,3 +1,4 @@
+import { useReceiptTaxAccounts } from "@gr8books/frontend/products/books/hooks/cash-receipts/useReceiptTaxAccounts";
 import { useEffect, useMemo } from "react";
 import { CollectionTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/collection-types/CollectionTypeDrawer";
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterDrawer";
@@ -25,7 +26,7 @@ type OfficialReceiptEntriesProps = {
   isMultiCheckNumber?: boolean;
   /**
    * The receipt was filled by Copy From: rows cannot be added, removed, reordered or cleared, and
-   * only Total Received and Particulars stay editable, so the copied source stays consistent.
+   * only Total Received, Particulars and Responsibility Center stay editable, so the copied source stays consistent.
    */
   isCopyLocked?: boolean;
   rows: OfficialReceiptLineEntry[];
@@ -65,6 +66,7 @@ export function OfficialReceiptEntries({
   }, [entryView, lookup.collectionTypeOptions, onRowsChange, rows]);
   const totals = useMemo(() => calculateOfficialReceiptTotals(rows), [rows]);
   const variance = Math.abs(totals.debit - totals.credit);
+  const taxAccounts = useReceiptTaxAccounts();
   const accountingRows = useMemo(() => createOfficialReceiptAccountingRows(
     rows.map((row) => {
       if (row.accountId) return row;
@@ -72,12 +74,13 @@ export function OfficialReceiptEntries({
       return account?.accountCode ? { ...row, accountCode: account.accountCode, accountTitle: account.accountTitle ?? "" } : row;
     }),
     settlementAccount,
-  ), [lookup.collectionTypeOptions, rows, settlementAccount]);
+    taxAccounts,
+  ), [lookup.collectionTypeOptions, rows, settlementAccount, taxAccounts]);
   const displayedAccountingRows = useMemo(
     () => accountingRows.length ? accountingRows : [createBlankOfficialReceiptLineEntry({
       id: "official-receipt-empty-accounting",
       accountCode: settlementAccount?.accountCode ?? "",
-      accountTitle: settlementAccount?.accountTitle ?? "Cash in Bank",
+      accountTitle: settlementAccount?.accountTitle ?? "",
     })],
     [accountingRows, settlementAccount],
   );
@@ -115,7 +118,7 @@ export function OfficialReceiptEntries({
             lookup.canAddParty && !isReadonly ? onOpenPartyDrawer : undefined,
             maintenance.onAddCollectionType,
             maintenance.onAddResponsibilityCenter,
-            isCopyLocked ? new Set(["totalReceived", "particulars", ...(isMultiCheckNumber ? (["checkNo", "checkDate"] as const) : [])]) : undefined,
+            isCopyLocked ? new Set(["totalReceived", "particulars", "responsibilityCenter", ...(isMultiCheckNumber ? (["checkNo", "checkDate"] as const) : [])]) : undefined,
           )
         : createOfficialReceiptAccountingColumns(
             accountingColumnOrder,

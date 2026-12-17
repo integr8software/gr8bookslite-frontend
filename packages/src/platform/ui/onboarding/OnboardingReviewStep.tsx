@@ -101,12 +101,12 @@ export function OnboardingReviewStep({ values, logoPreviewUrl, isSubmitting, han
               <CalendarDays className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-semibold text-darknavy">Reporting period</h3>
+              <h3 className="font-semibold text-darknavy">Financial year</h3>
               <p className="mt-0.5 text-xs text-darknavy/45">Your initial accounting year</p>
             </div>
           </div>
           <dl className="mt-4">
-            <DetailRow label="Reporting Date" value={FormatOnboardingReportDateMonthDayLabel(values.reportStartDate)} />
+            <DetailRow label="Financial Year Start Date" value={FormatOnboardingReportDateMonthDayLabel(values.reportStartDate)} />
             <DetailRow
               label="Period"
               value={`${FormatOnboardingReportDateMonthDayLabel(values.reportStartDate)} – ${FormatOnboardingReportDateMonthDayLabel(values.reportEndDate)} (1 full year)`}

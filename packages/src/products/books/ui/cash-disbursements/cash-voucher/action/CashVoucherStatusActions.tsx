@@ -1,11 +1,9 @@
-import { Ban, ThumbsDown, ThumbsUp, Undo2 } from "lucide-react";
+import { Ban, Undo2 } from "lucide-react";
 import {
   CashVoucherStatuses,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
 import {
-  canApproveCashVoucherStatus,
   canCancelCashVoucherStatus,
-  canDisapproveCashVoucherStatus,
   canReturnToDraftCashVoucherStatus,
   canUndoDisapprovalCashVoucherStatus,
 } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherActionData";
@@ -20,7 +18,6 @@ import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@gr8
 import { VoucherReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 
 export function CashVoucherStatusActions({
-  canDecideApproval,
   hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
@@ -28,7 +25,6 @@ export function CashVoucherStatusActions({
   transaction,
   voucher,
 }: {
-  canDecideApproval?: boolean;
   hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: CashVoucherStatus) => void;
   onUpdateStatus?: (status: CashVoucherStatus) => void;
@@ -37,7 +33,6 @@ export function CashVoucherStatusActions({
   voucher?: CashVoucherRecord;
 }) {
   const actions = createCashVoucherStatusActionItems({
-    canDecideApproval,
     hasApprovalSetup,
     onRequestStatusConfirmation,
     onUpdateStatus,
@@ -65,14 +60,12 @@ export function CashVoucherStatusActions({
 }
 
 function createCashVoucherStatusActionItems({
-  canDecideApproval,
   hasApprovalSetup,
   onRequestStatusConfirmation,
   onUpdateStatus,
   transaction,
   voucher,
 }: {
-  canDecideApproval?: boolean;
   hasApprovalSetup?: boolean;
   onRequestStatusConfirmation: (status: CashVoucherStatus) => void;
   onUpdateStatus?: (status: CashVoucherStatus) => void;
@@ -82,27 +75,7 @@ function createCashVoucherStatusActionItems({
   const status = voucher?.status ?? transaction?.status ?? CashVoucherStatuses.Open;
   const actions: ModuleActionMenuItem[] = [];
 
-  if (canApproveCashVoucherStatus(status) && Boolean(hasApprovalSetup && canDecideApproval)) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: ThumbsUp,
-      label: "Approve",
-      onSelect: () => onRequestStatusConfirmation(CashVoucherStatuses.Posted),
-      type: "button",
-    });
-  }
-
-  if (canDisapproveCashVoucherStatus(status) && Boolean(hasApprovalSetup && canDecideApproval)) {
-    actions.push({
-      disabled: !onUpdateStatus,
-      icon: ThumbsDown,
-      label: "Disapprove",
-      tone: "danger",
-      onSelect: () => onRequestStatusConfirmation(CashVoucherStatuses.Disapproved),
-      type: "button",
-    });
-  }
-
+  // Approve and Disapprove are decided in Approval Transactions.
   if (canReturnToDraftCashVoucherStatus(status) && Boolean(hasApprovalSetup)) {
     actions.push({
       disabled: !onUpdateStatus,

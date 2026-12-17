@@ -99,7 +99,6 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
             {page.mode === "view" && page.record ? (
               <>
                 <RequestForPaymentStatusActions
-                  canDecideApproval={approval.canDecide}
                   hasApprovalSetup={page.hasApprovalSetup}
                   isBusy={page.isSubmitting || approval.isPending}
                   record={page.record}
@@ -196,6 +195,7 @@ export function RequestForPaymentActionHeader({ onPreview, page, copyFrom }: { o
                 statusDialogCopy?.tone ??
                 (confirmation === "approve" ? "success" : confirmation === "disapprove" ? "danger" : "default")
               }
+              iconTone={statusDialogCopy?.iconTone ?? (confirmation === "save" && page.mode === "edit" ? "update" : "save")}
               isConfirmDisabled={confirmation === "disapprove" && !disapprovalReason.trim()}
               isPending={page.isSubmitting || approval.isPending}
               content={

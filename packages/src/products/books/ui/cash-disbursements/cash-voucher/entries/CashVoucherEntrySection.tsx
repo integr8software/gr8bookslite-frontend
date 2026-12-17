@@ -210,7 +210,7 @@ export function CashVoucherEntrySection(props: VoucherDataEntryProps) {
         vatOptions={vatOptions}
     />
       {!isCashAdvanceFlow && <TransactionTotalsSummary
-        customizationKey="cash-voucher:visible-totals:v2"
+        customizationKey="cash-voucher:visible-totals"
         number={5}
         title="Cash Voucher Totals"
         rows={[

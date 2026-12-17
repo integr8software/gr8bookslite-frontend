@@ -13,7 +13,6 @@ import {
 } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { ReportPreviewAction } from "@gr8books/frontend/shared/ui/reports/ReportPreview";
 import { TransactionCopyFromDropdown } from "@gr8books/frontend/products/books/ui/transactions/copy-from/TransactionCopyFromDropdown";
-import { openInventoryCountPdf } from "./InventoryCountPdf";
 import { InventoryCountHeaderFields } from "./InventoryCountHeaderFields";
 import { InventoryCountItemsTable } from "./InventoryCountItemsTable";
 import { InventoryCountReportPreview } from "./InventoryCountReportPreview";
@@ -96,7 +95,6 @@ export function InventoryCountFormPage() {
 				isOpen={page.isReportPreviewOpen}
 				values={page.values}
 				onClose={() => page.setIsReportPreviewOpen(false)}
-				onPrint={() => openInventoryCountPdf(page.values)}
 			/>
 			<InventoryCountUploadHistoryDialog
 				isOpen={page.isUploadHistoryDialogOpen}

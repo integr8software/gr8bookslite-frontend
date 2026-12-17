@@ -1,10 +1,8 @@
 import type {
   CollectionTypeAccountOptionResponseDto,
   CreateCollectionTypeDto,
-  CreateCollectionTypeDtoAccountSetupMode,
   CreateCollectionTypeDtoStatus,
   CollectionTypeResponseDto,
-  CollectionTypeResponseDtoAccountSetupMode,
   CollectionTypeResponseDtoStatus,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
@@ -34,8 +32,8 @@ export async function fetchCollectionTypes(kind: CollectionTypeMaintenanceKind):
         response.statistics?.activeDefaultAccounts ?? collectionTypes.filter((account) => account.status === "Active").length,
       inactiveCollectionTypes:
         response.statistics?.inactiveDefaultAccounts ?? collectionTypes.filter((account) => account.status === "Inactive").length,
-      expenseCollectionTypes:
-        response.statistics?.expenseDefaultAccounts ?? collectionTypes.filter((account) => account.type === "EXPENSE").length,
+      // A collection type is always COLLECTION; the backend sends expenseDefaultAccounts as 0.
+      expenseCollectionTypes: response.statistics?.expenseDefaultAccounts ?? 0,
       collectionCollectionTypes:
         response.statistics?.collectionDefaultAccounts ?? collectionTypes.filter((account) => account.type === "COLLECTION").length,
     },
@@ -100,9 +98,7 @@ function mapApiCollectionType(account: CollectionTypeResponseDto): CollectionTyp
     collectionTypeName: account.defaultAccountName,
     description: account.description ?? "",
     status: mapStatusFromApi(account.status),
-    accountSetupMode: mapSetupModeFromApi(account.accountSetupMode),
     revenueCoaId: account.revenueCoaId ?? account.generatedAccounts.find((generated) => generated.role === "REVENUE")?.chartAccountId ?? "",
-    expenseParentCoaId: account.expenseParentCoaId ?? undefined,
     generatedAccounts: account.generatedAccounts,
     createdBy: account.createdBy,
     createdAt: account.createdAt,
@@ -132,18 +128,8 @@ function toApiPayload(account: CollectionType | CollectionTypeFormValues): Creat
     defaultAccountName: account.collectionTypeName.trim(),
     description: account.description.trim(),
     status: mapStatusToApi(account.status),
-    accountSetupMode: mapSetupModeToApi(account.accountSetupMode),
-    revenueCoaId: account.type === "COLLECTION" && account.accountSetupMode === "Existing" ? account.revenueCoaId || undefined : undefined,
-    expenseParentCoaId: account.type === "EXPENSE" ? account.expenseParentCoaId || undefined : undefined,
+    revenueCoaId: account.revenueCoaId || "",
   };
-}
-
-function mapSetupModeFromApi(value: CollectionTypeResponseDtoAccountSetupMode): CollectionType["accountSetupMode"] {
-  return value === "EXISTING" ? "Existing" : "Auto";
-}
-
-function mapSetupModeToApi(value: CollectionType["accountSetupMode"]): CreateCollectionTypeDtoAccountSetupMode {
-  return value === "Existing" ? "EXISTING" : "AUTO";
 }
 
 function mapStatusFromApi(value: CollectionTypeResponseDtoStatus): CollectionTypeStatus {

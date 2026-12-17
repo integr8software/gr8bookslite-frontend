@@ -175,13 +175,21 @@ export function syncApprovalRoutingRulesForStages(
 export function resequenceApprovalRoutingRules(
 	routingRules: ApprovalRoutingRuleFormValues[],
 ) {
-	return routingRules.map((rule, index) => ({
-		...rule,
-		sequence: index + 1,
-		name:
-			rule.name.trim() ||
-			(rule.basis === "default" ? "Otherwise" : `Condition ${index + 1}`),
-	}));
+	return routingRules.map((rule, index) => {
+		const name = rule.name.trim();
+		const isGeneratedName = rule.basis === "amount" && /^condition\s+\d+$/i.test(name);
+
+		return {
+			...rule,
+			sequence: index + 1,
+			name:
+				name && !isGeneratedName
+					? name
+					: rule.basis === "default"
+						? "Otherwise"
+						: `Condition ${index + 1}`,
+		};
+	});
 }
 
 export function createApprovalManagementRecord(

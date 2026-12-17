@@ -83,6 +83,10 @@ export type PettyCashReplenishmentCopyFromCandidate = {
   }>;
   documentDate: string;
   exchangeRate: number;
+  /** The fund's account; a PCR without detail lines is copied as one line to it. */
+  fundAccountId?: string | null;
+  fundAccountCode?: string | null;
+  fundAccountTitle?: string | null;
   id: string;
   partyCode: string;
   partyId?: string | null;

@@ -21,6 +21,8 @@ import {
 	createDeliveryReceiptFormValuesFromRecord,
 	createDeliveryReceiptRecordFromForm,
 	SalesOrderReservingDeliveryReceiptStatuses,
+	DeliveryReceiptCostOfSalesEntryId,
+	DeliveryReceiptInventoryEntryId,
 } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
 import {
 	createDeliveryReceipt,
@@ -204,8 +206,8 @@ export function useDeliveryReceiptActionForm(
 	useEffect(() => {
 		const amount = calculateDeliveryReceiptInventoryCost(values.lineEntries, items);
 		setValues((current) => {
-			const debitIndex = current.accountingEntries.findIndex((entry) => entry.accountTitle === "Cost of Goods Sold");
-			const creditIndex = current.accountingEntries.findIndex((entry) => entry.accountTitle === "Inventory");
+			const debitIndex = current.accountingEntries.findIndex((entry) => entry.id === DeliveryReceiptCostOfSalesEntryId);
+			const creditIndex = current.accountingEntries.findIndex((entry) => entry.id === DeliveryReceiptInventoryEntryId);
 			if (debitIndex < 0 || creditIndex < 0) return current;
 			const debitEntry = current.accountingEntries[debitIndex];
 			const creditEntry = current.accountingEntries[creditIndex];

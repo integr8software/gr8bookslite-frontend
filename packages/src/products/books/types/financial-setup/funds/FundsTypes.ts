@@ -10,7 +10,6 @@ export type FundClassification = FundsResponseDtoClassification;
 export type FundStatus = FundsResponseDtoStatus;
 export type FundAccountingMethod = FundsResponseDtoAccountingMethod;
 
-/** Editable fund values. Ids are what the API saves; codes and names keep the dropdowns showing a saved choice. */
 export type FundDraft = {
   classification: FundClassification;
   accountingMethod: FundAccountingMethod;
@@ -23,7 +22,6 @@ export type FundDraft = {
   fundAccountId: string;
   fundAccountCode: string;
   fundAccountTitle: string;
-  /** Credited when a count sheet overage is recognized (Dr Fund / Cr Cash Over). */
   cashOverAccountId?: string;
   cashOverAccountCode?: string;
   cashOverAccountTitle?: string;
@@ -43,11 +41,9 @@ export type FundCustodianChoice = {
   defaultResponsibilityCenterName?: string | null;
 };
 
-/** One outstanding historical voucher of an Existing Fund opening (amounts are typed text until saved). */
 export type FundOpeningItemDraft = {
   key: string;
   sourceType: FundOpeningItemDtoSourceType;
-  /** APP_VOUCHER: the adopted PCV/RF. */
   voucherId: string;
   voucherNo: string;
   externalReferenceNo: string;
@@ -63,7 +59,6 @@ export type FundOpeningItemDraft = {
 };
 
 export type FundOpeningDraft = {
-  /** `YYYY-MM-DDTHH:mm`, Asia/Manila. */
   openingCutoffAt: string;
   authorizedAmount: string;
   cashAmount: string;

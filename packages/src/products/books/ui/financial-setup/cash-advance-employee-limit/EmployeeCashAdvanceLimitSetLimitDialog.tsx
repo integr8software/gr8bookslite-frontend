@@ -8,7 +8,6 @@ import { QuickAddDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/Qui
 
 const PreviewNameCount = 5;
 
-/** Applies one Cash Advance limit to every checked employee. Blank sets "no limit". */
 export function EmployeeCashAdvanceLimitSetLimitDialog({
   employees,
   isPending,

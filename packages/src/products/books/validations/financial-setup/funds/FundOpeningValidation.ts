@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { FundOpeningDraft } from "@gr8books/frontend/products/books/types/financial-setup/funds/FundsTypes";
 
-/** Amount text to whole centavos, so the opening equation is compared exactly (no floating-point drift). */
 export function toCentavos(value: string) {
   const amount = Number(String(value).replace(/,/g, "").trim() || "0");
   return Number.isFinite(amount) ? Math.round(amount * 100) : Number.NaN;
@@ -31,7 +30,6 @@ const FundOpeningItemSchema = z
     if (!item.voucherDate) context.addIssue({ code: "custom", message: `Enter the date of ${reference}.` });
     if (!item.supplierName.trim()) context.addIssue({ code: "custom", message: `Enter the supplier of ${reference}.` });
     if (!item.attachments.length) context.addIssue({ code: "custom", message: `Attach the evidence of ${reference}.` });
-    // A blank net paid amount means "same as remaining"; a typed zero is kept as zero.
     if (item.netPayableAmount.trim() && toCentavos(item.remainingAmount) > toCentavos(item.netPayableAmount))
       context.addIssue({ code: "custom", message: `The remaining amount of ${reference} exceeds its net paid amount.` });
   });
@@ -47,7 +45,6 @@ export const FundOpeningSchema = z.object({
   items: z.array(FundOpeningItemSchema),
 });
 
-/** Totals of the opening equation in centavos: actual cash + outstanding vouchers must equal the allocation. */
 export function getFundOpeningTotals(draft: Pick<FundOpeningDraft, "authorizedAmount" | "cashAmount" | "items">) {
   const authorized = toCentavos(draft.authorizedAmount);
   const cash = toCentavos(draft.cashAmount);
@@ -55,7 +52,6 @@ export function getFundOpeningTotals(draft: Pick<FundOpeningDraft, "authorizedAm
   return { authorized, cash, outstanding, accounted: cash + outstanding, difference: cash + outstanding - authorized };
 }
 
-/** Saving a draft needs valid fields; submitting also needs the exact opening equation (the server re-checks both). */
 export function validateFundOpening(draft: FundOpeningDraft, isSubmission: boolean): string | null {
   const result = FundOpeningSchema.safeParse(draft);
   if (!result.success) return result.error.issues[0]?.message ?? "Check the fund opening.";

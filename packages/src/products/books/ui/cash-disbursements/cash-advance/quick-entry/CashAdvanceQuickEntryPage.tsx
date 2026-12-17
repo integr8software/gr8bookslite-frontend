@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleImportDefaultAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowLeft, Check, Download, ReceiptText, Save, Upload } from "lucide-react";
@@ -45,7 +46,7 @@ export function CashAdvanceQuickEntryPage() {
           <input
             ref={uploadInputRef}
             type="file"
-            accept=".xlsx,.csv,.tsv,.txt"
+            accept={ModuleImportDefaultAcceptedFileExtensions}
             className="sr-only"
             aria-label="Upload Cash Advance rows"
             onChange={(event) => {

@@ -1294,6 +1294,17 @@ export function useAccountsPayableVoucherFormPage() {
     }
   }
 
+  /** Validate-only check that runs before a workflow "save first?" confirmation opens. */
+  function validateForWorkflow() {
+    const submitValues = syncAccountsPayableVoucherWithGeneratedAccountingEntries(values, taxAccountingContext);
+    const nextErrors = validateAccountsPayableVoucherForm(submitValues);
+    if (Object.keys(nextErrors).length === 0) return true;
+    setValues(submitValues);
+    setErrors(nextErrors);
+    toast.error("Please fix the highlighted accounts payable voucher fields before continuing.");
+    return false;
+  }
+
   async function saveForWorkflow(): Promise<{ id: string; status: string; transactionNo: string } | undefined> {
     if (isReadonly) {
       return existingRecord ? { id: existingRecord.id, status: existingRecord.status, transactionNo: existingRecord.transactionNo } : undefined;
@@ -1411,6 +1422,7 @@ export function useAccountsPayableVoucherFormPage() {
     handleInputChange,
     handleSubmit,
     saveForWorkflow,
+    validateForWorkflow,
     hasAccountingEntryItems,
     hasExpenseDetailItems,
     insertAccountingEntry,

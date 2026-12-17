@@ -3,19 +3,18 @@ import type { CreditDebitTypesFormErrors, CreditDebitTypesFormValues, CreditDebi
 
 export const CreditDebitTypesFormSchema = z.object({
   memoKind: z.enum(["Credit", "Debit"]),
-  memoType: z.string().trim().min(1, "Enter a memo type.").max(150),
-  purpose: z.string().trim().min(1, "Enter the purpose.").max(500),
-  defaultAccount: z.string().trim().min(1, "Enter a default account.").max(250),
+  name: z.string().trim().min(1, "Enter a memo type.").max(250),
+  description: z.string().trim().min(1, "Enter the purpose.").max(500),
+  defaultCoaId: z.string().trim().min(1, "Select a default account."),
   status: z.enum(["Active", "Inactive"]),
 });
-export const CreditDebitTypesRecordsSchema = z.array(CreditDebitTypesFormSchema.extend({ id: z.string().min(1) }));
 
 export function validateCreditDebitTypesForm(values: CreditDebitTypesFormValues, records: CreditDebitTypesRecord[], id?: string) {
   const result = CreditDebitTypesFormSchema.safeParse(values);
   const errors: CreditDebitTypesFormErrors = {};
   if (!result.success) for (const issue of result.error.issues) errors[issue.path[0] as keyof CreditDebitTypesFormValues] = issue.message;
-  if (records.some((record) => record.id !== id && record.memoKind === values.memoKind && record.memoType.trim().toLowerCase() === values.memoType.trim().toLowerCase())) {
-    errors.memoType = "This memo type already exists for the selected Credit / Debit category.";
+  if (records.some((record) => record.id !== id && record.memoKind === values.memoKind && record.name.trim().toLowerCase() === values.name.trim().toLowerCase())) {
+    errors.name = "This memo type already exists for the selected Credit / Debit category.";
   }
   return { errors, values: result.success ? result.data : null, isValid: Object.keys(errors).length === 0 };
 }

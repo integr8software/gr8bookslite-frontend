@@ -494,7 +494,9 @@ export function useRevolvingFundActionPage(options: { mode: RevolvingFundActionM
       const nextValues = status ? { ...values, status } : values;
       const errs = nextValues.status === "Draft" ? {} : validateRevolvingFundForm(nextValues);
       setErrors(errs);
-      return Object.keys(errs).length === 0;
+      if (Object.keys(errs).length === 0) return true;
+      toast.error("Please fill in all required fields correctly.");
+      return false;
     },
     values,
   };

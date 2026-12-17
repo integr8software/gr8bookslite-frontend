@@ -34,7 +34,6 @@ import type {
 	ApproverCoverageStatus,
 	ApproverSetupDrawerState,
 	ApproverSetupFormValues,
-	ApproverSetupModuleOption,
 	ApproverSetupRecord,
 	ApproverSetupUser,
 } from "@gr8books/frontend/products/books/types/system-administration/user-management/approver-setup/ApproverSetupTypes";
@@ -163,19 +162,6 @@ export function useApproverSetupPage() {
 		}
 	}, [approverSetupsQuery.data]);
 
-	useEffect(() => {
-		if (
-			drawerState?.mode === "add" &&
-			!formValues.moduleScope &&
-			moduleOptions[0]
-		) {
-			setFormValues((current) => ({
-				...current,
-				moduleScope: moduleOptions[0].code,
-			}));
-		}
-	}, [drawerState?.mode, formValues.moduleScope, moduleOptions]);
-
 	const activeCount = records.filter(
 		(record) => record.status === "Active",
 	).length;
@@ -241,15 +227,8 @@ export function useApproverSetupPage() {
 	});
 
 	function openAddDrawer() {
-		const initialValues = createApproverSetupFormValues(
-			null,
-			approverUsers,
-			moduleOptions,
-		);
-		setFormValues(initialValues);
-		setSelectedModuleScopes(
-			initialValues.moduleScope ? [initialValues.moduleScope] : [],
-		);
+		setFormValues(createApproverSetupFormValues(null, approverUsers));
+		setSelectedModuleScopes([]);
 		setDrawerError("");
 		setDrawerState({ mode: "add", record: null });
 	}
@@ -265,7 +244,7 @@ export function useApproverSetupPage() {
 		setDrawerState(null);
 		setSelectedModuleScopes([]);
 		setFormValues(
-			createApproverSetupFormValues(null, approverUsers, moduleOptions),
+			createApproverSetupFormValues(null, approverUsers),
 		);
 		setDrawerError("");
 	}
@@ -458,7 +437,6 @@ export function useApproverSetupPage() {
 export function createApproverSetupFormValues(
 	record?: ApproverSetupRecord | null,
 	users: ApproverSetupUser[] = [],
-	modules: ApproverSetupModuleOption[] = [],
 ): ApproverSetupFormValues {
 	const condition = record?.condition ?? "Any one approver";
 
@@ -468,7 +446,7 @@ export function createApproverSetupFormValues(
 		effectiveFrom: record?.effectiveFrom ?? "2026-07-08",
 		effectiveTo: record?.effectiveTo ?? "",
 		levelName: record?.levelName ?? "Department Review",
-		moduleScope: record?.moduleScope ?? modules[0]?.code ?? "",
+		moduleScope: record?.moduleScope ?? "",
 		sequence: String(record?.sequence ?? 1),
 		status: record?.status ?? "Active",
 		userIds: normalizeSelectedApproverIds(

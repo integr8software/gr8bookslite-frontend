@@ -1,3 +1,5 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import {
 	DefaultImportIndexes,
 	DefaultItemColumnLabels,
@@ -432,7 +434,7 @@ function itemColumnHasRequiredValue(
 export async function readMaterialRequestImportFileText(file: File) {
 	const fileName = file.name.toLowerCase();
 
-	if (fileName.endsWith(".xlsx")) {
+	if (isExcelWorkbookFileName(fileName)) {
 		const rows = await readMaterialRequestXlsxRawRows(await file.arrayBuffer());
 
 		return formatRowsAsTabularText(rows);
@@ -446,7 +448,7 @@ export async function readMaterialRequestImportFileText(file: File) {
 		return (await file.text()).trim();
 	}
 
-	throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+	throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 async function readMaterialRequestXlsxRawRows(buffer: ArrayBuffer) {

@@ -43,7 +43,6 @@ export type CashAdvanceTypeImportColumnId =
   | "defaultPaymentMethod"
   | "status";
 
-/** Raw, editable cell text for one import preview row. Lookup columns hold display names; they resolve to ids on import. */
 export type CashAdvanceTypeImportValues = Record<CashAdvanceTypeImportColumnId, string>;
 
 export type CashAdvanceTypeImportColumnHeader = {
@@ -64,7 +63,6 @@ export type CashAdvanceTypeImportPreviewRow = {
   rowErrors: string[];
   rowNumber: number;
   values: CashAdvanceTypeImportValues;
-  /** Resolved payload; present only when the row has no errors. */
   value?: CashAdvanceTypeImport;
 };
 

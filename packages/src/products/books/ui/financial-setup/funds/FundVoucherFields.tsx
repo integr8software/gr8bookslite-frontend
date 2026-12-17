@@ -18,26 +18,16 @@ type FundVoucherFieldsProps = {
   currency: string;
   isReadonly: boolean;
   error?: string;
-  /** Called with the picked fund, or null when the fund is cleared. */
   onSelect: (fund: FundReference | null) => void;
-  /** The live balance line is for spending documents; a count shows its own reconciliation. */
   showBalance?: boolean;
-  /** Fund statuses that can be picked (active only by default). */
   statuses?: FundOptionsQuery["statuses"];
-  /** "Add Fund" action in the Fund Name dropdown, shown only when the caller allows it. */
   addFundAction?: { label: string; onClick: () => void };
-  /** Lets the user pick the custodian first; Fund Name and Fund Custodian then filter each other (PCV, decision 2026-12-01). */
   selectableCustodian?: boolean;
 };
 
 const FundLabels = { PETTY_CASH: "Petty Cash Fund", REVOLVING_FUND: "Revolving Fund" } as const;
 const SavedCustodianValue = "__saved-custodian";
 
-/**
- * Fund Name, Fund Custodian and the fund's live balance for a PCV or RF (decision 2026-11-28).
- * Only active funds of the classification can be picked; the custodian always comes from the fund.
- * With `selectableCustodian`, picking a custodian narrows Fund Name to their funds and selects their only fund.
- */
 export function FundVoucherFields({
   classification,
   fundId,
@@ -59,15 +49,12 @@ export function FundVoucherFields({
   const [custodianFilter, setCustodianFilter] = useState("");
   const label = FundLabels[classification];
   const selectedFund = funds.find((fund) => fund.id === fundId);
-  // A saved fund that is no longer listed keeps its custodian visible under a placeholder value.
   const custodianValue = selectedFund?.custodian.id ?? (fundId ? SavedCustodianValue : custodianFilter);
   const isCustodianPickable = selectableCustodian && !isReadonly;
 
   const options = useMemo(() => {
     const visibleFunds = isCustodianPickable && custodianValue ? funds.filter((fund) => fund.custodian.id === custodianValue) : funds;
-    // Fund Name on the option, Fund Code below it (both searchable).
     const list = visibleFunds.map((fund) => ({ value: fund.id, name: fund.fundName, description: fund.fundCode }));
-    // Keep a saved fund visible even if it is no longer active.
     if (fundId && !list.some((option) => option.value === fundId)) list.unshift({ value: fundId, name: fundName || fundCode, description: fundCode });
     return list;
   }, [funds, fundId, fundCode, fundName, isCustodianPickable, custodianValue]);
@@ -128,7 +115,6 @@ export function FundVoucherFields({
         <p className="text-xs text-darknavy/70">
           Available for Disbursement <span className="font-semibold tabular-nums text-darknavy">{formatCurrency(balance.availableAmount, currency)}</span>
           {" · "}Authorized Fund <span className="tabular-nums">{formatCurrency(balance.authorizedAmount, currency)}</span>
-          {/* Decision 2026-12-02: a released fund check is not spendable until it is Cleared in Cash and Check Release. */}
           {balance.unencashedCheckAmount > 0 ? (
             <span className="block text-coralpink">
               <span className="font-semibold tabular-nums">{formatCurrency(balance.unencashedCheckAmount, currency)}</span> is in checks not yet

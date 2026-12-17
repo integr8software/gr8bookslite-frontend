@@ -157,22 +157,20 @@ export function DebitMemoFormPage() {
               <FieldShell
                 controlId="debit-memo-type"
                 label="Debit Memo Type"
-                error={page.errors.debitMemoType}
+                error={page.errors.creditDebitTypeId}
                 isRequired
               >
                 <div className="min-w-0">
                   <AppAdvancedDropdown
                     id="debit-memo-type"
-                    value={page.values.debitMemoType}
+                    value={page.values.creditDebitTypeId}
                     readOnly={page.isReadonly}
                     options={page.memoTypeOptions}
                     placeholder="Select Debit Memo Type"
                     searchPlaceholder="Search Debit Memo Type"
-                    emptyMessage="No debit memo types found"
+                    emptyMessage="No debit memo types. Add one in Financial Setup > Credit & Debit Types."
                     showSelectedDetails
-                    onChange={(value) =>
-                      page.updateHeaderField("debitMemoType", String(value))
-                    }
+                    onChange={(value) => page.handleSelectMemoType(String(value))}
                   />
                 </div>
               </FieldShell>

@@ -133,12 +133,12 @@ The existing COA defaults already include the key account titles needed by Tax M
 - `Deferred Output VAT`
 - `VAT Payable`
 - `Tax Credits`
-- `Taxes Payables`
+- `Taxes Payable`
 - `Income Tax Payable`
 - `Other Taxes Payable`
-- `Bir 2307 - Creditable Withheld Taxes`
-- `CWT - Witholding Tax Payable`
-- `EWT - Witholding Tax Payable`
+- `BIR 2307 - Creditable Withholding Tax`
+- `CWT - Withholding Tax Payable`
+- `EWT - Withholding Tax Payable`
 - `Final - Withholding Tax Payable`
 
 Implementation note:

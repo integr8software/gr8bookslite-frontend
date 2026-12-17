@@ -1,23 +1,18 @@
 import type {
-  CreateChartAccountDto,
   CreateDisbursementTypeDto,
-  CreateDisbursementTypeDtoAccountSetupMode,
   CreateDisbursementTypeDtoStatus,
-  DisbursementTypeExpenseParentOptionResponseDto,
   DisbursementTypeOptionResponseDto,
   DisbursementTypeResponseDto,
   DisbursementTypeResponseDtoStatus,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type {
   DisbursementType,
-  DisbursementTypeExpenseParentOption,
   DisbursementTypeFormValues,
   DisbursementTypeListResult,
   DisbursementTypeStatus,
   DisbursementTypeMaintenanceKind,
 } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
-import type { ChartAccountFormValues } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 
 const DisbursementTypeApiPaths: Record<DisbursementTypeMaintenanceKind, string> = {
@@ -39,8 +34,8 @@ export async function fetchDisbursementTypes(kind: DisbursementTypeMaintenanceKi
         response.statistics?.inactiveDefaultAccounts ?? disbursementTypes.filter((account) => account.status === "Inactive").length,
       expenseDisbursementTypes:
         response.statistics?.expenseDefaultAccounts ?? disbursementTypes.filter((account) => account.type === "EXPENSE").length,
-      collectionDisbursementTypes:
-        response.statistics?.collectionDefaultAccounts ?? disbursementTypes.filter((account) => account.type === "COLLECTION").length,
+      // A disbursement type is always EXPENSE; the backend sends collectionDefaultAccounts as 0.
+      collectionDisbursementTypes: response.statistics?.collectionDefaultAccounts ?? 0,
     },
     permissions: {
       canView: response.permissions?.canView ?? false,
@@ -75,14 +70,6 @@ export async function createDisbursementType(
   return mapApiDisbursementType(response.defaultAccount);
 }
 
-export async function fetchDisbursementTypeExpenseParentOptions(
-  kind: DisbursementTypeMaintenanceKind,
-): Promise<DisbursementTypeExpenseParentOption[]> {
-  const response = (await ApiClient.get<DisbursementTypeExpenseParentOptionsApiResponse>(`${DisbursementTypeApiPaths[kind]}/expense-parent-options`)).data;
-
-  return response.options.map(mapApiExpenseParentOption);
-}
-
 export async function fetchDisbursementTypeAccountOptions(kind: DisbursementTypeMaintenanceKind): Promise<ModuleChartAccount[]> {
   const response = (await ApiClient.get<DisbursementTypeAccountOptionsApiResponse>(`${DisbursementTypeApiPaths[kind]}/account-options`)).data;
 
@@ -105,39 +92,6 @@ export async function updateDisbursementTypeStatus(account: DisbursementType, ki
   return mapApiDisbursementType(response.defaultAccount);
 }
 
-export async function createDisbursementTypeExpenseSubAccount(
-  values: ChartAccountFormValues & { accountGroup?: string | string[] },
-  kind: DisbursementTypeMaintenanceKind,
-) {
-  const response = (
-    await ApiClient.post<SaveDisbursementTypeExpenseSubAccountApiResponse>(
-      `${DisbursementTypeApiPaths[kind]}/expense-sub-accounts`,
-      createDisbursementTypeExpenseSubAccountPayload(values),
-    )
-  ).data;
-
-  return response.account;
-}
-
-function createDisbursementTypeExpenseSubAccountPayload(
-  values: ChartAccountFormValues & { accountGroup?: string | string[] },
-): CreateChartAccountDto {
-  return {
-    accountGroup: values.accountGroup ?? "",
-    accountLevel: values.accountLevel || "SPECIFIC",
-    accountNature: values.normalBalance || undefined,
-    accountTitle: values.accountName,
-    accountType: values.accountType || undefined,
-    description: values.description || undefined,
-    isPostingAccount: values.isPostingAccount,
-    parentAccountId: values.parentId ?? undefined,
-    reportAlias: values.showInReports ? values.reportAlias : "",
-    statementSection: values.statementSection,
-    showTotal: values.showInReports,
-    status: values.status ? mapStatusToApi(values.status) : undefined,
-  };
-}
-
 function mapApiDisbursementType(account: DisbursementTypeResponseDto): DisbursementType {
   return {
     id: account.id,
@@ -145,24 +99,12 @@ function mapApiDisbursementType(account: DisbursementTypeResponseDto): Disbursem
     disbursementTypeName: account.defaultAccountName,
     description: account.description ?? "",
     status: mapStatusFromApi(account.status),
-    accountSetupMode: "Auto",
     expenseCoaId: account.generatedAccounts.find((generated) => generated.role === "EXPENSE")?.chartAccountId ?? "",
-    expenseParentCoaId: account.expenseParentCoaId ?? undefined,
     generatedAccounts: account.generatedAccounts,
     createdBy: account.createdBy,
     createdAt: account.createdAt,
     updatedBy: account.updatedBy,
     updatedAt: account.updatedAt ?? undefined,
-  };
-}
-
-function mapApiExpenseParentOption(option: DisbursementTypeExpenseParentOptionResponseDto): DisbursementTypeExpenseParentOption {
-  return {
-    id: option.id,
-    accountCode: option.accountCode,
-    accountTitle: option.accountTitle,
-    accountLevel: option.accountLevel,
-    parentAccountId: option.parentAccountId,
   };
 }
 
@@ -176,14 +118,8 @@ function toApiPayload(account: DisbursementType | DisbursementTypeFormValues): D
     defaultAccountName: account.disbursementTypeName.trim(),
     description: account.description.trim(),
     status: mapStatusToApi(account.status),
-    accountSetupMode: mapSetupModeToApi(account.accountSetupMode),
-    expenseCoaId: account.type === "EXPENSE" && account.accountSetupMode === "Existing" ? account.expenseCoaId || undefined : undefined,
-    expenseParentCoaId: account.type === "EXPENSE" && account.accountSetupMode === "Auto" ? account.expenseParentCoaId || undefined : undefined,
+    expenseCoaId: account.expenseCoaId || "",
   };
-}
-
-function mapSetupModeToApi(value: DisbursementType["accountSetupMode"]): CreateDisbursementTypeDtoAccountSetupMode {
-  return value === "Existing" ? "EXISTING" : "AUTO";
 }
 
 function mapStatusFromApi(value: DisbursementTypeResponseDtoStatus): DisbursementTypeStatus {
@@ -210,20 +146,8 @@ type SaveDisbursementTypeApiResponse = {
   defaultAccount: DisbursementTypeResponseDto;
 };
 
-type DisbursementTypeExpenseParentOptionsApiResponse = {
-  options: DisbursementTypeExpenseParentOptionResponseDto[];
-};
-
 type DisbursementTypeAccountOptionsApiResponse = {
   accounts: ModuleChartAccount[];
-};
-
-type SaveDisbursementTypeExpenseSubAccountApiResponse = {
-  account: {
-    id: string;
-    accountCode: string;
-    accountTitle: string;
-  };
 };
 
 type DisbursementTypeOptionApiResponse = {

@@ -1,3 +1,4 @@
+import { fetchReceiptTaxAccounts, type ReceiptTaxAccounts } from "@gr8books/frontend/products/books/data/cash-receipts/ReceiptTaxAccountsData";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   collectionReceiptControllerCreateV1,
@@ -25,6 +26,7 @@ import {
   roundCollectionReceiptAmount,
   syncCollectionReceiptCheckDetails,
 } from "@gr8books/frontend/products/books/data/cash-receipts/collection-receipt/CollectionReceiptData";
+import { getSharedResponsibilityCenter } from "@gr8books/frontend/products/books/data/sales/service-invoice/ServiceInvoiceResponsibilityCenterData";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import type {
   CollectionReceiptFormValues,
@@ -42,6 +44,7 @@ type CollectionReceiptCopyFromCandidatesResponse = {
     accountTitle?: string;
     amount: number;
     currency: string;
+    details?: Array<{ responsibilityCenter?: string | null }>;
     documentDate: string;
     exchangeRate: number;
     id: string;
@@ -83,7 +86,7 @@ export async function fetchCollectionReceiptCopyFromCandidates(
     sourceReferences: record.sourceReferences ?? [],
     invoiceCwtAmount: record.invoiceCwtAmount ?? 0,
     partyName: record.partyName,
-    responsibilityCenter: record.responsibilityCenter ?? undefined,
+    responsibilityCenter: record.responsibilityCenter ?? (source === "service-invoice" ? getSharedResponsibilityCenter(record.details) || undefined : undefined),
     customerName: record.partyName,
     partyCode: record.partyCode,
     documentDate: record.documentDate,
@@ -166,7 +169,7 @@ export async function createCollectionReceipt(
   values: CollectionReceiptFormValues,
   branchUnitId?: number | null,
 ): Promise<CollectionReceiptRecord> {
-  const response = await collectionReceiptControllerCreateV1(toApiCollectionReceiptPayload(values, branchUnitId));
+  const response = await collectionReceiptControllerCreateV1(toApiCollectionReceiptPayload(values, branchUnitId, await fetchReceiptTaxAccounts()));
 
   return mapApiCollectionReceipt(response.receipt);
 }
@@ -177,7 +180,7 @@ export async function updateCollectionReceipt(
   expectedUpdatedAt?: string,
 ): Promise<CollectionReceiptRecord> {
   const payload = {
-    ...toApiCollectionReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId),
+    ...toApiCollectionReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId, await fetchReceiptTaxAccounts()),
     transactionNo: record.transactionNo ?? record.receiptNo,
     expectedUpdatedAt,
   };
@@ -256,7 +259,8 @@ function createFormValuesFromApi(receipt: CollectionReceiptResponseDto): Collect
 
 function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): CollectionReceiptFormValues["lineEntries"] {
   const invoiceCwtReferences = new Set((receipt as CollectionReceiptResponseDto & { invoiceCwtReferences?: string[] }).invoiceCwtReferences ?? []);
-  const revenueEntries = receipt.journalEntries.filter((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
+  const revenueEntries = // Each line posts settlement, CWT, Output VAT then its revenue credit: the revenue is the credit not followed by another credit.
+  receipt.journalEntries.filter((entry, index, entries) => entry.credit > 0 && !(entries[index + 1]?.credit > 0));
   return receipt.details.map((detail, index) => {
     const accountEntry = revenueEntries[index];
     const debit = detail.grossAmount;
@@ -294,7 +298,7 @@ function createLineEntriesFromApi(receipt: CollectionReceiptResponseDto): Collec
   });
 }
 
-function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, branchUnitId?: number | null): CreateCollectionReceiptDto & { cashAdvanceRefundNo?: string } {
+function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, branchUnitId: number | null | undefined, taxAccounts: ReceiptTaxAccounts): CreateCollectionReceiptDto & { cashAdvanceRefundNo?: string } {
   const syncedValues = syncCollectionReceiptCheckDetails(values);
   const currencyCode = values.currency.trim();
   const exchangeRate = toExchangeRate(values.exchangeRate);
@@ -351,7 +355,7 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
     ewtAmount: roundCollectionReceiptAmount(totals.ewt),
     exchangeRate,
     grossAmount: roundCollectionReceiptAmount(totals.grossReceipt),
-    journalEntries: createCollectionReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo),
+    journalEntries: createCollectionReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo, taxAccounts),
     netAmount: roundCollectionReceiptAmount(Math.max(totals.grossReceipt - totals.vat, 0)),
     paymentId: cleanOptional(syncedValues.paymentId),
     isMultiCheckNumber: Boolean(syncedValues.isMultiCheckNumber),
@@ -359,7 +363,7 @@ function toApiCollectionReceiptPayload(values: CollectionReceiptFormValues, bran
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
     receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
-    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (isCashPaymentClassification(syncedValues.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || "",
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     cashAdvanceRefundNo: syncedValues.cashAdvanceRefundNo || undefined,
@@ -375,11 +379,12 @@ function createCollectionReceiptJournalEntries(
   currencyCode: string,
   exchangeRate: number,
   fallbackReferenceNo: string | null,
+  taxAccounts: ReceiptTaxAccounts,
 ): CollectionReceiptJournalEntryDto[] {
   return createCollectionReceiptAccountingRows(values.lineEntries, {
     accountCode: values.settlementAccountCode?.trim() || "",
-    accountTitle: values.settlementAccountTitle?.trim() || (isCashPaymentClassification(values.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
-  }).map((entry, index) => ({
+    accountTitle: values.settlementAccountTitle?.trim() || "",
+  }, taxAccounts).map((entry, index) => ({
     accountCode: entry.accountCode,
     accountTitle: entry.accountTitle,
     atcCode: cleanOptional(entry.cwtCode),

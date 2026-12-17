@@ -115,7 +115,6 @@ export function RecurringTransactionsTable({
                       isSelected ? "bg-sky-50/50" : "bg-white"
                     }`}
                   >
-                    {/* Checkbox */}
                     <td
                       className="px-2 py-2"
                   onClick={(e) => e.stopPropagation()}
@@ -129,7 +128,6 @@ export function RecurringTransactionsTable({
                       />
                     </td>
 
-                    {/* Template Name */}
                     <td className="px-2 py-2 font-semibold text-blue-600 hover:underline">
                       <Link
                         href={RecurringTransactionsViewHref(item.id)}
@@ -139,7 +137,6 @@ export function RecurringTransactionsTable({
                       </Link>
                     </td>
 
-                    {/* Transaction Type */}
                     <td className="px-2 py-2">
                       <div className="flex items-center gap-2">
                         <span className="inline-flex items-center rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-bold text-sky-800">
@@ -149,10 +146,8 @@ export function RecurringTransactionsTable({
                       </div>
                     </td>
 
-                    {/* Party */}
                     <td className="px-2 py-2 text-darknavy/80">{item.party}</td>
 
-                    {/* Frequency */}
                     <td className="px-2 py-2">
                       <div>
                         <div className="font-semibold text-darknavy">{item.frequency}</div>
@@ -160,10 +155,8 @@ export function RecurringTransactionsTable({
                       </div>
                     </td>
 
-                    {/* Next Run */}
                     <td className="px-2 py-2 text-darknavy/80">{item.nextRunDate}</td>
 
-                    {/* Generation Mode */}
                     <td className="px-2 py-2">
                       <span
                         className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
@@ -178,12 +171,10 @@ export function RecurringTransactionsTable({
                       </span>
                     </td>
 
-                    {/* Amount */}
                     <td className="px-2 py-2 font-semibold text-darknavy">
                       {formatCurrency(item.amount, item.currency)}
                     </td>
 
-                    {/* Status */}
                     <td className="px-2 py-2">
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -207,7 +198,6 @@ export function RecurringTransactionsTable({
                       </span>
                     </td>
 
-                    {/* Last Generated */}
                     <td className="px-2 py-2">
                       <div>
                         <div className="text-darknavy">{item.lastGeneratedDate || "â€”"}</div>
@@ -220,7 +210,6 @@ export function RecurringTransactionsTable({
                       </div>
                     </td>
 
-                    {/* Actions */}
                     <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
                       <div className="relative flex items-center justify-center gap-1.5 text-darknavy/40">
                         <button
@@ -250,7 +239,6 @@ export function RecurringTransactionsTable({
                           <MoreVertical className="h-3.5 w-3.5" />
                         </button>
 
-                        {/* Dropdown menu */}
                         {activeMenuId === item.id ? (
                           <div className="absolute right-0 top-8 z-20 w-44 rounded-md border border-darknavy/10 bg-white py-1 shadow-lg">
                             {(item.status === RecurringTransactionStatuses.Active || item.status === RecurringTransactionStatuses.Paused) && <button
@@ -287,7 +275,6 @@ export function RecurringTransactionsTable({
         </table>
       </div>
 
-      {/* Pagination Footer */}
       <div className="flex flex-col items-center justify-between gap-3 border-t border-darknavy/10 bg-white px-4 py-2 sm:flex-row text-xs text-darknavy/60">
         <div>
           Showing {totalEntries === 0 ? 0 : startIndex + 1} to {endIndex} of {totalEntries} entries

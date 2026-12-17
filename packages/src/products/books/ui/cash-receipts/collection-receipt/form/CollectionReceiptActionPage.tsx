@@ -55,7 +55,6 @@ import { CollectionReceiptEntries } from "@gr8books/frontend/products/books/ui/c
 import { calculateCollectionReceiptTotals, CollectionReceiptCopySources, formatCollectionReceiptAmount, resolveReceiptWorkflowReferenceNo } from "@gr8books/frontend/products/books/data/cash-receipts/collection-receipt/CollectionReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { CollectionReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipts/collection-receipt/overview/CollectionReceiptNotFound";
-import { openCollectionReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipts/collection-receipt/reports/CollectionReceiptPdf";
 import { CollectionReceiptReportPreview } from "@gr8books/frontend/products/books/ui/cash-receipts/collection-receipt/reports/CollectionReceiptReportPreview";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
@@ -210,7 +209,7 @@ function CollectionReceiptActionInner<TReceipt>({
     : isBankPayment ? selectedSettlementBank : undefined;
   const settlementAccount = useMemo(() => ({
     accountCode: resolvedSettlementAccount?.accountCode || receiptForm.values.settlementAccountCode || "",
-    accountTitle: resolvedSettlementAccount?.accountTitle || receiptForm.values.settlementAccountTitle || (isCashPayment ? "Cash on Hand" : isBankPayment ? "Cash in Bank" : ""),
+    accountTitle: resolvedSettlementAccount?.accountTitle || receiptForm.values.settlementAccountTitle || "",
   }), [isBankPayment, isCashPayment, receiptForm.values.settlementAccountCode, receiptForm.values.settlementAccountTitle, resolvedSettlementAccount?.accountCode, resolvedSettlementAccount?.accountTitle]);
 
   useEffect(() => {
@@ -477,7 +476,6 @@ function CollectionReceiptActionInner<TReceipt>({
         isOpen={isReportPreviewOpen}
         values={receiptForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openCollectionReceiptPdf(receiptForm.values)}
       />
 
       <PaymentTypeDrawer

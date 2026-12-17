@@ -4,5 +4,4 @@ export const ServicesQueryKeys = {
   options: (companyId?: number | null, serviceType?: string | null) =>
     [...ServicesQueryKeys.all(companyId), "options", serviceType ?? "all"] as const,
   accountOptions: (companyId?: number | null) => [...ServicesQueryKeys.all(companyId), "account-options"] as const,
-  nextAccountCode: (companyId?: number | null) => [...ServicesQueryKeys.all(companyId), "next-account-code"] as const,
 };

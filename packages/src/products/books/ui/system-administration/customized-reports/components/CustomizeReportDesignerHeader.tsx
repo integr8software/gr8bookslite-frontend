@@ -1,12 +1,9 @@
-import { FileText, FileCog, LayoutTemplate, Redo2, RefreshCcw, Save, SlidersHorizontal, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { FileText, FileCog, LayoutTemplate, Redo2, RefreshCcw, Save, Undo2 } from "lucide-react";
 import {
   CustomizeReportModuleCategories,
-  MaxZoom,
-  MinZoom,
   PrimaryButtonClassName,
   ReportToolbarSelectClassName,
   ToolbarButtonClassName,
-  ZoomStep,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
 import {
   CustomizeReportModuleOptions,
@@ -14,18 +11,16 @@ import {
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
 import type { CustomizeReportModuleOption } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
-import { clamp } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/utils/CustomizeReportDesignerUtils";
 
 type CustomizeReportDesignerHeaderProps = {
   accentColor: string;
   canRedo: boolean;
   canUndo: boolean;
+  hasUnsavedChanges: boolean;
   isRendering: boolean;
   selectedPresetTemplateId: string;
   selectedReport: CustomizeReportModuleOption;
   selectedReportId: string;
-  zoom: number;
-  onOpenTools: () => void;
   onAccentColorChange: (color: string) => void;
   onOpenPageSetup: () => void;
   onPresetTemplateApply: () => void;
@@ -36,15 +31,14 @@ type CustomizeReportDesignerHeaderProps = {
   onSelectedPresetTemplateIdChange: (templateId: string) => void;
   onSelectedReportIdChange: (reportId: string) => void;
   onUndoLayout: () => void;
-  onZoomChange: (zoom: number) => void;
 };
 
 export function CustomizeReportDesignerHeader({
   accentColor,
   canRedo,
   canUndo,
+  hasUnsavedChanges,
   isRendering,
-  onOpenTools,
   onAccentColorChange,
   onOpenPageSetup,
   onPresetTemplateApply,
@@ -55,11 +49,9 @@ export function CustomizeReportDesignerHeader({
   onSelectedPresetTemplateIdChange,
   onSelectedReportIdChange,
   onUndoLayout,
-  onZoomChange,
   selectedPresetTemplateId,
   selectedReport,
   selectedReportId,
-  zoom,
 }: CustomizeReportDesignerHeaderProps) {
   const availablePresetTemplates = getCustomizeReportPresetTemplates(selectedReportId);
   const activePresetTemplateId = availablePresetTemplates.some((template) => template.id === selectedPresetTemplateId)
@@ -70,8 +62,8 @@ export function CustomizeReportDesignerHeader({
     <section className="mb-4 rounded-md border border-slate-200 bg-white shadow-sm">
       <div className="grid gap-4 p-4 lg:grid-cols-[minmax(220px,1fr)_auto] lg:items-start">
         <ModuleHeader
-          description="Drag fields, adjust alignment, save the layout, then preview the PDF."
-          eyebrow="jsreport PDF Designer"
+          description="Click an item on the page to edit it. Drag to move it. Save when done, then Preview PDF to check the result."
+          eyebrow="Report Layout Designer"
           title={`${selectedReport.label} Report`}
           titleAs="h1"
         />
@@ -97,44 +89,48 @@ export function CustomizeReportDesignerHeader({
             <Redo2 className="h-4 w-4" />
             <span className="sr-only">Redo</span>
           </button>
-          <div className="inline-flex h-9 items-center overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-            <button
-              className="flex h-9 w-9 items-center justify-center text-slate-600 transition hover:bg-slate-50 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={zoom <= MinZoom}
-              onClick={() => onZoomChange(clamp(zoom - ZoomStep, MinZoom, MaxZoom))}
-              title="Zoom out"
-              type="button"
-            >
-              <ZoomOut className="h-4 w-4" />
-            </button>
-            <span className="min-w-14 border-x border-slate-200 px-2 text-center text-sm font-semibold text-slate-700">{zoom}%</span>
-            <button
-              className="flex h-9 w-9 items-center justify-center text-slate-600 transition hover:bg-slate-50 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={zoom >= MaxZoom}
-              onClick={() => onZoomChange(clamp(zoom + ZoomStep, MinZoom, MaxZoom))}
-              title="Zoom in"
-              type="button"
-            >
-              <ZoomIn className="h-4 w-4" />
-            </button>
-          </div>
-          <button className={ToolbarButtonClassName} onClick={onOpenTools} type="button">
-            <SlidersHorizontal className="h-4 w-4" />
-            Tools
-          </button>
-          <button className={ToolbarButtonClassName} onClick={onOpenPageSetup} type="button">
+          <button
+            className={ToolbarButtonClassName}
+            onClick={onOpenPageSetup}
+            title="Paper size, orientation, and margins"
+            type="button"
+          >
             <FileCog className="h-4 w-4" />
             Page Setup
           </button>
-          <button className={ToolbarButtonClassName} onClick={onResetLayout} type="button">
+          <button
+            className={ToolbarButtonClassName}
+            onClick={onResetLayout}
+            title="Restore the original layout for this report"
+            type="button"
+          >
             <RefreshCcw className="h-4 w-4" />
             Reset
           </button>
-          <button className={ToolbarButtonClassName} onClick={onSaveLayout} type="button">
+          <span
+            aria-live="polite"
+            className={`inline-flex h-9 items-center rounded-md px-2.5 text-xs font-semibold ${
+              hasUnsavedChanges ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200" : "text-slate-500"
+            }`}
+          >
+            {hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}
+          </span>
+          <button
+            className={hasUnsavedChanges ? PrimaryButtonClassName : ToolbarButtonClassName}
+            onClick={onSaveLayout}
+            title="Save this layout so it is used when printing this report"
+            type="button"
+          >
             <Save className="h-4 w-4" />
             Save Layout
           </button>
-          <button className={PrimaryButtonClassName} disabled={isRendering} onClick={onPreviewPdf} type="button">
+          <button
+            className={hasUnsavedChanges ? ToolbarButtonClassName : PrimaryButtonClassName}
+            disabled={isRendering}
+            onClick={onPreviewPdf}
+            title="Open a PDF preview with sample data"
+            type="button"
+          >
             <FileText className="h-4 w-4" />
             {isRendering ? "Rendering..." : "Preview PDF"}
           </button>
@@ -143,7 +139,7 @@ export function CustomizeReportDesignerHeader({
 
       <div className="grid gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:grid-cols-3">
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs font-semibold uppercase text-slate-500">Report Module</span>
+          <span className="text-xs font-semibold uppercase text-slate-500">Report</span>
           <select
             className={`${ReportToolbarSelectClassName} w-full`}
             onChange={(event) => onSelectedReportIdChange(event.target.value)}
@@ -161,7 +157,7 @@ export function CustomizeReportDesignerHeader({
           </select>
         </label>
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs font-semibold uppercase text-slate-500">Preset Template</span>
+          <span className="text-xs font-semibold uppercase text-slate-500">Start from a template</span>
           <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
             <select
               className={`${ReportToolbarSelectClassName} w-full`}
@@ -184,12 +180,12 @@ export function CustomizeReportDesignerHeader({
               type="button"
             >
               <LayoutTemplate className="h-4 w-4" />
-              Apply
+              Use template
             </button>
           </span>
         </label>
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs font-semibold uppercase text-slate-500">Accent Color</span>
+          <span className="text-xs font-semibold uppercase text-slate-500">Theme Color</span>
           <span className="flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 shadow-sm">
             <input
               aria-label="Report accent color"

@@ -102,6 +102,7 @@ type ApiCreditMemo = {
   projectCode?: string | null;
   projectName?: string | null;
   projectId?: string | number | null;
+  creditDebitTypeId?: string | null;
   creditMemoType?: string | null;
   currency?: string | null;
   currencyCode?: string | null;
@@ -266,7 +267,7 @@ export async function fetchCreditMemoLookups(): Promise<CreditMemoLookups> {
 export async function createCreditMemo(record: CreditMemoRecord, branchUnitId?: number | null): Promise<CreditMemoRecord> {
   const dto: CreateCreditMemoDto = {
     branchUnitId: branchUnitId ?? record.branchUnitId ?? undefined,
-    creditMemoType: record.creditMemoType,
+    creditDebitTypeId: record.creditDebitTypeId,
     currencyCode: record.currency,
     documentDate: record.documentDate,
     exchangeRate: record.exchangeRate,
@@ -300,7 +301,7 @@ export async function createCreditMemo(record: CreditMemoRecord, branchUnitId?: 
 export async function updateCreditMemo(record: CreditMemoRecord, branchUnitId?: number | null): Promise<CreditMemoRecord> {
   const dto: UpdateCreditMemoDto = {
     branchUnitId: branchUnitId ?? record.branchUnitId ?? undefined,
-    creditMemoType: record.creditMemoType,
+    creditDebitTypeId: record.creditDebitTypeId,
     currencyCode: record.currency,
     documentDate: record.documentDate,
     exchangeRate: record.exchangeRate,
@@ -355,6 +356,7 @@ function mapApiMemoToRecord(memo: ApiCreditMemo): CreditMemoRecord {
     projectCode: memo.projectCode ?? "",
     projectName: memo.projectName ?? "",
     projectId: memo.projectId ? String(memo.projectId) : null,
+    creditDebitTypeId: memo.creditDebitTypeId ?? "",
     creditMemoType: memo.creditMemoType ?? "",
     currency: memo.currencyCode ?? memo.currency ?? "PHP",
     exchangeRate: Number(memo.exchangeRate ?? 1),

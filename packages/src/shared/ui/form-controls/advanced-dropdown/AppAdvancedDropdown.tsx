@@ -96,6 +96,7 @@ export function AppAdvancedDropdown({
 	const searchCallbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const isMenuInteractionActiveRef = useRef(false);
 	const isMenuPointerDownRef = useRef(false);
+	const wasOpenRef = useRef(false);
 	const controlRef = useRef<HTMLDivElement>(null);
 	const rootRef = useRef<HTMLDivElement>(null);
 	const selectedValues = useMemo(
@@ -301,7 +302,10 @@ export function AppAdvancedDropdown({
 	}, [activeOptionId, isOpen]);
 
 	useEffect(() => {
-		if (!isOpen) {
+		const wasOpen = wasOpenRef.current;
+		wasOpenRef.current = isOpen;
+
+		if (!isOpen || wasOpen) {
 			return;
 		}
 
@@ -576,7 +580,7 @@ export function AppAdvancedDropdown({
 					type="button"
 					disabled={addAction.disabled}
 					onClick={() => {
-						addAction.onClick();
+						addAction.onClick(query.trim());
 						setIsOpen(false);
 					}}
 					className="app-advanced-dropdown-add-action flex w-full items-center gap-2 border-b border-darknavy/10 bg-skyblue/8 px-3 py-2.5 text-left text-sm font-semibold text-skyblue transition hover:bg-skyblue/12 disabled:cursor-not-allowed disabled:opacity-45"
@@ -588,6 +592,7 @@ export function AppAdvancedDropdown({
 			<div
 				className={joinClasses(
 					"min-h-0 overflow-y-auto overscroll-contain p-2",
+					filteredOptions.some((option) => option.pinned) && "scroll-pt-12",
 					optionViewToggle && optionView === AppAdvancedDropdownOptionViewGrid
 						? "grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1.5"
 						: "grid gap-1",

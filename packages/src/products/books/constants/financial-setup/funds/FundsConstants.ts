@@ -15,7 +15,6 @@ export const FundAccountingMethodLabels: Record<FundAccountingMethod, string> = 
   FLUCTUATING: "Fluctuating",
 };
 
-/** Decision 2026-12-01: how the fund's expenses reach the ledger. */
 export const FundAccountingMethodDescriptions: Record<FundAccountingMethod, string> = {
   IMPREST: "Fixed-allocation fund. Expenses are recognized when the fund is replenished.",
   FLUCTUATING: "Expenses are recognized when cash is released; the Fund Account changes with each release.",
@@ -56,7 +55,6 @@ export const FundsTableColumns: ColumnDef<Fund>[] = [
   { id: "responsibilityCenter", accessorFn: (fund) => fund.responsibilityCenter.name, header: "Responsibility Center", size: 220, meta: { label: "Responsibility Center" } },
   { id: "fundAccount", accessorFn: (fund) => `${fund.fundAccount.code} ${fund.fundAccount.title}`, header: "Fund Account", size: 240, meta: { label: "Fund Account" } },
   { accessorKey: "currencyCode", header: "Currency", size: 110, meta: { label: "Currency" } },
-  // Balances are derived on the server per fund, so they cannot be sorted.
   { accessorKey: "authorizedAmount", header: "Authorized Fund Amount", size: 190, enableSorting: false, meta: { label: "Authorized Fund Amount", className: "text-right" } },
   { accessorKey: "availableAmount", header: "Available Fund Balance", size: 190, enableSorting: false, meta: { label: "Available Fund Balance", className: "text-right" } },
   { accessorKey: "status", header: "Status", size: 150, meta: { label: "Status", className: "text-center" } },
@@ -89,7 +87,6 @@ export const FundsDefaultColumnVisibility: VisibilityState = {
 export const FundsDefaultSorting: SortingState = [{ id: "fundCode", desc: false }];
 export const FundsTablePaginationStorageKey = "funds";
 
-/** Fund view tabs and lifecycle copy (decision 2026-11-28, round 2). */
 export const FundLifecycleTabs = [
   { id: "opening", label: "Fund Setup" },
   { id: "balance", label: "Balance" },
@@ -114,7 +111,6 @@ export const FundMovementLabels: Record<string, string> = {
 };
 export const FundCountPurposeLabels: Record<string, string> = { REGULAR: "Regular", SURPRISE: "Surprise", TURNOVER: "Turnover", CLOSURE: "Closure" };
 
-/** Existing Fund opening copy (decision 2026-12-01). */
 export const FundOpeningStatusLabels: Record<string, string> = {
   DRAFT: "Draft",
   FOR_APPROVAL: "For Approval",

@@ -7,6 +7,6 @@ import { getColumnMetaClassName } from "@gr8books/frontend/shared/ui/modules/rec
 
 export function CreditDebitTypesTableRow({ row, ...actions }: { row: Row<CreditDebitTypesRecord> } & Omit<ComponentProps<typeof CreditDebitTypesRecordActions>, "record">) {
   return <tr className="module-table-row">{row.getVisibleCells().map(cell => <td key={cell.id} className={`px-4 py-4 align-middle text-sm text-darknavy ${getColumnMetaClassName(cell.column.columnDef.meta)}`}>
-    {cell.column.id === "actions" ? <CreditDebitTypesRecordActions record={row.original} {...actions} /> : cell.column.id === "status" ? <ModuleStatusBadge status={row.original.status} /> : <span className={cell.column.id === "memoType" ? "font-medium" : "text-darknavy/75"}>{String(cell.getValue() ?? "")}</span>}
+    {cell.column.id === "actions" ? <CreditDebitTypesRecordActions record={row.original} {...actions} /> : cell.column.id === "status" ? <ModuleStatusBadge status={row.original.status} /> : <span className={cell.column.id === "name" ? "font-medium" : "text-darknavy/75"}>{String(cell.getValue() ?? "")}</span>}
   </td>)}</tr>;
 }

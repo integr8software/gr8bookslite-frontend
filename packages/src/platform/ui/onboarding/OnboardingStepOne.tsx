@@ -259,7 +259,7 @@ export function OnboardingStepOne({
         />
       </div>
 
-      {/* Reporting Date + Website (Optional) in one row */}
+      {/* Financial Year Start Date + Website (Optional) in one row */}
       <div className="grid gap-5 md:grid-cols-2">
         <OnboardingReportYearField
           basis={values.reportYearBasis}

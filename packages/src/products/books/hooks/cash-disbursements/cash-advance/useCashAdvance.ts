@@ -278,8 +278,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
   const defaultPartyAppliedRef = useRef(false);
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === CashAdvanceActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["transNo"]) : rawIsDirty;
-  // Employee and Cash Advance Type balances come from the backend (same rules as the submission check):
-  // pending requests count in full; posted ones count unreleased commitment plus unsettled released balance.
   const recipientCode = values.partyCode.trim();
   const balancePartyCodes = useMemo(() => (recipientCode ? [recipientCode] : []), [recipientCode]);
   const employeeBalancesQuery = useQuery({
@@ -309,14 +307,11 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     [limitSummary?.currencyCode],
   );
   const limitWarning = getCashAdvanceLimitWarning(limitSummary, formatLimitMoney);
-  // Set when the submitter confirms the over-limit warning; consumed by the next save attempt.
   const overLimitAcknowledgedRef = useRef(false);
   const [limitAcknowledgement, setLimitAcknowledgement] = useState<{ message: string; confirm: () => Promise<unknown> } | null>(null);
   const searchParams = useSearchParams();
   const isAssistantHandoff = searchParams.get("assistant") === "1";
   const draft = useModuleDraft({
-    // An assistant handoff is source-driven like Copy From: the user's own Add draft is neither restored over
-    // the chat's values nor overwritten by them.
     enabled: mode !== CashAdvanceActionModes.View && !(mode === CashAdvanceActionModes.Add && isAssistantHandoff),
     initialValues,
     isDirty,
@@ -354,7 +349,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     setInitialValues(applyRequestor);
   }, [currentUserName, mode]);
 
-  // The signed-in employee is the default Requestor and, until changed, the Advance Recipient.
   function applyDefaultParty(current: CashAdvanceFormValues) {
     if (
       !defaultParty ||
@@ -390,7 +384,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
         setInitialValues((current) => ({ ...current, transNo: nextTransNo }));
       }
     } catch {
-      // Keep the current add form if the number endpoint is temporarily unavailable.
     }
   }, [activeBranchId]);
 
@@ -506,7 +499,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
               defaultResponsibilityCenterName: party.defaultResponsibilityCenterName ?? "",
             }
           : undefined);
-      // The recipient follows the requestor until someone else is picked as the Advance Recipient.
       const recipientFollowsRequestor = !current.partyCode || current.partyCode === current.requestorCode;
       const previousEmployee = findEmployee(current.partyCode);
       const recipient =
@@ -544,7 +536,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
         ...current,
         partyCode: employee?.partyCode ?? "",
         partyName: employee?.partyName ?? "",
-        // Replaced by the backend balance once it loads.
         cashAdvanceBalance: employee?.cashAdvanceBalance ?? "",
         cashAdvanceLimit: employee?.cashAdvanceLimit ?? "",
         responsibilityCenter: keepCenter ? current.responsibilityCenter : (employee?.defaultResponsibilityCenterName ?? ""),
@@ -553,7 +544,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     setErrors((current) => ({ ...current, partyCode: undefined, partyName: undefined }));
   }
 
-  /** A party created from the Advance Recipient drawer. */
   function setRecipient(
     recipient: Pick<CashAdvanceFormValues, "partyCode" | "partyName" | "cashAdvanceBalance" | "cashAdvanceLimit" | "responsibilityCenter">,
   ) {
@@ -632,7 +622,7 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       isSubmittingRef.current = false;
       setIsSubmitting(false);
       releaseSubmitLock();
@@ -654,7 +644,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
 
     try {
       const apiOptions = { branchUnitId: activeBranchId ?? undefined, overLimitAcknowledged };
-      // The saving user who is the current approver records that approval now.
       const nextRecord = await recordOwnApprovalAfterSave(
         loadedRecord && (mode === CashAdvanceActionModes.Edit || !notifySaved)
           ? await updateCashAdvanceApi(loadedRecord.id, nextValues, apiOptions)
@@ -665,8 +654,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
       setLoadedRecord(nextRecord);
       setValues(refreshedValues);
       setInitialValues(refreshedValues);
-      // A workflow save keeps an Add page open on the saved record; stop autosaving so later
-      // edits are not stored under the shared Add key.
       if (mode === CashAdvanceActionModes.Add) draft.suspend();
       else draft.clearDraft();
       queryClient.setQueryData<CashAdvanceRecord[]>(CashAdvanceQueryKeys.records(activeCompanyId), (current = []) => [
@@ -696,7 +683,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     }
   }
 
-  /** Limit rejections from the backend: blocking ones mark the amount; a warning asks the submitter to confirm and retry. */
   function handleLimitError(error: unknown, retryAcknowledged: () => Promise<unknown>) {
     const limitError = getCashAdvanceLimitError(error);
     if (!limitError) return false;
@@ -755,6 +741,15 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     setInitialValues(nextValues);
   }
 
+  /** Validate-only check that runs before a workflow "save first?" confirmation opens. */
+  function validateForWorkflow(status: CashAdvanceStatus) {
+    const nextErrors = status === CashAdvanceStatuses.Draft ? {} : validateCashAdvanceForm({ ...values, status });
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) return true;
+    toast.error("Please fill in all required fields correctly.");
+    return false;
+  }
+
   function validateEntry(status: CashAdvanceStatus = CashAdvanceStatuses.ForApproval): boolean {
     if (mode === CashAdvanceActionModes.View || isSubmittingRef.current) return false;
     if (mode === CashAdvanceActionModes.Edit && !isDirty && status === loadedRecord?.status) {
@@ -767,7 +762,7 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       return false;
     }
     const limitError = shouldValidate ? getCashAdvanceLimitSubmissionError(limitSummary, formatLimitMoney) : null;
@@ -802,7 +797,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
   }
 
   useCashProcessAssistantPrefill("CA", mode === CashAdvanceActionModes.Add, setValues, applyCashAdvanceTransactionPrefill);
-  // Guided chat handoff (`?assistant=1`): recipient, type, amount, purpose, Project and Responsibility Center.
   const assistantRequestId = searchParams.get("assistantRequest");
   useEffect(() => {
     if (mode !== CashAdvanceActionModes.Add || !isAssistantHandoff) return;
@@ -813,7 +807,6 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     isTransactionNumberManual,
     limitSummary,
     limitWarning,
-    // A new employee/type key has no data yet, so stale values are never shown as current.
     isLimitSummaryLoading: employeeBalancesQuery.isLoading,
     isLimitSummaryError: employeeBalancesQuery.isError,
     acknowledgeOverLimit,
@@ -845,6 +838,7 @@ export function useCashAdvanceActionForm(mode: CashAdvanceActionMode, recordId?:
     updateAutomaticDueDate,
     updateCurrency,
     validateEntry,
+    validateForWorkflow,
     values,
   };
 }

@@ -35,6 +35,8 @@ export type CreditMemoRecord = {
   projectCode: string;
   projectName: string;
   projectId?: string | null;
+  /** Credit & Debit Types ID; creditMemoType keeps its name. */
+  creditDebitTypeId: string;
   creditMemoType: string;
   currency: string;
   exchangeRate: number;

@@ -9,6 +9,23 @@ const SignUpPasswordSchema = z
   .regex(/[a-z]/, "Password must include at least 1 lowercase letter.")
   .regex(/[^A-Za-z0-9]/, "Password must include at least 1 special character.");
 
+/** Live checklist shown under new-password fields; mirrors SignUpPasswordSchema and SecurePasswordSchema. */
+const PasswordRequirementRules = [
+  { key: "length", label: "At least 8 characters", test: (password: string) => password.length >= 8 },
+  { key: "uppercase", label: "At least 1 uppercase letter", test: (password: string) => /[A-Z]/.test(password) },
+  { key: "lowercase", label: "At least 1 lowercase letter", test: (password: string) => /[a-z]/.test(password) },
+  { key: "number", label: "At least 1 number", test: (password: string) => /\d/.test(password) },
+  { key: "special", label: "At least 1 special character", test: (password: string) => /[^A-Za-z0-9]/.test(password) },
+] as const;
+
+export function GetPasswordRequirementChecks(password: string) {
+  return PasswordRequirementRules.map(({ key, label, test }) => ({ key, label, met: test(password) }));
+}
+
+export function DoPasswordsMatch(password: string, confirmPassword: string) {
+  return confirmPassword.length > 0 && password === confirmPassword;
+}
+
 const EmailSchema = z.string().trim().email("Enter a valid email address.");
 
 export const LoginSchema = z.object({

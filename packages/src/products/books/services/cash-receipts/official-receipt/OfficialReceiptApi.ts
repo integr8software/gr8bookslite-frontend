@@ -1,3 +1,4 @@
+import { fetchReceiptTaxAccounts, type ReceiptTaxAccounts } from "@gr8books/frontend/products/books/data/cash-receipts/ReceiptTaxAccountsData";
 import { fetchTransactionNumberPreview } from "@gr8books/frontend/products/books/services/system-administration/transaction-number-setup/TransactionNumberPreviewApi";
 import {
   officialReceiptControllerCreateV1,
@@ -100,7 +101,7 @@ export async function createOfficialReceipt(
   values: OfficialReceiptFormValues,
   branchUnitId?: number | null,
 ): Promise<OfficialReceiptRecord> {
-  const response = await officialReceiptControllerCreateV1(toApiOfficialReceiptPayload(values, branchUnitId));
+  const response = await officialReceiptControllerCreateV1(toApiOfficialReceiptPayload(values, branchUnitId, await fetchReceiptTaxAccounts()));
 
   return mapApiOfficialReceipt(response.receipt);
 }
@@ -111,7 +112,7 @@ export async function updateOfficialReceipt(
 ): Promise<OfficialReceiptRecord> {
   const response = await officialReceiptControllerUpdateV1(
     record.id,
-    { ...toApiOfficialReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId), transactionNo: record.transactionNo ?? record.receiptNo },
+    { ...toApiOfficialReceiptPayload(record.formValues ?? createFormValuesFromRecord(record), branchUnitId, await fetchReceiptTaxAccounts()), transactionNo: record.transactionNo ?? record.receiptNo },
   );
 
   return mapApiOfficialReceipt(response.receipt);
@@ -216,7 +217,7 @@ function createLineEntriesFromApi(receipt: OfficialReceiptResponseDto): Official
 
   return receipt.details.map((detail, index) => {
     const pairedJournalEntries = getJournalEntriesForDetail(receipt, index, detail.lineNumber);
-    const accountEntry = pairedJournalEntries.find((entry) => entry.credit > 0 && entry.accountCode !== "2010002005");
+    const accountEntry = [...pairedJournalEntries].reverse().find((entry) => entry.credit > 0);
     const debit = pairedJournalEntries.reduce((sum, entry) => sum + entry.debit, 0);
     const credit = pairedJournalEntries.reduce((sum, entry) => sum + entry.credit, 0);
 
@@ -266,7 +267,8 @@ function getJournalEntriesForDetail(
 
 function toApiOfficialReceiptPayload(
   values: OfficialReceiptFormValues,
-  branchUnitId?: number | null,
+  branchUnitId: number | null | undefined,
+  taxAccounts: ReceiptTaxAccounts,
 ): CreateOfficialReceiptDto & { cashAdvanceRefundNo?: string } {
   const syncedValues = syncOfficialReceiptCheckDetails(values);
   const currencyCode = values.currency.trim();
@@ -321,7 +323,7 @@ function toApiOfficialReceiptPayload(
     ewtAmount: totals.ewt,
     exchangeRate,
     grossAmount: totals.grossReceipt,
-    journalEntries: createOfficialReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo),
+    journalEntries: createOfficialReceiptJournalEntries(syncedValues, currencyCode, exchangeRate, referenceNo, taxAccounts),
     netAmount: Math.max(totals.grossReceipt - totals.vat, 0),
     paymentId: cleanOptional(syncedValues.paymentId),
     isMultiCheckNumber: Boolean(syncedValues.isMultiCheckNumber),
@@ -329,7 +331,7 @@ function toApiOfficialReceiptPayload(
     toBank: cleanOptional(syncedValues.toBank),
     toAccountNo: cleanOptional(syncedValues.toAccountNo),
     receivableAccountCode: syncedValues.settlementAccountCode?.trim() || "",
-    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || (isCashPaymentClassification(syncedValues.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
+    receivableAccountTitle: syncedValues.settlementAccountTitle?.trim() || "",
     receiptNo: cleanOptional(syncedValues.receiptNo),
     referenceNo,
     serviceInvoiceId: syncedValues.fundId || syncedValues.pcfRfCountSheetId ? null : cleanOptional(syncedValues.serviceInvoiceId),
@@ -346,6 +348,7 @@ function createOfficialReceiptJournalEntries(
   currencyCode: string,
   exchangeRate: number,
   fallbackReferenceNo: string | null,
+  taxAccounts: ReceiptTaxAccounts,
 ): OfficialReceiptJournalEntryDto[] {
   const journalEntries: OfficialReceiptJournalEntryDto[] = [];
 
@@ -363,7 +366,7 @@ function createOfficialReceiptJournalEntries(
     journalEntries.push(
       createJournalEntry({
         accountCode: values.settlementAccountCode?.trim() || "",
-        accountTitle: values.settlementAccountTitle?.trim() || (isCashPaymentClassification(values.paymentClassification) ? "Cash on Hand" : "Cash in Bank"),
+        accountTitle: values.settlementAccountTitle?.trim() || "",
         credit: 0,
         debit: totalReceived,
         entry,
@@ -377,8 +380,8 @@ function createOfficialReceiptJournalEntries(
     if (cwtAmount > 0) {
       journalEntries.push(
         createJournalEntry({
-          accountCode: "1010104008",
-          accountTitle: "Creditable Withholding Tax",
+          accountCode: taxAccounts.cwt?.accountCode ?? "",
+          accountTitle: taxAccounts.cwt?.accountTitle ?? "",
           credit: 0,
           debit: cwtAmount,
           entry,
@@ -393,8 +396,8 @@ function createOfficialReceiptJournalEntries(
     if (vatAmount > 0) {
       journalEntries.push(
         createJournalEntry({
-          accountCode: "2010002005",
-          accountTitle: "Output VAT",
+          accountCode: taxAccounts.outputVat?.accountCode ?? "",
+          accountTitle: taxAccounts.outputVat?.accountTitle ?? "",
           credit: vatAmount,
           debit: 0,
           entry,

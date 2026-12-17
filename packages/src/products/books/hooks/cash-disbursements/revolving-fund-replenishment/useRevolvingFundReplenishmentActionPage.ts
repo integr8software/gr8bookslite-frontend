@@ -112,7 +112,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         setInitialValues((current) => ({ ...current, transactionNo: nextNo }));
       }
     } catch {
-      // Keep the current add form if the number endpoint is temporarily unavailable.
     }
   }
 
@@ -133,7 +132,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   }, [activeBranchId, mode]);
 
   const draft = useModuleDraft({
-    // Source-driven Add pages (copied from a RF) never persist a draft.
     enabled: !isReadonly && !(mode === RevolvingFundReplenishmentActionModes.Add &&
       typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("sourceRfId") || new URLSearchParams(window.location.search).get("assistantSourceCode") === "RF")),
     initialValues,
@@ -143,7 +141,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     values,
   });
 
-  // The custodian (party) comes from the selected or copied fund, never from the signed-in user.
 
   const totals = useMemo(() => calculateRevolvingFundReplenishmentTotals(values.entries), [values.entries]);
   const accountingEntries = useMemo(() => createRevolvingFundReplenishmentAccountingRows(values.entries), [values.entries]);
@@ -161,7 +158,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     queryFn: () =>
       fetchRevolvingFundCopyFromCandidates({
         branchUnitId: activeBranchId,
-        // Only released vouchers of the replenishment's fund can be copied.
         fundId: values.fundId || undefined,
         search: sourceRfNo || undefined,
       }),
@@ -321,7 +317,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
   const saveMutation = useMutation({
     mutationFn: async ({ submitValues }: { submitValues: RevolvingFundReplenishmentFormValues; navigate: boolean }) => {
       const savedRecord = mode === RevolvingFundReplenishmentActionModes.Add ? await createRevolvingFundReplenishmentApi(submitValues) : await updateRevolvingFundReplenishmentApi(params.recordId!, submitValues);
-      // The saving user who is the current approver records that approval now.
       return recordOwnApprovalAfterSave(savedRecord, "RFR", fetchRevolvingFundReplenishmentById, activeBranchId);
     },
     onSuccess: (savedRecord, { navigate }) => {
@@ -355,7 +350,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       return false;
     }
 
@@ -373,7 +368,7 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
     const validationErrors = status === RevolvingFundReplenishmentStatuses.Draft ? {} : validateRevolvingFundReplenishmentForm(submitValues);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       return undefined;
     }
     try {
@@ -430,7 +425,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         nextValues.transactionNo = nextNo;
       }
     } catch {
-      // Keep the blank add form if the number endpoint is temporarily unavailable.
     }
 
     setValues(nextValues);
@@ -479,7 +473,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       toast.error(selectionError);
       return;
     }
-    // A replenishment restores one fund (decision 2026-11-28).
     const sourceFundId = selectedSources[0].fundId ?? "";
     if (selectedSources.some((source) => (source.fundId ?? "") !== sourceFundId)) {
       toast.error("All selected Revolving Fund records must belong to the same Revolving Fund.");
@@ -561,7 +554,6 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         remarks: generateDocumentRangeRemarks(nextEntries.map((entry) => entry.revolvingFundNo)),
         responsibilityCenter: current.responsibilityCenter,
         responsibilityCenterCode: current.responsibilityCenterCode,
-        // Fill the fund the same way picking it in Fund Name does.
         ...(sourceFund
           ? {
               fundId: sourceFund.id,
@@ -657,7 +649,9 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
       const nextValues = status ? { ...values, status } : values;
       const errs = nextValues.status === "Draft" ? {} : validateRevolvingFundReplenishmentForm(nextValues);
       setErrors(errs);
-      return Object.keys(errs).length === 0;
+      if (Object.keys(errs).length === 0) return true;
+      toast.error("Please fill in all required fields correctly.");
+      return false;
     },
     values,
   };

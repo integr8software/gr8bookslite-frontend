@@ -3,6 +3,7 @@ import type {
 	WorkspaceCompanyStatus,
 	WorkspaceCompanyTableColumnKey,
 	WorkspaceCompanyType,
+	WorkspaceUserAccountType,
 	WorkspaceUserStatus,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { OnboardingNonIndividualTypeOptions } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
@@ -91,3 +92,8 @@ export function getWorkspaceCompanyEditHref(companyId: string) {
 export function getWorkspaceCompanyBranchesHref(companyId: string) {
 	return `${getWorkspaceCompanyHref(companyId)}/branches`;
 }
+
+export const WorkspaceUserAccountTypeOptions: { value: WorkspaceUserAccountType; label: string }[] = [
+  { value: "new", label: "New user account" },
+  { value: "existing", label: "Add existing account" },
+];

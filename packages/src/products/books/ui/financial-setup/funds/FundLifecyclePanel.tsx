@@ -47,14 +47,9 @@ const cellClassName = "px-3 py-2 text-sm text-darknavy";
 const headClassName = "px-3 py-2 text-left text-xs font-semibold uppercase text-darknavy/60";
 const dateTime = (value?: string | null) => formatDateTime(value ?? undefined, { emptyValue: "", locale: "en-US" });
 
-/**
- * Fund lifecycle (decision 2026-11-28, round 2): balance, history, custodian periods, counts and the controlled actions
- * (closure, turnover, responsibility center reassignment). The server enforces every gate; the buttons only follow status.
- */
 export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund; canUpdate: boolean; onChanged: (fund: Fund) => void }) {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const queryClient = useQueryClient();
-  // A Pending fund opens on its setup (New Fund or Existing Fund opening).
   const [tab, setTab] = useState<Tab>(fund.status === "PENDING" ? "opening" : "balance");
   const [action, setAction] = useState<Action | null>(null);
   const [remarks, setRemarks] = useState("");
@@ -125,9 +120,9 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
   };
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-5">
       {canUpdate && fund.status !== "CLOSED" && fund.status !== "PENDING" && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           {isOperating && (
             <>
               <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => open("turnover")}>
@@ -168,7 +163,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
       )}
 
       {tab === "balance" && (
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-darknavy/10 p-3 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border border-darknavy/10 p-4 text-sm sm:grid-cols-2">
           {[
             ["Authorized Fund", balance?.authorizedAmount],
             ["Expected Cash Balance", balance?.expectedCashAmount],
@@ -190,7 +185,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
       )}
 
       {tab === "history" && (
-        <div className="grid gap-3">
+        <div className="grid gap-4">
         <DateRangePicker label="Movement Date Range" value={historyRange} onChange={(range) => { setHistoryRange(range); setHistoryPage(1); }} />
         {history.data && <p className="text-sm text-darknavy">Opening cash balance: {money(history.data.openingBalance)}</p>}
         <HistoryTable
@@ -209,7 +204,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
           ])}
           numericFrom={4}
         />
-        <div className="flex items-center justify-between gap-2 text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
           <button type="button" disabled={historyPage <= 1 || history.isFetching} className={moduleHeaderActionClassNames.secondary} onClick={() => setHistoryPage((page) => page - 1)}>Previous</button>
           <span>Page {historyPage} of {history.data?.pagination.totalPages ?? 1}</span>
           <button type="button" disabled={!history.data || historyPage >= history.data.pagination.totalPages || history.isFetching} className={moduleHeaderActionClassNames.secondary} onClick={() => setHistoryPage((page) => page + 1)}>Next</button>
@@ -292,7 +287,6 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
   );
 }
 
-/** Small read-only table; rows are [key, ...cells]. Cells from `numericFrom` on are right-aligned amounts. */
 function HistoryTable({
   headers,
   rows,

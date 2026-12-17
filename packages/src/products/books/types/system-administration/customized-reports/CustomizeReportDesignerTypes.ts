@@ -76,3 +76,8 @@ export type AlignDistributionAction =
   | "distribute-horizontal"
   | "distribute-vertical";
 
+
+export type CustomizeReportPendingConfirmAction =
+  | { kind: "reset" }
+  | { kind: "template" }
+  | { kind: "switchReport"; reportId: string };

@@ -30,7 +30,10 @@ import type {
   BankDepositControllerAvailableV1Params,
   BankDepositControllerListV1Params,
   BankDepositResponseDto,
-  CreateBankDepositDto
+  CreateBankDepositDto,
+  SalesApprovalHistoryResponseDto,
+  SalesAuditTrailResponseDto,
+  UpdateBankDepositAttachmentsDto
 } from '../gR8BooksNeoAPI.schemas';
 
 import { OrvalApiClient } from '@gr8books/frontend/shared/services/api/OrvalApiClient';
@@ -397,6 +400,190 @@ export function useBankDepositControllerBanksV1<TData = Awaited<ReturnType<typeo
 
 
 /**
+ * @summary Get bank deposit approval history
+ */
+export const bankDepositControllerApprovalHistoryV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesApprovalHistoryResponseDto>(
+      {url: `/api/v1/cash-receipts/bank-deposit/${id}/approval-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getBankDepositControllerApprovalHistoryV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-receipts/bank-deposit/${id}/approval-history`
+    ] as const;
+    }
+
+
+export const getBankDepositControllerApprovalHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBankDepositControllerApprovalHistoryV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>> = ({ signal }) => bankDepositControllerApprovalHistoryV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BankDepositControllerApprovalHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>>
+export type BankDepositControllerApprovalHistoryV1QueryError = unknown
+
+
+export function useBankDepositControllerApprovalHistoryV1<TData = Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBankDepositControllerApprovalHistoryV1<TData = Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBankDepositControllerApprovalHistoryV1<TData = Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get bank deposit approval history
+ */
+
+export function useBankDepositControllerApprovalHistoryV1<TData = Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerApprovalHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBankDepositControllerApprovalHistoryV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Get bank deposit audit trail
+ */
+export const bankDepositControllerAuditTrailV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SalesAuditTrailResponseDto>(
+      {url: `/api/v1/cash-receipts/bank-deposit/${id}/audit-trail`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getBankDepositControllerAuditTrailV1QueryKey = (id: string,) => {
+    return [
+    `/api/v1/cash-receipts/bank-deposit/${id}/audit-trail`
+    ] as const;
+    }
+
+
+export const getBankDepositControllerAuditTrailV1QueryOptions = <TData = Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBankDepositControllerAuditTrailV1QueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>> = ({ signal }) => bankDepositControllerAuditTrailV1(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BankDepositControllerAuditTrailV1QueryResult = NonNullable<Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>>
+export type BankDepositControllerAuditTrailV1QueryError = unknown
+
+
+export function useBankDepositControllerAuditTrailV1<TData = Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBankDepositControllerAuditTrailV1<TData = Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>,
+          TError,
+          Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBankDepositControllerAuditTrailV1<TData = Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get bank deposit audit trail
+ */
+
+export function useBankDepositControllerAuditTrailV1<TData = Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerAuditTrailV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBankDepositControllerAuditTrailV1QueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Get a bank deposit
  */
 export const bankDepositControllerOneV1 = (
@@ -489,7 +676,7 @@ export function useBankDepositControllerOneV1<TData = Awaited<ReturnType<typeof 
 
 
 /**
- * @summary Post a draft bank deposit
+ * @summary Submit a draft bank deposit for approval, or post when no approval rule applies
  */
 export const bankDepositControllerPostV1 = (
     id: string,
@@ -537,7 +724,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BankDepositControllerPostV1MutationError = unknown
 
     /**
- * @summary Post a draft bank deposit
+ * @summary Submit a draft bank deposit for approval, or post when no approval rule applies
  */
 export const useBankDepositControllerPostV1 = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bankDepositControllerPostV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
@@ -548,6 +735,70 @@ export const useBankDepositControllerPostV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getBankDepositControllerPostV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Update attachments on a draft bank deposit
+ */
+export const bankDepositControllerAttachmentsV1 = (
+    id: string,
+    updateBankDepositAttachmentsDto: UpdateBankDepositAttachmentsDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<BankDepositResponseDto>(
+      {url: `/api/v1/cash-receipts/bank-deposit/${id}/attachments`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateBankDepositAttachmentsDto, signal
+    },
+      options);
+    }
+
+
+
+export const getBankDepositControllerAttachmentsV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bankDepositControllerAttachmentsV1>>, TError,{id: string;data: UpdateBankDepositAttachmentsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof bankDepositControllerAttachmentsV1>>, TError,{id: string;data: UpdateBankDepositAttachmentsDto}, TContext> => {
+
+const mutationKey = ['bankDepositControllerAttachmentsV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bankDepositControllerAttachmentsV1>>, {id: string;data: UpdateBankDepositAttachmentsDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  bankDepositControllerAttachmentsV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BankDepositControllerAttachmentsV1MutationResult = NonNullable<Awaited<ReturnType<typeof bankDepositControllerAttachmentsV1>>>
+    export type BankDepositControllerAttachmentsV1MutationBody = UpdateBankDepositAttachmentsDto
+    export type BankDepositControllerAttachmentsV1MutationError = unknown
+
+    /**
+ * @summary Update attachments on a draft bank deposit
+ */
+export const useBankDepositControllerAttachmentsV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bankDepositControllerAttachmentsV1>>, TError,{id: string;data: UpdateBankDepositAttachmentsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bankDepositControllerAttachmentsV1>>,
+        TError,
+        {id: string;data: UpdateBankDepositAttachmentsDto},
+        TContext
+      > => {
+      return useMutation(getBankDepositControllerAttachmentsV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Cancel a draft bank deposit

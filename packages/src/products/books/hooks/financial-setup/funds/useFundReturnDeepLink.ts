@@ -6,10 +6,6 @@ import toast from "react-hot-toast";
 import { FundReturnCopySource } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundDocumentCopyFromData";
 import type { useFundDocumentCopyFrom } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundDocumentCopyFrom";
 
-/**
- * `?sourceFundId=` on an OR/AR/CR Add page (opened from the AI Assistant): loads the Fund Return candidates
- * and copies that fund's return once, the same as choosing Copy From → Fund Return.
- */
 export function useFundReturnDeepLink(
   isAddMode: boolean,
   fundCopyFrom: ReturnType<typeof useFundDocumentCopyFrom>,

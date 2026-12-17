@@ -479,10 +479,12 @@ function PurchaseRequestActionPageInner() {
         onCopyFromSource={page.copyFromSourceTransactions}
         onPreview={() => page.setShowPreview(true)}
         onSubmit={() => {
+          if (!page.validateBeforeSave(false)) return;
           setSaveAsDraft(false);
           setIsSaveDialogOpen(true);
         }}
         onSaveAsDraft={() => {
+          if (!page.validateBeforeSave(true)) return;
           setSaveAsDraft(true);
           setIsSaveDialogOpen(true);
         }}

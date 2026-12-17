@@ -20,7 +20,6 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 const fieldClassName =
   "h-11 rounded-md border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-darknavy/5";
 
-/** Small "Add Payment Type" dialog for creating a payment type from a dropdown without leaving the current form. */
 export function PaymentTypeQuickAddDialog({
   isOpen,
   onClose,
@@ -41,7 +40,6 @@ export function PaymentTypeQuickAddDialog({
   }
 
   const handleSave = useCallback(async () => {
-    // Place the new type after existing ones, as the full Payment Type drawer does.
     const nextValues = { ...values, sortOrder: createNextPaymentTypeFormValues(paymentTypes).sortOrder };
     const errors = validatePaymentTypeForm(nextValues);
     const firstError = errors.paymentType ?? errors.type ?? errors.description ?? errors.sortOrder ?? errors.status;

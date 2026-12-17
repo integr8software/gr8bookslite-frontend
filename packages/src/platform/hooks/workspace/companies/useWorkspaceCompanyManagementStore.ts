@@ -13,6 +13,7 @@ import type { WorkspaceCompanyManagementStoreState } from "@gr8books/frontend/pl
 import { AuthQueryKeys } from "@gr8books/frontend/platform/services/auth/AuthQueryKeys";
 import { PartiesQueryKeys } from "@gr8books/frontend/products/books/services/parties/PartiesQueryKeys";
 import { BillingQueryKeys } from "@gr8books/frontend/platform/services/billing/BillingQueryKeys";
+import { InvalidateAddOnBillingQueries } from "@gr8books/frontend/platform/services/billing/AddOnBillingQueryKeys";
 import { CreateSessionQueryOptions } from "@gr8books/frontend/shared/services/query/QueryProfiles";
 import {
   CreateWorkspaceCompany,
@@ -23,6 +24,7 @@ import {
 import { WorkspaceCompanyQueryKeys } from "@gr8books/frontend/platform/services/workspace/companies/WorkspaceCompanyQueryKeys";
 import {
   CancelWorkspaceUserInvitation,
+  AddExistingWorkspaceUser,
   CreateWorkspaceUser,
   ResendWorkspaceUserInvitation,
   UpdateWorkspaceUser,
@@ -214,8 +216,10 @@ export function useWorkspaceCompanyManagementStore<
 
   const addCompanyUserMutation = useMutation({
     mutationFn: async (values: WorkspaceCompanyUserFormValues) =>
-      CreateWorkspaceUser(values),
-    onSuccess: (user) => {
+      values.accountType === "existing"
+        ? AddExistingWorkspaceUser(values)
+        : CreateWorkspaceUser(values),
+    onSuccess: (user, values) => {
       setUsers((users) => [user, ...users]);
       void queryClient.invalidateQueries({
         queryKey: WorkspaceUserQueryKeys.users(),
@@ -225,7 +229,12 @@ export function useWorkspaceCompanyManagementStore<
       });
       void queryClient.invalidateQueries({ queryKey: PartiesQueryKeys.all() });
       invalidateManagementSummary();
-      toast.success("Workspace user created.");
+      InvalidateAddOnBillingQueries(queryClient);
+      toast.success(
+        values.accountType === "existing"
+          ? "Existing account added."
+          : "Workspace user created.",
+      );
     },
     onError: (error) => {
       toast.error(

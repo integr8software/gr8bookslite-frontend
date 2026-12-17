@@ -32,7 +32,6 @@ export function CashAdvanceTypeFields({
   numberingMode: "Auto" | "Manual";
 }) {
   const [isTermDialogOpen, setIsTermDialogOpen] = useState(false);
-  // Liquidation terms can be hour-based, unlike the credit terms used by other modules.
   const termDropdown = useTermDropdownOptions({ includeHours: true });
   const paymentTypesQuery = usePaymentTypeLookup();
   const paymentTypeOptions = paymentTypesQuery.data ?? [];
@@ -41,8 +40,6 @@ export function CashAdvanceTypeFields({
   const isReadonly = mode === "view";
   const advanceAccount = useCashAdvanceTypeAdvanceAccount({ draft, setDraft, isReadonly });
   const isCashDisbursement = draft.defaultDisbursementMethod === CashAdvanceTypeCashDisbursementMethod;
-  // Cash (Cash Voucher, the company's Cash Payment Type) first, then other Payment Types (Disbursement Voucher).
-  // Payment Types classified Cash are covered by the Cash option, so they are not listed again.
   const paymentTypeDisbursementOptions = paymentTypeOptions
     .filter((option) => option.classification !== "Cash")
     .map((option) => ({ ...option, label: option.classification || undefined }));

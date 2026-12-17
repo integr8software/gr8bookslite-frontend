@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import {
-	findPostingAccountByTitle,
 	findTaxDefaultAccount,
 	resolveSalesInvoiceReceivableAccount,
 } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
@@ -20,14 +19,18 @@ export function useServiceInvoiceAccountContext(partyCode: string): ServiceInvoi
 	return useMemo(() => {
 		const postingAccounts = postingAccountsQuery.data ?? [];
 		const revenueByService = new Map(
-			services
-				.filter((service) => service.revenueAccountCode)
-				.map((service) => [
-					service.serviceName.trim().toLowerCase(),
-					{ accountCode: service.revenueAccountCode, accountTitle: service.revenueAccountTitle || service.revenueAccountCode },
-				]),
+			// Purchase services have no revenue account; only sales services post revenue.
+			services.flatMap((service) =>
+				service.revenueAccountCode
+					? [
+							[
+								service.serviceName.trim().toLowerCase(),
+								{ accountCode: service.revenueAccountCode, accountTitle: service.revenueAccountTitle || service.revenueAccountCode },
+							] as const,
+						]
+					: [],
+			),
 		);
-		const defaultRevenue = findPostingAccountByTitle(postingAccounts, "Service Revenue");
 
 		return {
 			accountsReceivable: resolveSalesInvoiceReceivableAccount(
@@ -35,12 +38,10 @@ export function useServiceInvoiceAccountContext(partyCode: string): ServiceInvoi
 				postingAccounts,
 			),
 			outputVat:
-				findTaxDefaultAccount(outputVatAccountGroups.data?.flatMap((group) => group.options) ?? []) ??
-				findPostingAccountByTitle(postingAccounts, "Output VAT"),
-			salesDiscount:
-				findPostingAccountByTitle(postingAccounts, "Sales Discount - Trade") ??
-				findPostingAccountByTitle(postingAccounts, "Sales Discount"),
-			revenueAccountFor: (line) => revenueByService.get(line.description.trim().toLowerCase()) ?? defaultRevenue,
+				findTaxDefaultAccount(outputVatAccountGroups.data?.flatMap((group) => group.options) ?? []),
+			// No title guesses: unconfigured accounts are left for the user to pick.
+			salesDiscount: undefined,
+			revenueAccountFor: (line) => revenueByService.get(line.description.trim().toLowerCase()),
 		};
 	}, [outputVatAccountGroups.data, partyCode, partyRecords, postingAccountsQuery.data, services]);
 }

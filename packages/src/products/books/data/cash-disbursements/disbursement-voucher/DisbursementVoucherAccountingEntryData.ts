@@ -154,18 +154,16 @@ export function isPaymentCreditEntry(entry: DisbursementLineEntry) {
     entry.id.startsWith("auto-credit-") ||
     entry.id.startsWith("auto-payment-credit-") ||
     entry.id.startsWith("payment-credit-") ||
-    entry.id.startsWith("cash-in-hand-") ||
-    entry.accountName === "Cash in Bank" ||
-    entry.accountName.startsWith("Cash in Bank - ")
+    entry.id.startsWith("cash-in-hand-")
   );
 }
 
 export function isGeneratedVatEntry(entry: DisbursementLineEntry) {
-  return entry.id.startsWith("auto-input-vat-") || entry.accountName.trim().toLowerCase() === "input vat";
+  return entry.id.startsWith("auto-input-vat-");
 }
 
 export function isGeneratedEwtEntry(entry: DisbursementLineEntry) {
-  return entry.id.startsWith("auto-ewt-") || entry.accountName.trim().toLowerCase() === "expanded withholding tax";
+  return entry.id.startsWith("auto-ewt-");
 }
 
 export function isGeneratedAccountingEntry(entry: DisbursementLineEntry) {

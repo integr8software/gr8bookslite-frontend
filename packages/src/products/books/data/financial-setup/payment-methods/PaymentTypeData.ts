@@ -13,18 +13,11 @@ import {
   PaymentTypeImportDefaultColumnIndexes,
   PaymentTypeImportTemplateHeaders,
 } from "@gr8books/frontend/products/books/constants/financial-setup/payment-methods/PaymentTypeConstants";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
-/**
- * The company's Cash Payment Type: the active one classified "Cash" with the lowest sort order.
- * Cash is decided by classification only, never by the Payment Type name.
- */
 export function getCashPaymentType(paymentTypes: PaymentTypeRecord[]): PaymentTypeRecord | null {
   return (
     [...paymentTypes]
@@ -41,12 +34,10 @@ const PaymentTypeClassificationLabels: Record<string, PaymentTypeClassification>
   DEBIT_MEMO: "Debit Memo",
 };
 
-/** Maps an API classification code (CASH, CHECK, ...) to its label; empty when unknown. */
 export function toPaymentTypeClassificationLabel(code: string | null | undefined): PaymentTypeClassification | "" {
   return (code && PaymentTypeClassificationLabels[code]) || "";
 }
 
-/** True when a Payment Type classification label is Cash. Cash is never decided by the Payment Type name. */
 export function isCashPaymentClassification(classification: string | null | undefined): boolean {
   return classification === "Cash";
 }
@@ -207,7 +198,7 @@ function createPaymentTypeImportTemplateCsv() {
 export async function readPaymentTypeImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const rows = await readPaymentTypeImportXlsxRows(await file.arrayBuffer());
 
     return formatPaymentTypeImportRowsAsText(rows);
@@ -217,7 +208,7 @@ export async function readPaymentTypeImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 async function readPaymentTypeImportXlsxRows(buffer: ArrayBuffer) {

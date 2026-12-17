@@ -19,6 +19,20 @@ export const ModuleSettingsRegistry: Partial<Record<string, ComponentType<Module
       ),
     { loading: () => <div className="p-6">Loading Cash Advance settings...</div> },
   ),
+  CV: dynamic(
+    () =>
+      import("@gr8books/frontend/products/books/ui/cash-disbursements/cash-voucher/settings/CashVoucherSettingsPanel").then(
+        (module) => module.CashVoucherSettingsPanel,
+      ),
+    { loading: () => <div className="p-6">Loading Cash Voucher settings...</div> },
+  ),
+  COA: dynamic(
+    () =>
+      import("@gr8books/frontend/products/books/ui/system-administration/module-settings/ChartOfAccountsSettingsPanel").then(
+        (module) => module.ChartOfAccountsSettingsPanel,
+      ),
+    { loading: () => <div className="p-6">Loading Chart of Accounts settings...</div> },
+  ),
   PR: dynamic(
     () =>
       import("@gr8books/frontend/products/books/ui/system-administration/module-settings/PurchaseRequestSettingsPanel").then(

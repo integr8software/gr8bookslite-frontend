@@ -48,7 +48,6 @@ import { AcknowledgementReceiptEntries } from "@gr8books/frontend/products/books
 import { calculateAcknowledgementReceiptTotals, formatAcknowledgementReceiptAmount } from "@gr8books/frontend/products/books/data/cash-receipts/acknowledgement-receipt/AcknowledgementReceiptData";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { AcknowledgementReceiptNotFound } from "@gr8books/frontend/products/books/ui/cash-receipts/acknowledgement-receipt/overview/AcknowledgementReceiptNotFound";
-import { openAcknowledgementReceiptPdf } from "@gr8books/frontend/products/books/ui/cash-receipts/acknowledgement-receipt/reports/AcknowledgementReceiptPdf";
 import { AcknowledgementReceiptReportPreview } from "@gr8books/frontend/products/books/ui/cash-receipts/acknowledgement-receipt/reports/AcknowledgementReceiptReportPreview";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
@@ -200,7 +199,7 @@ function AcknowledgementReceiptActionInner<TReceipt>({
   const resolvedSettlementAccount = isFundDebitSettlement ? { accountCode: receiptForm.values.settlementAccountCode ?? "", accountTitle: receiptForm.values.settlementAccountTitle ?? "" } : isCashPayment ? cashAccountsQuery.data?.defaultCashAccount : selectedSettlementBank;
   const settlementAccount = useMemo(() => ({
     accountCode: resolvedSettlementAccount?.accountCode ?? receiptForm.values.settlementAccountCode ?? "",
-    accountTitle: resolvedSettlementAccount?.accountTitle ?? receiptForm.values.settlementAccountTitle ?? (isCashPayment ? "Cash on Hand" : "Cash in Bank"),
+    accountTitle: resolvedSettlementAccount?.accountTitle ?? receiptForm.values.settlementAccountTitle ?? "",
   }), [isCashPayment, receiptForm.values.settlementAccountCode, receiptForm.values.settlementAccountTitle, resolvedSettlementAccount?.accountCode, resolvedSettlementAccount?.accountTitle]);
 
   useEffect(() => {
@@ -410,7 +409,6 @@ function AcknowledgementReceiptActionInner<TReceipt>({
         isOpen={isReportPreviewOpen}
         values={receiptForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openAcknowledgementReceiptPdf(receiptForm.values)}
       />
 
       <PaymentTypeDrawer

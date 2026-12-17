@@ -52,6 +52,18 @@ export function UserRolePermissionsPanel({
     [permissionCatalog, values],
   );
 
+  // Every section's modules as one group, so the module-level helpers drive "Select all".
+  const allSections = useMemo<AccessModule>(
+    () => ({
+      value: "all-sections",
+      label: "All sections",
+      children: permissionCatalog.flatMap((accessModule) => accessModule.children),
+    }),
+    [permissionCatalog],
+  );
+  const allSectionsState = getModulePermissionState(allSections, values);
+  const allSectionsTotal = moduleStats.reduce((count, stat) => count + stat.totalCount, 0);
+
   function updateModuleAction(accessModule: AccessModule, actionValue: string) {
     onUpdateAccessRoles(toggleModuleAction(accessModule, actionValue, values));
   }
@@ -99,6 +111,23 @@ export function UserRolePermissionsPanel({
       <div className="grid min-w-0 xl:items-start xl:grid-cols-[18rem_minmax(0,1fr)]">
         <aside className="min-w-0 overflow-hidden border-b border-darknavy/10 bg-darknavy/[0.015] p-3 xl:border-b-0 xl:border-r xl:border-darknavy/10">
           <div className="grid min-w-0 gap-2">
+            <div className="flex min-w-0 items-center justify-between gap-3 border-b border-darknavy/10 px-3 pb-3 pt-1">
+              <div className="min-w-0">
+                <span className="block text-sm font-semibold text-darknavy">
+                  Select all modules
+                </span>
+                <span className="mt-1 block text-xs font-medium text-darknavy/48">
+                  {allSectionsState.enabledCount} of {allSectionsTotal} allowed
+                </span>
+              </div>
+              <PermissionCheckCell
+                checked={allSectionsState.checked}
+                disabled={isReadonly}
+                isPartial={allSectionsState.isPartial}
+                label="All permissions for every section"
+                onChange={() => updateModuleAll(allSections)}
+              />
+            </div>
             {moduleStats.map(({ accessModule, enabledCount, totalCount }) => {
               const isActive = accessModule.value === selectedModule.value;
               const modulePermissionState = getModulePermissionState(

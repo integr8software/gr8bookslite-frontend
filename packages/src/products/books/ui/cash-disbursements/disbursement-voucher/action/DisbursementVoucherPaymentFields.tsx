@@ -11,6 +11,7 @@ import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/
 import { TransactionField, TransactionFieldClassName } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppSwitch } from "@gr8books/frontend/shared/ui/form-controls/AppSwitch";
+import { DisbursementAccountNumberMaxLength } from "@gr8books/frontend/shared/constants/accounts/AccountNumberLimits";
 
 export function DisbursementVoucherPaymentFields({
   bankAccounts,
@@ -108,6 +109,7 @@ export function DisbursementVoucherPaymentFields({
             id="disbursement-voucher-transfer-account-no"
             value={values.paymentDetails.transferAccountNo ?? ""}
             readOnly={isReadonly}
+            maxLength={DisbursementAccountNumberMaxLength}
             onChange={(event) => onUpdatePaymentDetails({ transferAccountNo: event.target.value })}
             className={`${TransactionFieldClassName} !h-9`}
           />

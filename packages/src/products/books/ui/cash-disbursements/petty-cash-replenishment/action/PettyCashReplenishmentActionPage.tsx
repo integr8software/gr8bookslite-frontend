@@ -163,6 +163,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
       toast.error("Copy from a Petty Cash Voucher before creating a payment.");
       return;
     }
+    if (!page.isReadonly && !page.validate(PettyCashReplenishmentStatuses.ForApproval)) return;
     if (!page.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedPcr = page.isReadonly
       ? page.record
@@ -271,10 +272,6 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
               <PettyCashReplenishmentApprovalDetail
                 hasApprovalSetup={hasApprovalSetup}
                 isActionPending={approvalActions.isPending}
-                onRequestConfirmation={(action, remarks) => {
-                  if (remarks !== undefined) setApprovalRemarks(remarks);
-                  setConfirmation(action);
-                }}
                 status={page.values.status as PettyCashReplenishmentStatus}
                 transaction={approvalTransaction}
               /> : undefined

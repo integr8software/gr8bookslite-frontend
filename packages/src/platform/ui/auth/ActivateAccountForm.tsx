@@ -6,7 +6,10 @@ import { CheckCircle2, KeyRound, LoaderCircle } from "lucide-react";
 import { ActivateWorkspaceInvitationAction } from "@gr8books/frontend/platform/services/auth/AuthActions";
 import { AuthActionStatuses, InitialAuthActionState, type AuthActionState } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 import { AuthField } from "@gr8books/frontend/platform/ui/auth/AuthField";
-import { AuthPasswordRequirements } from "@gr8books/frontend/platform/ui/auth/AuthPasswordRequirements";
+import {
+  AuthPasswordMatchHint,
+  AuthPasswordRequirements,
+} from "@gr8books/frontend/platform/ui/auth/AuthPasswordRequirements";
 
 type ActivateAccountFormProps = {
   email: string;
@@ -150,18 +153,21 @@ function ActivatePasswordContent({
 
       <AuthPasswordRequirements password={password} />
 
-      <AuthField
-        label="Confirm Password"
-        id="activation-confirm-password"
-        name="confirmPassword"
-        type="password"
-        autoComplete="new-password"
-        placeholder="Please re-enter your new password..."
-        value={confirmPassword}
-        onChange={(event) => onConfirmPasswordChange(event.target.value)}
-        errors={state.errors?.confirmPassword}
-        required
-      />
+      <div>
+        <AuthField
+          label="Confirm Password"
+          id="activation-confirm-password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Please re-enter your new password..."
+          value={confirmPassword}
+          onChange={(event) => onConfirmPasswordChange(event.target.value)}
+          errors={state.errors?.confirmPassword}
+          required
+        />
+        <AuthPasswordMatchHint password={password} confirmPassword={confirmPassword} />
+      </div>
 
       <button
         type="submit"

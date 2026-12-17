@@ -49,6 +49,7 @@ export function AppDialog({
   confirmationLabel = "Confirmation",
   confirmationPhrase,
   content,
+  contentPosition = "afterConfirmation",
   maxWidthClassName = "max-w-md",
   description,
   iconTone,
@@ -212,6 +213,7 @@ export function AppDialog({
         <p id={`${id}-description`} className="mt-2 text-center text-sm leading-6 text-darknavy/62">
           {description}
         </p>
+        {content && contentPosition === "beforeConfirmation" ? <div className="mt-5">{content}</div> : null}
         {confirmationPhrase ? (
           <label className="mt-5 block">
             <span className="text-sm font-semibold text-darknavy">{confirmationLabel}</span>
@@ -225,7 +227,7 @@ export function AppDialog({
             />
           </label>
         ) : null}
-        {content ? <div className="mt-5">{content}</div> : null}
+        {content && contentPosition === "afterConfirmation" ? <div className="mt-5">{content}</div> : null}
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <button
             ref={confirmButtonRef}

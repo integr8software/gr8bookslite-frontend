@@ -22,6 +22,9 @@ import type {
 	ServiceInvoiceStatus,
 } from "@gr8books/frontend/products/books/types/sales/service-invoice/ServiceInvoiceTypes";
 
+// Not in the generated API client yet.
+type WithCustomerPoNo = { customerPoNo?: string | null };
+
 const ZeroMoneyAmount = "0.00";
 
 export type ServiceInvoiceListData = Awaited<
@@ -162,6 +165,8 @@ export function mapApiServiceInvoice(
 		formValues,
 		id: invoice.id,
 		invoiceNo: invoice.invoiceNo ?? "",
+		receivableAccountCode: invoice.receivableAccountCode,
+		receivableAccountTitle: invoice.receivableAccountTitle,
 		referenceNo: invoice.referenceNo ?? "",
 		status: mapStatusFromApi(invoice.status),
 		transactionNo: invoice.transactionNo,
@@ -183,6 +188,7 @@ function createFormValuesFromApi(
 		contactNo: invoice.contactNo ?? "",
 		contactPerson: invoice.contactPerson ?? "",
 		currency: invoice.currency,
+		customerPoNo: (invoice as ServiceInvoiceResponseDto & WithCustomerPoNo).customerPoNo ?? "",
 		defaultAccount: invoice.receivableAccountTitle,
 		description: lineEntries[0]?.description ?? "",
 		discountAmount: invoice.discountAmount.toFixed(2),
@@ -200,22 +206,19 @@ function createFormValuesFromApi(
 		netAmount: invoice.netAmount.toFixed(2),
 		partnersClientCode: "",
 		partnersClientName: "",
-		poNo: "",
 		projectCode: invoice.projectCode ?? "",
 		projectName: invoice.projectName ?? "",
 		projectRef: invoice.projectRef ?? "",
 		recoupment: ZeroMoneyAmount,
 		referenceNo: invoice.referenceNo ?? "",
 		remarks: invoice.remarks ?? "",
-		residentCustomerCode: "",
 		residentCustomerName: "",
 		salesAssociate: invoice.salesAssociate ?? "",
 		sjNo: "",
-		soNo: "",
 		startDate: invoice.documentDate,
 		status: mapStatusFromApi(invoice.status),
 		teamAssigned: invoice.teamAssigned ?? "",
-		terms: invoice.termId ?? invoice.terms ?? "",
+		terms: invoice.terms ?? "",
 		transactionNo: invoice.transactionNo,
 		vatAmount: invoice.vatAmount.toFixed(2),
 		wvatAmount: invoice.wvatAmount.toFixed(2),
@@ -304,6 +307,7 @@ function toApiServiceInvoicePayload(
 		currency: currencyCode,
 		customerCode: values.code.trim(),
 		customerName: values.name.trim(),
+		customerPoNo: cleanOptional(values.customerPoNo),
 		details: values.lineEntries.map((line, index) => ({
 			amount: toNumber(line.amount),
 			description: line.description.trim(),
@@ -367,7 +371,7 @@ function toApiServiceInvoicePayload(
 		vatAmount: toNumber(values.vatAmount),
 		wvatAmount: toNumber(values.wvatAmount),
 		attachments: values.attachments,
-	} as CreateServiceInvoiceDto;
+	} as CreateServiceInvoiceDto & WithCustomerPoNo;
 }
 
 function createFormValuesFromRecord(
@@ -385,6 +389,7 @@ function createFormValuesFromRecord(
 		contactNo: "",
 		contactPerson: "",
 		currency: "PHP",
+		customerPoNo: "",
 		defaultAccount: "",
 		description: "",
 		discountAmount: ZeroMoneyAmount,
@@ -402,18 +407,15 @@ function createFormValuesFromRecord(
 		netAmount: record.amount.toFixed(2),
 		partnersClientCode: "",
 		partnersClientName: "",
-		poNo: "",
 		projectCode: "",
 		projectName: "",
 		projectRef: "",
 		recoupment: ZeroMoneyAmount,
 		referenceNo: record.referenceNo,
 		remarks: "",
-		residentCustomerCode: "",
 		residentCustomerName: "",
 		salesAssociate: "",
 		sjNo: "",
-		soNo: "",
 		startDate: record.documentDate,
 		status: record.status,
 		teamAssigned: "",

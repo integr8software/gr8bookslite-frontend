@@ -30,8 +30,10 @@ export function ChartOfAccountsAccountFields({
   accountNameError,
   availableAccountLevels,
   isAccountCodeLoading = false,
+  isAccountCodeTyped = false,
   isReadOnly = false,
   parentAccountError,
+  subGroupOptions = [],
   submitted,
   values,
   onFieldChange,
@@ -118,14 +120,22 @@ export function ChartOfAccountsAccountFields({
         error={accountCodeError || (isInvalid && !values.accountNumber ? "Required" : undefined)}
         label="Account Code"
         placeholder={
-          isAccountCodeLoading ? "Generating next code..." : values.parentId ? "Generated automatically" : "Select Parent First"
+          isAccountCodeTyped
+            ? "Type the account code"
+            : isAccountCodeLoading
+              ? "Generating next code..."
+              : values.parentId
+                ? "Generated automatically"
+                : "Select Parent First"
         }
-        readOnly
+        readOnly={isReadOnly || !isAccountCodeTyped}
         reserveMessageSpace={submitted}
         required
         submitted={submitted}
         value={values.accountNumber}
-        onChange={() => undefined}
+        onChange={(value) => {
+          if (isAccountCodeTyped) onFieldChange("accountNumber", value.slice(0, 20));
+        }}
       />
       <SelectField
         disabled={(!isReadOnly && !values.parentId) || availableAccountLevels.length <= 1}
@@ -140,6 +150,18 @@ export function ChartOfAccountsAccountFields({
         getOptionLabel={(option) => AccountLevelLabels[option as AccountLevel] ?? option}
         onChange={(value) => onFieldChange("accountLevel", value as never)}
       />
+
+      {subGroupOptions.length > 0 && !isEditing ? (
+        <SelectField
+          helper="The code is numbered inside this sub-group's range."
+          label="Sub-group"
+          value={values.subGroupName ?? ""}
+          options={subGroupOptions}
+          readOnly={isReadOnly}
+          reserveMessageSpace={submitted}
+          onChange={(value) => onFieldChange("subGroupName", value || undefined)}
+        />
+      ) : null}
 
       <RequiredTextField
         autoFocus={!isReadOnly && !account && Boolean(values.parentId)}
@@ -449,7 +471,6 @@ function createParentAccountOptions(
       return !isCurrentAccount && !isSpecific && !isDescendant;
     })
     .filter((item) => !accountType || item.accountType === accountType)
-    // Moving an account: the new parent must accept its level.
     .filter((item) => !account || item.id === account.parentId || getAvailableAccountLevels(accounts, item.id).includes(account.accountLevel))
     .map((item) => ({
       description: item.description || AccountTypeLabels[item.accountType],

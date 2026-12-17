@@ -11,6 +11,10 @@ export type UserRoleRecord = {
   description: string;
   accessRoles: string[];
   status: UserStatus;
+  /** Added from a Super Admin default role. */
+  isDefaultRole?: boolean;
+  /** The Super Admin deactivated the matching default role, so the company cannot activate it. */
+  isDeactivatedBySuperAdmin?: boolean;
 };
 
 export type UserRoleFormValues = Omit<UserRoleRecord, "id">;

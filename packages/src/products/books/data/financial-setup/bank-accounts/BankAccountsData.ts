@@ -1,3 +1,4 @@
+import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import {
   BankImportFieldOrder,
   BankImportTemplateSampleRow,
@@ -6,10 +7,7 @@ import {
   BankAccountsCashInBankAccountTitle,
 } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import type {
   BankImportColumnId,
   BankImportPreviewRow,
@@ -58,7 +56,6 @@ export function createCheckNumberFromBank(
   return "";
 }
 
-// Same padding rule as createCheckNumberFromBank, so the preview matches issued check numbers.
 export function buildBankCheckNumberPreview(bank: { seriesStart: string; seriesEnd: string; seriesDigits: string }): string {
   const digits = Number.parseInt(bank.seriesDigits, 10);
   const minimumDigits = Number.isFinite(digits) && digits > 0 ? digits : bank.seriesStart.length || 1;
@@ -254,7 +251,7 @@ function normalizeHeader(value: string): BankImportColumnId | null {
 export async function readBankImportFile(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     await workbook.xlsx.load(await file.arrayBuffer());
@@ -276,7 +273,7 @@ export async function readBankImportFile(file: File) {
     return parseTabularText(await file.text());
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 export function parseTabularText(text: string) {
@@ -347,7 +344,7 @@ export async function downloadBankImportTemplate() {
     downloadBlob(
       new Blob(
         [
-          `${BankImportTemplateHeaders.join(",")}\nBDO,Makati,1234567890,Checking,PHP,1.00,,,\n`,
+          `${BankImportTemplateHeaders.join(",")}\nBDO,Makati,1234567890,Checking,PHP,1.00,,,,,Active\n`,
           `${BankImportTemplateHeaders.join(",")}\n${BankImportTemplateSampleRow.join(",")}\n`,
         ],
         { type: "text/csv;charset=utf-8" },

@@ -27,6 +27,11 @@
     color: #fff !important;
   }
 
+  /* Accounting Setup grids: a field's validation message stays red inside the black Books table text (2026-12-15). */
+  :root .books-ui table td .accounting-setup-field-error {
+    color: #b91c1c !important;
+  }
+
   :root .books-ui table td button.module-settings-saved-button,
   :root .books-ui table td button.module-settings-saved-button svg {
     color: var(--input-placeholder) !important;
@@ -44,6 +49,24 @@
 
   :root[data-app-theme="midnight-dark"] .books-ui table :is(th, td) :is(input, select, textarea) {
     -webkit-text-fill-color: var(--foreground) !important;
+  }
+
+  /* Accounting Setup only (2026-12-16): a placeholder stays light gray inside the black Books table text, so it never reads as a value. */
+  :root .books-ui .accounting-setup :is(input, textarea)::placeholder,
+  :root .books-ui .accounting-setup .app-advanced-dropdown-placeholder,
+  :root .books-ui .accounting-setup table td .app-advanced-dropdown-placeholder,
+  :root .books-ui .accounting-setup select:has(option[value=""]:checked) {
+    color: var(--input-placeholder) !important;
+    -webkit-text-fill-color: var(--input-placeholder) !important;
+    opacity: 1;
+  }
+
+  /* Accounting Setup uses square corners (decision 2026-12-15); the menu is portaled to body, hence :has. */
+  .accounting-setup .app-advanced-dropdown-control,
+  .accounting-setup .app-advanced-dropdown-control *,
+  body:has(.accounting-setup) .app-advanced-dropdown-menu,
+  body:has(.accounting-setup) .app-advanced-dropdown-menu * {
+    border-radius: 0 !important;
   }
 
   [data-module-data-entry-table] th [data-required-indicator],
@@ -1290,6 +1313,11 @@ select.app-select-control:not(:disabled) {
   background-color: #0d1117 !important;
   border-color: #30363d !important;
   color: #c9d1d9 !important;
+}
+
+:root[data-app-theme="midnight-dark"] .app-advanced-dropdown-pinned-option {
+  background-color: #0d1117 !important;
+  border-color: #30363d !important;
 }
 
 :root[data-app-theme="midnight-dark"] .app-advanced-dropdown-control[aria-disabled="true"] {

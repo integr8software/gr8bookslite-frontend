@@ -125,6 +125,7 @@ export function ChartOfAccountsTable(props: ChartOfAccountsTableProps) {
         onAddChild={props.onAddChild}
         onEdit={props.onEdit}
         onStatusChange={props.onStatusChange}
+        onDelete={props.onDelete}
         onToggleExpanded={props.onToggleExpanded}
         onView={props.onView}
       />
@@ -138,6 +139,7 @@ export function ChartOfAccountsTable(props: ChartOfAccountsTableProps) {
       props.onAddChild,
       props.onEdit,
       props.onStatusChange,
+      props.onDelete,
       props.onToggleExpanded,
       props.onView,
       props.permissions,
@@ -158,6 +160,8 @@ export function ChartOfAccountsTable(props: ChartOfAccountsTableProps) {
       lastSyncedAt={props.lastSyncedAt}
       maxHeightClassName="max-h-none"
       paginationLabel="accounts"
+      minWidthClassName="min-w-0"
+      fitColumnsToContainer
       paginationStorageKey="maintenance:chart-of-accounts"
       pageSizeOptions={[25, 50, 100, 150, 200, 250]}
       rootClassName="overflow-hidden"

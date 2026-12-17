@@ -10,4 +10,6 @@ Each process has two documents with different purposes.
 
 The business procedure explains purpose, participants, prerequisites, actions, records, handoffs and completion evidence. It does not treat a diagram or status badge as the actual operation. Workflow documents explain application events, state/readiness, attribution, branches and failure paths. Module architecture/API/schema/rules belong in their module folders, indexed at `packages/src/products/books/agents/cash-disbursements/README.md`.
 
+A count can also start from the AI Assistant's own **PCF/RF Count Sheet** choice, outside both processes. See `packages/src/products/books/agents/cash-disbursements/pcf-rf-count-sheet/workflows.md`.
+
 [Cross-process verification and UAT](testing.md) retains the original test-run record and scenarios. Proposed operational controls are labelled; unverified business policy is not inferred from existing code.

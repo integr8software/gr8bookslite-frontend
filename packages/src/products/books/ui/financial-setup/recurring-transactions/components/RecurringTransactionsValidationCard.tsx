@@ -28,7 +28,6 @@ export function RecurringTransactionsValidationCard({
       </p>
 
       <div className="mt-4 flex flex-col gap-4 text-xs">
-        {/* Checkbox 1 */}
         <label className="flex items-start gap-3 cursor-pointer">
           <input
             type="checkbox"
@@ -44,7 +43,6 @@ export function RecurringTransactionsValidationCard({
           </div>
         </label>
 
-        {/* Checkbox 2 */}
         <label className="flex items-start gap-3 cursor-pointer">
           <input
             type="checkbox"
@@ -60,7 +58,6 @@ export function RecurringTransactionsValidationCard({
           </div>
         </label>
 
-        {/* Checkbox 3 */}
         <label className="flex items-start gap-3 cursor-pointer">
           <input
             type="checkbox"
@@ -76,7 +73,6 @@ export function RecurringTransactionsValidationCard({
           </div>
         </label>
 
-        {/* Checkbox 4 */}
         <label className="flex items-start gap-3 cursor-pointer">
           <input
             type="checkbox"

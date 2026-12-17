@@ -317,10 +317,12 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   });
   async function handleCreateJournal() {
     if (voucherAction.isSubmitting) return;
+    const journalStatus = hasApprovalSetup ? DisbursementVoucherStatuses.ForApproval : DisbursementVoucherStatuses.Posted;
+    if (!voucherAction.isReadonly && !voucherAction.validateDisbursementVoucherSubmit(journalStatus)) return;
     if (!voucherAction.isReadonly && !(await saveConfirmation.confirm())) return;
     const savedVoucher = voucherAction.isReadonly
       ? voucherAction.existingVoucher
-      : await voucherAction.saveForWorkflow(hasApprovalSetup ? DisbursementVoucherStatuses.ForApproval : DisbursementVoucherStatuses.Posted);
+      : await voucherAction.saveForWorkflow(journalStatus);
     if (!savedVoucher) return;
     const query = new URLSearchParams({ sourceVoucherKind: "DV", sourceVoucherId: savedVoucher.id, sourceVoucherNo: savedVoucher.voucherNo });
     const nextHref = `${JournalVoucherHref}/add?${query}`;

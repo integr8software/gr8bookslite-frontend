@@ -13,6 +13,7 @@ import { getModuleRoute } from "@gr8books/frontend/products/books/data/navigatio
 import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 
 export const ChartOfAccountsModuleCode = "COA";
+export const ChartOfAccountsRealtimeScope = "chart-of-accounts";
 export const ChartOfAccountsHref = getModuleRoute(ChartOfAccountsModuleCode);
 export const ChartOfAccountsAccountNamePlaceholder = `${BankAccountsCashInBankAccountTitle} - Bank Name`;
 
@@ -21,6 +22,7 @@ export const ChartOfAccountsAccountTitleSeparators = ["-", "/", "&"] as const;
 export const ChartOfAccountsPageSize = 50;
 export const ChartOfAccountsAllFilterValue = "All";
 export const SpecificAccountLevel: AccountLevel = "SPECIFIC";
+export const Sub1AccountLevel: AccountLevel = "SUB1";
 
 export const AccountLevels: AccountLevel[] = ["MAJOR", "SUB1", "SUB2", "SUB3", "SPECIFIC"];
 
@@ -65,7 +67,7 @@ export const ChartOfAccountsNavs = [
   "All Accounts",
   "Balance Sheet",
   "Income Statement",
-  "Cash Flow",
+  "Cash Flows",
 ] as const satisfies ChartOfAccountsNav[];
 
 export const ChartOfAccountsTableColumns: Array<{
@@ -73,22 +75,23 @@ export const ChartOfAccountsTableColumns: Array<{
   key?: ChartOfAccountsTableColumnKey;
   className?: string;
   size: number;
+  minSize: number;
   sortable?: boolean;
 }> = [
-  { label: "Account Code", key: "accountNumber", className: "text-left", size: 150 },
-  { label: "Account Name", key: "accountName", className: "text-left", size: 450 },
-  { label: "Parent", key: "parentPath", className: "text-left", size: 320 },
-  { label: "Account Type", key: "accountType", className: "text-center", size: 140 },
-  { label: "Account Level", key: "accountLevel", className: "text-center", size: 140 },
-  { label: "Statement Section", key: "statementSection", className: "text-center", size: 160 },
-  { label: "Account Nature", key: "normalBalance", className: "text-center", size: 150 },
-  { label: "Report Alias", key: "reportAlias", className: "text-center", size: 200 },
-  { label: "Created By", key: "createdBy", className: "text-left", size: 160 },
-  { label: "Date Created", key: "createdAt", className: "text-left", size: 180 },
-  { label: "Updated By", key: "updatedBy", className: "text-left", size: 160 },
-  { label: "Date Modified", key: "updatedAt", className: "text-left", size: 180 },
-  { label: "Status", key: "status", className: "text-center", size: 110 },
-  { label: "Actions", className: "text-center", size: 120 },
+  { label: "Account Code", key: "accountNumber", className: "text-left", size: 150, minSize: 120 },
+  { label: "Account Name", key: "accountName", className: "text-left", size: 450, minSize: 190 },
+  { label: "Parent", key: "parentPath", className: "text-left", size: 320, minSize: 200 },
+  { label: "Account Type", key: "accountType", className: "text-center", size: 140, minSize: 120 },
+  { label: "Account Level", key: "accountLevel", className: "text-center", size: 150, minSize: 120 },
+  { label: "Statement Section", key: "statementSection", className: "text-center", size: 170, minSize: 120 },
+  { label: "Account Nature", key: "normalBalance", className: "text-center", size: 150, minSize: 110 },
+  { label: "Report Alias", key: "reportAlias", className: "text-center", size: 180, minSize: 110 },
+  { label: "Created By", key: "createdBy", className: "text-left", size: 150, minSize: 110 },
+  { label: "Date Created", key: "createdAt", className: "text-left", size: 170, minSize: 120 },
+  { label: "Updated By", key: "updatedBy", className: "text-left", size: 150, minSize: 110 },
+  { label: "Date Modified", key: "updatedAt", className: "text-left", size: 170, minSize: 120 },
+  { label: "Status", key: "status", className: "text-center", size: 110, minSize: 110 },
+  { label: "Actions", className: "text-center", size: 160, minSize: 160 },
 ];
 
 export const ChartOfAccountsTablePreferencesStorageKey = "gr8booksneo:chart-of-accounts:table-preferences";

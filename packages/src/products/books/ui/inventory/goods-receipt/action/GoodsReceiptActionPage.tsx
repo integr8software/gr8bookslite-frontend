@@ -10,7 +10,6 @@ import { GoodsReceiptDetailsForm } from "@gr8books/frontend/products/books/ui/in
 import { GoodsReceiptFormHeader } from "@gr8books/frontend/products/books/ui/inventory/goods-receipt/action/GoodsReceiptFormHeader";
 import { GoodsReceiptEntrySection } from "@gr8books/frontend/products/books/ui/inventory/goods-receipt/entries/GoodsReceiptEntrySection";
 import { GoodsReceiptNotFound } from "@gr8books/frontend/products/books/ui/inventory/goods-receipt/overview/GoodsReceiptNotFound";
-import { openGoodsReceiptPdf } from "@gr8books/frontend/products/books/ui/inventory/goods-receipt/reports/GoodsReceiptPdf";
 import { GoodsReceiptReportPreview } from "@gr8books/frontend/products/books/ui/inventory/goods-receipt/reports/GoodsReceiptReportPreview";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 
@@ -71,7 +70,6 @@ export function GoodsReceiptActionPage() {
         isOpen={isReportPreviewOpen}
         values={receiptForm.values}
         onClose={() => setIsReportPreviewOpen(false)}
-        onGeneratePdf={() => openGoodsReceiptPdf(receiptForm.values)}
       />
     </>
   );

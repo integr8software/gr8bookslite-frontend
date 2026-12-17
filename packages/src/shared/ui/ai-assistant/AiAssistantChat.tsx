@@ -549,7 +549,7 @@ export function AiAssistantChat() {
               </div>
             ) : suggestedChoices.length > 0 ? (
               <div className="flex flex-wrap gap-2 pl-1" role="group" aria-label="Suggested replies">
-                {suggestedChoices.slice(0, 8).map((choice) => (
+                {suggestedChoices.map((choice) => (
                   <button
                     key={`${choice.value}-${choice.label}`}
                     type="button"

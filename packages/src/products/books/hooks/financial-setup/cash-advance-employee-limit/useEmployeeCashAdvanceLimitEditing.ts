@@ -15,10 +15,6 @@ export type EmployeeCashAdvanceLimitApplyResult = {
 
 const errorMessage = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
 
-/**
- * Row selection, per-row inline limit editing (Edit → Save/Discard), and applying one limit to all checked employees.
- * `onSaved` receives every record the API saved so the list can update and refresh dependent queries.
- */
 export function useEmployeeCashAdvanceLimitEditing({
   employees,
   onSaved,
@@ -97,7 +93,6 @@ export function useEmployeeCashAdvanceLimitEditing({
     }
   }
 
-  /** Saves one limit (blank = no limit) for every checked employee. Stops nothing on a single failure; reports each. */
   async function applyLimitToSelected(limit: number | null): Promise<EmployeeCashAdvanceLimitApplyResult> {
     const result: EmployeeCashAdvanceLimitApplyResult = { saved: [], failed: [] };
     if (isApplying || selectedEmployees.length === 0) return result;
@@ -112,7 +107,6 @@ export function useEmployeeCashAdvanceLimitEditing({
         }
       }
       if (result.saved.length > 0) {
-        // A bulk save replaces any open inline edit for the same employee.
         const savedIds = new Set(result.saved.map((employee) => employee.id));
         setEditingTexts((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !savedIds.has(id))));
         await onSaved(result.saved);

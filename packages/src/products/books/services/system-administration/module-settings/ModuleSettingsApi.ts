@@ -5,6 +5,8 @@ import {
 import type { ModuleSettingsResponseDto, SalesInvoiceSettingsResponseDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { CashAdvanceSettings } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceSettingsTypes";
 import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
+import type { ChartOfAccountsSettings } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsCodeSettingsTypes";
+import { toChartOfAccountsSettings } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsCodeFormat";
 
 export type { CashAdvanceSettings } from "@gr8books/frontend/products/books/types/cash-disbursements/cash-advance/CashAdvanceSettingsTypes";
 
@@ -19,9 +21,12 @@ export const DefaultSalesInvoiceSettings: SalesInvoiceSettings = {
 
 export type PurchaseRequestSettings = { allowRequestorOverride: boolean };
 
+export type { ChartOfAccountsSettings } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsCodeSettingsTypes";
+
 export type ModuleSettingsData = Omit<ModuleSettingsResponseDto, "cashAdvance"> & {
   cashAdvance: CashAdvanceSettings;
   purchaseRequest: PurchaseRequestSettings;
+  chartOfAccounts: ChartOfAccountsSettings;
 };
 
 /**
@@ -33,16 +38,23 @@ export type ModuleSettingsData = Omit<ModuleSettingsResponseDto, "cashAdvance"> 
 export async function fetchModuleSettings(branchUnitId?: number | null): Promise<ModuleSettingsData> {
   const result = (await moduleSettingsControllerListV1(branchUnitId ? { branchUnitId } : undefined)) as Omit<
     ModuleSettingsData,
-    "purchaseRequest" | "salesInvoice"
+    "purchaseRequest" | "salesInvoice" | "chartOfAccounts"
   > & {
     salesInvoice?: Partial<SalesInvoiceSettings>;
     purchaseRequest?: Partial<PurchaseRequestSettings>;
+    chartOfAccounts?: Partial<ChartOfAccountsSettings>;
   };
   return {
     ...result,
     salesInvoice: { ...DefaultSalesInvoiceSettings, ...result.salesInvoice },
     purchaseRequest: { allowRequestorOverride: result.purchaseRequest?.allowRequestorOverride ?? false },
+    chartOfAccounts: toChartOfAccountsSettings(result.chartOfAccounts),
   };
+}
+
+export async function saveChartOfAccountsSettings(settings: ChartOfAccountsSettings): Promise<ChartOfAccountsSettings> {
+  const { data } = await ApiClient.put<{ chartOfAccounts: ChartOfAccountsSettings }>("/system-administration/module-settings/chart-of-accounts", settings);
+  return data.chartOfAccounts;
 }
 
 export async function saveSalesInvoiceSettings(settings: SalesInvoiceSettings, branchUnitId?: number | null): Promise<SalesInvoiceSettings> {

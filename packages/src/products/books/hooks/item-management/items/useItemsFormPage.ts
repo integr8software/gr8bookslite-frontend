@@ -451,7 +451,6 @@ export function useItemsFormPage(onCreated?: (item: ItemRecord) => void) {
       return;
     }
     if (onCreated) {
-      // Quick-add drawer on a transaction: hand the item back and stay on the current screen.
       onCreated(savedItem);
       return;
     }

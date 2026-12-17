@@ -1,4 +1,5 @@
 "use client";
+import { toVoucherLineEntryId } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
 import { getHistoricalReplenishmentAccount } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundOpeningData";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/PaymentVoucherSource";
@@ -100,6 +101,7 @@ import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/boo
 import type { GeneratedAccountingAccount } from "@gr8books/frontend/products/books/types/cash-disbursements/disbursement-voucher/DisbursementVoucherDataEntryTypes";
 import type { TaxDefaultAccountOption } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { AiAssistantDisbursementVoucherPrefill } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
+import { useUsedBankCheckNumbers, type UsedBankCheckNumbers } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
 import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/disbursement-voucher/useDisbursementVoucher";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { DisbursementVoucherQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/disbursement-voucher/DisbursementVoucherQueryKeys";
@@ -113,6 +115,8 @@ import {
   getRequestForPaymentVoucherReference,
   isOtherRequestForPaymentPayee,
 } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentVoucherCopyData";
+import { parseRequestForPaymentVoucherAmount } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentProcessData";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
 import { FetchChartAccountsTree } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
 import { ChartOfAccountsQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
@@ -192,10 +196,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
   const sourceApvId = searchParams.get("sourceApvId") ?? "";
-  // Process flow hand-off from a Request for Payment (`?sourceRfpId=&sourceRfpNo=`).
   const sourceRfpId = searchParams.get("sourceRfpId") ?? "";
+  const sourceRfpAmount = parseRequestForPaymentVoucherAmount(searchParams.get("sourceRfpAmount"));
   const sourcePcrId = searchParams.get("sourcePcrId") ?? "";
-  // Fund establishment/increase opened from the AI Assistant: Copy From Fund preselected.
   const sourceFundId = searchParams.get("sourceFundId") ?? "";
   const sourcePcrNo = searchParams.get("sourcePcrNo") ?? (searchParams.get("assistantSourceCode") === "PCR" ? searchParams.get("assistantSourceNo") ?? "" : "");
   const sourceRfrId = searchParams.get("sourceRfrId") ?? "";
@@ -217,6 +220,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const autoCopiedRfrIdRef = useRef<string | null>(null);
   const autoCopiedCaNoRef = useRef<string | null>(null);
   const { transactions, vouchers, isLoading: isVoucherListLoading } = useDisbursementVoucherStore();
+  const issuedCheckNumbers = useUsedBankCheckNumbers("ISSUED");
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const { isManual: isTransactionNumberManual } = useTransactionNumberInputMode("DV", activeBranchId);
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
@@ -478,7 +482,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     () => journalVoucherCopyFromCandidatesQuery.data ?? [],
     [journalVoucherCopyFromCandidatesQuery.data],
   );
-  // Copy From Fund: a Pending fund is established, an Active fund increased (decision 2026-11-28).
   const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== DisbursementVoucherActionModes.View);
   const copyFromRecords = useMemo(
     () => [
@@ -541,7 +544,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const selectedBankAccount = bankAccounts.find((account) => account.accountCode === values.paymentDetails.bankAccountCode)
     ?? (createdBankAccount?.accountCode === values.paymentDetails.bankAccountCode ? createdBankAccount : null);
   const selectedPaymentTypeRecord = paymentTypeRecords.find((record) => record.paymentType === values.paymentMethod) ?? null;
-  // Cash is decided by the Payment Type classification, never by the payment method text.
   const isCashPaymentMethod = (paymentMethod: string) =>
     paymentTypeRecords.some((record) => record.paymentType === paymentMethod && record.type === "Cash");
   const isRecordMissing = mode !== DisbursementVoucherActionModes.Add && !recordQuery.isLoading && !existingVoucher;
@@ -549,17 +551,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const rawIsDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const isDirty = mode === DisbursementVoucherActionModes.Add ? hasModuleDraftChanges(values, initialValues, ["voucherNo"]) : rawIsDirty;
   const cashAdvanceReleaseGuard = useCashAdvanceReleaseGuard();
-  // Source-driven Add pages (copy from CA / APV / PCR / RFR / PO / PR or an assistant prefill) never
-  // persist a draft: the copied data would otherwise be restored on a later plain "Add" after the
-  // source was settled elsewhere.
   const isSourceDrivenAdd = mode === DisbursementVoucherActionModes.Add && Boolean(assistantPrefill || (
     sourceApvId || sourcePcrId || sourcePcrNo || sourceRfrId || sourceRfrNo || sourceCaNo || sourceRfpId || sourceFundId ||
     sourcePurchaseOrderId || sourcePurchaseRequestId
   ));
   const draft = useModuleDraft({
     enabled: !isReadonly && !isSourceDrivenAdd,
-    // Legacy Add drafts that captured copied source data (e.g. a CA reimbursement) are dropped: the
-    // source may have been settled since, and restoring it fails on save.
     shouldDiscard: mode === DisbursementVoucherActionModes.Add ? (draftValues) => Boolean(draftValues.sourceModule) : undefined,
     initialValues,
     isDirty,
@@ -575,7 +572,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       setValues((current) => ({ ...current, voucherNo: nextTransactionNo, transactionId: nextTransactionNo }));
       setInitialValues((current) => ({ ...current, voucherNo: nextTransactionNo, transactionId: nextTransactionNo }));
     } catch {
-      // Keep the current add form while transaction-number setup is unavailable.
     }
   }, [activeBranchId]);
 
@@ -587,8 +583,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     clearAssistantDisbursementVoucherPrefill();
   }, [assistantPrefill]);
 
-  // Detail lines from the chat start as plain expense rows; once accounts load, add the
-  // generated accounting rows the same way the detail table does after an edit.
   const assistantLinesSyncedRef = useRef(!assistantPrefill?.expenseLines?.length);
   useEffect(() => {
     if (assistantLinesSyncedRef.current || !chartAccountsQuery.isFetched) return;
@@ -617,7 +611,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       const vatPercent = getHydratedDisbursementVoucherVatPercent(d);
       const atcPercent = getHydratedDisbursementVoucherEwtPercent(d);
       const accountName = (d.accountTitle as string) || (d.accountName as string) || "";
-      const isCashInBankEntry = accountName === "Cash in Bank" || accountName.startsWith("Cash in Bank - ");
+      const generatedKind = typeof d.generatedKind === "string" ? d.generatedKind : null;
+      // Generated settlement lines carry the voucher's party, not their own.
+      const isCashInBankEntry = generatedKind === "credit" || generatedKind === "payment-credit";
       const taxDetails = syncTaxDetailsAmount(
         {
           ...createTaxDetails(grossAmount, "0%"),
@@ -634,7 +630,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       );
 
       return {
-        id: d.id ? String(d.id) : `entry-${index + 1}`,
+        id: d.id ? toVoucherLineEntryId({ id: d.id, generatedKind }) : `entry-${index + 1}`,
         accountCode: (d.accountCode as string) || "",
         accountName,
         disbursementTypeId: d.disbursementTypeId == null ? "" : String(d.disbursementTypeId),
@@ -858,7 +854,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     ) {
       nextPaymentDetails.checkNo = createCheckNumberFromBank(
         selectedBankAccount,
-        getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode),
+        getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode, issuedCheckNumbers),
       );
     }
 
@@ -867,7 +863,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       updateField(
         DisbursementVoucherLineEntriesField,
         createAutomaticEntriesForPayment(
-          applyGeneratedMultiCheckNumbers(values.lineEntries, selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode)),
+          applyGeneratedMultiCheckNumbers(values.lineEntries, selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode, issuedCheckNumbers)),
         ),
       );
     } else if (isSwitchingToSingleCheck) {
@@ -954,7 +950,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         }
       }
       const selectedType = entry.disbursementType?.trim();
-      // Cash Advance rows keep their saved account; their Disbursement Type is only a label.
       if (!selectedType || isCashAdvanceSettlementEntry(entry)) return entry;
 
       const configuredAccount = findReplenishmentDetailExpenseAccount(
@@ -1036,7 +1031,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           };
       const generatedCheckNo =
         isCheck && bankAccount
-          ? createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
+          ? createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode, issuedCheckNumbers))
           : "";
 
       const updatedEntries = current.lineEntries.map((entry) => {
@@ -1121,7 +1116,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const isCheck = nextPaymentTypeRecord?.type === "Check" || paymentMethod.trim().toLowerCase().includes("check");
     const generatedCheckNo =
       isCheck && selectedBankAccount
-        ? createCheckNumberFromBank(selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode))
+        ? createCheckNumberFromBank(selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode, issuedCheckNumbers))
         : "";
 
     updateField("paymentMethod", paymentMethod);
@@ -1190,7 +1185,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       checkNo:
         isCheckPaymentType(values.paymentMethod, selectedPaymentTypeRecord)
           ? (values.paymentDetails.bankAccountCode === accountCode ? values.paymentDetails.checkNo : "") ||
-            createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
+            createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode, issuedCheckNumbers))
           : "",
       ...(isSameAsToBank
         ? {
@@ -1204,7 +1199,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       DisbursementVoucherLineEntriesField,
       createAutomaticEntriesForPayment(
         values.paymentDetails.isMultiCheckNumber
-          ? applyGeneratedMultiCheckNumbers(values.lineEntries, bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode))
+          ? applyGeneratedMultiCheckNumbers(values.lineEntries, bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode, issuedCheckNumbers))
           : values.lineEntries,
         {
           bankAccount,
@@ -1266,7 +1261,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       updates = {
         ...(updates.particulars !== undefined ? { particulars: updates.particulars } : {}),
         ...(updates.remarks !== undefined ? { remarks: updates.remarks } : {}),
-        // Copied Cash Advance release/reimbursement and Fund rows: Amount is editable too.
         ...(isAmountEditableSourceEntry(sourceEntry) ? {
           debit: updates.debit ?? sourceEntry.debit,
           credit: updates.credit ?? sourceEntry.credit,
@@ -1412,6 +1406,30 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     updateField("taxDetails", syncTaxDetailsAmount(values.taxDetails, amount, values.taxRate));
   }
 
+  function getDisbursementVoucherSubmitErrors(valuesForSubmit: DisbursementVoucherFormValues) {
+    const shouldValidate = valuesForSubmit.status !== DisbursementVoucherStatuses.Draft;
+    const detailsErrors = shouldValidate
+      ? validateDisbursementVoucherDetails(valuesForSubmit, selectedPaymentTypeRecord)
+      : {};
+    const entryErrors = shouldValidate ? validateDisbursementVoucherEntries(valuesForSubmit) : {};
+    const nextErrors = { ...detailsErrors, ...entryErrors };
+    if (shouldValidate && valuesForSubmit.sourceModule === "CASH_ADVANCE_REIMBURSEMENT" &&
+      valuesForSubmit.voucherReferenceNo.startsWith("JV:") &&
+      (selectedPaymentTypeRecord?.type !== "Check" || selectedPaymentTypeRecord.status !== "Active")) {
+      nextErrors.paymentMethod = "Select an active Check payment method.";
+    }
+    return nextErrors;
+  }
+
+  /** Validate-only check that runs before a workflow "save first?" confirmation opens. */
+  function validateDisbursementVoucherSubmit(status: DisbursementVoucherStatus) {
+    const nextErrors = getDisbursementVoucherSubmitErrors({ ...values, status });
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length === 0) return true;
+    toast.error("Please fill in all required fields correctly.");
+    return false;
+  }
+
   function requestDisbursementVoucherSubmit(status: DisbursementVoucherStatus, showConfirmation = true) {
     if (isReadonly || isSubmittingRef.current) return;
     if (mode === DisbursementVoucherActionModes.Edit && !isDirty && status === currentStatus) {
@@ -1448,21 +1466,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       status,
       transactionId: values.transactionId.trim(),
     };
-    const shouldValidate = status !== DisbursementVoucherStatuses.Draft;
-    const detailsErrors = shouldValidate
-      ? validateDisbursementVoucherDetails(valuesForSubmit, selectedPaymentTypeRecord)
-      : {};
-    const entryErrors = shouldValidate ? validateDisbursementVoucherEntries(valuesForSubmit) : {};
-    const nextErrors = { ...detailsErrors, ...entryErrors };
-    if (shouldValidate && valuesForSubmit.sourceModule === "CASH_ADVANCE_REIMBURSEMENT" &&
-      valuesForSubmit.voucherReferenceNo.startsWith("JV:") &&
-      (selectedPaymentTypeRecord?.type !== "Check" || selectedPaymentTypeRecord.status !== "Active")) {
-      nextErrors.paymentMethod = "Select an active Check payment method.";
-    }
+    const nextErrors = getDisbursementVoucherSubmitErrors(valuesForSubmit);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
-      toast.error("Please Fill Up the Required Fields!");
+      toast.error("Please fill in all required fields correctly.");
       submitLockReleaseRef.current = null;
       releaseSubmitLock();
       return;
@@ -1516,7 +1524,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           ? updateDisbursementVoucherApi(existingVoucher.id, { ...payload, cashAdvanceReleaseConfirmation })
           : createDisbursementVoucherApi({ ...payload, cashAdvanceReleaseConfirmation }),
       );
-      // The user cancelled the installment-release confirmation: nothing was saved.
       if (!savedVoucher) {
         setPendingSubmitValues(null);
         isSubmittingRef.current = false;
@@ -1525,14 +1532,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         submitLockReleaseRef.current = null;
         return undefined;
       }
-      // The saving user who is the current approver records that approval now.
       savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "DV", fetchDisbursementVoucherById, activeBranchId);
       toast.success(isEdit ? "Disbursement Voucher updated successfully." : "Disbursement Voucher created successfully.");
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
-      // Stop autosaving: a workflow save keeps this page open, and later edits must not be stored
-      // under the shared Add key.
       draft.suspend();
       setPendingSubmitValues(null);
       submitLockReleaseRef.current?.();
@@ -1639,7 +1643,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         nextValues.transactionId = nextTransactionNo;
       }
     } catch {
-      // Keep the add form available while transaction-number setup is unavailable.
     }
 
     setValues(nextValues);
@@ -1697,7 +1700,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     if (isReadonly || recordIds.length === 0) {
       return;
     }
-    // Copied source data is never kept as a draft.
     if (mode === DisbursementVoucherActionModes.Add) draft.suspend();
 
     const fundSelection = findFundPaymentCandidate(fundPaymentCandidates, recordIds);
@@ -1802,8 +1804,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
 
       return createBlankDisbursementLineEntry({
         source: { accountsPayableVoucherId: apv.id },
-        accountCode: apv.creditAccountCode || "20101010",
-        accountName: apv.creditAccountTitle || "Accounts Payable",
+        accountCode: apv.creditAccountCode,
+        accountName: apv.creditAccountTitle,
         credit: 0,
         debit: payableAmount,
         atcCode: "",
@@ -2042,13 +2044,12 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     toast.success(`Copied ${selectedRecords.length} Journal Voucher line${selectedRecords.length > 1 ? "s" : ""}.`);
   }
 
-  /** Pays what is left of an approved Request for Payment; each line keeps its RFP line reference. */
-  function copyFromRequestForPayment(request: RequestForPaymentVoucherCandidate) {
+  function copyFromRequestForPayment(request: RequestForPaymentVoucherCandidate, paymentAmount?: number) {
     if (request.details.some((line) => copiedApvReferences.has(`requestForPaymentDetailId:${line.id}`))) {
       toast.error("The selected Request for Payment has already been added.");
       return;
     }
-    const copiedEntries: DisbursementLineEntry[] = getRequestForPaymentVoucherCopyLines(request).map((line) =>
+    const copiedEntries: DisbursementLineEntry[] = getRequestForPaymentVoucherCopyLines(request, paymentAmount).map((line) =>
       createBlankDisbursementLineEntry({
         source: { requestForPaymentDetailId: line.requestForPaymentDetailId },
         accountCode: line.accountCode,
@@ -2095,7 +2096,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       return;
     }
 
-    // The request's Payment Method wins when it is an active payment type; entries and payment details follow it.
     const requestPaymentMethod = paymentTypeRecords.some((record) => record.paymentType === request.paymentTypeName) ? request.paymentTypeName ?? "" : "";
     setValues((current) => {
       const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
@@ -2113,18 +2113,16 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         currency: (request.currency as VoucherCurrency) || current.currency || "PHP",
         exchangeRate: String(request.exchangeRate || current.exchangeRate || "1.00"),
         lineEntries: createAutomaticEntriesForPayment(mergedEntries, { paymentMethod: nextPaymentMethod }),
-        // The request's values win over Add defaults; the user may still change them after the copy.
         partyCode: request.partyCode || current.partyCode || "",
         partyName: request.partyName || current.partyName || "",
         paymentMethod: nextPaymentMethod,
-        // A new Payment Method resets the payment details, as picking it on the form does.
         paymentDetails: isPaymentMethodChanged
           ? {
               ...current.paymentDetails,
               checkStatus: "",
               checkNo:
                 isCheck && selectedBankAccount
-                  ? createCheckNumberFromBank(selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode))
+                  ? createCheckNumberFromBank(selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode, issuedCheckNumbers))
                   : "",
               isMultiCheckNumber: false,
               payee,
@@ -2146,11 +2144,15 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       };
     });
     setErrors((current) => ({ ...current, amount: undefined, lineEntries: undefined, partyCode: undefined, partyName: undefined, voucherReferenceNo: undefined }));
-    toast.success(`Copied Request for Payment ${request.transactionNo}.`);
+    const requestBalance = Number(request.availableAmount) || 0;
+    toast.success(
+      paymentAmount && paymentAmount < requestBalance
+        ? `Copied Request for Payment ${request.transactionNo}: paying ${formatAmount(paymentAmount)} of ${formatAmount(requestBalance)}.`
+        : `Copied Request for Payment ${request.transactionNo}.`,
+    );
   }
 
   useEffect(() => {
-    // Wait for the refetch: cached candidates may still show an RFP balance another voucher has taken.
     if (
       mode !== DisbursementVoucherActionModes.Add ||
       !sourceRfpId ||
@@ -2165,7 +2167,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       toast.error("This Request for Payment is not available for a Disbursement Voucher. It may be paid already, not approved, or paid by another voucher type.");
       return;
     }
-    handleCopyFrom([`${PaymentVoucherCopyPrefixes.RequestForPayment}:${source.id}`]);
+    // Same as the Copy From dialog's RFP branch, plus the partial amount the hand-off asked for.
+    draft.suspend();
+    copyFromRequestForPayment(source, sourceRfpAmount);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- copy once per hand-off
   }, [mode, sourceRfpId, requestForPaymentCandidatesQuery.isSuccess, requestForPaymentCandidatesQuery.isFetching, rfpCopyFromCandidates]);
 
@@ -2198,8 +2202,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         return [
           createBlankDisbursementLineEntry({
         source: { pettyCashReplenishmentId: pcr.id },
-            accountCode: "1010101000",
-            accountName: "Petty Cash Fund",
+            accountCode: pcr.fundAccountCode ?? "",
+            accountName: pcr.fundAccountTitle ?? "",
             credit: 0,
             debit: disburseAmount,
             particulars,
@@ -2353,8 +2357,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         return [
           createBlankDisbursementLineEntry({
         source: { revolvingFundReplenishmentId: rfr.id },
-            accountCode: rfr.creditAccountCode || "1010102000",
-            accountName: rfr.creditAccountTitle || "Revolving Fund",
+            accountCode: rfr.creditAccountCode,
+            accountName: rfr.creditAccountTitle,
             credit: 0,
             debit: disburseAmount,
             particulars,
@@ -2510,7 +2514,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         cashAdvanceAvailableAmount: disburseAmount,
         disbursementTypeId: advance.details[0]?.disbursementTypeId || "",
         disbursementType: advance.details[0]?.disbursementType || "",
-        // The saved Cash Advance account is authoritative; the backend re-applies it on save.
         accountCode: advance.details[0]?.accountCode || "",
         accountName: advance.details[0]?.accountTitle || "",
         credit: 0,
@@ -2531,7 +2534,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     setValues((current) => {
       const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
       const mergedEntries = existingEditableEntries.length > 0 ? [...existingEditableEntries, ...copiedEntries] : copiedEntries;
-      // A Cash Payment Type (by classification) is not a DV payment method, so it is not copied.
       const copiedPaymentType = paymentTypeRecords.find((record) => record.paymentType.trim().toLowerCase() === copiedPaymentMethods[0]?.trim().toLowerCase());
       const copiedPaymentMethod = copiedPaymentMethods.length === 1 && !isCashPaymentClassification(copiedPaymentType?.type)
         ? copiedPaymentMethods[0]
@@ -2541,7 +2543,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       const paymentType = paymentTypeRecords.find((record) => record.paymentType === paymentMethod);
       const checkNo = fromBankAccount && isCheckPaymentType(paymentMethod, paymentType) && !current.paymentDetails.isMultiCheckNumber
         ? (current.paymentDetails.bankAccountCode === fromBankAccount.accountCode ? current.paymentDetails.checkNo : "") ||
-          createCheckNumberFromBank(fromBankAccount, getUsedCheckNumbersForBank(vouchers, fromBankAccount.accountCode))
+          createCheckNumberFromBank(fromBankAccount, getUsedCheckNumbersForBank(vouchers, fromBankAccount.accountCode, issuedCheckNumbers))
         : current.paymentDetails.checkNo;
       const automaticEntries = createAutomaticEntriesForPayment(mergedEntries, { paymentMethod, bankAccount: fromBankAccount });
       const nextAmount = getDisbursementVoucherCopiedDisburseAmount(mergedEntries);
@@ -2590,7 +2592,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     toast.success(`Copied ${transactionCount} Employee Advance${transactionCount > 1 ? "s" : ""}.`);
   }
 
-  /** Pays a fund's establishment or increase. The payee is the custodian and the line debits the fund account; the user enters the amount. */
   function copyFromFund(fund: FundReference) {
     if (values.lineEntries.some((entry) => Number(entry.debit) > 0 || Number(entry.credit) > 0)) {
       toast.error("Create a separate voucher for a fund payment.");
@@ -2599,7 +2600,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const purpose = getFundSourcePurpose(fund);
     const particulars = `${purpose === "ESTABLISHMENT" ? "Establishment" : "Increase"} of ${fund.fundName}`;
     const entry = createBlankDisbursementLineEntry({
-      // The row carries the Fund Account Title: only Amount and Particulars stay editable.
       copiedFrom: "Fund",
       accountCode: fund.fundAccount.code, accountName: fund.fundAccount.title,
       credit: 0, debit: 0, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
@@ -2633,7 +2633,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     }
     const amount = advance.availableAmount;
     const remarks = advance.remarks ?? "";
-    // Display text only: the reimbursement is linked on the voucher (cashAdvanceReimbursementId).
     const refId = advance.transactionNo;
     const entry = createBlankDisbursementLineEntry({
       copiedFrom: "Cash Advance Reimbursement",
@@ -2654,7 +2653,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         lineEntries, partyCode: advance.partyCode, partyName: advance.partyName,
         paymentMethod, paymentDetails: { ...current.paymentDetails, payee: advance.partyName },
         sourceModule: "CASH_ADVANCE_REIMBURSEMENT", cashAdvanceReimbursementId: advance.id, voucherReferenceNo: `JV:${advance.journalVoucherNo}`,
-        // Project of the liquidation JV, else of the Cash Advance.
         projectName: current.projectName || advance.projectName || "",
         projectCode: current.projectCode || advance.projectCode || "",
         costCenter: current.costCenter || advance.projectCode || "",
@@ -2856,6 +2854,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     confirmDisbursementVoucherSubmit,
     pendingSubmitStatus: pendingSubmitValues?.status ?? null,
     requestDisbursementVoucherSubmit,
+    validateDisbursementVoucherSubmit,
     saveForWorkflow,
     updateField,
     updatePaymentDetails,
@@ -2869,8 +2868,9 @@ function isCheckPaymentType(paymentMethod: string, paymentTypeRecord?: { type?: 
 function getUsedCheckNumbersForBank(
   vouchers: DisbursementVoucherRecord[],
   bankAccountCode: string,
+  issuedCheckNumbers: UsedBankCheckNumbers,
 ) {
-  const usedCheckNumbers = new Set<string>();
+  const usedCheckNumbers = new Set<string>(issuedCheckNumbers.byAccountCode.get(bankAccountCode));
 
   for (const voucher of vouchers) {
     if (voucher.paymentDetails?.bankAccountCode !== bankAccountCode) {
@@ -3060,9 +3060,7 @@ function applyAssistantDisbursementVoucherPrefill(
     partyName: prefill.partyName?.trim() || values.partyName,
     paymentMethod: prefill.paymentMethod?.trim() || values.paymentMethod,
     remarks: prefill.purpose?.trim() || values.remarks,
-    // Same fields the Project Name dropdown sets: the project code is also the cost center.
     ...(projectName ? { projectName, projectCode: projectCode || values.projectCode, costCenter: projectCode || values.costCenter } : {}),
-    // The DV keeps the Responsibility Center on its detail lines.
     lineEntries: prefill.expenseLines?.length
       ? ensureDisbursementLineEntries(
           createDisbursementVoucherAssistantExpenseLines(prefill.expenseLines, {

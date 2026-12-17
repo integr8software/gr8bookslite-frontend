@@ -133,6 +133,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
   async function handleTrackerStepClick(step: { code: string }) {
     if (step.code !== ModuleScopeRfr || page.isSubmitting) return;
     // Replenishment needs released cash, so a user who may release it can do both from the save dialog.
+    if (!page.isReadonly && !page.validate(RevolvingFundStatuses.ForApproval)) return;
     const choice = page.isReadonly ? "save" : await saveConfirmation.confirmChoice({ allowRelease: page.canReleaseCash });
     if (!choice) return;
     let savedRf = page.isReadonly ? page.record : await page.saveForWorkflow(RevolvingFundStatuses.ForApproval);
@@ -306,10 +307,6 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
                 <RevolvingFundApprovalDetail
                   hasApprovalSetup={hasApprovalSetup}
                   isActionPending={approvalActions.isPending}
-                  onRequestConfirmation={(action, remarks) => {
-                    if (remarks !== undefined) setApprovalRemarks(remarks);
-                    setConfirmation(action);
-                  }}
                   status={page.values.status as RevolvingFundStatus}
                   transaction={approvalTransaction}
                 />

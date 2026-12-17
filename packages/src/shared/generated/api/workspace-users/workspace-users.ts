@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddExistingWorkspaceUserDto,
   CreateWorkspaceUserDto,
   UpdateWorkspaceUserDto,
   WorkspaceAvailableEmployeePartiesResponseDto,
@@ -312,6 +313,69 @@ export function useWorkspaceUsersControllerFindAvailableEmployeePartiesV1<TData 
 
 
 /**
+ * @summary Add an existing account to workspace companies
+ */
+export const workspaceUsersControllerAddExistingV1 = (
+    addExistingWorkspaceUserDto: AddExistingWorkspaceUserDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceUserResponseDto>(
+      {url: `/api/v1/workspace/users/existing`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: addExistingWorkspaceUserDto, signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceUsersControllerAddExistingV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceUsersControllerAddExistingV1>>, TError,{data: AddExistingWorkspaceUserDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceUsersControllerAddExistingV1>>, TError,{data: AddExistingWorkspaceUserDto}, TContext> => {
+
+const mutationKey = ['workspaceUsersControllerAddExistingV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceUsersControllerAddExistingV1>>, {data: AddExistingWorkspaceUserDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  workspaceUsersControllerAddExistingV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceUsersControllerAddExistingV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceUsersControllerAddExistingV1>>>
+    export type WorkspaceUsersControllerAddExistingV1MutationBody = AddExistingWorkspaceUserDto
+    export type WorkspaceUsersControllerAddExistingV1MutationError = unknown
+
+    /**
+ * @summary Add an existing account to workspace companies
+ */
+export const useWorkspaceUsersControllerAddExistingV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceUsersControllerAddExistingV1>>, TError,{data: AddExistingWorkspaceUserDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceUsersControllerAddExistingV1>>,
+        TError,
+        {data: AddExistingWorkspaceUserDto},
+        TContext
+      > => {
+      return useMutation(getWorkspaceUsersControllerAddExistingV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Resend workspace user invitation
  */
 export const workspaceUsersControllerResendInvitationV1 = (

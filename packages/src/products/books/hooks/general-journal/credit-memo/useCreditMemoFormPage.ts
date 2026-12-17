@@ -125,43 +125,21 @@ export function useCreditMemoFormPage() {
   });
 
   const memoTypeOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
-    const records = memoTypesQuery.data ?? [];
-    const creditRecords = records.filter(
-      (r) => r.memoKind === "Credit" && r.status === "Active",
-    );
-    const defaultTypes = [
-      "Sales Return",
-      "Sales Discount",
-      "Price Adjustment",
-      "Overbilling Adjustment",
-      "Damaged / Defective Goods",
-      "Short Shipment",
-      "Service Adjustment",
-      "Other Customer Credit",
-    ];
-    const items: AppAdvancedDropdownOption[] =
-      creditRecords.length > 0
-        ? creditRecords.map((r) => ({
-            label: r.memoType,
-            name: r.memoType,
-            value: r.memoType,
-            description: r.purpose,
-          }))
-        : defaultTypes.map((t) => ({ label: t, name: t, value: t }));
-
-    if (
-      values.creditMemoType &&
-      !items.some((o) => o.value === values.creditMemoType)
-    ) {
-      items.unshift({
-        label: values.creditMemoType,
-        name: values.creditMemoType,
-        value: values.creditMemoType,
-      });
+    const items: AppAdvancedDropdownOption[] = (memoTypesQuery.data ?? [])
+      .filter((r) => r.memoKind === "Credit" && r.status === "Active")
+      .map((r) => ({ label: r.name, name: r.name, value: r.id, description: r.description }));
+    // A saved memo keeps showing its type after the type is deactivated.
+    if (values.creditDebitTypeId && !items.some((o) => o.value === values.creditDebitTypeId)) {
+      items.unshift({ label: values.creditMemoType, name: values.creditMemoType, value: values.creditDebitTypeId });
     }
-
     return items;
-  }, [memoTypesQuery.data, values.creditMemoType]);
+  }, [memoTypesQuery.data, values.creditDebitTypeId, values.creditMemoType]);
+
+  function handleSelectMemoType(value: string) {
+    const option = memoTypeOptions.find((o) => o.value === value);
+    updateHeaderField("creditDebitTypeId", value);
+    updateHeaderField("creditMemoType", String(option?.name ?? ""));
+  }
 
   const partyDropdownEmptyMessage = getPartyDropdownEmptyMessage(partyOptionsQuery);
 
@@ -212,7 +190,6 @@ export function useCreditMemoFormPage() {
   }
 
   const hasAppliedNumberSuggestionRef = useRef(false);
-  // "Create Credit Memo" from a Sales Invoice opens /add?source=sales-invoice&siNo=...&partyCode=...
   const searchParams = useSearchParams();
   const sourceInvoiceNo = mode === "add" && searchParams.get("source") === "sales-invoice" ? searchParams.get("siNo")?.trim() ?? "" : "";
   const sourcePartyCode = sourceInvoiceNo ? searchParams.get("partyCode")?.trim() ?? "" : "";
@@ -241,12 +218,10 @@ export function useCreditMemoFormPage() {
 
   useEffect(() => {
     if (!sourceInvoiceNo || hasAppliedSalesInvoiceSourceRef.current) return;
-    // Wait for the party list so the address and contact fill in with the customer.
     if (sourcePartyCode && partyOptionsQuery.isLoading) return;
     hasAppliedSalesInvoiceSourceRef.current = true;
     setValues((current) => ({ ...current, referenceNo: sourceInvoiceNo }));
     if (sourcePartyCode) handleSelectParty(sourcePartyCode);
-    // handleSelectParty is recreated each render; this runs once per source.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partyOptionsQuery.isLoading, sourceInvoiceNo, sourcePartyCode]);
 
@@ -479,7 +454,7 @@ export function useCreditMemoFormPage() {
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
-      toast.error("Please fix the highlighted fields before saving.");
+      toast.error("Please fill in all required fields correctly.");
       return;
     }
 
@@ -545,6 +520,7 @@ export function useCreditMemoFormPage() {
     isTransactionNumberReadonly: isReadonly || !isTransactionNumberManual,
     isSaveDialogOpen,
     memoTypeOptions,
+    handleSelectMemoType,
     mode,
     moveAccountingEntry,
     needsRecord,

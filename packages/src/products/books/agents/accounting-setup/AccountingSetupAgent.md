@@ -203,3 +203,25 @@ Every Accounting Setup upload (chart, item category tree, record groups) accepts
 ## Own chart upload: Start over (user decision 2026-12-17)
 
 The own-chart upload step has a Start over button next to Save chart. Before a chart is saved it clears the workbook, mapping, edits and draft through the same reset as the saved-chart Start over, then returns to the chart choice. The confirm dialog and toast say nothing was saved.
+
+## QA 2026-12-17: own chart upload and AI suggestions
+
+Tested with two real exports (`Extracted.xlsx`: one title column and an `AccountGroup` level column; `COAv2-Services.xlsm`: one title column per level).
+
+- Without a parent column, a row's parent is the deepest code-prefix group whose file level is not lower than the row's ("Account Sub Type" 1118000 is not put under the Category 1110000). Same-level groups may still nest, because old exports reuse one level name. Backend `transformChartWorkbookRows`.
+- A "Main Account" level value maps to Sub 3 (it sits under a Category). Backend `levelFor`.
+- Charts with one title column per level (AccountType, AccountSubType, Category, SubCategory, MainAccount, Description) are read as one: each row's title is the one of those columns it fills, and a level column among them is ignored (levels come from the code tree). Backend `findTitleColumns`.
+- The workbook mapping prompt maps Account Level and Statement Section itself. Without AI, a chart column named "AccountType" whose values are statement names becomes Statement Section, and "Type" becomes Account Type.
+- Chart review: a "Cost of ..." row typed REVENUE is always suggested as EXPENSE (AI answers vary), and every account under a retyped group gets the same type.
+- Default Accounts one-click: a group role whose AI title is taken by a posting account gets "<title> Group". A posting account already set for another role is not offered again (no shared CWT/CWVAT or EWT/FWT accounts), and the prompt names those taxes as different.
+- New-account suggestions are asked once per form, also under React Strict Mode (ref guard).
+- Disbursement types: Supplier Payment and Employee Advance first, then expense accounts paid to outside parties; payroll, depreciation, amortization, doubtful accounts, provisions and accruals are left out. Collection types: "Customer Payment" and income the chart has an account for; names never claim a kind of income the chart lacks.
+- Draft: each saved draft is written into the draft query cache, so a remounted wizard never restores the draft read on load and autosaves it over newer work (the workbook and chart preview were lost after Save chart).
+- Known limits: the code-format panel does not refresh the preview after Save (Save chart checks again, as the banner says); the "Suggestions" card counts rows while "Apply all (N)" counts fixes.
+- Keep my own codes (QA 2026-12-17, user could not save an uploaded chart): code format failures carry `codeFormat: true` (backend `findCodeFormatFailures`, no per-row hint text any more). The upload step shows "N account codes do not fit this company's code format" with Keep my own codes, which saves typed codes (`codeMode: CUSTOM`) and removes only those failures from the preview; edits stay and Save chart checks every row again. "Change the format" still opens the settings panel. `isCodeFormatFailure` also reads drafts saved before the flag by their message.
+- Full run after Keep my own codes (QA 2026-12-17, Extracted.xlsx, new company): every step through Finish worked. Fixes from that run:
+  - Bank rows from the workbook: an old export's "SeriesDigits" is the booklet size (100); `toCheckSeries` turns a count that breaks the digit rule into the Series Start length, and an all-zero series into none.
+  - Parties (setup import only, `allowBlankAddress`): an address the address list cannot match keeps its text, and its missing barangay, city or province is a warning, like a blank address. The backend import stores a partial address without resolving it.
+  - Parties: a second opt-in clears TINs without 9, 12 or 14 digits (`isMalformedTin`, such as 13-digit "010-437-929-0000"); placeholder TINs keep their own option.
+  - Default Accounts: a parent role (`usageType: PARENT`, accounts are created under it) cannot use a Major account (`getAccountRoleIssue`), because item category and discount posting accounts would sit right under the Major.
+- Observed, not changed: party codes from the file are replaced when Parties numbering is automatic; Bank sheet account codes missing from the chart need the user to pick or add an account.

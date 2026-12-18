@@ -7,6 +7,7 @@ import {
   PartyImportDefaultAddressRole,
   PartyImportDeliveryAddressRole,
   PartyImportHomeAddressRole,
+  PartyStatusImportOptions,
 } from "@gr8books/frontend/products/books/constants/parties/PartiesConstants";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { partyImportRowHasErrors } from "@gr8books/frontend/products/books/data/parties/PartiesData";
@@ -83,6 +84,15 @@ export function PartiesImportPreviewTableRow({
                 options={PartyClassificationOptions}
                 onChange={(value) => onUpdateCell(row.id, "classification", value)}
                 onPaste={(text) => onPasteCell(row.id, "classification", text)}
+              />
+            ) : field === "status" ? (
+              <ModuleImportEditableSelect
+                value={row.party.status}
+                errors={row.cellErrors.status}
+                warnings={row.cellWarnings.status}
+                options={PartyStatusImportOptions}
+                onChange={(value) => onUpdateCell(row.id, "status", value)}
+                onPaste={(text) => onPasteCell(row.id, "status", text)}
               />
             ) : (
               <ImportCell row={row} field={field} onUpdateCell={onUpdateCell} onPasteCell={onPasteCell} />

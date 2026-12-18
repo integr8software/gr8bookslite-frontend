@@ -1,6 +1,10 @@
-import type { ChartAccountImportRow } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import type { ChartAccountImportFailure, ChartAccountImportRow } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 export const ChartAccountImportMaxRows = 2000;
+
+/** A code that breaks the structured code format; drafts saved before the flag (2026-12-17) are read by their message. */
+export const isCodeFormatFailure = (failure: ChartAccountImportFailure) =>
+  failure.codeFormat === true || /set code mode to typed codes|Account code must be a \d+-digit number/.test(failure.message);
 
 type ImportField = Exclude<keyof ChartAccountImportRow, "rowNumber">;
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   BankAccountsAccountTypeOptions,
   BankAccountsStatusOptions,
+  MaxSeriesDigits,
 } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { BankOtherMaxDigits } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountFormatConstants";
 import {
@@ -177,6 +178,12 @@ function addBankAccountsIssues(
 
   if (values.seriesDigits.trim() && !isPositiveInteger(values.seriesDigits)) {
     addIssue(ctx, "seriesDigits", "Series digits must be a positive whole number.");
+  } else if (values.seriesDigits.trim()) {
+    const startLength = values.seriesStart.trim().length;
+    const digits = Number(values.seriesDigits);
+    if (digits < startLength || digits > MaxSeriesDigits) {
+      addIssue(ctx, "seriesDigits", `Series digits must be from ${startLength} to ${MaxSeriesDigits} (Series Start has ${startLength} digit${startLength === 1 ? "" : "s"}).`);
+    }
   }
 
   if (values.seriesStart.trim() && !DigitsOnlyPattern.test(values.seriesStart)) {

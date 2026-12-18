@@ -60,7 +60,8 @@ export type ChartAccountImportRow = {
   status?: string;
 };
 
-export type ChartAccountImportFailure = { row: number; message: string };
+/** codeFormat: the code does not fit the structured code format in Module Settings (keeping typed codes clears it). */
+export type ChartAccountImportFailure = { row: number; message: string; codeFormat?: boolean };
 
 /** A one-line address split by the address list. */
 export type PartyAddressParts = { addressLine1: string; barangay: string; cityMunicipality: string; province: string };

@@ -1,3 +1,4 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
   BIRAtcSourceUrl,
   PartyClassificationOptions,
@@ -25,6 +26,9 @@ import {
 import type { PartyAddressRole } from "@gr8books/frontend/products/books/data/parties/PartiesAddressData";
 import { getPartyImportEntityDefault } from "@gr8books/frontend/products/books/data/parties/PartyImportEntityDefault";
 import type {
+  PartyAccountingAccountField,
+  PartyAccountingAccountOption,
+  PartyAccountingAccountOptions,
   PartyAddress,
   PartyClassification,
   PartyImportCellErrors,
@@ -39,7 +43,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
@@ -618,6 +622,10 @@ export function normalizeImportedPartyCellValue(field: PartyImportColumnId, valu
     return value.replaceAll(",", "").trim();
   }
 
+  if (field === "status") {
+    return normalizeImportedPartyStatus(value);
+  }
+
   return value;
 }
 
@@ -669,7 +677,7 @@ function createPartyImportTemplateCsv(headers = PartyImportTemplateHeaders) {
 export async function readPartyImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const rows = await readPartyImportXlsxRows(await file.arrayBuffer());
 
     return formatPartyImportRowsAsText(rows);
@@ -679,7 +687,7 @@ export async function readPartyImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 async function readPartyImportXlsxRows(buffer: ArrayBuffer) {
@@ -770,7 +778,7 @@ function createPartyImportPreviewRow(
     classification,
     partyEntityType,
     partyTypes: normalizedPartyTypes,
-    status: "Active",
+    status: normalizeImportedPartyStatus(getImportedPartyValue(row, indexes.status)),
     partyName: getImportedPartyValue(row, indexes.partyName),
     tradeName: getImportedPartyValue(row, indexes.tradeName),
     firstName: getImportedPartyValue(row, indexes.firstName),
@@ -901,10 +909,17 @@ function getImportedPartyAddressByRole(
 export function validatePartyImportRows(
   rows: PartyImportPreviewRow[],
   existingPartyIdentities: ReturnType<typeof createExistingPartyIdentityMap>,
-  fieldMode: "basic" | "details" = "details",
+  options: {
+    accountOptions?: PartyAccountingAccountOptions;
+    allowBlankAddress?: boolean;
+    defaultEmployeePayableAccount?: string;
+    deferEmployeePayable?: boolean;
+    fieldMode?: "basic" | "details";
+  } = {},
 ) {
+  const accountOptions = options.accountOptions && Object.values(options.accountOptions).some((list) => list.length > 0) ? options.accountOptions : null;
   const importedCodeCounts = new Map<string, number>();
-  const importedNameCounts = new Map<string, number>();
+  const importedNameCodes = new Map<string, string[]>();
 
   rows.forEach((row) => {
     const normalizedCode = normalizePartyIdentity(row.party.partyCodeNo);
@@ -914,7 +929,7 @@ export function validatePartyImportRows(
       importedCodeCounts.set(normalizedCode, (importedCodeCounts.get(normalizedCode) ?? 0) + 1);
     }
     if (normalizedName) {
-      importedNameCounts.set(normalizedName, (importedNameCounts.get(normalizedName) ?? 0) + 1);
+      importedNameCodes.set(normalizedName, [...(importedNameCodes.get(normalizedName) ?? []), row.party.partyCodeNo.trim() || `row ${row.rowNumber}`]);
     }
   });
 
@@ -1002,9 +1017,16 @@ export function validatePartyImportRows(
         `Party already exists: ${existingPartyIdentities.names.get(normalizedName)}.`,
       ];
     }
-    if (normalizedName && (importedNameCounts.get(normalizedName) ?? 0) > 1) {
+    const sameNameCodes = normalizedName ? (importedNameCodes.get(normalizedName) ?? []) : [];
+    if (sameNameCodes.length > 1) {
       const field = row.party.classification === "Individual" ? "lastName" : "partyName";
-      cellErrors[field] = [...(cellErrors[field] ?? []), "Duplicate party name in import."];
+      const ownCode = row.party.partyCodeNo.trim() || `row ${row.rowNumber}`;
+      const others = [...sameNameCodes];
+      others.splice(others.indexOf(ownCode), 1);
+      cellErrors[field] = [
+        ...(cellErrors[field] ?? []),
+        `Duplicate party name in this file (also ${others.join(", ")}). Keep one row, or rename it.`,
+      ];
     }
 
     if (row.party.atcCode && !isAtcCodeLike(row.party.atcCode)) {
@@ -1051,7 +1073,26 @@ export function validatePartyImportRows(
       ];
     }
 
-    if (fieldMode === "details") validateImportedPartyAddresses(row.party, cellErrors, cellWarnings);
+    if (
+      row.party.partyTypes.includes("Employee") &&
+      !row.party.employeePayableAccount.trim() &&
+      !options.defaultEmployeePayableAccount &&
+      !options.deferEmployeePayable
+    ) {
+      cellErrors.employeePayableAccount = ["Default Employee Payable Account is required. Add an Employee Payable disbursement type, or enter one here."];
+    }
+
+    if (accountOptions) {
+      getPartyImportAccountFields(row.party.partyTypes).forEach((field) => {
+        if (row.party[field].trim() && !findPartyImportAccountOption(row.party[field], accountOptions[field])) {
+          cellErrors[field] = [...(cellErrors[field] ?? []), "Account not found. Choose one from the list, or leave blank to use the Default Account."];
+        }
+      });
+    }
+
+    if ((options.fieldMode ?? "details") === "details") {
+      validateImportedPartyAddresses(row.party, cellErrors, cellWarnings, options.allowBlankAddress);
+    }
 
     return { ...row, cellErrors, cellWarnings, rowErrors };
   });
@@ -1064,29 +1105,68 @@ export function partyImportRowHasErrors(row: PartyImportPreviewRow) {
   );
 }
 
+export function getPartyImportAccountFields(partyTypes: PartyType[]): PartyAccountingAccountField[] {
+  return [
+    ...(partyTypes.includes("Customer") ? (["defaultReceivableAccount", "customerAdvanceAccount"] as const) : []),
+    ...(partyTypes.includes("Vendor") ? (["defaultPayableAccount", "vendorAdvanceAccount"] as const) : []),
+    ...(partyTypes.includes("Employee") ? (["employeePayableAccount"] as const) : []),
+  ];
+}
+
+export function findPartyImportAccountOption(value: string, options: PartyAccountingAccountOption[]) {
+  const normalizedValue = normalizeAccountLookupValue(value);
+
+  if (!normalizedValue) return undefined;
+
+  return options.find((option) =>
+    [option.id, option.accountNumber, option.accountName, `${option.accountNumber} ${option.accountName}`, formatPartyImportAccountOption(option)].some(
+      (candidate) => normalizeAccountLookupValue(candidate) === normalizedValue,
+    ),
+  );
+}
+
+export function formatPartyImportAccountOption(option: PartyAccountingAccountOption) {
+  return `${option.accountNumber} - ${option.accountName}`;
+}
+
+function normalizeAccountLookupValue(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
 function validateImportedPartyAddresses(
   party: Omit<PartyInformationRecord, "id" | "createdAt" | "updatedAt">,
   cellErrors: PartyImportCellErrors,
   cellWarnings: PartyImportCellWarnings,
+  allowBlankAddress = false,
 ) {
   const addresses = party.addresses.length > 0 ? party.addresses : [party.address];
 
   addresses.forEach((address, index) => {
     const fieldMap = getPartyImportAddressFieldMap(address, index);
+    const blank = [address.addressLine1, address.addressLine2, address.barangay, address.cityMunicipality, address.province].every((value) => !value.trim());
+    if (allowBlankAddress && blank) {
+      cellWarnings[fieldMap.barangay] = ["No address in your file. You can complete it after import."];
+      return;
+    }
 
     if (!address.addressLine1.trim()) {
       cellWarnings[fieldMap.addressLine1] = [
         "Address line 1 is blank. You can complete it after import.",
       ];
     }
+    const missing = allowBlankAddress ? cellWarnings : cellErrors;
+    const suffix = allowBlankAddress ? " Not matched to the address list; you can complete it after import." : "";
     if (!address.barangay.trim()) {
-      cellErrors[fieldMap.barangay] = ["Barangay is required."];
+      missing[fieldMap.barangay] = [`Barangay is required.${suffix}`];
     }
     if (!address.cityMunicipality.trim()) {
-      cellErrors[fieldMap.cityMunicipality] = ["City/Municipality is required."];
+      missing[fieldMap.cityMunicipality] = [`City/Municipality is required.${suffix}`];
     }
     if (!address.province.trim()) {
-      cellErrors[fieldMap.province] = ["Province is required."];
+      missing[fieldMap.province] = [`Province is required.${suffix}`];
     }
   });
 }
@@ -1231,7 +1311,7 @@ export function createPartyImportRecord(
       party.classification,
     ),
     partyTypes,
-    status: "Active",
+    status: party.status === "Inactive" ? "Inactive" : "Active",
     partyName: party.classification === "Non-Individual" ? party.partyName.trim() : "",
     tradeName: party.classification === "Non-Individual" ? party.tradeName.trim() : "",
     firstName: party.classification === "Individual" ? party.firstName.trim() : "",
@@ -1532,6 +1612,7 @@ function normalizePartyImportHeader(value: string): PartyImportColumnId | null {
   if (["suffixname", "suffix"].includes(normalized)) return "suffixName";
   if (["gender", "sex"].includes(normalized)) return "gender";
   if (["civilstatus", "maritalstatus"].includes(normalized)) return "civilStatus";
+  if (["status", "partystatus"].includes(normalized)) return "status";
   if (["nationality", "citizenship"].includes(normalized)) return "nationality";
   if (
     ["memberregistrationdate", "memberdate", "registrationdate", "membershipdate"].includes(
@@ -1643,6 +1724,10 @@ export function normalizeImportedPartyClassification(value: string): PartyClassi
   }
 
   return (value || "Non-Individual") as PartyClassification;
+}
+
+export function normalizeImportedPartyStatus(value: string): PartyInformationRecord["status"] {
+  return value.trim().toLowerCase() === "inactive" ? "Inactive" : "Active";
 }
 
 export function normalizeImportedPartyTypes(value: string): PartyType[] {

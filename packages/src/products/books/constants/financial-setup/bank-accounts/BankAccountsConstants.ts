@@ -165,3 +165,4 @@ export const BankImportFieldOrder: BankImportColumnId[] = [
 ];
 
 export const BankImportPreviewColumns = BankImportFieldOrder.map((id, index) => ({ id, label: BankImportTemplateHeaders[index] }));
+export const MaxSeriesDigits = 25;

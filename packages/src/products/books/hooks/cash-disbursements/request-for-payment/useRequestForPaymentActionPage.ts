@@ -4,8 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { applyRequestForPaymentAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentAssistantPrefillData";
-import { TakeAiAssistantRequestForPaymentPrefill } from "@gr8books/frontend/shared/data/ai-assistant/AiAssistantData";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -31,14 +29,17 @@ import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books
 import { usePartyLookup } from "@gr8books/frontend/products/books/hooks/parties/usePartyLookup";
 import {
   createRequestForPaymentTrackerSteps,
-  createRequestForPaymentVoucherQuery,
   getRequestForPaymentAllowedVoucherTypes,
-  getRequestForPaymentVoucherLabel,
   RequestForPaymentPaymentStepCode,
 } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentProcessData";
 import { CashVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
 import { DisbursementVoucherAddLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
-import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import {
+  createRequestForPaymentHandoffValues,
+  createRequestForPaymentSourceSteps,
+  parseRequestForPaymentHandoff,
+} from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentSourceData";
+import { openRequestForPaymentVoucher } from "@gr8books/frontend/products/books/hooks/cash-disbursements/request-for-payment/openRequestForPaymentVoucher";
 import type { ModuleTransactionTrackerStep } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import {
   createRequestForPaymentApi,
@@ -98,11 +99,12 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   const [initialValues, setInitialValues] = useState(values);
   const isDirty = JSON.stringify(values) !== JSON.stringify(initialValues);
   const searchParams = useSearchParams();
-  const isAssistantHandoff = searchParams.get("assistant") === "1";
-  const assistantRequestId = searchParams.get("assistantRequest");
+  // Opened from a PO or APV tracker or the AI assistant: that document is copied in, and its payee replaces the Add defaults.
+  const sourceHandoff = mode === "add" ? parseRequestForPaymentHandoff(searchParams) : null;
+  const isSourceHandoff = sourceHandoff !== null;
 
   const draft = useModuleDraft({
-    enabled: !isReadonly && !(mode === "add" && isAssistantHandoff),
+    enabled: !isReadonly && !(mode === "add" && isSourceHandoff),
     initialValues,
     isDirty,
     key: createModuleDraftKey({ mode, moduleId: "cash-disbursements:request-for-payment", recordId: params.recordId }),
@@ -158,7 +160,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   }
 
   useEffect(() => {
-    if (mode !== "add" || hasAppliedDefaultRequestorRef.current || !partyLookupQuery.data) return;
+    if (mode !== "add" || isSourceHandoff || hasAppliedDefaultRequestorRef.current || !partyLookupQuery.data) return;
     const party = partyLookupQuery.data.find((option) => option.partyCode === values.partyCode);
     if (!party || !activeParty || party.partyCode !== activeParty.partyCode) return;
     hasAppliedDefaultRequestorRef.current = true;
@@ -167,7 +169,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once per new request
   }, [mode, partyLookupQuery.data, values.partyCode, activeParty?.partyCode]);
   useEffect(() => {
-    if (mode !== "add" || !activeParty?.partyCode || !activeParty.partyName) return;
+    if (mode !== "add" || isSourceHandoff || !activeParty?.partyCode || !activeParty.partyName) return;
     const applyDefault = (current: RequestForPaymentFormValues) =>
       current.partyCode || current.partyName
         ? current
@@ -179,34 +181,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
           };
     setValues(applyDefault);
     setInitialValues(applyDefault);
-  }, [mode, activeParty?.partyCode, activeParty?.partyName]);
-
-  const appliedAssistantRequestRef = useRef<string | null>(null);
-  const isAssistantLookupReady = Boolean(partyLookupQuery.data) && !responsibilityCenterQuery.isLoading;
-  useEffect(() => {
-    if (mode !== "add" || !isAssistantHandoff || !isAssistantLookupReady) return;
-    if (appliedAssistantRequestRef.current === (assistantRequestId ?? "")) return;
-    appliedAssistantRequestRef.current = assistantRequestId ?? "";
-    const prefill = TakeAiAssistantRequestForPaymentPrefill();
-    if (!prefill) return;
-    hasAppliedDefaultRequestorRef.current = true;
-    const party = partyLookupQuery.data?.find((option) => option.partyCode === prefill.partyCode);
-    selectRequestor(party ?? { partyCode: prefill.partyCode, partyName: prefill.partyName });
-    const paymentMethod = prefill.paymentMethod?.trim().toLocaleLowerCase();
-    const paymentType = paymentMethod ? paymentTypes.find((type) => type.paymentType.trim().toLocaleLowerCase() === paymentMethod) : undefined;
-    setValues((current) =>
-      applyRequestForPaymentAssistantPrefill(current, prefill, {
-        paymentType,
-        disbursementTypeOptions: lineLookups.disbursementTypeOptions,
-        responsibilityCenters: (responsibilityCenterQuery.data ?? []).map((center) => ({
-          value: String(center.value),
-          name: center.name,
-          id: center.centerId,
-        })),
-      }),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once per assistant request
-  }, [mode, isAssistantHandoff, assistantRequestId, isAssistantLookupReady]);
+  }, [mode, isSourceHandoff, activeParty?.partyCode, activeParty?.partyName]);
 
   const totals = useMemo(() => calculateRequestForPaymentTotals(values.items), [values.items]);
 
@@ -438,18 +413,28 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setValues((current) => applyRequestForPaymentCopyDocuments(current, documents));
   }
 
+  function applySourceHandoff(document: RequestForPaymentCopyDocument) {
+    const partyCode = document.partyCode.trim().toLowerCase();
+    const party = partyLookupQuery.data?.find((option) => option.partyCode.trim().toLowerCase() === partyCode);
+    hasEditedCurrencyRef.current = true;
+    selectRequestor(party ?? { partyCode: document.partyCode, partyName: document.partyName });
+    const paymentMethod = sourceHandoff?.paymentMethod?.trim().toLocaleLowerCase();
+    const paymentType = paymentMethod ? paymentTypes.find((type) => type.paymentType.trim().toLocaleLowerCase() === paymentMethod) : undefined;
+    setValues((current) => createRequestForPaymentHandoffValues(current, document, paymentType));
+  }
+
   const router = useRouter();
   useEffect(() => {
     if (mode === "edit" && record && record.status !== RequestForPaymentStatuses.draft) router.replace(getRequestForPaymentViewLink(record.id));
   }, [mode, record, router]);
   const currentPaymentClassification = paymentTypeStore.paymentTypes.find((type) => type.id === values.paymentTypeId)?.type ?? null;
   const allowedVoucherTypes = getRequestForPaymentAllowedVoucherTypes({ paymentClassification: currentPaymentClassification });
-  const trackerSteps: ModuleTransactionTrackerStep[] = createRequestForPaymentTrackerSteps({
+  const trackerSteps: ModuleTransactionTrackerStep[] = [...createRequestForPaymentSourceSteps(values.items), ...createRequestForPaymentTrackerSteps({
     documentNo: values.transactionNo,
     allowedVoucherTypes: isDirty || !record?.allowedVoucherTypes ? allowedVoucherTypes : record.allowedVoucherTypes,
     record,
     addLinks: { CV: CashVoucherAddLink, DV: DisbursementVoucherAddLink },
-  });
+  })];
 
   const workflowSaveConfirmation = useWorkflowSaveConfirmation({
     moduleCode: RequestForPaymentModuleCode, amount: totals.totalAmount, documentLabel: "request for payment", completedVerb: "approve",
@@ -462,7 +447,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
   }
 
   async function handleTrackerStepClick(step: ModuleTransactionTrackerStep) {
-    if (step.code === RequestForPaymentPaymentStepCode && step.href) {
+    if ((step.code === RequestForPaymentPaymentStepCode || step.code === "PO" || step.code === "APV") && step.href) {
       router.push(step.href);
       return;
     }
@@ -477,36 +462,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       return;
     }
     if (didSave && mode !== "view") router.replace(getRequestForPaymentViewLink(saved.id));
-    if (saved.status === RequestForPaymentStatuses.draft) {
-      toast.error(`Submit Request for Payment ${saved.transactionNo} before creating a voucher.`);
-      return;
-    }
-    if (saved.status === RequestForPaymentStatuses.cancelled || saved.status === RequestForPaymentStatuses.disapproved) {
-      toast.error(`Request for Payment ${saved.transactionNo} is ${saved.status} and cannot be paid.`);
-      return;
-    }
-    const voucherLabel = getRequestForPaymentVoucherLabel(voucherType);
-    if (saved.status === RequestForPaymentStatuses.closed || (saved.balanceAmount !== undefined && saved.amount > 0 && saved.balanceAmount <= 0)) {
-      toast.error(`Request for Payment ${saved.transactionNo} is already fully paid.`);
-      return;
-    }
-    if (saved.allowedVoucherTypes && !saved.allowedVoucherTypes.includes(voucherType)) {
-      toast.error(`Request for Payment ${saved.transactionNo} is not paid by a ${voucherLabel}.`);
-      return;
-    }
-    const target = `${voucherType === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink}?${createRequestForPaymentVoucherQuery(saved)}`;
-    if (saved.status === RequestForPaymentStatuses.approved) {
-      router.push(target);
-      return;
-    }
-    showApprovalRequiredToast({
-      moduleCode: RequestForPaymentModuleCode,
-      moduleLabel: "Request for Payment",
-      documentNo: saved.transactionNo,
-      referenceId: saved.id,
-      returnTo: target,
-      navigate: router.push,
-    });
+    openRequestForPaymentVoucher(saved, voucherType, router.push);
   }
 
   return {
@@ -515,6 +471,9 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     workflowSaveDialog: workflowSaveConfirmation.dialog,
     trackerSteps,
     applyCopyDocuments,
+    applySourceHandoff,
+    sourceHandoff,
+    isSourceHandoffReady: !partyLookupQuery.isLoading && !responsibilityCenterQuery.isLoading && !paymentTypeStore.isLoading,
     clearItem,
     clearItems,
     currencyOptions: transactionCurrency.currencyOptions,

@@ -78,6 +78,7 @@ function CashAdvanceProcessTrackerView({ tracker, ...props }: CashAdvanceProcess
       }),
   ];
   return <div className="grid gap-2">{selector}<ModuleTransactionTracker
+    showAllSteps
     label="Cash advance workflow"
     currentStep={currentStage}
     steps={steps}
@@ -101,7 +102,7 @@ function CashAdvanceLoadingTracker({ documentType, documentNo, role }: { documen
   const loading = createCashAdvanceLoadingSteps(documentType, documentNo, role);
   return (
     <div role="status" aria-label="Loading Cash Advance workflow" aria-busy="true">
-      <ModuleTransactionTracker label="Cash advance workflow" currentStep={loading.currentStep} steps={loading.steps} />
+      <ModuleTransactionTracker showAllSteps label="Cash advance workflow" currentStep={loading.currentStep} steps={loading.steps} />
     </div>
   );
 }

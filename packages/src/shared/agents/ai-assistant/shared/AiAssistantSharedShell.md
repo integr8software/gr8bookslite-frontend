@@ -192,9 +192,20 @@ Each row has a Disbursement Type, Particulars and Gross Amount. Rows can be adde
 - On the review step, the Prepare / Start over / Cancel choices show as full-width buttons. Prepare is the primary button. The values come from `AiAssistantReviewChoiceValues`.
 - Tests: `packages/src/shared/data/ai-assistant/AiAssistantGuidedProgressData.test.ts`.
 
+## Draft menu categories
+
+The user picks a category first, then a document (user request 2026-12-16: one flat list of 18 documents was too long).
+
+- The categories are in `AiAssistantDraftGroups`, in `packages/src/shared/data/ai-assistant/AiAssistantDraftMenuData.ts`: Purchasing, Payables & Payments, Cash Advance, Petty Cash, Revolving Fund, Receipts & Journal.
+- Both entry points use them: the "Prepare a document" reply in the chat, and the menu button beside the message box.
+- Each category has at most four documents. The count sheet is under both Petty Cash and Revolving Fund.
+- A document label stays short. Extra detail goes in `description`, which only the menu shows.
+- "Go back" on the first step of a document returns to that document's category. From there it returns to the category list, then to the starting actions.
+- A new guided document must be added to a category, or the user cannot pick it.
+
 ## Purchase Journal and Cash Voucher
 
-The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA Settlement".
+Both documents are in the draft menu (see "Draft menu categories").
 
 **Purchase Journal (PJ)**
 
@@ -267,7 +278,7 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 - The DV and CV source step adds "Copy from JV (CA reimbursement)" (`__choose_jv__`).
   - The picker lists `fetchCashAdvanceSettlementCandidates("REIMBURSEMENT", branch, "DV" | "CV")` with an available amount.
   - Choosing one opens the DV/CV with `sourceCaNo`, `sourceJvId` and `settlement=reimbursement`, the same as the JV's "Reimbursement" settlement option.
-- The menu adds "Cash Receipt (AR / CR / OR)". It asks the receipt type, then "Copy from JV (CA return)" or "Start blank".
+- The menu adds "Cash Receipt". It asks the receipt type, then "Copy from JV (CA return)" or "Start blank".
   - The picker lists `fetchCashAdvanceSettlementCandidates("REFUND", branch, type)`.
   - Choosing one opens the receipt with `sourceCaNo` and `settlement=refund`, the same as the JV's "Return Fund". The receipt's own auto-copy fills it.
 - A candidate with `blockedReason` stays in the list but the chat explains the reason instead of opening the form.
@@ -276,17 +287,12 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 
 **Request for Payment (RFP)**
 
-- The menu item is "Request for Payment". It starts at the Requestor; there is no source step.
+- The menu item is "Request for Payment". A new request always starts from an approved AP Voucher or Purchase Order (user request 2026-12-15); the chat offers no blank RFP.
 - Steps:
-  1. Requestor: the DV payee picker, all active parties, including the Add Party form.
-  2. Payment Method: optional. Any active Payment Method is listed, Cash included, because the method decides the voucher (Cash → CV, any other → DV). "Skip – no Payment Method" leaves it blank.
-  3. Project and Responsibility Center: the shared steps.
-  4. Detail lines: the DV lines form (Disbursement Type, Particulars, Gross Amount), with "Open RFP". For an RFP its Disbursement Type list is the RFP detail table's lookup (`fetchDisbursementTypeLookupOptions`), not the DV list, and each line keeps the picked type's id.
-- Open RFP saves `AiAssistantRequestForPaymentPrefill`. `useRequestForPaymentActionPage` applies it once in add mode (`?assistant=1`), after the party and Responsibility Center lookups load.
-  - It selects the Requestor through `selectRequestor`, so the party's header defaults (Payment Method, Bank, Terms, Responsibility Center) apply as on a manual pick. The signed-in user's default Requestor is not applied.
-  - `applyRequestForPaymentAssistantPrefill` then sets the chosen Payment Method (bank fields cleared), the Project, the Responsibility Center and the lines.
-  - Each line saves the Disbursement Type id picked in the chat, so the backend never has to match a DV-only type by name. The backend calculates VAT and EWT on save.
-  - The Add-page draft is off for the handoff (`useModuleDraft` `enabled: false`, as for Copy From): a stored draft is not restored over the chat's values, and the user's own draft is kept for a later plain Add. The CA form does the same on `?assistant=1`.
+  1. Source (`rfp_source_choice`, `select_rfp_source`): "Copy from APV" or "Copy from PO", then the document. The picker uses the form's Copy From list (`fetchRequestForPaymentCopyFromCandidates`): posted documents of the active branch with a payable amount.
+  2. Payment Method: optional. Any active Payment Method is listed, Cash included, because the method decides the voucher (Cash → CV, any other → DV). "Skip – no Payment Method" keeps the vendor's saved default.
+- The chat then opens the RFP with the same hand-off as the APV and PO trackers (`createRequestForPaymentHandoffQuery`), plus `&paymentMethod=` and `&assistantRequest=`. The form copies the document's vendor, lines, currency and rate, and does not restore the Add-page draft.
+- The Disbursement Type of each copied line, the Project and the Responsibility Center are completed in the form.
 - The chat tells the user to save and submit the request; once it is approved, the CV or DV source step can pay it.
 
 **Payment: CV or DV from a Request for Payment (process assist)**
@@ -299,7 +305,7 @@ The menu lists "Prepare PR / PO / APV / DV / PJ / CV / CA / RFP / JV / CR / CA S
 
 ## Cash Advance Settlement: Exact, Return Fund, Reimbursement
 
-- The menu item is "Cash Advance Settlement (Exact / Return Fund / Reimbursement)". It lists posted (open) Cash Advances (`fetchCashAdvanceList` with `status: "POSTED"`).
+- The menu item is "Cash Advance Settlement". It lists posted (open) Cash Advances (`fetchCashAdvanceList` with `status: "POSTED"`).
 - Choosing one reads the server settlement summary (`fetchCashAdvanceSettlement`, always fresh) and `describeCashAdvanceSettlement` (`CashAdvanceAssistantSettlementData.ts`) explains where it stands and offers the next step. It uses `getCashAdvanceSettlementActionState`, the same rules and links as the Cash Advance page:
   - Not released: release through a CV or DV (`?sourceCaNo=`), per the CV/DV create permissions.
   - Release pending, or a posted DV with checks not released: says what to finish first.

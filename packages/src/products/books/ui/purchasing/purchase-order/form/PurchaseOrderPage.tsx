@@ -43,6 +43,13 @@ import {
 import { getDisbursementVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/disbursement-voucher/DisbursementVoucherConstants";
 import { getCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
 import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-voucher/useCashVoucher";
+import { createRequestForPaymentHandoffQuery } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentSourceData";
+import { useLinkedRequestForPayment } from "@gr8books/frontend/products/books/hooks/cash-disbursements/request-for-payment/useLinkedRequestForPayment";
+import {
+  getRequestForPaymentViewLink,
+  RequestForPaymentAddLink,
+  RequestForPaymentModuleCode,
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
 import { PurchaseRequestHref } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
 import {
   PurchaseJournalHref,
@@ -108,6 +115,9 @@ function PurchaseOrderActionPageInner() {
         (referenceMatches(voucher.voucherReferenceNo, linkedApvNo) ||
           referenceMatches(voucher.invoiceReferenceNo, linkedApvNo)),
     );
+  // Once an APV exists the request is made from it, so follow the APV's request; otherwise the order's own.
+  const linkedRequest = useLinkedRequestForPayment(linkedApvId ? "APV" : "PO", linkedApvId || workflowPurchaseOrderId);
+  const linkedRequestForPayment = linkedRequest.record;
   function getApvAddHref(orderId: string) {
     const query = new URLSearchParams({ sourcePurchaseOrderId: orderId, sourcePurchaseOrderNo: page.values.transNo });
     const purchaseRequestId = page.existingOrder?.purchaseRequestId ?? page.sourcePurchaseRequestId;
@@ -121,6 +131,9 @@ function PurchaseOrderActionPageInner() {
     if (purchaseRequestId) query.set("sourcePurchaseRequestId", purchaseRequestId);
     if (page.values.prNo) query.set("sourcePurchaseRequestNo", page.values.prNo);
     return `${PurchaseJournalHref}/add?${query.toString()}`;
+  }
+  function getRequestForPaymentAddHref(orderId: string) {
+    return `${RequestForPaymentAddLink}?${createRequestForPaymentHandoffQuery("PO", orderId, page.values.transNo)}`;
   }
   function pushTrackerHref(href: string) {
     const target = new URL(href, window.location.origin);
@@ -136,25 +149,31 @@ function PurchaseOrderActionPageInner() {
     router.push(`${target.pathname}${target.search}`);
   }
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
-    if (step.code === "NEXT" || step.code === "PAY") return;
-    if (step.code === PurchaseJournalModuleCode) {
+    if (step.code === "NEXT" || (step.code === "PAY" && !step.href)) return;
+    if (!linkedDvId && !linkedCv && linkedRequest.openStep(step)) return;
+    if (step.code === RequestForPaymentModuleCode && linkedApvId) {
+      // The APV owns the hand-off to its Request for Payment.
+      pushTrackerHref(`${AccountsPayableVoucherHref}/view/${linkedApvId}`);
+      return;
+    }
+    if (step.code === PurchaseJournalModuleCode || step.code === RequestForPaymentModuleCode) {
       const orderId = page.isReadonly || page.values.status === "For Approval"
         ? workflowPurchaseOrderId
         : await page.handleSubmit(false);
       if (!orderId) return;
-      const purchaseJournalHref = getPurchaseJournalAddHref(orderId);
+      const nextDocumentHref = step.code === RequestForPaymentModuleCode ? getRequestForPaymentAddHref(orderId) : getPurchaseJournalAddHref(orderId);
       if (page.values.status !== "Closed") {
         showApprovalRequiredToast({
           moduleCode: "PO",
           moduleLabel: "Purchase Order",
           documentNo: page.values.transNo,
           referenceId: orderId,
-          returnTo: purchaseJournalHref,
+          returnTo: nextDocumentHref,
           navigate: router.push,
         });
         return;
       }
-      router.push(purchaseJournalHref);
+      router.push(nextDocumentHref);
       return;
     }
     if ((step.code === AccountsPayableVoucherModuleCode || step.code === "DV" || step.code === "CV") && page.values.status !== "Closed") {
@@ -306,8 +325,17 @@ function PurchaseOrderActionPageInner() {
       });
     }
 
+    if (linkedRequestForPayment) {
+      rows.push({
+        moduleRefNo: linkedRequestForPayment.transactionNo,
+        sourceModule: "Request for Payment",
+        referenceDate: formatPurchaseOrderDisplayDate(linkedRequestForPayment.documentDate),
+        onView: () => router.push(getRequestForPaymentViewLink(linkedRequestForPayment.id)),
+      });
+    }
+
     return rows;
-  }, [linkedApv, linkedDv, page.purchaseRequests, page.values.items, page.values.prNo, router]);
+  }, [linkedRequestForPayment, linkedApv, linkedDv, page.purchaseRequests, page.values.items, page.values.prNo, router]);
   const approvalHistoryQuery = usePurchaseOrderApprovalHistory(page.existingOrder?.id, page.mode !== "add");
   const approvalHistory = useMemo(
     () => buildPurchaseOrderApprovalTimeline({
@@ -363,30 +391,41 @@ function PurchaseOrderActionPageInner() {
                   documentNo: linkedApvNo || undefined,
                   href: `${AccountsPayableVoucherHref}/view/${linkedApvId}`,
                 },
-                linkedDvId
-                  ? {
-                      code: "DV",
-                      label: "Disbursement Voucher",
-                      documentNo: linkedDvNo || undefined,
-                      href: getDisbursementVoucherViewLink(linkedDvId),
-                    }
-                  : linkedCv
-                    ? {
-                        code: "CV",
-                        label: "Cash Voucher",
-                        documentNo: linkedCv.voucherNo,
-                        href: getCashVoucherViewLink(linkedCv.id),
-                      }
-                    : {
-                        code: "PAY",
-                        label: "Payment",
-                        documentNo: "Choose voucher",
-                        choices: [
-                          { code: "DV", label: "Disbursement Voucher" },
-                          { code: "CV", label: "Cash Voucher" },
-                        ],
+                ...(linkedDvId
+                  ? [
+                      {
+                        code: "DV",
+                        label: "Disbursement Voucher",
+                        documentNo: linkedDvNo || undefined,
+                        href: getDisbursementVoucherViewLink(linkedDvId),
                       },
+                    ]
+                  : linkedCv
+                    ? [
+                        {
+                          code: "CV",
+                          label: "Cash Voucher",
+                          documentNo: linkedCv.voucherNo,
+                          href: getCashVoucherViewLink(linkedCv.id),
+                        },
+                      ]
+                    : linkedRequest.steps.length
+                      ? linkedRequest.steps
+                      : [
+                          {
+                            code: "PAY",
+                            label: "Next step",
+                            documentNo: "Choose document",
+                            choices: [
+                              { code: RequestForPaymentModuleCode, label: "Request for Payment" },
+                              { code: "DV", label: "Disbursement Voucher" },
+                              { code: "CV", label: "Cash Voucher" },
+                            ],
+                          },
+                        ]),
               ]
+            : linkedRequest.steps.length
+            ? linkedRequest.steps
             : [
                 {
                   code: "NEXT",
@@ -402,6 +441,11 @@ function PurchaseOrderActionPageInner() {
                       code: PurchaseJournalModuleCode,
                       label: "Purchase Journal",
                       href: workflowPurchaseOrderId ? getPurchaseJournalAddHref(workflowPurchaseOrderId) : undefined,
+                    },
+                    {
+                      code: RequestForPaymentModuleCode,
+                      label: "Request for Payment",
+                      href: workflowPurchaseOrderId ? getRequestForPaymentAddHref(workflowPurchaseOrderId) : undefined,
                     },
                   ],
                 },

@@ -29,6 +29,8 @@ MainLayout
 
 Decision 2026-11-23 (supersedes the earlier sticky-header guidance in this document): the title header and the process flow tracker are not sticky. They scroll with the page, following the Purchase Request layout. A `grid gap-5` page holds the `ModuleHeader` panel, then `ModuleTransactionTracker`, then the form. While loading, pages show `TransactionActionPageSkeleton` (or their module skeleton), and process trackers keep their step frame instead of loading text. Use one page scroll; a dense grid may scroll horizontally within its own region.
 
+Decision 2026-12-15: the process flow tracker hides blank steps. It shows the linked source documents, the current document, and then every step up to the last linked document plus the next one. A document opened on its own shows only itself and its next step, for example `APV > Choose document`. The rule lives in `packages/src/products/books/data/transaction-screen/ModuleTransactionTrackerData.ts`. The Cash Advance process tracker filters its own stages and opts out with `showAllSteps`. The Purchase Request starts the purchasing flow, so it also opts out and always shows `PR > PO > APV > Choose document`.
+
 ## Form header
 
 Use the existing `ModuleHeader` for the title, description, and action slot. Extend or wrap it for the shared transaction form behavior and responsive presentation.

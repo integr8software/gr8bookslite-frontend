@@ -21,6 +21,8 @@ import {
   type ModuleDataEntryColumn,
   type ModuleDataEntryColumnOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { mergeSalesQuotationImportedItems } from "@gr8books/frontend/products/books/data/sales/sales-quotation/SalesQuotationImportData";
+import { SalesQuotationImportPanel } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationImportPanel";
 
 const DefaultVisibleSalesOrderColumnIds = [
   "itemCode",
@@ -233,9 +235,10 @@ export function SalesOrderEntrySection({
   return (
     <>
       <ModuleDataEntry
+        disableClipboardShortcuts
         columns={visibleColumns}
         columnOptions={columnOptions}
-        description=""
+        headerActions={!isQuotationLinked ? <SalesQuotationImportPanel documentName="Sales Order" isReadonly={isReadonly} discountReadonly={!canEditDiscount} itemOptions={itemOptions} discountOptions={discountOptions} onImport={(imported) => onRowsChange(mergeSalesQuotationImportedItems(rows, imported))} /> : undefined}
         emptyRowLabel="sales order line"
         error={error}
         exportOptions={[
@@ -266,7 +269,6 @@ export function SalesOrderEntrySection({
         onClearRows={isQuotationLinked || [...deliveredQuantities.values()].some((quantity) => quantity > 0) ? undefined : clearRows}
         onDuplicateRow={isQuotationLinked ? undefined : duplicateRow}
         onFitColumnWidth={() => undefined}
-        onImport={() => undefined}
         onInsertRow={isQuotationLinked ? undefined : insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}

@@ -13,7 +13,7 @@ export function ServicesAccountingSetupTab({
 }: ServicesAccountingSetupTabProps) {
   const selectedAccount = accountOptions.find((account) => account.id === values.accountCoaId);
   const displayedAccountCode =
-    selectedAccount?.accountNumber ?? (selectedService?.accountCoaId === values.accountCoaId ? selectedService.accountCode : "");
+    selectedAccount?.accountNumber ?? (selectedService && selectedService.accountCoaId === values.accountCoaId ? selectedService.accountCode : "");
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -25,7 +25,7 @@ export function ServicesAccountingSetupTab({
           emptyMessage="No active accounts found."
           placeholder="Select Account Title"
           searchPlaceholder="Search account title or code"
-          value={values.accountCoaId}
+          value={values.accountCoaId ?? ""}
           valueField="id"
           onChange={onAccountChange}
         />

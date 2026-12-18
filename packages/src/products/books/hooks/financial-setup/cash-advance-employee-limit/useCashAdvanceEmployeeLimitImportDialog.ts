@@ -30,6 +30,15 @@ export function useCashAdvanceEmployeeLimitImportDialog({
   const validRows = previewRows.filter((row): row is typeof row & { value: EmployeeLimitImport } => Boolean(row.value) && !row.error);
   const canImport = validRows.length > 0 && validRows.length === previewRows.length;
 
+  function updatePreviewCell(rowIndex: number, columnIndex: number, value: string) {
+    if (isImporting) return;
+    const next = dataRows.map((row) => [...row]);
+    if (!next[rowIndex]) return;
+    next[rowIndex][columnIndex] = value;
+    const csvCell = (cell: string) => `"${cell.replaceAll('"', '""')}"`;
+    setText([CashAdvanceEmployeeLimitImportHeaders, ...next].map((row) => row.map(csvCell).join(",")).join("\n"));
+  }
+
   async function handleFileUpload(file: File | undefined) {
     if (!file || isImporting) return;
     setIsParsing(true);
@@ -65,6 +74,7 @@ export function useCashAdvanceEmployeeLimitImportDialog({
     error,
     previewRows,
     validRows,
+    updatePreviewCell,
     canImport,
     handleFileUpload,
     handleImport,

@@ -1,3 +1,4 @@
+import { ExcelWorkbookAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { Lock, Plus, Sparkles, Trash2, Upload } from "lucide-react";
@@ -135,7 +136,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
 
   return (
     <div className={AccountingSetupCardClassName}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">{StandardRecordGroupLabels[group]}</h2>
         <SetupHelp title={StandardRecordGroupLabels[group]}>
           {StandardRecordGroupHints[group]} {ownSuggestions ? "Rows are suggested from your chart; check each one." : ""} Nothing is saved until Finish.
@@ -167,7 +168,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       ) : (
         <>
           {/* One toolbar for the whole list: search, filter, selection and list actions. */}
-          <div className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
+          <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
             <input
               type="search"
               aria-label={`Search ${StandardRecordGroupLabels[group]}`}
@@ -198,7 +199,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
                   {wizard.busy === "records" ? "Reading your list..." : "Upload your list"}
                   <input
                     type="file"
-                    accept=".xlsx"
+                    accept={ExcelWorkbookAcceptedFileExtensions}
                     className="sr-only"
                     disabled={Boolean(wizard.busy)}
                     onChange={(event) => {
@@ -220,7 +221,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
           {loading && rows.length === 0 ? (
             <p className="mt-4 text-sm text-black/70">{ownSuggestions ? "Getting suggestions from your chart..." : "Loading default records..."}</p>
           ) : (
-            <div className="mt-2 overflow-x-auto">
+            <div data-spotlight-id="accounting-setup-step-table" className="mt-2 overflow-x-auto">
               <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-sm">
                 <colgroup>
                   {showChoice && <col style={{ width: "2.75rem" }} />}

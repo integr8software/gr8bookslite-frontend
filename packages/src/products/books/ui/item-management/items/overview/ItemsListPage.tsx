@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import Link from "next/link";
 import { CheckCircle2, CirclePause, Layers, Package, Plus } from "lucide-react";
 import { useState } from "react";
@@ -166,6 +168,7 @@ export function ItemsListPage() {
         />
       </>
 
+      <ModuleImportHistory moduleKey="items" />
       <ItemImportDialog isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} items={page.items} canImport={!page.isLoading} />
       <AppDialog
         isOpen={Boolean(page.pendingStatusItem)}

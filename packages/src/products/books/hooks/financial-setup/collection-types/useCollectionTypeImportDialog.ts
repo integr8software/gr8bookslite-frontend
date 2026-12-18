@@ -1,11 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { CollectionTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/collection-types/CollectionTypeQueryKeys";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
   CollectionTypeImportBatchSize,
   CollectionTypeImportDefaultColumnWidths,
   CollectionTypeImportFieldOrder,
+  CollectionTypeImportColumnHeaders,
   CollectionTypeImportPreviewPageSize,
 } from "@gr8books/frontend/products/books/constants/financial-setup/collection-types/CollectionTypeConstants";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
@@ -31,16 +36,20 @@ import type {
   CollectionTypeImportPreviewRow,
   CollectionTypeImportProgress,
 } from "@gr8books/frontend/products/books/types/financial-setup/collection-types/CollectionTypeTypes";
-import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { fetchCollectionTypeAccountOptions } from "@gr8books/frontend/products/books/services/financial-setup/collection-types/CollectionTypeApi";
 
 export function useCollectionTypeImportDialog({
   existingCollectionTypes,
+  isOpen,
   onClose,
   onImportCollectionTypes,
-}: Pick<CollectionTypeImportDialogProps, "existingCollectionTypes" | "onClose" | "onImportCollectionTypes">) {
+}: Pick<CollectionTypeImportDialogProps, "existingCollectionTypes" | "isOpen" | "onClose" | "onImportCollectionTypes">) {
+  const accountsQuery = useQuery({ queryKey: CollectionTypeQueryKeys.accountOptions(), queryFn: () => fetchCollectionTypeAccountOptions("collection"), enabled: isOpen });
+  const accountOptions = accountsQuery.data ?? [];
+  const audit = useModuleImportAudit("collection-type");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [previewRows, setPreviewRows] = useState<CollectionTypeImportPreviewRow[]>([]);
@@ -52,10 +61,9 @@ export function useCollectionTypeImportDialog({
   const [importMode, setImportMode] = useState<CollectionTypeImportMode>("all-rows");
   const [columnWidths, setColumnWidths] = useState<CollectionTypeImportColumnWidths>(CollectionTypeImportDefaultColumnWidths);
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set());
-  const postingAccountsQuery = usePostingAccountLookup();
   const validatedRows = useMemo(
-    () => validateCollectionTypeImportRows(previewRows, existingCollectionTypes, postingAccountsQuery.data ?? []),
-    [existingCollectionTypes, postingAccountsQuery.data, previewRows],
+    () => validateCollectionTypeImportRows(previewRows, existingCollectionTypes, accountOptions, accountsQuery.isSuccess),
+    [existingCollectionTypes, previewRows, accountOptions, accountsQuery.isSuccess],
   );
   const displayedRows = useMemo(
     () => validatedRows.map((row) => (pristineManualRowIds.has(row.id) ? { ...row, cellErrors: {}, rowErrors: [] } : row)),
@@ -71,12 +79,14 @@ export function useCollectionTypeImportDialog({
     (safePreviewPage - 1) * CollectionTypeImportPreviewPageSize,
     safePreviewPage * CollectionTypeImportPreviewPageSize,
   );
-  const isBusy = Boolean(progress) || isParsing;
+  const isBusy = Boolean(progress) || isParsing || accountsQuery.isLoading;
   const canImportAllRows = validatedRows.length > 0 && !isBusy;
   const canImportAllValid = validRows.length > 0 && !isBusy;
   const canImportSelectedValid = validSelectedRows.length > 0 && !isBusy;
+  const previewColumns = useModuleImportPreviewColumns(CollectionTypeImportColumnHeaders, [CollectionTypeImportFieldOrder[0]]);
+  const previewFields = previewColumns.columns.map((column) => column.id);
   const importTableWidth =
-    ModuleImportFixedColumnsWidth + CollectionTypeImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
+    ModuleImportFixedColumnsWidth + previewFields.reduce((total, field) => total + columnWidths[field], 0);
 
   function updateColumnWidth(field: CollectionTypeImportColumnId, width: number) {
     setColumnWidths((current) => ({ ...current, [field]: width }));
@@ -119,7 +129,7 @@ export function useCollectionTypeImportDialog({
     );
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) return;
     const sizeError = validateCollectionTypeImportFileSize(file);
 
@@ -134,6 +144,7 @@ export function useCollectionTypeImportDialog({
       const rows = parseCollectionTypeImportText(text, getNextCollectionTypeImportRowNumber(previewRows));
       if (rows.length === 0) throw new Error("No collection type rows were found.");
       appendRows(rows);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported collection types."));
     } finally {
@@ -152,6 +163,11 @@ export function useCollectionTypeImportDialog({
   }
 
   function updatePreviewCell(rowId: string, field: CollectionTypeImportColumnId, value: string) {
+    const normalized = normalizeImportedCollectionTypeCellValue(field, value);
+    const titleMatches = field === "accountTitle" ? accountOptions.filter((option) => option.accountName.trim().toLowerCase() === normalized.trim().toLowerCase()) : [];
+    const account = field === "accountCode"
+      ? accountOptions.find((option) => option.accountNumber.trim().toLowerCase() === normalized.trim().toLowerCase())
+      : field === "accountTitle" && titleMatches.length === 1 ? titleMatches[0] : undefined;
     setPristineManualRowIds((current) => {
       if (!current.has(rowId)) return current;
       const next = new Set(current);
@@ -165,7 +181,8 @@ export function useCollectionTypeImportDialog({
               ...row,
               collectionType: {
                 ...row.collectionType,
-                [field]: normalizeImportedCollectionTypeCellValue(field, value) as never,
+                [field]: normalized as never,
+                ...(account && row.collectionType.type === "COLLECTION" ? { accountCode: account.accountNumber, accountTitle: account.accountName, revenueCoaId: account.id, accountSetupMode: "Existing" as const } : field === "accountCode" || field === "accountTitle" ? { [field === "accountCode" ? "accountTitle" : "accountCode"]: "", revenueCoaId: "" } : {}),
               },
             }
           : row,
@@ -178,7 +195,7 @@ export function useCollectionTypeImportDialog({
     const pastedRows = parseImportTabularRows(text).filter((row) => row.some((cell) => cell.trim() !== ""));
 
     if (pastedRows.length === 0) return;
-    const startColumnIndex = CollectionTypeImportFieldOrder.indexOf(field);
+    const startColumnIndex = previewFields.indexOf(field);
 
     if (pastedRows.length === 1 && pastedRows[0]?.length === 1) {
       updatePreviewCell(rowId, field, pastedRows[0]?.[0] ?? "");
@@ -197,7 +214,7 @@ export function useCollectionTypeImportDialog({
         const nextCollectionType = { ...targetRow.collectionType };
 
         pastedRow.forEach((cellValue, cellIndex) => {
-          const targetField = CollectionTypeImportFieldOrder[startColumnIndex + cellIndex];
+          const targetField = previewFields[startColumnIndex + cellIndex];
           if (!targetField) return;
           nextCollectionType[targetField] = normalizeImportedCollectionTypeCellValue(targetField, cellValue) as never;
         });
@@ -292,11 +309,22 @@ export function useCollectionTypeImportDialog({
     const importedRowIds = new Set(rowsToImport.map((row) => row.id));
     setProgress({ imported: 0, total: rowsToImport.length });
     setImportError(null);
+    let importedCount = 0;
+    let failureReason: string | undefined;
 
     try {
       for (let index = 0; index < rowsToImport.length; index += CollectionTypeImportBatchSize) {
         const batch = rowsToImport.slice(index, index + CollectionTypeImportBatchSize);
-        await onImportCollectionTypes(batch.map((row) => row.collectionType));
+        await onImportCollectionTypes(batch.map((row) => ({
+          type: row.collectionType.type,
+          collectionTypeName: row.collectionType.collectionTypeName,
+          description: row.collectionType.description,
+          status: row.collectionType.status,
+          accountSetupMode: row.collectionType.accountSetupMode,
+          revenueCoaId: row.collectionType.revenueCoaId,
+          expenseParentCoaId: row.collectionType.expenseParentCoaId,
+        })));
+        importedCount += batch.length;
         setProgress({
           imported: Math.min(index + batch.length, rowsToImport.length),
           total: rowsToImport.length,
@@ -304,7 +332,7 @@ export function useCollectionTypeImportDialog({
         await waitForNextCollectionTypeImportBatch();
       }
 
-      toast.success(`${rowsToImport.length} default ${rowsToImport.length === 1 ? "account" : "accounts"} imported.`);
+      toast.success(`${rowsToImport.length} collection ${rowsToImport.length === 1 ? "type" : "types"} imported.`);
       const nextRows = renumberCollectionTypeImportRows(previewRows.filter((row) => !importedRowIds.has(row.id)));
       setPreviewRows(nextRows);
       setSelectedRowIds(new Set());
@@ -312,14 +340,19 @@ export function useCollectionTypeImportDialog({
       setImportMode("all-rows");
       if (nextRows.length === 0) onClose();
     } catch (error) {
-      setImportError(getApiErrorMessage(error, "Collection types could not be imported."));
+      failureReason = getApiErrorMessage(error, "Collection types could not be imported.");
+      setImportError(failureReason);
       releaseLock();
     } finally {
+      await audit.record({ mode, rows: rowsToImport, importedCount, failureReason });
       setProgress(null);
+      releaseLock();
     }
   }
 
   return {
+    accountOptions,
+    accountOptionsError: accountsQuery.isError ? "Could not load Chart of Accounts suggestions." : null,
     addBlankRow,
     canImportAllRows,
     canImportAllValid,
@@ -331,6 +364,8 @@ export function useCollectionTypeImportDialog({
     importError,
     importMode,
     importTableWidth,
+    previewColumns,
+    previewFields,
     invalidRows,
     isImportMenuOpen,
     isParsing,

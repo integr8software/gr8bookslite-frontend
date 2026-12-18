@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { useCollectionTypeListPage } from "@gr8books/frontend/products/books/hooks/financial-setup/collection-types/useCollectionTypeListPage";
 import { useMaintenanceAddDrawerSpotlight } from "@gr8books/frontend/products/books/hooks/useMaintenanceAddDrawerSpotlight";
@@ -58,6 +60,7 @@ export function CollectionTypeListPage() {
         onClose={closeDrawer}
         collectionType={drawerState?.collectionType}
       />
+      <ModuleImportHistory moduleKey="collection-type" />
       {page.permissions.canImport ? (
         <CollectionTypeImportDialog
           existingCollectionTypes={page.collectionTypes}

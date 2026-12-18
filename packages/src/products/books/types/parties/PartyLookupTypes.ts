@@ -23,6 +23,7 @@ export type PartyLookupOption = AppAdvancedDropdownOption & {
   termName?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
+  defaultTaxTreatment?: "Gross Up" | "Inclusive" | "None";
   defaultPurchaseFwtTaxSourceKey?: string;
   defaultPurchaseWvatTaxSourceKey?: string;
   defaultSalesOutputVatTaxSourceKey?: string;

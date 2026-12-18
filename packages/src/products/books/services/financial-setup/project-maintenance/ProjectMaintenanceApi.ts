@@ -17,6 +17,7 @@ import type {
   ProjectMaintenanceListResult,
   ProjectMaintenanceLookupOption,
   ProjectMaintenanceStatus,
+  ProjectImportColumnId,
 } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 
 export async function fetchProjects(): Promise<ProjectMaintenanceListResult> {
@@ -53,6 +54,14 @@ export async function fetchNextProjectCode(): Promise<string> {
   const response = await ApiClient.get<{ projectCode: string }>("/financial-setup/project-maintenance/next-code");
 
   return response.data.projectCode;
+}
+
+export async function analyzeProjectImportHeaders(headers: string[]): Promise<{ assistance: "ai" | "rules"; mapping: (ProjectImportColumnId | null)[] }> {
+  const response = await ApiClient.post<{ assistance: "ai" | "rules"; mapping: (ProjectImportColumnId | null)[] }>(
+    "/maintenance/project-maintenance/import/analyze",
+    { headers },
+  );
+  return response.data;
 }
 
 export async function createProject(values: ProjectMaintenanceFormValues): Promise<ProjectMaintenance> {

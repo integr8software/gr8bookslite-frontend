@@ -38,6 +38,8 @@ import {
   PurchasingAccountingProtectedColumnIds,
 } from "@gr8books/frontend/products/books/ui/purchasing/shared/PurchasingAccountingEntryColumns";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
+import { mergePurchaseRequestImportedItems } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestImportData";
+import { PurchaseRequestImportPanel } from "@gr8books/frontend/products/books/ui/purchasing/purchase-request/entries/PurchaseRequestImportPanel";
 
 type PurchaseRequestEntrySectionProps = {
   tab?: PurchasingEntryTab;
@@ -238,17 +240,19 @@ export function PurchaseRequestEntrySection({
   return (
     <section className="grid gap-3">
       <ModuleDataEntry
+        disableClipboardShortcuts
         isSquare
         isRowNumberColumnFixed
         stickySummaryRow
         columns={visibleColumns}
         columnOptions={columnOptions}
-        description=""
+        description="Paste spreadsheet rows or upload a CSV/TSV file to import details, or enter rows directly."
         emptyRowLabel="purchase request row"
         error={error}
         exportOptions={[...EntryExportOptions]}
         isDraggable
         isReadonly={isReadonly}
+        headerActions={<PurchaseRequestImportPanel isReadonly={isReadonly} purchaseType={purchaseType} itemOptions={itemDescriptionOptions} serviceOptions={serviceDescriptionOptions} responsibilityCenters={responsibilityCenters} defaultResponsibilityCenter={defaultResponsibilityCenter} onImport={(imported) => onRowsChange(mergePurchaseRequestImportedItems(rows, imported))} />}
         rows={rows}
         summaryCells={{ cost: formatPurchaseRequestCurrency(totalCost) }}
         summaryRowHeader="Totals"
@@ -258,7 +262,6 @@ export function PurchaseRequestEntrySection({
         onClearRows={clearRows}
         onDuplicateRow={duplicateRow}
         onFitColumnWidth={() => undefined}
-        onImport={() => undefined}
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}

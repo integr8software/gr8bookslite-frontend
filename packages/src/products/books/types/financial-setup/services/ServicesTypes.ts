@@ -1,6 +1,8 @@
 import type { ChangeEventHandler } from "react";
 import type { Row, Table } from "@tanstack/react-table";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
+import type { AccountLevel } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
+import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
 export type ServicesStatus = "Active" | "Inactive";
 export type ServicesAccountSetupMode = "Auto" | "Existing";
@@ -13,9 +15,12 @@ export type Services = {
   description: string;
   status: ServicesStatus;
   accountSetupMode: ServicesAccountSetupMode;
+  revenueCoaId: string;
   accountCoaId: string;
   accountCode: string;
   accountTitle: string;
+  revenueAccountCode: string;
+  revenueAccountTitle: string;
   isGeneratedRevenueAccount: boolean;
   createdBy?: string | null;
   createdAt?: string;
@@ -32,7 +37,10 @@ export type ServicesFormValues = {
   serviceType: ServicesServiceType;
   description: string;
   status: ServicesStatus;
-  accountCoaId: string;
+  accountSetupMode: ServicesAccountSetupMode;
+  revenueCoaId: string;
+  accountCoaId?: string;
+  expenseParentCoaId?: string;
 };
 
 export type ServicesFormErrors = Partial<Record<keyof ServicesFormValues, string>>;
@@ -57,8 +65,8 @@ export type ServicesTableColumnKey =
   | "serviceName"
   | "serviceType"
   | "description"
-  | "accountCode"
-  | "accountTitle"
+  | "revenueAccountCode"
+  | "revenueAccountTitle"
   | "status"
   | "createdBy"
   | "createdAt"
@@ -168,10 +176,7 @@ export type ServicesCellContentProps = {
   onViewService: (service: Services) => void;
 };
 
-export type ServicesImportColumnId = "serviceName" | "serviceType" | "description" | "accountCode";
-
-/** An import row names its account by code; validation resolves it to accountCoaId. */
-export type ServicesImportValues = ServicesFormValues & { accountCode: string };
+export type ServicesImportColumnId = "serviceName" | "serviceType" | "description" | "accountCode" | "accountTitle" | "status";
 
 export type ServicesImportColumnHeader = {
   className: string;
@@ -189,7 +194,7 @@ export type ServicesImportPreviewRow = {
   id: string;
   rowErrors: string[];
   rowNumber: number;
-  service: ServicesImportValues;
+  service: ServicesFormValues & { accountCode: string; accountTitle: string };
 };
 
 export type ServicesImportProgress = {

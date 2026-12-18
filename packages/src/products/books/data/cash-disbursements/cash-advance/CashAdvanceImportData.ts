@@ -1,3 +1,5 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { CashAdvanceQuickEntryImportColumns } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-advance/CashAdvanceImportConstants";
 import type {
   CashAdvanceQuickEntryImportColumnId,
@@ -29,7 +31,7 @@ export function parseCashAdvanceImportRows(rows: string[][]): CashAdvanceImportR
 
 export async function readCashAdvanceImportFile(file: File): Promise<CashAdvanceImportRecord[]> {
   if (file.size > AppMaxFileUploadSizeBytes) throw new Error(`Upload a file smaller than ${AppMaxFileUploadSizeLabel}.`);
-  if (/\.xlsx$/i.test(file.name)) {
+  if (isExcelWorkbookFileName(file.name)) {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     await workbook.xlsx.load(await file.arrayBuffer());
@@ -46,7 +48,7 @@ export async function readCashAdvanceImportFile(file: File): Promise<CashAdvance
     });
     return parseCashAdvanceImportRows(rows);
   }
-  if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error("Upload an .xlsx, .csv, .tsv, or .txt file.");
+  if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error(ModuleImportUnsupportedFileMessage);
   return parseCashAdvanceImportRows(parseClipboardRows((await file.text()).replace(/^﻿/, "")));
 }
 

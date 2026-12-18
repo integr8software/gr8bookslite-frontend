@@ -1,3 +1,4 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
   BIRAtcSourceUrl,
   PartyClassificationOptions,
@@ -23,6 +24,7 @@ import {
   normalizePartyTypesForClassification,
 } from "@gr8books/frontend/products/books/data/parties/PartiesAddressData";
 import type { PartyAddressRole } from "@gr8books/frontend/products/books/data/parties/PartiesAddressData";
+import { getPartyImportEntityDefault } from "@gr8books/frontend/products/books/data/parties/PartyImportEntityDefault";
 import type {
   PartyAccountingAccountField,
   PartyAccountingAccountOption,
@@ -41,7 +43,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
@@ -635,8 +637,9 @@ export async function downloadPartyImportTemplate(fields?: PartyImportColumnId[]
     const worksheet = workbook.addWorksheet("Parties");
 
     worksheet.addRow(headers);
-    for (let rowNumber = 2; rowNumber <= 101; rowNumber += 1) {
-      worksheet.getCell(`B${rowNumber}`).dataValidation = {
+    const classificationColumn = headers.indexOf("Classification") + 1;
+    for (let rowNumber = 2; classificationColumn > 0 && rowNumber <= 101; rowNumber += 1) {
+      worksheet.getRow(rowNumber).getCell(classificationColumn).dataValidation = {
         allowBlank: false,
         formulae: [`"${PartyClassificationOptions.join(",")}"`],
         showErrorMessage: true,
@@ -674,7 +677,7 @@ function createPartyImportTemplateCsv(headers = PartyImportTemplateHeaders) {
 export async function readPartyImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const rows = await readPartyImportXlsxRows(await file.arrayBuffer());
 
     return formatPartyImportRowsAsText(rows);
@@ -684,7 +687,7 @@ export async function readPartyImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 async function readPartyImportXlsxRows(buffer: ArrayBuffer) {
@@ -748,10 +751,10 @@ function createPartyImportPreviewRow(
   );
   const partyTypes = normalizeImportedPartyTypes(getImportedPartyValue(row, indexes.partyTypes));
   const normalizedPartyTypes = normalizePartyTypesForClassification(partyTypes, classification);
-  const partyEntityType = normalizeImportedPartyEntityType(
-    getImportedPartyValue(row, indexes.partyEntityType),
-    classification,
-  );
+  const importedEntityType = getImportedPartyValue(row, indexes.partyEntityType);
+  const partyEntityType = importedEntityType.trim()
+    ? normalizeImportedPartyEntityType(importedEntityType, classification)
+    : getPartyImportEntityDefault(classification, normalizedPartyTypes);
   const accountingAccounts = applyPartyDefaultAccountingAccounts(
     {
       customerAdvanceAccount: getImportedPartyValue(row, indexes.customerAdvanceAccount),
@@ -911,12 +914,11 @@ export function validatePartyImportRows(
     allowBlankAddress?: boolean;
     defaultEmployeePayableAccount?: string;
     deferEmployeePayable?: boolean;
+    fieldMode?: "basic" | "details";
   } = {},
 ) {
-  // No account lists yet (still loading or no Default Accounts): skip the check rather than flag every account.
   const accountOptions = options.accountOptions && Object.values(options.accountOptions).some((list) => list.length > 0) ? options.accountOptions : null;
   const importedCodeCounts = new Map<string, number>();
-  // Codes per name, so a duplicate row can name the other rows (decision 2026-12-16: both stay invalid, with a clear fix).
   const importedNameCodes = new Map<string, string[]>();
 
   rows.forEach((row) => {
@@ -1071,7 +1073,6 @@ export function validatePartyImportRows(
       ];
     }
 
-    // The backend requires it for employees (a Disbursement Type). Accounting Setup defers it: Finish assigns the default.
     if (
       row.party.partyTypes.includes("Employee") &&
       !row.party.employeePayableAccount.trim() &&
@@ -1081,7 +1082,6 @@ export function validatePartyImportRows(
       cellErrors.employeePayableAccount = ["Default Employee Payable Account is required. Add an Employee Payable disbursement type, or enter one here."];
     }
 
-    // A named account must exist; blank uses the Default Account (decision 2026-12-16).
     if (accountOptions) {
       getPartyImportAccountFields(row.party.partyTypes).forEach((field) => {
         if (row.party[field].trim() && !findPartyImportAccountOption(row.party[field], accountOptions[field])) {
@@ -1090,7 +1090,9 @@ export function validatePartyImportRows(
       });
     }
 
-    validateImportedPartyAddresses(row.party, cellErrors, cellWarnings, options.allowBlankAddress);
+    if ((options.fieldMode ?? "details") === "details") {
+      validateImportedPartyAddresses(row.party, cellErrors, cellWarnings, options.allowBlankAddress);
+    }
 
     return { ...row, cellErrors, cellWarnings, rowErrors };
   });
@@ -1103,7 +1105,6 @@ export function partyImportRowHasErrors(row: PartyImportPreviewRow) {
   );
 }
 
-/** Account fields a party keeps for its types; the backend clears the others. */
 export function getPartyImportAccountFields(partyTypes: PartyType[]): PartyAccountingAccountField[] {
   return [
     ...(partyTypes.includes("Customer") ? (["defaultReceivableAccount", "customerAdvanceAccount"] as const) : []),
@@ -1112,7 +1113,6 @@ export function getPartyImportAccountFields(partyTypes: PartyType[]): PartyAccou
   ];
 }
 
-/** Matches an imported account cell by id, number, name or "number - name", ignoring case and punctuation. */
 export function findPartyImportAccountOption(value: string, options: PartyAccountingAccountOption[]) {
   const normalizedValue = normalizeAccountLookupValue(value);
 
@@ -1157,14 +1157,16 @@ function validateImportedPartyAddresses(
         "Address line 1 is blank. You can complete it after import.",
       ];
     }
+    const missing = allowBlankAddress ? cellWarnings : cellErrors;
+    const suffix = allowBlankAddress ? " Not matched to the address list; you can complete it after import." : "";
     if (!address.barangay.trim()) {
-      cellErrors[fieldMap.barangay] = ["Barangay is required."];
+      missing[fieldMap.barangay] = [`Barangay is required.${suffix}`];
     }
     if (!address.cityMunicipality.trim()) {
-      cellErrors[fieldMap.cityMunicipality] = ["City/Municipality is required."];
+      missing[fieldMap.cityMunicipality] = [`City/Municipality is required.${suffix}`];
     }
     if (!address.province.trim()) {
-      cellErrors[fieldMap.province] = ["Province is required."];
+      missing[fieldMap.province] = [`Province is required.${suffix}`];
     }
   });
 }
@@ -1724,7 +1726,6 @@ export function normalizeImportedPartyClassification(value: string): PartyClassi
   return (value || "Non-Individual") as PartyClassification;
 }
 
-/** Blank or anything other than "Inactive" imports as Active. */
 export function normalizeImportedPartyStatus(value: string): PartyInformationRecord["status"] {
   return value.trim().toLowerCase() === "inactive" ? "Inactive" : "Active";
 }

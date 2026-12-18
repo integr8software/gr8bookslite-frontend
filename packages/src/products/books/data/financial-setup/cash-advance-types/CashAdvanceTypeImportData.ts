@@ -5,25 +5,24 @@ import {
   CashAdvanceTypeImportHeaders,
   CashAdvanceTypeImportStatusLabels,
 } from "@gr8books/frontend/products/books/constants/financial-setup/cash-advance-types/CashAdvanceTypeConstants";
+import { CashAdvanceTypeImportHeaderAliases, getFinancialSetupImportHeaderField } from "@gr8books/frontend/products/books/constants/financial-setup/FinancialSetupImportAliases";
 import type {
   CashAdvanceTypeImportColumnId,
   CashAdvanceTypeImportPreviewRow,
   CashAdvanceTypeImportValues,
 } from "@gr8books/frontend/products/books/types/financial-setup/cash-advance-types/CashAdvanceTypeTypes";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 
 const TemplateFileName = "cash-advance-types-import-template";
 const TemplateValidationRowCount = 100;
 
 export function createEmptyCashAdvanceTypeImportValues(): CashAdvanceTypeImportValues {
   return {
-    advanceAccount: "",
+    accountCode: "",
+    accountTitle: "",
     code: "",
     name: "",
     description: "",
@@ -86,7 +85,8 @@ export function normalizeCashAdvanceTypeImportDueDateBasis(value: string) {
 
 export function normalizeCashAdvanceTypeImportStatus(value: string) {
   const normalized = value.trim().toUpperCase();
-  if (!normalized) return "ACTIVE";
+  if (!normalized || ["YES", "TRUE", "1"].includes(normalized)) return "ACTIVE";
+  if (["NO", "FALSE", "0"].includes(normalized)) return "INACTIVE";
   if (normalized === "ACTIVE" || normalized === "INACTIVE") return normalized;
   return value.trim();
 }
@@ -142,24 +142,10 @@ export function parseCashAdvanceTypeImportText(text: string, startRowNumber = 1)
 function getCashAdvanceTypeImportHeaderIndexes(row: string[]) {
   const indexes: Partial<Record<CashAdvanceTypeImportColumnId, number>> = {};
   row.forEach((cell, index) => {
-    const key = normalizeCashAdvanceTypeImportHeader(cell);
+    const key = getFinancialSetupImportHeaderField(cell, CashAdvanceTypeImportHeaders, CashAdvanceTypeImportFieldOrder, CashAdvanceTypeImportHeaderAliases);
     if (key && indexes[key] === undefined) indexes[key] = index;
   });
   return Object.keys(indexes).length >= 2 ? indexes : null;
-}
-
-function normalizeCashAdvanceTypeImportHeader(value: string): CashAdvanceTypeImportColumnId | null {
-  const normalized = value.toLowerCase().replace(/[^a-z]/g, "");
-  if (["code", "typecode", "cashadvancetypecode"].includes(normalized)) return "code";
-  if (["name", "typename", "cashadvancetype", "cashadvancetypename"].includes(normalized)) return "name";
-  if (normalized === "description") return "description";
-  if (["liquidationterm", "term", "liquidation"].includes(normalized)) return "liquidationTerm";
-  if (["limit", "cashadvancelimit", "amountlimit"].includes(normalized)) return "limit";
-  if (["duedatebasis", "duebasis", "basis"].includes(normalized)) return "dueDateBasis";
-  if (["defaultdisbursementmethod", "disbursementmethod", "defaultpaymentmethod", "paymentmethod", "defaultpaymenttype", "paymenttype"].includes(normalized)) return "defaultPaymentMethod";
-  if (["advancedisbursementtype", "advanceaccount"].includes(normalized)) return "advanceAccount";
-  if (normalized === "status") return "status";
-  return null;
 }
 
 export function validateCashAdvanceTypeImportFileSize(file: File) {
@@ -207,7 +193,7 @@ export async function downloadCashAdvanceTypeImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = [{ width: 16 }, { width: 28 }, { width: 32 }, { width: 22 }, { width: 14 }, { width: 18 }, { width: 24 }, { width: 12 }, { width: 28 }];
+    worksheet.columns = [{ width: 16 }, { width: 28 }, { width: 32 }, { width: 22 }, { width: 14 }, { width: 18 }, { width: 24 }, { width: 12 }, { width: 18 }, { width: 32 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
     downloadBlob(
@@ -226,7 +212,7 @@ function columnLetter(field: CashAdvanceTypeImportColumnId) {
 export async function readCashAdvanceTypeImportFileText(file: File): Promise<string> {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     await workbook.xlsx.load(await file.arrayBuffer());
@@ -251,7 +237,7 @@ export async function readCashAdvanceTypeImportFileText(file: File): Promise<str
     return (await file.text()).replace(/^﻿/, "").trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 function formatExcelCellValue(value: unknown, displayText?: string): string {

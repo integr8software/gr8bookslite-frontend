@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { UnitOfMeasurementActiveStatus } from "@gr8books/frontend/products/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
 import { useMaintenanceAddDrawerSpotlight } from "@gr8books/frontend/products/books/hooks/useMaintenanceAddDrawerSpotlight";
@@ -113,6 +115,7 @@ export function UnitOfMeasurementListPage() {
 				onSave={page.saveRecord}
 				record={activeDrawer?.record}
 			/>
+			<ModuleImportHistory moduleKey="unit-of-measurement" />
 			{page.permissions.canImport ? (
 				<UnitOfMeasurementImportDialog
 					existingRecords={page.records}

@@ -8,15 +8,18 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/services/ServicesTypes";
 import {
   ServicesImportDefaultColumnIndexes,
+  ServicesImportFieldOrder,
   ServicesImportTemplateHeaders,
   ServicesServiceTypeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/services/ServicesConstants";
+import { getFinancialSetupImportHeaderField, ServicesImportHeaderAliases } from "@gr8books/frontend/products/books/constants/financial-setup/FinancialSetupImportAliases";
 import {
   ModuleImportDefaultMaxFileSizeBytes,
   ModuleImportDefaultMinFileSizeBytes,
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 import { getModuleImportOptionValue, isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export const ServicesInitialFormValues: ServicesFormValues = {
@@ -24,7 +27,10 @@ export const ServicesInitialFormValues: ServicesFormValues = {
   serviceType: "Sale of Service",
   description: "",
   status: "Active",
+  accountSetupMode: "Existing",
+  revenueCoaId: "",
   accountCoaId: "",
+  expenseParentCoaId: "",
 };
 
 export function createServicesFormValues(service: Services): ServicesFormValues {
@@ -33,7 +39,10 @@ export function createServicesFormValues(service: Services): ServicesFormValues 
     serviceType: service.serviceType,
     description: service.description,
     status: service.status,
-    accountCoaId: service.accountCoaId,
+    accountSetupMode: service.accountSetupMode,
+    revenueCoaId: service.accountSetupMode === "Existing" ? service.revenueCoaId : "",
+    accountCoaId: service.accountCoaId || service.revenueCoaId,
+    expenseParentCoaId: "",
   };
 }
 
@@ -47,7 +56,13 @@ export function updateServicesFromForm(
     serviceName: values.serviceName.trim(),
     serviceType: values.serviceType,
     description: values.description.trim(),
+    revenueAccountTitle:
+      values.accountSetupMode === "Auto" ? buildGeneratedServiceRevenueAccountTitle(values.serviceName) : service.revenueAccountTitle,
   };
+}
+
+export function buildGeneratedServiceRevenueAccountTitle(serviceName: string) {
+  return `${serviceName.trim()}`;
 }
 
 export function getServicesTableMinWidthClassName(visibleColumnCount: number) {
@@ -65,9 +80,12 @@ export function createBlankServicesImportRow(rowNumber: number): ServicesImportP
     rowErrors: [],
     rowNumber,
     service: {
-      accountCode: "",
+      accountSetupMode: "Auto",
       description: "",
-      accountCoaId: "",
+      revenueCoaId: "",
+      expenseParentCoaId: "",
+      accountCode: "",
+      accountTitle: "",
       serviceName: "",
       serviceType: "Sale of Service",
       status: "Active",
@@ -88,6 +106,10 @@ export function normalizeServicesName(value: string) {
 }
 
 export function normalizeImportedServicesCellValue(field: ServicesImportColumnId, value: string) {
+  if (field === "status") {
+    if (!value.trim() || /^(active|yes|true|1)$/i.test(value.trim())) return "Active";
+    if (/^(inactive|no|false|0)$/i.test(value.trim())) return "Inactive";
+  }
   if (field === "serviceType") {
     return normalizeImportedServicesServiceType(value);
   }
@@ -109,7 +131,7 @@ export async function downloadServicesImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = [{ width: 30 }, { width: 18 }, { width: 42 }, { width: 18 }];
+    worksheet.columns = [{ width: 30 }, { width: 18 }, { width: 42 }, { width: 18 }, { width: 36 }, { width: 15 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
 
@@ -164,24 +186,26 @@ export function parseServicesImportText(text: string, startRowNumber = 1): Servi
         rowErrors: [],
         rowNumber,
         service: {
-          accountCode: getImportedValue(row, indexes.accountCode),
+          accountSetupMode: "Auto",
           description: getImportedValue(row, indexes.description),
-          accountCoaId: "",
+          revenueCoaId: "",
+          expenseParentCoaId: "",
+          accountCode: getImportedValue(row, indexes.accountCode),
+          accountTitle: getImportedValue(row, indexes.accountTitle),
           serviceName: getImportedValue(row, indexes.serviceName),
           serviceType: normalizeImportedServicesServiceType(getImportedValue(row, indexes.serviceType)),
-          status: "Active",
+          status: normalizeImportedServicesCellValue("status", getImportedValue(row, indexes.status)) as "Active" | "Inactive",
         },
       };
     });
 }
 
-/** Checks names and resolves each Account Code to an active posting account (decision 2026-12-11: no generated accounts). */
 export function validateServicesImportRows(
   rows: ServicesImportPreviewRow[],
   existingServices: Services[],
-  postingAccounts: Array<{ accountId: string; accountCode: string }>,
+  accounts: ModuleChartAccount[] = [],
+  accountsReady = true,
 ) {
-  const accountIdByCode = new Map(postingAccounts.map((account) => [account.accountCode.trim().toLowerCase(), account.accountId]));
   const existingNames = new Map(
     existingServices.map((service) => [normalizeServicesName(service.serviceName), service.serviceName]),
   );
@@ -202,6 +226,8 @@ export function validateServicesImportRows(
     if (!row.service.serviceName.trim()) {
       cellErrors.serviceName = ["Service name is required."];
     }
+    if (row.service.serviceName.trim().length > 150) cellErrors.serviceName = [...(cellErrors.serviceName ?? []), "Service name must be 150 characters or fewer."];
+    if (row.service.status !== "Active" && row.service.status !== "Inactive") cellErrors.status = ["Choose Active or Inactive."];
 
     const existingName = existingNames.get(normalizedName);
 
@@ -221,16 +247,38 @@ export function validateServicesImportRows(
       cellErrors.description = ["Description must be 500 characters or fewer."];
     }
 
-    const accountCode = row.service.accountCode.trim();
-    const accountCoaId = accountIdByCode.get(accountCode.toLowerCase()) ?? "";
-
-    if (!accountCode) {
-      cellErrors.accountCode = ["Account Code is required."];
-    } else if (!accountCoaId) {
-      cellErrors.accountCode = [`No active posting account has code ${accountCode}.`];
+    const values = { ...row.service };
+    const key = (value: string) => value.trim().toLowerCase();
+    const code = key(values.accountCode);
+    const title = key(values.accountTitle);
+    const byCode = code ? accounts.find((account) => key(account.accountNumber) === code || key(account.id) === code) : undefined;
+    const titleMatches = title ? accounts.filter((account) => key(account.accountName) === title) : [];
+    const byTitle = byCode && titleMatches.some((account) => account.id === byCode.id) ? byCode : titleMatches[0];
+    values.accountSetupMode = "Auto";
+    values.revenueCoaId = "";
+    values.expenseParentCoaId = "";
+    if (!code && !title) {
+      cellErrors.accountCode = ["Enter an existing Account Code or Account Title."];
+      cellErrors.accountTitle = ["Select an active posting account from Chart of Accounts."];
+    } else if (!accountsReady) {
+      cellErrors.accountTitle = ["Chart of Accounts suggestions are unavailable."];
+    } else {
+      if (code && !byCode) cellErrors.accountCode = ["Account Code was not found in Chart of Accounts."];
+      if (title && !byTitle) cellErrors.accountTitle = ["Account Title was not found in Chart of Accounts."];
+      if (!code && titleMatches.length > 1) cellErrors.accountTitle = ["Multiple accounts have this title. Enter Account Code to choose one."];
+      if (byCode && byTitle && byCode.id !== byTitle.id) {
+        cellErrors.accountCode = ["Account Code and Account Title refer to different accounts."];
+        cellErrors.accountTitle = ["Account Code and Account Title refer to different accounts."];
+      }
+      const account = byCode ?? byTitle;
+      if (account && !cellErrors.accountCode && !cellErrors.accountTitle) {
+        values.accountCode = account.accountNumber;
+        values.accountTitle = account.accountName;
+        values.accountSetupMode = "Existing";
+        values.revenueCoaId = account.id;
+      }
     }
-
-    return { ...row, cellErrors, service: { ...row.service, accountCoaId } };
+    return { ...row, service: values, cellErrors };
   });
 }
 
@@ -276,29 +324,19 @@ function normalizeImportedServicesServiceType(value: string): ServicesServiceTyp
   }
   if (normalized === "purchases" || normalized === "purchase" || normalized === "purchaseofservice") return "Purchase of Service";
 
-  return (getModuleImportOptionValue(value, ServicesServiceTypeOptions) ?? "Sale of Service") as ServicesServiceType;
+  return (getModuleImportOptionValue(value, ServicesServiceTypeOptions) ?? value) as ServicesServiceType;
 }
 
 function getServicesImportHeaderIndexes(row: string[]) {
   const indexes: Partial<Record<ServicesImportColumnId, number>> = {};
 
   row.forEach((cell, index) => {
-    const key = normalizeServicesImportHeader(cell);
+    const key = getFinancialSetupImportHeaderField(cell, ServicesImportTemplateHeaders, ServicesImportFieldOrder, ServicesImportHeaderAliases);
 
     if (key) indexes[key] = index;
   });
 
   return Object.keys(indexes).length >= 2 ? indexes : null;
-}
-
-function normalizeServicesImportHeader(value: string): ServicesImportColumnId | null {
-  const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-  if (["servicename", "service", "name"].includes(normalized)) return "serviceName";
-  if (["servicetype", "typeofservice", "type"].includes(normalized)) return "serviceType";
-  if (["description", "remarks", "details"].includes(normalized)) return "description";
-  if (["accountcode", "code", "account", "revenueaccountcode"].includes(normalized)) return "accountCode";
-  return null;
 }
 
 function parseImportCsvRows(text: string) {

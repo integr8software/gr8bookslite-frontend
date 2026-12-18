@@ -23,6 +23,9 @@ import { AccountingEntryTable } from "@gr8books/frontend/products/books/ui/trans
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { createGoodsIssueLineColumns } from "@gr8books/frontend/products/books/ui/inventory/goods-issue/entries/GoodsIssueLineColumns";
 import { GoodsIssueEntryTabs } from "@gr8books/frontend/products/books/ui/inventory/goods-issue/entries/GoodsIssueEntryTabs";
+import { GoodsDetailImportPanel } from "@gr8books/frontend/products/books/ui/inventory/GoodsDetailImportPanel";
+import { mergeGoodsDetailRows, type GoodsDetailColumn, type GoodsDetailField } from "@gr8books/frontend/products/books/data/inventory/GoodsDetailImportData";
+import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
 
 type GoodsIssueEntrySectionProps = {
   accountingRows: GoodsIssueAccountingEntry[];
@@ -40,6 +43,7 @@ export function GoodsIssueEntrySection({
   rows,
 }: GoodsIssueEntrySectionProps) {
   const [activeTab, setActiveTab] = useState<GoodsIssueEntryTab>("goods");
+  const itemOptions = useItemManagementStore((state) => state.items);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<GoodsIssueLineEntry>) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? recalculateEntry({ ...row, ...updates }) : row)));
@@ -136,10 +140,20 @@ export function GoodsIssueEntrySection({
   }
 
   return (
-    <ModuleDataEntry
+    <div
+      onCopyCapture={(event) => {
+        if ((event.target as Element).closest("[data-module-data-entry-table]")) event.preventDefault();
+      }}
+      onPasteCapture={(event) => {
+        if ((event.target as Element).closest("[data-module-data-entry-table]")) event.preventDefault();
+      }}
+    >
+      <ModuleDataEntry
+      disableClipboardShortcuts
+      isRowNumberColumnFixed
       columns={columns}
       columnOptions={columnOptions}
-      description=""
+      description="Import spreadsheet rows or a CSV/TSV file, or enter details directly."
       emptyRowLabel="goods issue line"
       exportOptions={EntryExportOptions}
       footerDetails={
@@ -154,20 +168,34 @@ export function GoodsIssueEntrySection({
       summaryCells={{
         issueQuantity: formatGoodsIssueAmount(totals.issueQuantity),
       }}
-      title={<GoodsIssueEntryTabs activeTab={activeTab} onTabChange={setActiveTab} />}
+      title={
+        <GoodsIssueEntryTabs
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          action={
+            <GoodsDetailImportPanel
+              kind="issue"
+              isReadonly={isReadonly}
+              itemOptions={itemOptions}
+              columns={columns.map((column) => ({ id: column.id as GoodsDetailField, label: column.header })) satisfies GoodsDetailColumn[]}
+              onImport={(imported: GoodsIssueLineEntry[]) => onRowsChange(mergeGoodsDetailRows(rows, imported))}
+            />
+          }
+        />
+      }
       onAddRows={addRows}
       onAutoColumnWidth={() => undefined}
       onClearRows={clearRows}
       onDuplicateRow={duplicateRow}
       onFitColumnWidth={() => undefined}
-      onImport={() => undefined}
       onInsertRow={insertRow}
       onMoveRow={moveRow}
       onRemoveRow={removeRow}
       onToggleColumnVisibility={() => undefined}
       onUpdateColumnHeader={() => undefined}
       onUpdateColumnWidth={() => undefined}
-    />
+      />
+    </div>
   );
 }
 

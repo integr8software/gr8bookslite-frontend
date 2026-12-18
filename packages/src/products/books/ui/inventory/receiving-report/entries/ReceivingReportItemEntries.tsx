@@ -3,6 +3,9 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Gift } from "lucide-react";
 import { createReceivingReportLine } from "@gr8books/frontend/products/books/data/inventory/receiving-report/ReceivingReportData";
+import { mergeImportedReceivingReportLines } from "@gr8books/frontend/products/books/data/inventory/InventoryReceiptImportData";
+import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
+import { InventoryReceiptImportPanel } from "@gr8books/frontend/products/books/ui/inventory/InventoryReceiptImportPanel";
 import {
   DefaultHiddenReceivingReportItemColumns,
   ReceivingReportItemColumnConfigs,
@@ -35,6 +38,7 @@ export function ReceivingReportItemEntries({
   rows,
   title,
   totals,
+  warehouse,
 }: {
   error?: string;
   isReadonly: boolean;
@@ -43,7 +47,10 @@ export function ReceivingReportItemEntries({
   rows: ReceivingReportLine[];
   title: ReactNode;
   totals: ReceivingReportTotals;
+  warehouse: string;
 }) {
+  const itemRecords = useItemManagementStore((state) => state.items);
+  const itemOptions = useMemo(() => itemRecords.filter((item) => item.status === "Active" && item.purchasable), [itemRecords]);
   const updateEntry = useCallback(
     (rowId: string, field: ReceivingReportLineField, value: string) => {
       onUpdateLine(rowId, field, value);
@@ -168,6 +175,7 @@ export function ReceivingReportItemEntries({
     <div className="grid gap-5">
       {error ? <ErrorText message={error} /> : null}
       <ModuleDataEntry
+        disableClipboardShortcuts
         addMenuActions={[
           {
             disabled: isReadonly,
@@ -180,6 +188,7 @@ export function ReceivingReportItemEntries({
         columns={visibleColumns}
         columnOptions={columnOptions}
         description="Record received items, quantities, costs, VAT, and warehouse details."
+        headerActions={<InventoryReceiptImportPanel kind="receiving" isReadonly={isReadonly} itemOptions={itemOptions} onImport={(imported) => onRowsChange(mergeImportedReceivingReportLines(rows, imported, warehouse))} />}
         emptyRowLabel="received item"
         exportOptions={[
           { id: "csv", label: "CSV", onSelect: () => undefined },
@@ -202,7 +211,6 @@ export function ReceivingReportItemEntries({
         onClearRows={clearRows}
         onDuplicateRow={duplicateRow}
         onFitColumnWidth={() => undefined}
-        onImport={() => undefined}
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}

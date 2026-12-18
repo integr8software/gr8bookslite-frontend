@@ -1,5 +1,8 @@
 "use client";
 
+import { ModuleImportPreviewRowCells } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportPreviewRowCells";
+import { DiscountImportFieldOrder } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
+
 import {
   DiscountsTypeOptions,
   DiscountsValueTypeOptions,
@@ -17,6 +20,7 @@ import {
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 export function DiscountsImportPreviewTableRow({
+  fields,
   row,
   isSelected,
   onPasteCell,
@@ -24,6 +28,7 @@ export function DiscountsImportPreviewTableRow({
   onToggleSelected,
   onUpdateCell,
 }: {
+  fields: DiscountImportColumnId[];
   row: DiscountImportPreviewRow;
   isSelected: boolean;
   onPasteCell: (rowId: string, field: DiscountImportColumnId, text: string) => void;
@@ -49,6 +54,7 @@ export function DiscountsImportPreviewTableRow({
           </div>
         </td>
         <ModuleImportRowNumberCell rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
+        <ModuleImportPreviewRowCells defaultFieldOrder={DiscountImportFieldOrder} fieldOrder={fields} backgroundClassName={stickyCellBackground}>
         <td className={joinClasses("module-import-first-data-column sticky z-10 px-3 py-2 align-middle", stickyCellBackground)}>
           <ModuleImportEditableCell
             value={row.discount.name}
@@ -97,12 +103,16 @@ export function DiscountsImportPreviewTableRow({
             onPaste={(text) => onPasteCell(row.id, "amount", text)}
           />
         </td>
+        <td className="px-3 py-2 align-middle">
+          <ModuleImportEditableSelect value={row.discount.status} errors={row.cellErrors.status} options={["Active", "Inactive"]} onChange={(value) => onUpdateCell(row.id, "status", value)} onPaste={(text) => onPasteCell(row.id, "status", text)} />
+        </td>
+        </ModuleImportPreviewRowCells>
       </tr>
       {row.rowErrors.length > 0 ? (
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td colSpan={5} className="px-3 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={fields.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>

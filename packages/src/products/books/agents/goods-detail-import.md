@@ -1,0 +1,7 @@
+# Goods Issue and Goods Receipt detail import
+
+The Goods Issue and Goods Receipt detail tabs show **Import** beside the active goods tab in editable modes. Copy and paste are disabled within the goods grids, including native browser clipboard actions; accounting grids retain their current behavior. The dialog still accepts pasted spreadsheet rows or CSV/TSV files and follows Purchase Order's column mapping, saved browser-local mappings and rows, preview, row removal, and import workflow.
+
+Mappings come from each grid's existing column labels, with close abbreviations and minor spelling differences suggested when unambiguous. One Item Code / Item Name column is matched against active Item Maintenance records; partial or ambiguous matches require confirmation. Item Code, Barcode, Item Category, Unit Cost, and Amount are not mapped. They come from the matched item, with Amount calculated from the imported quantity and the item's cost price. The preview shows every grid detail and Goods Issue's additional category, amount, and reference fields. A positive GI QTY or Received QTY is required. Unmapped UOM uses the item's unit or the grid default. Numeric fields reject negative or invalid values. Imported lines replace a trailing blank line and append to populated lines. Goods Issue keeps its grid columns through GI QTY frozen on sufficiently wide screens. The import does not change headers, sources, or accounting entries.
+
+Regression: `packages/src/products/books/data/inventory/GoodsDetailImportData.test.ts`.

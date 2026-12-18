@@ -5,6 +5,7 @@ import { ItemImportPageSize } from "@gr8books/frontend/products/books/constants/
 import { useItemImportDialog } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemImportDialog";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import { ItemImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/item-management/items/ItemImportPreviewTableRow";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
 import {
   ModuleImportEmptyDropzone,
@@ -60,6 +61,13 @@ export function ItemImportDialog({
               <option value="detailed">Detailed Uploader</option>
             </select>
           </label>
+          <ModuleDataEntryColumnSettingsButton
+            columns={uploader.columnOptions}
+            menuZIndex={150}
+            onMoveColumn={uploader.moveColumn}
+            onResetColumns={uploader.resetColumns}
+            onToggleColumnVisibility={uploader.toggleColumnVisibility}
+          />
           <ModuleImportHeaderActions
             disabled={busy}
             isParsing={uploader.isParsing}

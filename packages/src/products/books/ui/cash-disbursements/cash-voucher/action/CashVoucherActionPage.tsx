@@ -1,4 +1,5 @@
 "use client";
+import { createRequestForPaymentSourceSteps } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentSourceData";
 import { useRequestForPaymentVoucherSource } from "@gr8books/frontend/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentVoucherSource";
 import { getRequestForPaymentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
 import { useCashAdvanceProcessTracker } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-advance/useCashAdvanceProcessTracker";
@@ -253,6 +254,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         <ModuleTransactionTracker
           currentStep="CV"
           steps={[
+            ...createRequestForPaymentSourceSteps(requestForPaymentSource.data.formValues?.items ?? []),
             {
               code: "RFP",
               label: "Request for Payment",
@@ -349,6 +351,7 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow, cashAdvan
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddResponsibilityCenter={voucherAction.responsibilityCenterStore.permissions.canCreate}
+        defaultAccounts={voucherAction.defaultAccounts}
         entries={values.lineEntries}
         errors={voucherAction.errors}
         isReadonly={voucherAction.isReadonly}

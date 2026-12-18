@@ -29,6 +29,8 @@ import { ProjectMaintenanceDrawer } from "@gr8books/frontend/products/books/ui/f
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import { createRequestForPaymentHandoffQuery } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentSourceData";
+import { RequestForPaymentAddLink, RequestForPaymentModuleCode } from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
 import { ModuleTransactionTracker } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
@@ -49,6 +51,7 @@ export function AccountsPayableVoucherFormPage() {
     setPartyAddTarget,
     linkedDisbursementVoucher,
     linkedCashVoucher,
+    linkedRequestSteps,
     handleTrackerStepClick,
     workflowSaveDialog,
     isProjectNameDialogOpen,
@@ -130,41 +133,56 @@ export function AccountsPayableVoucherFormPage() {
               documentNo: page.isReadonly ? page.existingRecord?.transactionNo ?? page.values.transactionNo : page.values.transactionNo,
               href: page.existingRecord?.id ? `${AccountsPayableVoucherHref}/view/${page.existingRecord.id}` : undefined,
             },
-            linkedDisbursementVoucher || page.workflowDvId
-              ? {
-                  code: "DV",
-                  label: "Disbursement Voucher",
-                  documentNo: linkedDisbursementVoucher?.voucherNo || page.workflowDvNo || undefined,
-                  href: getDisbursementVoucherViewLink(linkedDisbursementVoucher?.id ?? page.workflowDvId),
-                }
-              : linkedCashVoucher
-                ? {
-                    code: "CV",
-                    label: "Cash Voucher",
-                    documentNo: linkedCashVoucher.voucherNo,
-                    href: getCashVoucherViewLink(linkedCashVoucher.id),
-                  }
-                : {
-                    code: "PAY",
-                    label: "Payment",
-                    documentNo: "Choose voucher",
-                    choices: [
-                      {
-                        code: "DV",
-                        label: "Disbursement Voucher",
-                        href: page.existingRecord?.id
-                          ? `${DisbursementVoucherAddLink}?sourceApvId=${encodeURIComponent(page.existingRecord.id)}`
-                          : undefined,
-                      },
-                      {
-                        code: "CV",
-                        label: "Cash Voucher",
-                        href: page.existingRecord?.id
-                          ? `${CashVoucherAddLink}?sourceApvId=${encodeURIComponent(page.existingRecord.id)}`
-                          : undefined,
-                      },
-                    ],
+            ...(linkedDisbursementVoucher || page.workflowDvId
+              ? [
+                  {
+                    code: "DV",
+                    label: "Disbursement Voucher",
+                    documentNo: linkedDisbursementVoucher?.voucherNo || page.workflowDvNo || undefined,
+                    href: getDisbursementVoucherViewLink(linkedDisbursementVoucher?.id ?? page.workflowDvId),
                   },
+                ]
+              : linkedCashVoucher
+                ? [
+                    {
+                      code: "CV",
+                      label: "Cash Voucher",
+                      documentNo: linkedCashVoucher.voucherNo,
+                      href: getCashVoucherViewLink(linkedCashVoucher.id),
+                    },
+                  ]
+                : linkedRequestSteps.length
+                  ? linkedRequestSteps
+                  : [
+                      {
+                        code: "PAY",
+                        label: "Next step",
+                        documentNo: "Choose document",
+                        choices: [
+                          {
+                            code: RequestForPaymentModuleCode,
+                            label: "Request for Payment",
+                            href: page.existingRecord?.id
+                              ? `${RequestForPaymentAddLink}?${createRequestForPaymentHandoffQuery("APV", page.existingRecord.id, page.existingRecord.transactionNo)}`
+                              : undefined,
+                          },
+                          {
+                            code: "DV",
+                            label: "Disbursement Voucher",
+                            href: page.existingRecord?.id
+                              ? `${DisbursementVoucherAddLink}?sourceApvId=${encodeURIComponent(page.existingRecord.id)}`
+                              : undefined,
+                          },
+                          {
+                            code: "CV",
+                            label: "Cash Voucher",
+                            href: page.existingRecord?.id
+                              ? `${CashVoucherAddLink}?sourceApvId=${encodeURIComponent(page.existingRecord.id)}`
+                              : undefined,
+                          },
+                        ],
+                      },
+                    ]),
           ]}
         />
 

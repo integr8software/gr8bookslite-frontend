@@ -20,6 +20,9 @@ export const ResponsibilityCenterDefaultSorting: SortingState = [{ id: "name", d
 
 export const ResponsibilityCenterDrawerFormId = "responsibility-center-drawer-form";
 
+export const ResponsibilityCenterImportFields = ["code", "name", "classification", "type", "parent", "manager", "status", "description"] as const;
+export const ResponsibilityCenterImportHeaders = ["Code", "Name", "Classification", "Type", "Parent Center", "Manager", "Status", "Description"] as const;
+
 export const ResponsibilityCenterTableColumns = [
   {
     key: "code",

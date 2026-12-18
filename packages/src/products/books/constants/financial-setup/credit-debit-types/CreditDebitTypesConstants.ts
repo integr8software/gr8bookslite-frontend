@@ -3,7 +3,7 @@ import type { CreditDebitTypesRecord } from "@gr8books/frontend/products/books/t
 import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 
 export const CreditDebitTypesHref = "/books/financial-setup/credit-debit-types";
-export const CreditDebitTypesTitle = "Credit & Debit Memo Maintenance";
+export const CreditDebitTypesTitle = "Credit & Debit Types";
 export const CreditDebitTypesStorageKey = "gr8books:credit-debit-types:v1";
 export const CreditDebitTypesFormId = "credit-debit-types-form";
 export const CreditDebitTypesQueryKey = "credit-debit-types";

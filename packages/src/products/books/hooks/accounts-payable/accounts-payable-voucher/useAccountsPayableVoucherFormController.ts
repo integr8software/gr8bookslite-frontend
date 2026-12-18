@@ -46,6 +46,12 @@ import {
 import { useAccountsPayableVoucherFormPage } from "@gr8books/frontend/products/books/hooks/accounts-payable/accounts-payable-voucher/useAccountsPayableVoucherFormPage";
 import { useDisbursementVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/disbursement-voucher/useDisbursementVoucher";
 import { useCashVoucherStore } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-voucher/useCashVoucher";
+import { useLinkedRequestForPayment } from "@gr8books/frontend/products/books/hooks/cash-disbursements/request-for-payment/useLinkedRequestForPayment";
+import {
+  getRequestForPaymentViewLink,
+  RequestForPaymentAddLink,
+  RequestForPaymentModuleCode,
+} from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
 import { usePaymentTermsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/usePaymentTerms";
 import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
@@ -109,6 +115,8 @@ export function useAccountsPayableVoucherFormController() {
         (referenceMatches(voucher.voucherReferenceNo, page.existingRecord!.transactionNo) ||
           referenceMatches(voucher.invoiceReferenceNo, page.existingRecord!.transactionNo)),
     );
+  const linkedRequest = useLinkedRequestForPayment("APV", page.existingRecord?.id);
+  const linkedRequestForPayment = linkedRequest.record;
   const taxCodes = taxCodesQuery.data ?? [];
   const partyRecords = partyOptionsQuery.data ?? [];
   const projectRecords = projectOptionsQuery.data ?? [];
@@ -214,8 +222,16 @@ export function useAccountsPayableVoucherFormController() {
         onView: () => router.push(getCashVoucherViewLink(linkedCashVoucher.id)),
       });
     }
+    if (linkedRequestForPayment) {
+      rows.push({
+        moduleRefNo: linkedRequestForPayment.transactionNo,
+        sourceModule: "Request for Payment",
+        referenceDate: formatTransactionDisplayDate(linkedRequestForPayment.documentDate),
+        onView: () => router.push(getRequestForPaymentViewLink(linkedRequestForPayment.id)),
+      });
+    }
     return rows;
-  }, [linkedCashVoucher, linkedDisbursementVoucher, page.purchaseOrderCopyRecords, page.values.expenseLines, page.values.referenceNo, page.workflowPurchaseRequestId, page.workflowPurchaseRequestNo, purchaseRequests, router]);
+  }, [linkedRequestForPayment, linkedCashVoucher, linkedDisbursementVoucher, page.purchaseOrderCopyRecords, page.values.expenseLines, page.values.referenceNo, page.workflowPurchaseRequestId, page.workflowPurchaseRequestNo, purchaseRequests, router]);
 
   useEffect(() => {
     if (page.mode !== "add") return;
@@ -240,12 +256,16 @@ export function useAccountsPayableVoucherFormController() {
   });
 
   async function handleTrackerStepClick(step: { code: string; href?: string }) {
-    if (step.code === AccountsPayableVoucherModuleCode || step.code === "PAY") return;
-    // DV and CV are the two payment choices after an APV; they share the same handoff.
-    const isPaymentStep = step.code === "DV" || step.code === "CV";
-    const paymentAddLink = step.code === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink;
+    if (step.code === AccountsPayableVoucherModuleCode || (step.code === "PAY" && !step.href)) return;
+    const hasDirectVoucher = Boolean(linkedDisbursementVoucher || linkedCashVoucher || page.workflowDvId);
+    if (!hasDirectVoucher && linkedRequest.openStep(step)) return;
+    // A Request for Payment, DV and CV are the choices after an APV; they share the same handoff.
+    const isRequestStep = step.code === RequestForPaymentModuleCode;
+    const isPaymentStep = isRequestStep || step.code === "DV" || step.code === "CV";
+    const paymentAddLink = isRequestStep ? RequestForPaymentAddLink : step.code === "CV" ? CashVoucherAddLink : DisbursementVoucherAddLink;
     const paymentLabel = step.code === "CV" ? "Cash Voucher" : "Disbursement Voucher";
-    if (isPaymentStep && !page.workflowPurchaseOrderId) {
+    // A Request for Payment copies the APV itself, so it does not need a Purchase Order.
+    if (isPaymentStep && !isRequestStep && !page.workflowPurchaseOrderId) {
       toast.error(`Copy from a Purchase Order before proceeding to a ${paymentLabel}.`);
       return;
     }
@@ -513,6 +533,7 @@ export function useAccountsPayableVoucherFormController() {
     setPartyAddTarget,
     linkedDisbursementVoucher,
     linkedCashVoucher,
+    linkedRequestSteps: linkedRequest.steps,
     handleTrackerStepClick,
     workflowSaveDialog: workflowSaveConfirmation.dialog,
     isProjectNameDialogOpen,

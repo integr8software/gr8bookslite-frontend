@@ -24,6 +24,8 @@ const EmptyDisbursementTypeFormValues: DisbursementTypeFormValues = {
   description: "",
   status: "Active",
   expenseCoaId: "",
+  accountSetupMode: "Existing",
+  expenseParentCoaId: "",
 };
 
 export function useDisbursementTypeFormPage({ existingDisbursementType, isOpen = true, kind = "disbursement", mode, onSaved }: DisbursementTypeFormPageOptions) {
@@ -40,6 +42,8 @@ export function useDisbursementTypeFormPage({ existingDisbursementType, isOpen =
         description: existingDisbursementType.description,
         status: existingDisbursementType.status,
         expenseCoaId: existingDisbursementType.expenseCoaId ?? "",
+        accountSetupMode: existingDisbursementType.accountSetupMode ?? "Existing",
+        expenseParentCoaId: existingDisbursementType.expenseParentCoaId ?? "",
       }
     : {
         ...EmptyDisbursementTypeFormValues,

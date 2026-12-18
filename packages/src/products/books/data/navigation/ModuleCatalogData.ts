@@ -114,6 +114,8 @@ export const MODULE_ROUTE_MAP = {
   PJ: "/books/purchasing/purchase-journal",
   FA: "/books/other-transactions/fixed-asset",
   BBU: "/books/other-transactions/beginning-balance-uploader",
+  QG: "/books/other-transactions/query-generator",
+  TU: "/books/others/transaction-uploader",
   U: "/books/system-administration/user-management/users",
   UR: "/books/system-administration/user-management/user-role",
   AM: "/books/system-administration/approval-management",
@@ -260,6 +262,8 @@ export const MainModuleCatalogHelperText: Record<string, string> = {
   "others-fixed-asset": "Track fixed asset records and movements.",
   "fixed-asset-default": "Track fixed asset records and movements.",
   "others-beginning-balance-uploader": "Upload and review opening balances.",
+  "others-query-generator": "Filter and export posted accounting entries.",
+  "others-transaction-uploader": "Upload complete transactions across supported modules.",
   "maintenance-user-management": "Manage users and roles.",
   "maintenance-users": "Create and maintain system user accounts.",
   "maintenance-user-role": "Maintain user role classifications.",
@@ -307,7 +311,7 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
     moduleItem("maintenance-collection-type", "Collection Types", "CTM", "maintenance.defaultAccount"),
     moduleItem("maintenance-bank-accounts", "Bank Accounts", "BM", "maintenance.bankMasterfile"),
     moduleItem("maintenance-services", "Services", "SM", "maintenance.servicesMaintenance"),
-    moduleItem("maintenance-credit-debit-types", "Credit & Debit Memo Maintenance", "CDM", "maintenance.creditDebitMaintenance"),
+    moduleItem("maintenance-credit-debit-types", "Credit & Debit Types", "CDM", "maintenance.creditDebitMaintenance"),
     moduleItem("maintenance-payment-type", "Payment Methods", "PT", "maintenance.paymentType"),
     moduleItem("maintenance-discounts", "Discounts", "DSM", "maintenance.discount"),
     moduleItem("maintenance-payment-terms", "Payment Terms", "TM", "maintenance.term"),
@@ -401,6 +405,8 @@ export const MainModuleCatalogSections: MainNavigationSection[] = [
   section("other-transactions", "Other Transactions", "/books/other-transactions", "asset", "fixedAsset", [
     moduleItem("others-fixed-asset", "Fixed Asset", "FA", "fixedAsset"),
     moduleItem("others-beginning-balance-uploader", "Beginning Balance Uploader", "BBU", "fixedAsset"),
+    moduleItem("others-query-generator", "Query Generator", "QG", "reports"),
+    moduleItem("others-transaction-uploader", "Transaction Uploader", "TU", "fixedAsset"),
   ]),
   section("system-administration", "System Administration", "/books/system-administration", "settings", "maintenance.users", [
     group("maintenance-user-management", "User Management", MODULE_ROUTE_MAP.U, "maintenance.users", [

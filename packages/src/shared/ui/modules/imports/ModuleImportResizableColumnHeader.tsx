@@ -19,19 +19,34 @@ export function ModuleImportResizableColumnHeader({
 	left,
 	width,
 	onResize,
+	onPaste,
 }: {
 	children: ReactNode;
 	className?: string;
 	left?: number;
 	width: number;
 	onResize: (width: number) => void;
+	onPaste?: (text: string) => void;
 }) {
 	const stickyStyle: CSSProperties = left === undefined ? {} : { left };
 
 	return (
 		<th
+			tabIndex={onPaste ? 0 : undefined}
+			aria-label={onPaste ? `${String(children)} column. Paste Excel cells here.` : undefined}
+			title={onPaste ? `Focus and paste Excel cells into ${String(children)}` : undefined}
+			onClick={onPaste ? (event) => event.currentTarget.focus() : undefined}
+			onPaste={onPaste ? (event) => {
+				const text = event.clipboardData.getData("text");
+				if (text.trim()) {
+					event.preventDefault();
+					event.stopPropagation();
+					onPaste(text);
+				}
+			} : undefined}
 			className={joinClasses(
 				"module-import-preview-header sticky top-0 z-30 h-12 px-2 py-2",
+				onPaste && "cursor-text focus:outline focus:outline-2 focus:outline-skyblue",
 				className,
 			)}
 			style={stickyStyle}

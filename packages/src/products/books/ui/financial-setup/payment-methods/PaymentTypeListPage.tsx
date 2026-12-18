@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { usePaymentTypeListPage } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-methods/usePaymentTypeListPage";
 import { useMaintenanceAddDrawerSpotlight } from "@gr8books/frontend/products/books/hooks/useMaintenanceAddDrawerSpotlight";
@@ -62,6 +64,7 @@ export function PaymentTypeListPage() {
         onClose={closeDrawer}
         paymentType={drawerState?.paymentType}
       />
+      <ModuleImportHistory moduleKey="payment-type" />
       {page.permissions.canImport ? (
         <PaymentTypeImportDialog
           existingPaymentTypes={page.paymentTypes}

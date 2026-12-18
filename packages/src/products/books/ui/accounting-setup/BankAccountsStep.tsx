@@ -182,7 +182,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
 
   return (
     <div className={AccountingSetupCardClassName}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Bank Accounts</h2>
         <SetupHelp title="Bank Accounts">
           Accounts of your Cash in Bank Group are listed first, with a bank name taken from each title. You can link a bank to any active posting
@@ -200,7 +200,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
         <p className="mt-2 text-sm text-black/70">No Cash in Bank Group is set in Default Accounts, so no accounts are suggested. Add rows by hand.</p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
+      <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
         <span className="px-1 text-black/70">
           {ready.length} ready to save{withoutNumber > 0 ? ` · ${withoutNumber} without a number` : ""}
         </span>
@@ -223,7 +223,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
         </div>
       </div>
 
-      <div className="mt-2 overflow-x-auto">
+      <div data-spotlight-id="accounting-setup-step-table" className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[1280px] table-fixed border-collapse text-left text-sm">
           <colgroup>
             {showChoice && <col style={{ width: "2.75rem" }} />}

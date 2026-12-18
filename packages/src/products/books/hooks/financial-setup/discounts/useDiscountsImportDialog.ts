@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
   DiscountImportDefaultColumnWidths,
   DiscountImportFieldOrder,
+  DiscountImportColumnHeaders,
   DiscountImportSelectionColumnWidth,
 } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
 import {
@@ -45,6 +48,7 @@ export function useDiscountsImportDialog({
   onClose,
   onImportDiscounts,
 }: Pick<DiscountsImportDialogProps, "existingDiscounts" | "onClose" | "onImportDiscounts">) {
+  const audit = useModuleImportAudit("discount-maintenance");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [previewRows, setPreviewRows] = useState<DiscountImportPreviewRow[]>([]);
@@ -75,7 +79,9 @@ export function useDiscountsImportDialog({
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / ModuleImportDefaultPreviewPageSize));
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice((safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize, safePreviewPage * ModuleImportDefaultPreviewPageSize);
-  const importTableWidth = DiscountImportSelectionColumnWidth + DiscountImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
+  const previewColumns = useModuleImportPreviewColumns(DiscountImportColumnHeaders, [DiscountImportFieldOrder[0]]);
+  const previewFields = previewColumns.columns.map((column) => column.id);
+  const importTableWidth = DiscountImportSelectionColumnWidth + previewFields.reduce((total, field) => total + columnWidths[field], 0);
 
   function updateColumnWidth(field: DiscountImportColumnId, width: number) {
     setColumnWidths((current) => ({ ...current, [field]: width }));
@@ -231,24 +237,27 @@ export function useDiscountsImportDialog({
     setImportError(null);
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) return;
 
     const sizeError = validateImportFileSize(file);
 
     if (sizeError) {
       setImportError(sizeError);
-      return;
+      throw new Error(sizeError);
     }
 
     setIsParsing(true);
 
     try {
       const text = await readDiscountImportFileText(file);
+      if (!parseDiscountImportText(text).length) throw new Error("No discount rows were found.");
 
       previewImportText(text, true);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported discounts."));
+      throw error;
     } finally {
       setIsParsing(false);
     }
@@ -259,7 +268,7 @@ export function useDiscountsImportDialog({
 
     if (pastedRows.length === 0) return;
 
-    const startColumnIndex = DiscountImportFieldOrder.indexOf(field);
+    const startColumnIndex = previewFields.indexOf(field);
     const isSingleCellPaste = pastedRows.length === 1 && pastedRows[0]?.length === 1;
 
     if (isSingleCellPaste) {
@@ -283,7 +292,7 @@ export function useDiscountsImportDialog({
         let nextDiscount = { ...targetRow.discount };
 
         pastedRow.forEach((cellValue, cellIndex) => {
-          const targetField = DiscountImportFieldOrder[startColumnIndex + cellIndex];
+          const targetField = previewFields[startColumnIndex + cellIndex];
 
           if (!targetField) return;
 
@@ -366,13 +375,16 @@ export function useDiscountsImportDialog({
     }));
 
     setProgress({ imported: 0, total: discountsToImport.length });
+    let importedCount = 0;
 
     for (let index = 0; index < discountsToImport.length; index += ModuleImportDefaultBatchSize) {
       const batch = discountsToImport.slice(index, index + ModuleImportDefaultBatchSize);
 
       try {
         await onImportDiscounts(batch);
-      } catch {
+        importedCount += batch.length;
+      } catch (error) {
+        await audit.record({ mode, rows: rowsToImport, importedCount, failureReason: error instanceof Error ? error.message : "Import failed." });
         setProgress(null);
         releaseLock();
         return;
@@ -384,6 +396,8 @@ export function useDiscountsImportDialog({
       await waitForNextImportBatch();
     }
 
+    await audit.record({ mode, rows: rowsToImport, importedCount });
+    releaseLock();
     setProgress(null);
     toast.success(`${discountsToImport.length} discount ${discountsToImport.length === 1 ? "definition" : "definitions"} imported.`);
     const nextRows = renumberDiscountImportRows(previewRows.filter((row) => !importedRowIds.has(row.id)));
@@ -424,6 +438,8 @@ export function useDiscountsImportDialog({
     importError,
     importMode,
     importTableWidth,
+    previewColumns,
+    previewFields,
     invalidRows,
     isImportMenuOpen,
     isParsing,
@@ -466,6 +482,8 @@ function updateDiscountImportField(discount: Discount, field: DiscountImportColu
       return { ...discount, name: normalizedValue };
     case "type":
       return { ...discount, type: normalizedValue as Discount["type"] };
+    case "status":
+      return { ...discount, status: normalizedValue as Discount["status"] };
     default:
       return discount;
   }

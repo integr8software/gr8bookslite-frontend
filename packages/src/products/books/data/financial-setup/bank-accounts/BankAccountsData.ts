@@ -1,3 +1,4 @@
+import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import {
   BankImportFieldOrder,
   BankImportTemplateSampleRow,
@@ -6,10 +7,7 @@ import {
   BankAccountsCashInBankAccountTitle,
 } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import type {
   BankImportColumnId,
   BankImportPreviewRow,
@@ -18,6 +16,7 @@ import type {
   BankAccountsStatus,
 } from "@gr8books/frontend/products/books/types/financial-setup/bank-accounts/BankAccountsTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
+import { getBankImportCurrencyDefaults } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankImportCurrencyDefaults";
 
 export const BankAccountsInitialFormValues: BankAccountsFormValues = {
   coaId: "",
@@ -160,6 +159,8 @@ export function parseBankImportRows(rows: string[][], startRowNumber = 1): BankI
       (values as Record<string, string | boolean>)[field] = normalizeCellValue(field, rawValue);
     });
 
+    Object.assign(values, getBankImportCurrencyDefaults(values.currencyCode, values.currencyExchangeRate));
+
     return {
       ...row,
       id: `bank-import-${Date.now()}-${rowNumber}-${index}`,
@@ -179,7 +180,7 @@ export function normalizeCellValue(field: BankImportColumnId, value: string | bo
     const normalized = String(value).trim().toLowerCase();
     return (BankAccountsAccountTypeOptions.find((option) => option.toLowerCase() === normalized) ?? String(value).trim()) as never;
   }
-  if (field === "currencyCode") return String(value).trim().toUpperCase() as never;
+  if (field === "currencyCode") return (String(value).trim().toUpperCase() || "PHP") as never;
   return String(value) as never;
 }
 
@@ -250,7 +251,7 @@ function normalizeHeader(value: string): BankImportColumnId | null {
 export async function readBankImportFile(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     await workbook.xlsx.load(await file.arrayBuffer());
@@ -272,7 +273,7 @@ export async function readBankImportFile(file: File) {
     return parseTabularText(await file.text());
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 export function parseTabularText(text: string) {

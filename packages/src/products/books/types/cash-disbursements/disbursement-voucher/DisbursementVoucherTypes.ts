@@ -53,6 +53,7 @@ export type DisbursementVoucherStatusFilter = "all" | Exclude<DisbursementVouche
 export type DisbursementVoucherPartyDropdownOption = AppAdvancedDropdownOption & {
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
+  defaultTaxTreatment?: "Gross Up" | "Inclusive" | "None";
   defaultSalesOutputVatTaxSourceKey?: string;
   defaultSalesCwtTaxSourceKey?: string;
   defaultPaymentTypeId?: string;

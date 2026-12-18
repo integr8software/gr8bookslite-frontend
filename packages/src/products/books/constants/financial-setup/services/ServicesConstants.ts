@@ -40,8 +40,8 @@ export const ServicesTableColumns = [
   { key: "serviceName", label: "Service Name", className: "w-[18%]" },
   { key: "serviceType", label: "Type of Service", className: "w-[14%]" },
   { key: "description", label: "Description", className: "w-[20%]" },
-  { key: "accountCode", label: "Account Code", className: "w-[12%]" },
-  { key: "accountTitle", label: "Account Title", className: "w-[20%]" },
+  { key: "revenueAccountCode", label: "Account Code", className: "w-[12%]" },
+  { key: "revenueAccountTitle", label: "Account Title", className: "w-[20%]" },
   { key: "createdBy", label: "Created By", className: "w-[14%]" },
   { key: "createdAt", label: "Date Created", className: "w-[16%]" },
   { key: "updatedBy", label: "Updated By", className: "w-[14%]" },
@@ -55,7 +55,7 @@ export const ServicesDefaultColumnOrder = ServicesTableColumns.map((column) =>
 );
 export const ServicesDefaultColumnVisibility: VisibilityState = {
   description: false,
-  accountCode: false,
+  revenueAccountCode: false,
   createdBy: false,
   createdAt: false,
   updatedBy: false,
@@ -74,7 +74,7 @@ export const ServicesActionCopy = {
   },
   edit: {
     title: "Edit Service",
-    description: "Update service details and the account it posts to.",
+    description: "Update service details and keep its generated revenue account synchronized.",
   },
   view: {
     title: "View Service",
@@ -87,6 +87,8 @@ export const ServicesImportTemplateHeaders = [
   "Type of Service",
   "Description",
   "Account Code",
+  "Account Title",
+  "Status",
 ];
 
 export const ServicesImportDefaultColumnIndexes: Record<ServicesImportColumnId, number> = {
@@ -94,6 +96,8 @@ export const ServicesImportDefaultColumnIndexes: Record<ServicesImportColumnId, 
   serviceType: 1,
   description: 2,
   accountCode: 3,
+  accountTitle: 4,
+  status: 5,
 };
 
 export const ServicesImportFieldOrder: ServicesImportColumnId[] = [
@@ -101,6 +105,8 @@ export const ServicesImportFieldOrder: ServicesImportColumnId[] = [
   "serviceType",
   "description",
   "accountCode",
+  "accountTitle",
+  "status",
 ];
 
 export const ServicesImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
@@ -110,6 +116,8 @@ export const ServicesImportDefaultColumnWidths: ServicesImportColumnWidths = {
   serviceType: 160,
   description: 280,
   accountCode: 180,
+  accountTitle: 280,
+  status: 130,
 };
 
 export const ServicesImportColumnHeaders: ServicesImportColumnHeader[] = [
@@ -122,6 +130,8 @@ export const ServicesImportColumnHeaders: ServicesImportColumnHeader[] = [
   { className: "px-3", id: "serviceType", label: "Type of Service" },
   { className: "px-3", id: "description", label: "Description" },
   { className: "px-3", id: "accountCode", label: "Account Code" },
+  { className: "px-3", id: "accountTitle", label: "Account Title" },
+  { className: "px-3", id: "status", label: "Status" },
 ];
 
 export const ServicesServiceTypeOptions = ["Purchase of Service", "Sale of Service"] as const;

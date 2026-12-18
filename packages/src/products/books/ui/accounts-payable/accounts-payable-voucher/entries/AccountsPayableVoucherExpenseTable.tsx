@@ -10,7 +10,7 @@ import {
   AccountsPayableVoucherExpenseReadonlyVisibleColumnIds,
   AccountsPayableVoucherPurchaseTransactionType,
 } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
-import { formatAccountsPayableVoucherAmount } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
+import { createAccountsPayableVoucherExpenseLine, formatAccountsPayableVoucherAmount, syncAccountsPayableVoucherExpenseTaxAmounts } from "@gr8books/frontend/products/books/data/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherData";
 import {
   createDisbursementTypeLookupAccounts,
   getDisbursementTypeLookupChartAccountId,
@@ -67,6 +67,7 @@ import {
   getVatRateFromCode,
 } from "@gr8books/frontend/shared/data/tax/TaxRateDialogData";
 import { useMemo, useState } from "react";
+import { VoucherDetailImportPanel } from "@gr8books/frontend/products/books/ui/transactions/imports/VoucherDetailImportPanel";
 
 const PurchaseTaxCodeQuery = {
   transactionType: AccountsPayableVoucherPurchaseTransactionType,
@@ -94,6 +95,10 @@ export function AccountsPayableVoucherExpenseTable({
   const disbursementTypeOptions = useMemo(() => disbursementTypeQuery.data ?? [], [disbursementTypeQuery.data]);
   const responsibilityCenterOptionsQuery = useAccountsPayableVoucherResponsibilityCenterOptions();
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
+  const supplierRecord = partyRecords.find((party) =>
+    (page.values.partyCode && party.partyCodeNo === page.values.partyCode) ||
+    (page.values.partyName && party.name.trim().toLowerCase() === page.values.partyName.trim().toLowerCase()),
+  );
   const responsibilityCenters = useMemo(() => responsibilityCenterOptionsQuery.data ?? [], [responsibilityCenterOptionsQuery.data]);
   const expenseTypeAccounts = useMemo(
     () => createDisbursementTypeLookupAccounts(disbursementTypeOptions, page.values.expenseLines),
@@ -239,6 +244,57 @@ export function AccountsPayableVoucherExpenseTable({
 
   return (
       <ModuleDataEntry
+        headerActions={<VoucherDetailImportPanel
+          isReadonly={isReadonly}
+          partyOptions={partyRecords.map((party) => ({
+            name: party.name,
+            label: party.partyCodeNo,
+            value: party.partyCodeNo,
+            defaultPurchaseInputVatTaxSourceKey: party.defaultPurchaseInputVatTaxSourceKey,
+            defaultPurchaseEwtTaxSourceKey: party.defaultPurchaseEwtTaxSourceKey,
+            defaultTaxTreatment: party.defaultTaxTreatment,
+          }))}
+          taxCodes={taxCodes}
+          formPartyCode={page.values.partyCode}
+          formPartyName={page.values.partyName}
+          accountMode
+          supplierParty={supplierRecord ? {
+            name: supplierRecord.name,
+            label: supplierRecord.partyCodeNo,
+            value: supplierRecord.partyCodeNo,
+            defaultPurchaseInputVatTaxSourceKey: supplierRecord.defaultPurchaseInputVatTaxSourceKey,
+            defaultPurchaseEwtTaxSourceKey: supplierRecord.defaultPurchaseEwtTaxSourceKey,
+            defaultTaxTreatment: supplierRecord.defaultTaxTreatment,
+          } : undefined}
+          defaultAccounts={expenseTypeAccounts.map((account) => ({
+            id: account.id,
+            disbursementTypeName: account.accountName,
+            accountCode: account.accountNumber,
+            status: account.status,
+            type: "EXPENSE",
+          }))}
+          storageKey="gr8books:accounts-payable-voucher-import-mappings"
+          detailLabel="Account Title"
+          title="Import Payable Details"
+          onImport={(imported) => page.importExpenseLines(imported.map((entry, index) => {
+            const account = expenseTypeAccounts.find((option) => option.id === entry.disbursementTypeId);
+            return syncAccountsPayableVoucherExpenseTaxAmounts(createAccountsPayableVoucherExpenseLine(index + 1, {
+              expenseAccountId: account?.id,
+              expenseAccountCode: account?.accountNumber ?? "",
+              expenseType: entry.disbursementType ?? "",
+              enteredAmount: entry.debit,
+              partyCode: entry.partyCode ?? "",
+              partyName: entry.partyName ?? "",
+              particulars: entry.particulars,
+              referenceNo: entry.refId ?? "",
+              vat: entry.vatType ?? "",
+              vatPercent: entry.taxDetails.vatPercent,
+              atc: entry.atcCode ?? "",
+              atcPercent: entry.taxDetails.atcPercent,
+              atcTreatment: entry.taxDetails.atcTreatment,
+            }));
+          }))}
+        />}
         canConfigureColumnsWhenReadonly
         isSquare
         isRowNumberColumnFixed

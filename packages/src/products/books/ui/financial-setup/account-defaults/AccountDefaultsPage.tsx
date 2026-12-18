@@ -10,7 +10,7 @@ export function AccountDefaultsPage() {
         variant="panel"
         title="Default Accounts"
         titleAs="h1"
-        description="Choose the accounts each module uses: petty cash and supplier payments, discounts, item categories, parties, and Value Added Tax (VAT) and withholding taxes."
+        description="Choose the accounts each module uses: cash on hand, petty cash and revolving funds, discounts, item categories, parties, and Value Added Tax (VAT) and withholding taxes."
       />
       <AccountDefaultsForm scope="general" />
     </section>

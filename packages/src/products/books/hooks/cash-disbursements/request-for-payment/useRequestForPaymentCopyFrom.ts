@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { toRequestForPaymentCopyRecord } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentCopyFromData";
@@ -55,6 +55,35 @@ export function useRequestForPaymentCopyFrom(page: RequestForPaymentActionPageSt
       setIsApplying(false);
     }
   }
+
+  // Copy the PO or APV that a tracker or the AI assistant opened this page with, once per hand-off.
+  const appliedHandoffRef = useRef("");
+  const handoffKey = page.sourceHandoff
+    ? [page.sourceHandoff.sourceModule, page.sourceHandoff.sourceRecordId, page.sourceHandoff.requestId ?? ""].join(":")
+    : "";
+  const isHandoffReady = page.sourceHandoff !== null && page.isSourceHandoffReady && companyId !== null;
+  useEffect(() => {
+    const handoff = page.sourceHandoff;
+    if (!handoff || !isHandoffReady || appliedHandoffRef.current === handoffKey) return;
+    appliedHandoffRef.current = handoffKey;
+    const label = handoff.sourceModule === "PO" ? "Purchase Order" : "AP Voucher";
+    void query.refetch().then(({ data, isError }) => {
+      // A newer hand-off replaced this one while it was loading.
+      if (appliedHandoffRef.current !== handoffKey) return;
+      const document = data?.find((candidate) => candidate.sourceModule === handoff.sourceModule && candidate.id === handoff.sourceRecordId);
+      if (isError || !data) {
+        toast.error(`Unable to load the ${label}. Use Copy From to try again.`);
+        return;
+      }
+      if (!document?.details.some((detail) => detail.amount > 0)) {
+        toast.error(`This ${label} is not available to copy. It must be posted in this branch and have a payable amount.`);
+        return;
+      }
+      page.applySourceHandoff(document);
+      toast.success(`${document.sourceNo} copied to this Request for Payment.`);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once per hand-off
+  }, [isHandoffReady, handoffKey]);
 
   return { apply, isApplying, isLoading: query.isFetching, records, refresh: () => query.refetch() };
 }

@@ -37,7 +37,7 @@ Both paths share the same 12 steps: `SetupSteps` in `constants/accounting-setup/
 - Start over is a button on Step 1 and always asks first. It calls `POST accounting-setup/reset`, which deletes the chart, its Default Accounts and the Finish results. The backend refuses when other records, such as banks or parties, use the chart.
 - Stepper: the own chart's later steps open only after its chart is saved. Default Accounts cannot be skipped (user decision 2026-12-16): it has no Skip button, "Save and continue" moves on only when every required account is set (`continueAfterDefaultAccounts`), and the steps after it open only then (`canOpenStep`). A restored draft on a later step goes back to Default Accounts while required accounts are missing.
 - Step issues count missing Default Accounts only while a chart's steps show (`showSteps && hasChart`); Start over also removes the cached setup roles. A disabled query keeps its old data, which showed "23 required account(s) missing" on the chart choice screen (fixed 2026-12-16).
-- Loading (2026-12-16): `AccountingSetupGuard` shows `AccountingSetupLoading` while the status loads or the redirect runs, never the other Books page or a blank screen, and the wizard waits for the status and the restored draft (`wizard.ready`), so it opens on its saved step without a jump.
+- Loading (2026-12-16, updated 2026-12-17): `AccountingSetupGuard` shows the full-screen `MainLoadingScreen` while the status loads or the redirect runs, never the other Books page or a blank screen. An inline placeholder let the Books chrome (topbar, "Dashboard" breadcrumb) flash after onboarding before the redirect to setup. The setup page itself still uses `AccountingSetupLoading`, and the wizard waits for the status and the restored draft (`wizard.ready`), so it opens on its saved step without a jump.
 - Step issues (`stepIssues`) show, for example, "2 required account(s) missing", "3 row(s) to complete" or "1 row(s) failed".
 - Old drafts store a step number in the old order. `fromAccountingSetupDraft` maps it through `LegacySetupStepIds` to the matching step id.
 
@@ -188,3 +188,40 @@ The Tax Account Defaults module (`TAD`) was removed. Its `TXM` roles are the Tax
 - `nextSiblingCode`: when nothing is free after the last sibling, the first free number at that precision or a finer one (5000000 -> 5100000) before the `-001` suffix.
 - Known limit: when Gemini is rate limited the recommendations fall back to group tags (none for an uploaded chart); the one-click endpoint then fills only the required roles.
 
+## Spotlight tutorials (user decision 2026-12-16)
+
+- Each screen has its own tour, shown once the first time it opens: `AccountingSetupSpotlightTours` in `data/accounting-setup/AccountingSetupSpotlightData.ts`. `accountingSetupTourId` picks the tour from the wizard state.
+- Tour ids: `start` (chart choice), `chartUpload`, `chart`, `defaultAccounts`, `records`, `bankAccounts`, `parties`, `itemCategories`, `review`. The six record group steps share `records` (same grid, shown once).
+- Storage: `gr8booksneo.spotlightTutorial./books/accounting-setup` for `start` (the key of the first tour), and the same key plus `:<tourId>` for the others. No version in the keys.
+- Anchors on each step: `accounting-setup-step-intro`, `accounting-setup-step-actions`, `accounting-setup-step-table`, and `accounting-setup-step-footer` (on `AccountingSetupStepFooter`). Only one step renders at a time, so the ids are shared. A card whose anchor is not on the page is left out when the tour opens.
+- The topbar Sparkles button replays the current screen's tour (`SpotlightTutorialRegistry`).
+
+## Excel uploads accept .xlsm (user decision 2026-12-17)
+
+Every Accounting Setup upload (chart, item category tree, record groups) accepts `.xlsx` and `.xlsm` through `isExcelWorkbookFileName` in `packages/src/shared/utils/file.util.ts`. ExcelJS reads the sheets of a `.xlsm` and ignores its macros. The same check gates every other module importer.
+
+## Own chart upload: Start over (user decision 2026-12-17)
+
+The own-chart upload step has a Start over button next to Save chart. Before a chart is saved it clears the workbook, mapping, edits and draft through the same reset as the saved-chart Start over, then returns to the chart choice. The confirm dialog and toast say nothing was saved.
+
+## QA 2026-12-17: own chart upload and AI suggestions
+
+Tested with two real exports (`Extracted.xlsx`: one title column and an `AccountGroup` level column; `COAv2-Services.xlsm`: one title column per level).
+
+- Without a parent column, a row's parent is the deepest code-prefix group whose file level is not lower than the row's ("Account Sub Type" 1118000 is not put under the Category 1110000). Same-level groups may still nest, because old exports reuse one level name. Backend `transformChartWorkbookRows`.
+- A "Main Account" level value maps to Sub 3 (it sits under a Category). Backend `levelFor`.
+- Charts with one title column per level (AccountType, AccountSubType, Category, SubCategory, MainAccount, Description) are read as one: each row's title is the one of those columns it fills, and a level column among them is ignored (levels come from the code tree). Backend `findTitleColumns`.
+- The workbook mapping prompt maps Account Level and Statement Section itself. Without AI, a chart column named "AccountType" whose values are statement names becomes Statement Section, and "Type" becomes Account Type.
+- Chart review: a "Cost of ..." row typed REVENUE is always suggested as EXPENSE (AI answers vary), and every account under a retyped group gets the same type.
+- Default Accounts one-click: a group role whose AI title is taken by a posting account gets "<title> Group". A posting account already set for another role is not offered again (no shared CWT/CWVAT or EWT/FWT accounts), and the prompt names those taxes as different.
+- New-account suggestions are asked once per form, also under React Strict Mode (ref guard).
+- Disbursement types: Supplier Payment and Employee Advance first, then expense accounts paid to outside parties; payroll, depreciation, amortization, doubtful accounts, provisions and accruals are left out. Collection types: "Customer Payment" and income the chart has an account for; names never claim a kind of income the chart lacks.
+- Draft: each saved draft is written into the draft query cache, so a remounted wizard never restores the draft read on load and autosaves it over newer work (the workbook and chart preview were lost after Save chart).
+- Known limits: the code-format panel does not refresh the preview after Save (Save chart checks again, as the banner says); the "Suggestions" card counts rows while "Apply all (N)" counts fixes.
+- Keep my own codes (QA 2026-12-17, user could not save an uploaded chart): code format failures carry `codeFormat: true` (backend `findCodeFormatFailures`, no per-row hint text any more). The upload step shows "N account codes do not fit this company's code format" with Keep my own codes, which saves typed codes (`codeMode: CUSTOM`) and removes only those failures from the preview; edits stay and Save chart checks every row again. "Change the format" still opens the settings panel. `isCodeFormatFailure` also reads drafts saved before the flag by their message.
+- Full run after Keep my own codes (QA 2026-12-17, Extracted.xlsx, new company): every step through Finish worked. Fixes from that run:
+  - Bank rows from the workbook: an old export's "SeriesDigits" is the booklet size (100); `toCheckSeries` turns a count that breaks the digit rule into the Series Start length, and an all-zero series into none.
+  - Parties (setup import only, `allowBlankAddress`): an address the address list cannot match keeps its text, and its missing barangay, city or province is a warning, like a blank address. The backend import stores a partial address without resolving it.
+  - Parties: a second opt-in clears TINs without 9, 12 or 14 digits (`isMalformedTin`, such as 13-digit "010-437-929-0000"); placeholder TINs keep their own option.
+  - Default Accounts: a parent role (`usageType: PARENT`, accounts are created under it) cannot use a Major account (`getAccountRoleIssue`), because item category and discount posting accounts would sit right under the Major.
+- Observed, not changed: party codes from the file are replaced when Parties numbering is automatic; Bank sheet account codes missing from the chart need the user to pick or add an account.

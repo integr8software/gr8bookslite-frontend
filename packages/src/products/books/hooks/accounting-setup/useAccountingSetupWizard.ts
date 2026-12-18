@@ -41,6 +41,9 @@ import {
   SetupRowStatus,
 } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { readSetupWorkbook, toWorkbookRows, toWorkbookSamples } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
+import { isCodeFormatFailure } from "@gr8books/frontend/products/books/data/accounting-setup/ChartAccountImportData";
+import { fetchModuleSettings, saveChartOfAccountsSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { isSetupBankRowIncluded } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import { fromAccountingSetupDraft, toAccountingSetupDraft } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupDraftData";
 import {
@@ -248,8 +251,14 @@ export function useAccountingSetupWizard() {
   async function saveDraft(changes: Partial<AccountingSetupDraft> = {}, silent = true) {
     if (!canKeepDraft) return;
     try {
-      const saved = await saveAccountingSetupDraft(buildDraft(changes));
+      const draft = buildDraft(changes);
+      const saved = await saveAccountingSetupDraft(draft);
       setDraftSavedAt(saved.savedAt);
+      // The draft query never refetches (staleTime Infinity): a remounted wizard must restore this draft, not the one read on load,
+      // or its autosave writes the older state over this one (QA 2026-12-17: the workbook and chart preview were lost).
+      queryClient.setQueryData(AccountingSetupQueryKeys.draft(companyId), (current: typeof draftQuery.data) =>
+        current ? { ...current, draft, savedAt: saved.savedAt } : { draft, savedAt: saved.savedAt, results: {} },
+      );
       if (!silent) toast.success("Draft saved.");
     } catch (error) {
       if (!silent) toast.error(getApiErrorMessage(error, "Could not save the draft."));
@@ -586,7 +595,7 @@ export function useAccountingSetupWizard() {
         setChosenPath(null);
         setStepId(null);
         setVisitedStepIds([]);
-        toast.success("The saved chart was removed. Choose a chart to start again.");
+        toast.success(hasChart ? "The saved chart was removed. Choose a chart to start again." : "The upload was cleared. Choose a chart to start again.");
       },
       "Could not start over.",
     ).finally(() => setPendingAction(null));
@@ -692,6 +701,23 @@ export function useAccountingSetupWizard() {
   function dismissChartSuggestion(suggestion: ChartRowSuggestion) {
     setChartSuggestions((current) => current.filter((item) => item !== suggestion));
   }
+
+  /**
+   * One click for an uploaded chart whose codes break the structured format (QA 2026-12-17): the company switches to typed codes,
+   * like choosing them in Module Settings, and only the code format problems leave the preview; edits stay, Save chart checks all again.
+   */
+  const keepOwnCodes = () =>
+    run(
+      "codes",
+      async () => {
+        const { chartOfAccounts } = await fetchModuleSettings(null);
+        if (chartOfAccounts.codeMode !== "CUSTOM") await saveChartOfAccountsSettings({ ...chartOfAccounts, codeMode: "CUSTOM" });
+        await queryClient.invalidateQueries({ queryKey: ModuleSettingsQueryKeys.all });
+        setChartFailures((failures) => failures.filter((failure) => !isCodeFormatFailure(failure)));
+        toast.success("Your own account codes are kept. Choose Save chart to check and save the chart.");
+      },
+      "Could not change the account code format.",
+    );
 
   const refreshChartPreview = () => run("preview", () => (workbook ? loadChartPreview(workbook.sheets, mappings) : Promise.resolve()), "Could not preview the chart.");
 
@@ -984,6 +1010,8 @@ export function useAccountingSetupWizard() {
     updateMapping,
     uploadWorkbook,
     refreshChartPreview,
+    keepOwnCodes,
+    codeFormatFailureCount: chartFailures.filter(isCodeFormatFailure).length,
     chartRows,
     chartFailures,
     chartSuggestions,

@@ -13,12 +13,9 @@ import {
   PaymentTypeImportDefaultColumnIndexes,
   PaymentTypeImportTemplateHeaders,
 } from "@gr8books/frontend/products/books/constants/financial-setup/payment-methods/PaymentTypeConstants";
-import {
-  ModuleImportDefaultMaxFileSizeBytes,
-  ModuleImportDefaultMinFileSizeBytes,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export function getCashPaymentType(paymentTypes: PaymentTypeRecord[]): PaymentTypeRecord | null {
@@ -201,7 +198,7 @@ function createPaymentTypeImportTemplateCsv() {
 export async function readPaymentTypeImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     const rows = await readPaymentTypeImportXlsxRows(await file.arrayBuffer());
 
     return formatPaymentTypeImportRowsAsText(rows);
@@ -211,7 +208,7 @@ export async function readPaymentTypeImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 async function readPaymentTypeImportXlsxRows(buffer: ArrayBuffer) {

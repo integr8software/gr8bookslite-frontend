@@ -1,3 +1,4 @@
+import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { AppMaxFileUploadSizeBytes } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import type {
   DeliveryVehicleField,
@@ -6,13 +7,11 @@ import type {
   DeliveryVehicleModuleRecord,
 } from "@gr8books/frontend/products/books/types/delivery-vehicle-management/DeliveryVehicleModuleTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export const DeliveryVehicleImportPreviewPageSize = 20;
 export const DeliveryVehicleImportBatchSize = 25;
-export const DeliveryVehicleImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
-export const DeliveryVehicleImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export function getDeliveryVehicleImportFields(config: DeliveryVehicleModuleConfig) {
   return config.fields;
@@ -247,10 +246,13 @@ export async function downloadDeliveryVehicleImportTemplate(
   }
 }
 
+export const DeliveryVehicleImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
+export const DeliveryVehicleImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
+
 export async function readDeliveryVehicleImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (fileName.endsWith(".xlsx")) {
+  if (isExcelWorkbookFileName(fileName)) {
     return formatRowsAsText(await readXlsxRows(await file.arrayBuffer()));
   }
 
@@ -258,7 +260,7 @@ export async function readDeliveryVehicleImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
+  throw new Error(ModuleImportUnsupportedFileMessage);
 }
 
 export function validateDeliveryVehicleImportFileSize(file: File) {

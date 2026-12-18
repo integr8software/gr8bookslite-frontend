@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import {
   BankImportFieldOrder,
   BankImportTemplateHeaders,
+  BankImportPreviewColumns,
 } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import {
   ModuleImportDefaultBatchSize,
@@ -39,18 +41,22 @@ import {
 import { clampImportColumnWidth } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
+import { getBankImportCurrencyDefaults } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankImportCurrencyDefaults";
+import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 
 export function useBankAccountsImportDialog({
   existingBanks,
-  initialRows,
+  isOpen,
   onClose,
   onImportBanks,
-}: Pick<BankAccountsImportDialogProps, "existingBanks" | "initialRows" | "onClose" | "onImportBanks">) {
+}: Pick<BankAccountsImportDialogProps, "existingBanks" | "isOpen" | "onClose" | "onImportBanks">) {
+  const audit = useModuleImportAudit("bank-masterfile");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
-  const [previewRows, setPreviewRows] = useState<BankImportPreviewRow[]>(() => (initialRows ? parseBankImportRows(initialRows) : []));
+  const [previewRows, setPreviewRows] = useState<BankImportPreviewRow[]>([]);
   const [previewPage, setPreviewPage] = useState(1);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [pristineManualRowIds, setPristineManualRowIds] = useState<Set<string>>(() => new Set());
@@ -59,21 +65,44 @@ export function useBankAccountsImportDialog({
   const [columnWidths, setColumnWidths] = useState(() => BankImportTemplateHeaders.map(() => 160));
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set());
   const [importMode, setImportMode] = useState<BankImportMode>("all-rows");
-  const validatedRows = useMemo(() => validateBankImportRows(previewRows, existingBanks), [existingBanks, previewRows]);
+  const previewColumns = useModuleImportPreviewColumns(BankImportPreviewColumns, ["bankName"]);
+  const previewFields = previewColumns.columns.map((column) => column.id);
+  const postingAccountsQuery = usePostingAccountLookup({}, { enabled: isOpen });
+  const postingAccounts = postingAccountsQuery.data ?? [];
+  const activePostingCodes = useMemo(
+    () => postingAccountsQuery.data ? new Set(postingAccountsQuery.data.map((account) => account.accountCode)) : undefined,
+    [postingAccountsQuery.data],
+  );
+  const validatedRows = useMemo(
+    () => validateBankImportRows(previewRows, existingBanks, activePostingCodes, postingAccountsQuery.isError),
+    [activePostingCodes, existingBanks, postingAccountsQuery.isError, previewRows],
+  );
   const { loadExchangeRate } = useTransactionCurrency();
   const missingRateCurrencies = useMemo(
-    () => [...new Set(previewRows.filter((row) => row.values.currencyCode && !row.values.currencyExchangeRate.trim()).map((row) => row.values.currencyCode))].join(","),
+    () =>
+      [
+        ...new Set(
+          previewRows
+            .filter((row) => row.values.currencyCode && !row.values.currencyExchangeRate.trim())
+            .map((row) => row.values.currencyCode),
+        ),
+      ].join(","),
     [previewRows],
   );
 
+  // Autofill a blank exchange rate once per currency; a failed lookup stays blank and fails validation.
   useEffect(() => {
     if (!missingRateCurrencies) return;
     let active = true;
     void Promise.all(
-      missingRateCurrencies.split(",").map(async (currencyCode) => [currencyCode, await loadExchangeRate(currencyCode).catch(() => null)] as const),
+      missingRateCurrencies
+        .split(",")
+        .map(async (currencyCode) => [currencyCode, await loadExchangeRate(currencyCode).catch(() => null)] as const),
     ).then((rates) => {
       if (!active) return;
-      const rateByCurrency = new Map(rates.filter(([, rate]) => rate != null).map(([code, rate]) => [code, formatLoadedExchangeRate(rate as number)]));
+      const rateByCurrency = new Map(
+        rates.filter(([, rate]) => rate != null).map(([code, rate]) => [code, formatLoadedExchangeRate(rate as number)]),
+      );
       setPreviewRows((rows) =>
         rows.map((row) => {
           const rate = rateByCurrency.get(row.values.currencyCode);
@@ -97,13 +126,17 @@ export function useBankAccountsImportDialog({
   const importableRows = importMode === "selected-valid" ? validSelectedRows : importMode === "all-valid" ? validRows : nonBlankRows;
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / ModuleImportDefaultPreviewPageSize));
   const safePreviewPage = Math.min(previewPage, totalPages);
-  const visibleRows = displayedRows.slice((safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize, safePreviewPage * ModuleImportDefaultPreviewPageSize);
+  const visibleRows = displayedRows.slice(
+    (safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize,
+    safePreviewPage * ModuleImportDefaultPreviewPageSize,
+  );
   const isBusy = Boolean(progress) || isParsing;
   const canImport = importableRows.length > 0 && !isBusy;
   const canImportAllRows = validatedRows.length > 0 && !isBusy;
   const canImportAllValid = validRows.length > 0 && !isBusy;
   const canImportSelectedValid = validSelectedRows.length > 0 && !isBusy;
-  const importTableWidth = ModuleImportFixedColumnsWidth + columnWidths.reduce((total, width) => total + width, 0);
+  const importTableWidth =
+    ModuleImportFixedColumnsWidth + previewFields.reduce((total, field) => total + columnWidths[BankImportFieldOrder.indexOf(field)], 0);
 
   function updateColumnWidth(index: number, width: number) {
     setColumnWidths((current) =>
@@ -154,7 +187,7 @@ export function useBankAccountsImportDialog({
     }
   }
 
-  async function handleFileUpload(file?: File) {
+  async function handleFileUpload(file?: File, originalFileName?: string) {
     if (!file || progress) return;
 
     const sizeError = validateImportFileSize(file);
@@ -176,6 +209,7 @@ export function useBankAccountsImportDialog({
       }
 
       appendRows(parsedRows);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "The selected file could not be read."));
     } finally {
@@ -196,7 +230,7 @@ export function useBankAccountsImportDialog({
       return;
     }
 
-    const startColumnIndex = BankImportFieldOrder.indexOf(field);
+    const startColumnIndex = previewFields.indexOf(field);
     const isSingleCellPaste = pastedRows.length === 1 && pastedRows[0]?.length === 1;
 
     if (isSingleCellPaste) {
@@ -221,7 +255,7 @@ export function useBankAccountsImportDialog({
         const nextValues = { ...targetRow.values };
 
         pastedRow.forEach((cellValue, cellIndex) => {
-          const targetField = BankImportFieldOrder[startColumnIndex + cellIndex];
+          const targetField = previewFields[startColumnIndex + cellIndex];
 
           if (!targetField) {
             return;
@@ -276,7 +310,9 @@ export function useBankAccountsImportDialog({
               values: {
                 ...row.values,
                 [field]: normalizeCellValue(field, value),
-                ...(field === "currencyCode" ? { currencyExchangeRate: "" } : {}),
+                // A new foreign currency needs a lookup; PHP defaults to 1.00.
+                ...(field === "currencyCode" ? getBankImportCurrencyDefaults(String(value), "") : {}),
+                ...(field === "currencyExchangeRate" ? getBankImportCurrencyDefaults(row.values.currencyCode, String(value)) : {}),
               },
             }
           : row,
@@ -373,11 +409,14 @@ export function useBankAccountsImportDialog({
     const importedIds = new Set(rowsToImport.map((row) => row.id));
     setProgress({ imported: 0, total: rowsToImport.length });
     setImportError(null);
+    let importedCount = 0;
+    let failureReason: string | undefined;
 
     try {
       for (let index = 0; index < rowsToImport.length; index += ModuleImportDefaultBatchSize) {
         const batch = rowsToImport.slice(index, index + ModuleImportDefaultBatchSize);
         await onImportBanks(batch.map((row) => cleanBankValues(row.values)));
+        importedCount += batch.length;
         setProgress({
           imported: Math.min(index + batch.length, rowsToImport.length),
           total: rowsToImport.length,
@@ -401,14 +440,20 @@ export function useBankAccountsImportDialog({
 
       if (nextRows.length === 0) onClose();
     } catch (error) {
-      setImportError(getApiErrorMessage(error, "Bank accounts could not be imported."));
+      failureReason = getApiErrorMessage(error, "Bank accounts could not be imported.");
+      setImportError(failureReason);
       releaseLock();
     } finally {
+      await audit.record({ mode, rows: rowsToImport, importedCount, failureReason });
       setProgress(null);
+      releaseLock();
     }
   }
 
   return {
+    postingAccounts,
+    isAccountLookupError: postingAccountsQuery.isError,
+    retryAccountLookup: postingAccountsQuery.refetch,
     addBlankRow,
     canImport,
     canImportAllRows,
@@ -421,6 +466,8 @@ export function useBankAccountsImportDialog({
     importError,
     importMode,
     importTableWidth,
+    previewColumns,
+    previewFields,
     invalidRows,
     isImportMenuOpen,
     isParsing,

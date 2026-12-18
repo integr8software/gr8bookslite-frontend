@@ -139,7 +139,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
 
   return (
     <div className={AccountingSetupCardClassName}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">{wizard.showStandardSteps ? "Standard Chart of Accounts" : "Your Chart of Accounts"}</h2>
         <SetupHelp title="Chart of Accounts">
           This chart is already saved. Search and filter it, add accounts, edit them, drag a posting account onto a group to move it there
@@ -149,7 +149,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
         <span className="ml-auto bg-black/5 px-3 py-1 text-xs font-semibold text-black/70">{wizard.status?.chartAccountCount ?? 0} accounts saved</span>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
+      <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
         <input type="search" aria-label="Search accounts" placeholder="Search code or title" className={`${control} w-full max-w-xs`} value={search} onChange={(event) => setSearch(event.target.value)} />
         <select aria-label="Filter by group" className={`${control} max-w-[14rem]`} value={filter.group} onChange={(event) => setFilter({ ...filter, group: event.target.value })}>
           <option value="">All groups</option>
@@ -186,7 +186,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
       ) : treeQuery.isPending ? (
         <p className="mt-4 text-sm text-black/70">Loading accounts...</p>
       ) : (
-        <div className="mt-2 max-h-[60vh] overflow-auto">
+        <div data-spotlight-id="accounting-setup-step-table" className="mt-2 max-h-[60vh] overflow-auto">
           <table className="w-full min-w-[820px] table-fixed border-collapse text-left text-sm">
             <colgroup>
               <col style={{ width: "2rem" }} />

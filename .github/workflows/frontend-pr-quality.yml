@@ -70,9 +70,37 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      # The shared action currently hard-codes its build timeout. Keep this
+      # adjustment local until the action exposes the timeout as an input.
+      - name: Allow time for the production build to collect traces
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $actionDirectory = Join-Path $env:GITHUB_WORKSPACE 'qa-automation/.github/actions/frontend-analysis'
+          $actionFile = Get-ChildItem -LiteralPath $actionDirectory -File |
+            Where-Object Name -in 'action.yml', 'action.yaml' |
+            Select-Object -First 1
+          if (-not $actionFile) { throw 'Could not locate the shared frontend QA action.' }
+
+          $definition = [System.IO.File]::ReadAllText($actionFile.FullName)
+          $timeoutPattern = '(-Description "Frontend production build" -TimeoutSeconds )([0-9]+)\b'
+          $timeouts = [regex]::Matches($definition, $timeoutPattern)
+          if ($timeouts.Count -ne 1) {
+            throw 'The shared frontend QA action changed its build timeout configuration. Update this step.'
+          }
+
+          $current = [int]$timeouts[0].Groups[2].Value
+          if ($current -lt 720) {
+            $definition = [regex]::Replace($definition, $timeoutPattern, '${1}720')
+            [System.IO.File]::WriteAllText($actionFile.FullName, $definition)
+          }
+          Write-Host "Frontend production build timeout: $([Math]::Max($current, 720)) seconds."
+
       - name: Run frontend PR quality analysis
         id: frontend-quality
         uses: ./qa-automation/.github/actions/frontend-analysis
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         with:
           repository-root: ${{ github.workspace }}
           base-reference: ${{ github.event.pull_request.base.sha || github.sha }}

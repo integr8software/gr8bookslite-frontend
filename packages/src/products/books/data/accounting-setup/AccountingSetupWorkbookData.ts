@@ -1,5 +1,7 @@
+import { ExcelWorkbookUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
-import { BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
+import { BankImportTemplateHeaders, MaxSeriesDigits } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { WorkbookBlankCellValues } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import type { PartyAddressParts, WorkbookSheet, WorkbookSheetMapping } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
@@ -16,7 +18,7 @@ const cleanCell = (text: string) => {
 /** Reads every worksheet as text. A sheet's headers are its first filled row. */
 export async function readSetupWorkbook(file: File): Promise<WorkbookSheet[]> {
   if (file.size > AppMaxFileUploadSizeBytes) throw new Error(`Upload a file smaller than ${AppMaxFileUploadSizeLabel}.`);
-  if (!/\.xlsx$/i.test(file.name)) throw new Error("Upload an Excel .xlsx file.");
+  if (!isExcelWorkbookFileName(file.name)) throw new Error(ExcelWorkbookUnsupportedFileMessage);
 
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.default.Workbook();
@@ -88,6 +90,7 @@ export function toBankImportRows(sheet: WorkbookSheet, mapping: WorkbookSheetMap
   const rows = sheet.rows
     .filter((row) => read(row, "bankName"))
     .map((row) => {
+      const series = toCheckSeries(read(row, "seriesStart"), read(row, "seriesEnd"), read(row, "seriesDigits"));
       const values: Record<(typeof BankImportTemplateHeaders)[number], string> = {
         "Bank Name": read(row, "bankName"),
         Branch: read(row, "branch"),
@@ -95,9 +98,9 @@ export function toBankImportRows(sheet: WorkbookSheet, mapping: WorkbookSheetMap
         "Account Type": typeLabels[read(row, "accountType")] ?? read(row, "accountType"),
         Currency: read(row, "currencyCode") || baseCurrencyCode,
         "Exchange Rate": "",
-        "Series Start": read(row, "seriesStart"),
-        "Series End": read(row, "seriesEnd"),
-        "Series Digits": read(row, "seriesDigits"),
+        "Series Start": series.start,
+        "Series End": series.end,
+        "Series Digits": series.digits,
         "Account Code": read(row, "accountCode"),
         Status: read(row, "status").toUpperCase() === "INACTIVE" ? "Inactive" : "Active",
       };
@@ -106,17 +109,37 @@ export function toBankImportRows(sheet: WorkbookSheet, mapping: WorkbookSheetMap
   return [[...BankImportTemplateHeaders], ...rows];
 }
 
+/**
+ * A check series from an old export (QA 2026-12-17). Its "SeriesDigits" is often the booklet size (100 for 2000000401-2000000500), which
+ * the digit rule rejects (decision 2026-12-16); such a count becomes the Series Start length. An all-zero series means none.
+ */
+export function toCheckSeries(start: string, end: string, digits: string) {
+  if (!/[1-9]/.test(start) && !/[1-9]/.test(end)) return { start: "", end: "", digits: "" };
+  const count = Number(digits);
+  const fits = Number.isInteger(count) && count >= start.length && count <= MaxSeriesDigits;
+  return { start, end, digits: fits ? digits : start ? String(start.length) : "" };
+}
+
 /** TINs that only fill the cell in old systems ("1", "000-000-000"); real but mistyped TINs are not matched. */
 export const isPlaceholderTin = (value: string) => {
   const digits = value.replace(/\D/g, "");
   return value.trim() !== "" && (digits.length <= 3 || /^0+$/.test(digits));
 };
 
-/** Party rows with each placeholder TIN cleared; the user chooses this in the Parties step. */
-export function clearPlaceholderTins(rows: string[][]): string[][] {
+/** A real-looking TIN the TIN rule rejects (QA 2026-12-17: "010-437-929-0000" has 13 digits); only cleared when the user asks. */
+export const isMalformedTin = (value: string) => {
+  const digits = value.replace(/\D/g, "").length;
+  return value.trim() !== "" && !isPlaceholderTin(value) && ![9, 12, 14].includes(digits);
+};
+
+/** Party rows with each TIN that matches the test cleared; the user chooses this in the Parties step. */
+export function clearPartyTins(rows: string[][], test: (tin: string) => boolean): string[][] {
   const at = rows[0]?.indexOf("TIN No") ?? -1;
-  return rows.map((row, index) => (index === 0 || at < 0 || !isPlaceholderTin(row[at] ?? "") ? row : row.map((cell, column) => (column === at ? "" : cell))));
+  return rows.map((row, index) => (index === 0 || at < 0 || !test(row[at] ?? "") ? row : row.map((cell, column) => (column === at ? "" : cell))));
 }
+
+/** Party rows with each placeholder TIN cleared; the user chooses this in the Parties step. */
+export const clearPlaceholderTins = (rows: string[][]) => clearPartyTins(rows, isPlaceholderTin);
 
 /** Party rows with one-line addresses split into barangay, city or municipality and province, in the order the addresses were sent. */
 export function withSplitPartyAddresses(rows: string[][], split: ReadonlyMap<string, PartyAddressParts>): string[][] {

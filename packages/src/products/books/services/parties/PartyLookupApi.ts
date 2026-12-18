@@ -23,8 +23,10 @@ type PartyLookupBackendItem = {
   tin?: string;
   cashAdvanceLimit?: string;
   cashAdvanceBalance?: string;
+  atcCode?: string;
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
+  defaultTaxTreatment?: "Gross Up" | "Inclusive" | "None";
   defaultPurchaseFwtTaxSourceKey?: string;
   defaultPurchaseWvatTaxSourceKey?: string;
   defaultSalesOutputVatTaxSourceKey?: string;

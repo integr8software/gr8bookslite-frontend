@@ -15,6 +15,7 @@ import type { useJournalVoucherFormPage } from "@gr8books/frontend/products/book
 import { getJournalVoucherVisibleDetails } from "@gr8books/frontend/products/books/data/general-journal/journal-voucher/JournalVoucherLiquidationSummaryData";
 import { JournalVoucherLiquidationDetailsTitle, JournalVoucherLiquidationVendorNameLabel, JournalVoucherLiquidationDisbursementTypeLabel, JournalVoucherInputVatTaxType, JournalVoucherOutputVatTaxType, JournalVoucherEwtTaxType, JournalVoucherCwtTaxType, JournalVoucherFwtTaxType } from "@gr8books/frontend/products/books/constants/general-journal/journal-voucher/JournalVoucherConstants";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
+import { JournalVoucherDetailImportPanel } from "@gr8books/frontend/products/books/ui/general-journal/journal-voucher/entries/JournalVoucherDetailImportPanel";
 
 type DetailRow = JournalVoucherSourceDetail & { id: string; transactionDetail: string; amount: number };
 type DetailColumnId = "partyName" | "transactionDetail" | "amount" | "grossAmount" | "vatType" | "vatPercent" | "vatAmount" | "netOfVat" | "atc" | "atcTreatment" | "atcPercent" | "atcAmount" | "netPayableAmount" | "particulars" | "responsibilityCenter" | "referenceNo";
@@ -181,6 +182,7 @@ export function JournalVoucherDetailEntryTable({ details: allDetails, isCashAdva
   return (
     <>
     <ModuleDataEntry
+      headerActions={<JournalVoucherDetailImportPanel isReadonly={page.isReadonly} maintenanceTypes={maintenanceTypes} partyOptions={partyOptions} onImport={page.importDetails} />}
       rowNumberColumnWidth={64}
       autoGrow
       fitColumnsToContainer

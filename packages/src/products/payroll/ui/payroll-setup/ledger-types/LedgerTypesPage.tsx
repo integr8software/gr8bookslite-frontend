@@ -1,5 +1,6 @@
 "use client";
 
+import { ExcelWorkbookAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import ExcelJS from "exceljs";
@@ -73,7 +74,7 @@ export function LedgerTypesPage() {
               ))}
             </div>
             <div className="flex gap-2">
-              <input ref={fileInput} data-ledger-template-input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={upload} className="hidden" />
+              <input ref={fileInput} data-ledger-template-input type="file" accept={ExcelWorkbookAcceptedFileExtensions} onChange={upload} className="hidden" />
               <button type="button" onClick={() => fileInput.current?.click()} className={moduleHeaderActionClassNames.secondary}>
                 <Upload className="h-4 w-4" aria-hidden="true" /> Import Payroll Ledger Template
               </button>

@@ -4851,6 +4851,8 @@ export interface ChartAccountImportRowDto {
 }
 
 export interface ChartAccountImportFailureDto {
+  /** True when the code does not fit the structured code format in Module Settings. */
+  codeFormat?: boolean;
   row: number;
   message: string;
 }

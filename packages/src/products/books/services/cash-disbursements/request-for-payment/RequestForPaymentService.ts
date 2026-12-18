@@ -275,6 +275,13 @@ export async function fetchRequestForPaymentList(params?: RequestForPaymentListP
   });
   return { data: response.items.map(mapRecord), meta: response.meta };
 }
+/** Requests with a line copied from the given PO or APV, newest first. */
+export async function fetchRequestsForPaymentBySource(sourceModule: RequestForPaymentSourceModule, sourceRecordId: string) {
+  const response = await ApiClient.get<{ items: RequestForPaymentResponseDto[] }>("/cash-disbursements/request-for-payment", {
+    params: { [sourceModule === "PO" ? "sourcePurchaseOrderId" : "sourceApvId"]: sourceRecordId, page: 1, limit: 100 },
+  });
+  return response.data.items.map(mapRecord);
+}
 export async function fetchRequestForPaymentById(id: string) {
   const response = await requestForPaymentControllerFindOneV1(id);
   return mapRecord(response);

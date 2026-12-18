@@ -161,7 +161,7 @@ export const ModuleHelpArticles: ModuleHelpArticle[] = [
   ),
   article(
     "help-credit-debit-types",
-    "Credit & Debit Memo Maintenance",
+    "Credit & Debit Types",
     "/books/financial-setup/credit-debit-types",
     "Maintain credit and debit memo types, purposes, and default account suggestions.",
     [

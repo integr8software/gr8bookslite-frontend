@@ -27,6 +27,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/bank-accounts/BankAccountsTypes";
 import type {
   BankReconciliationActionMode,
+  BankReconciliationCheckingItem,
   BankReconciliationFormErrors,
   BankReconciliationFormValues,
   BankReconciliationTabKey,
@@ -54,6 +55,7 @@ export function useBankReconciliationFormPage() {
   );
   const [errors, setErrors] = useState<BankReconciliationFormErrors>({});
 
+  // Active Tab & Selection State
   const [activeTab, setActiveTab] =
     useState<BankReconciliationTabKey>("deposit-in-transit");
   const [tabSearchQuery, setTabSearchQuery] = useState("");
@@ -61,12 +63,15 @@ export function useBankReconciliationFormPage() {
     new Set(),
   );
 
+  // File Upload State for Smart Recon
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
+  // Confirmation Dialogs
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
 
+  // Re-sync when existingRecord loads in edit/view
   const syncRecordValues = useCallback(() => {
     if (existingRecord) {
       setValues(createDefaultBankReconciliationFormValues(existingRecord));
@@ -79,6 +84,7 @@ export function useBankReconciliationFormPage() {
     }
   }, [existingRecord, syncRecordValues]);
 
+  // Recalculate totals whenever balances or items change
   const totals = useMemo(() => {
     return calculateBankReconciliationTotals(
       values.bookBalance,
@@ -131,6 +137,7 @@ export function useBankReconciliationFormPage() {
     updateHeaderField("currency", bank.currencyCode);
   }
 
+  // Row Selection in Tabs
   function toggleSelectRow(id: string) {
     setSelectedItemIds((current) => {
       const next = new Set(current);
@@ -157,6 +164,7 @@ export function useBankReconciliationFormPage() {
     });
   }
 
+  // Clear Action: Moves selected rows from Tab 1 or Tab 2 to Tab 3 (Cleared)
   function handleClearSelected() {
     if (isReadonly || selectedItemIds.size === 0) return;
 
@@ -174,6 +182,7 @@ export function useBankReconciliationFormPage() {
     toast.success(`Cleared ${count} transaction(s).`);
   }
 
+  // Unclear Action: Moves selected rows from Tab 3 back to uncleared
   function handleUnclearSelected() {
     if (isReadonly || selectedItemIds.size === 0) return;
 
@@ -191,6 +200,14 @@ export function useBankReconciliationFormPage() {
     toast.success(`Uncleared ${count} transaction(s).`);
   }
 
+  function handleImportCheckingItems(items: BankReconciliationCheckingItem[]) {
+    if (isReadonly || !items.length) return;
+    setValues((current) => ({ ...current, checkingItems: [...current.checkingItems, ...items] }));
+    setSelectedItemIds(new Set());
+    toast.success(`${items.length} checking item${items.length === 1 ? "" : "s"} imported.`);
+  }
+
+  // Smart Recon Upload Handler
   async function handleUploadStatement() {
     if (!selectedFile) {
       toast.error("Please choose a statement file to upload.");
@@ -242,7 +259,7 @@ export function useBankReconciliationFormPage() {
     const validation = validateBankReconciliationForm(payload);
     if (!validation.isValid) {
       setErrors(validation.errors);
-      toast.error("Please fill in all required fields correctly.");
+      toast.error("Please resolve the validation errors before saving.");
       return;
     }
 
@@ -286,6 +303,7 @@ export function useBankReconciliationFormPage() {
     handleConfirmCancel,
     handleConfirmSave,
     handleInputChange,
+    handleImportCheckingItems,
     handleSubmit,
     handleUnclearSelected,
     handleUploadStatement,

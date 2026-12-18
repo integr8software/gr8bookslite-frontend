@@ -137,11 +137,7 @@ export const UnitOfMeasurementImportTemplateHeaders = [
 	"Quantity Type",
 ];
 
-export const UnitOfMeasurementImportAcceptedFileExtensions =
-	".xlsx,.csv,.tsv,.txt";
 
-export const UnitOfMeasurementImportAcceptedFileLabel =
-	".xlsx, .csv, .tsv, .txt";
 
 export const UnitOfMeasurementImportDefaultColumnIndexes: Record<
 	UnitOfMeasurementImportColumnId,
@@ -197,5 +193,7 @@ export const UnitOfMeasurementImportPreviewEmptyMessage =
 export const UnitOfMeasurementImportPreviewPageSize = 20;
 export const UnitOfMeasurementImportBatchSize = 25;
 export const UnitOfMeasurementImportMinFileSizeBytes = 1;
+export const UnitOfMeasurementImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
+export const UnitOfMeasurementImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 export const UnitOfMeasurementImportMaxFileSizeBytes =
 	AppMaxFileUploadSizeBytes;

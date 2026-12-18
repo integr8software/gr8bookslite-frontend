@@ -3,7 +3,7 @@ import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modul
 import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { AccountingSetupCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import toast from "react-hot-toast";
-import { clearPlaceholderTins, isPlaceholderTin, toPartyImportRows, withSplitPartyAddresses } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
+import { clearPartyTins, isMalformedTin, isPlaceholderTin, toPartyImportRows, withSplitPartyAddresses } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
 import { resolvePartyAddresses } from "@gr8books/frontend/products/books/services/accounting-setup/AccountingSetupApi";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import { PartiesImportDialog } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesImportDialog";
@@ -23,18 +23,23 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
   const partySheet = wizard.workbookSheet("PARTIES");
   const workbookRows = useMemo(() => (partySheet ? toPartyImportRows(partySheet.sheet, partySheet.mapping) : null), [partySheet]);
   const workbookCount = workbookRows ? workbookRows.length - 1 : 0;
-  const placeholderTinCount = useMemo(() => {
+  const countTins = (test: (tin: string) => boolean) => {
     const at = workbookRows?.[0].indexOf("TIN No") ?? -1;
-    return at < 0 ? 0 : (workbookRows ?? []).slice(1).filter((row) => isPlaceholderTin(row[at] ?? "")).length;
-  }, [workbookRows]);
+    return at < 0 ? 0 : (workbookRows ?? []).slice(1).filter((row) => test(row[at] ?? "")).length;
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const placeholderTinCount = useMemo(() => countTins(isPlaceholderTin), [workbookRows]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const malformedTinCount = useMemo(() => countTins(isMalformedTin), [workbookRows]);
   const [clearTins, setClearTins] = useState(false);
+  const [clearMalformedTins, setClearMalformedTins] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const next = () => wizard.moveBy(1);
 
   /** Splits one-line addresses by the address list before the preview opens; the user checks every row there before importing. */
   async function openWorkbookRows() {
     if (!workbookRows) return;
-    const rows = clearTins ? clearPlaceholderTins(workbookRows) : workbookRows;
+    const rows = clearPartyTins(workbookRows, (tin) => (clearTins && isPlaceholderTin(tin)) || (clearMalformedTins && isMalformedTin(tin)));
     const at = rows[0].indexOf("Billing Address Line 1");
     const lines = [...new Set(rows.slice(1).map((row) => row[at] ?? "").filter((line) => line.includes(",")))];
     setPreparing(true);
@@ -56,7 +61,7 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
 
   return (
     <div className={AccountingSetupCardClassName}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Parties</h2>
         <SetupHelp title="Parties">
           Suppliers, customers, employees and members, saved through the Parties import with its own checks. Their receivable and payable accounts
@@ -64,7 +69,7 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
         </SetupHelp>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 grid gap-3 md:grid-cols-2">
         {/* Only the own chart has a workbook. */}
         {wizard.showOwnSteps && (
         <div className="rounded-none border border-black/10 p-4">
@@ -80,6 +85,14 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
               <span>
                 {placeholderTinCount} part{placeholderTinCount === 1 ? "y has a" : "ies have a"} placeholder TIN such as 1 or 000-000-000, not a real TIN. Clear them?
                 TIN can be added later.
+              </span>
+            </label>
+          )}
+          {malformedTinCount > 0 && (
+            <label className="mt-2 flex items-start gap-2 border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs text-amber-900">
+              <input type="checkbox" className="mt-0.5" checked={clearMalformedTins} onChange={(event) => setClearMalformedTins(event.target.checked)} />
+              <span>
+                {`${malformedTinCount} ${malformedTinCount === 1 ? "party has a TIN" : "parties have a TIN"} without 9, 12 or 14 digits, such as 010-437-929-0000. Clear them so they can be imported? TIN can be corrected later.`}
               </span>
             </label>
           )}

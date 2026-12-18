@@ -79,8 +79,8 @@ export async function previewItemCategoryAccounts(names: string[]) {
 }
 
 /** AI's new account for each empty role; codes and checks come from the server. */
-export async function fetchNewAccountSuggestions(roles: string[]) {
-  return (await ApiClient.post<NewAccountSuggestion[]>(`${BasePath}/default-accounts/new-account-suggestions`, { roles })).data;
+export async function fetchNewAccountSuggestions(roles: string[], usedAccountIds: string[] = []) {
+  return (await ApiClient.post<NewAccountSuggestion[]>(`${BasePath}/default-accounts/new-account-suggestions`, { roles, usedAccountIds })).data;
 }
 
 export async function fetchAccountingSetupRecommendations() {

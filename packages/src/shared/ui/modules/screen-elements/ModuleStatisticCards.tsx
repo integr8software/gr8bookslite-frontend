@@ -27,7 +27,7 @@ export function ModuleStatisticCards({
   ...props
 }: ComponentPropsWithoutRef<"div"> & {
   compact?: boolean;
-  columns?: "auto" | "six";
+  columns?: "auto" | "five" | "six";
   isLoading?: boolean;
   items: ModuleStatisticCardItem[];
 }) {
@@ -48,7 +48,10 @@ export function ModuleStatisticCards({
   );
 }
 
-function getStatisticGridClassName(itemCount: number, columns: "auto" | "six") {
+function getStatisticGridClassName(itemCount: number, columns: "auto" | "five" | "six") {
+  if (columns === "five") {
+    return "grid gap-3 sm:grid-cols-2 lg:grid-cols-5";
+  }
   if (columns === "six") {
     return "grid gap-3 sm:grid-cols-2 lg:grid-cols-6";
   }

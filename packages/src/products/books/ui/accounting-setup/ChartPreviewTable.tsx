@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, CircleOff, Lightbulb, ListTree, PenLine, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, CircleOff, Lightbulb, ListTree, Lock, PenLine, Plus, Trash2 } from "lucide-react";
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import {
   ChartPreviewOptions,
@@ -8,13 +8,14 @@ import {
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import type { ChartAccountImportRow, ChartRowSuggestion } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
-const cellInput = "w-full min-w-0 rounded border border-transparent bg-transparent px-1.5 py-1 hover:border-darknavy/20 focus:border-darknavy/40 focus:bg-white";
+const cellInput = "w-full min-w-0 rounded border border-transparent bg-transparent px-1.5 py-1 hover:border-darknavy/20 focus:border-darknavy/40 focus:bg-white disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-transparent";
 const SelectFields = Object.keys(ChartPreviewOptions) as Array<keyof typeof ChartPreviewOptions>;
 
 /** The chart as it will be saved, indented by its parents. Every cell can be fixed before saving. */
 export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard }) {
   const { chartRows, chartFailures, chartSuggestions, editedRows, addedRowNumbers } = wizard;
-  const [problemsOnly, setProblemsOnly] = useState(false);
+  // "issues" = the Issues only checkbox; "fix" and "suggestions" come from the stat cards.
+  const [issueFilter, setIssueFilter] = useState<"" | "issues" | "fix" | "suggestions">("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [groupFilter, setGroupFilter] = useState("");
@@ -56,7 +57,9 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
   };
   const rows = chartRows.filter(
     (row) =>
-      (!problemsOnly || problemsByRow.has(row.rowNumber) || suggestionsByRow.has(row.rowNumber)) &&
+      (issueFilter !== "issues" || problemsByRow.has(row.rowNumber) || suggestionsByRow.has(row.rowNumber)) &&
+      (issueFilter !== "fix" || (problemsByRow.has(row.rowNumber) && !editedRows.has(row.rowNumber))) &&
+      (issueFilter !== "suggestions" || suggestionsByRow.has(row.rowNumber)) &&
       (!term || `${row.accountCode ?? ""} ${row.accountTitle ?? ""}`.toLowerCase().includes(term)) &&
       (!typeFilter || row.accountType === typeFilter) &&
       (!groupFilter || inGroup(row)),
@@ -67,8 +70,9 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
   const visibleRows = rows.slice((safePage - 1) * ChartPreviewPageSize, safePage * ChartPreviewPageSize);
   // An edited row shows "Edited; checked on save", so it is not counted as still to fix (QA 2026-12-17).
   const rowsWithProblems = [...problemsByRow.keys()].filter((row) => !editedRows.has(row)).length;
-  const toggleProblemsOnly = (value: boolean) => {
-    setProblemsOnly(value);
+  // Clicking the active filter again shows every row.
+  const toggleIssueFilter = (value: typeof issueFilter) => {
+    setIssueFilter((current) => (current === value ? "" : value));
     setPage(1);
   };
 
@@ -76,6 +80,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
     <div className="mt-4 grid gap-3">
       <ModuleStatisticCards
         compact
+        columns="five"
         items={[
           { icon: ListTree, label: "Accounts", value: chartRows.length, tone: "blue" },
           { icon: PenLine, label: "Posting accounts", value: chartRows.filter((row) => row.isPostingAccount === "Yes").length, tone: "emerald" },
@@ -85,16 +90,16 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
             label: "Rows to fix",
             value: rowsWithProblems,
             tone: rowsWithProblems > 0 ? "red" : "emerald",
-            isActive: problemsOnly,
-            onClick: rowsWithProblems > 0 ? () => toggleProblemsOnly(!problemsOnly) : undefined,
+            isActive: issueFilter === "fix",
+            onClick: rowsWithProblems > 0 || issueFilter === "fix" ? () => toggleIssueFilter("fix") : undefined,
           },
           {
             icon: Lightbulb,
             label: "Suggestions",
             value: suggestionsByRow.size,
             tone: suggestionsByRow.size > 0 ? "amber" : "slate",
-            isActive: problemsOnly,
-            onClick: suggestionsByRow.size > 0 ? () => toggleProblemsOnly(!problemsOnly) : undefined,
+            isActive: issueFilter === "suggestions",
+            onClick: suggestionsByRow.size > 0 || issueFilter === "suggestions" ? () => toggleIssueFilter("suggestions") : undefined,
           },
         ]}
       />
@@ -137,7 +142,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
           ))}
         </select>
         <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-black/15 bg-white px-2">
-          <input type="checkbox" className="size-4 accent-black" checked={problemsOnly} onChange={(event) => toggleProblemsOnly(event.target.checked)} />
+          <input type="checkbox" className="size-4 accent-black" checked={issueFilter === "issues"} onChange={() => toggleIssueFilter("issues")} />
           Issues only
         </label>
         <button type="button" className="ml-auto inline-flex h-9 items-center gap-1 border border-black/15 bg-white px-3" onClick={wizard.addChartRow}>
@@ -170,6 +175,8 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
               const problems = problemsByRow.get(row.rowNumber);
               const suggestions = suggestionsByRow.get(row.rowNumber);
               const edited = editedRows.has(row.rowNumber);
+              // MAJOR accounts are the five fixed fundamentals: only their code can change; no other edit, move or remove.
+              const locked = row.accountLevel === "MAJOR";
               const update = (field: keyof ChartAccountImportRow) => (value: string) => wizard.updateChartRow(row.rowNumber, field, value);
               return (
                 <tr key={row.rowNumber} className={`border-t border-darknavy/10 ${problems && !edited ? "bg-red-50" : suggestions ? "bg-amber-50" : row.status === "INACTIVE" ? "text-darknavy/50" : ""}`}>
@@ -188,17 +195,18 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
                   </td>
                   <td className="border border-black/10 px-2 py-1">
                     <div style={{ paddingLeft: `${(depthByCode.get(row.accountCode) ?? 0) * 16}px` }}>
-                      <input aria-label={`Account Title, row ${row.rowNumber}`} className={`${cellInput} ${row.isPostingAccount === "Yes" ? "" : "font-semibold"}`} value={row.accountTitle ?? ""} onChange={(event) => update("accountTitle")(event.target.value)} />
+                      <input disabled={locked} aria-label={`Account Title, row ${row.rowNumber}`} className={`${cellInput} ${row.isPostingAccount === "Yes" ? "" : "font-semibold"}`} value={row.accountTitle ?? ""} onChange={(event) => update("accountTitle")(event.target.value)} />
                     </div>
                   </td>
                   <td className="border border-black/10 px-2 py-1">
-                    <input aria-label={`Parent Account Code, row ${row.rowNumber}`} className={`${cellInput} w-24 font-mono text-xs`} value={row.parentAccountCode ?? ""} onChange={(event) => update("parentAccountCode")(event.target.value)} />
+                    <input disabled={locked} aria-label={`Parent Account Code, row ${row.rowNumber}`} className={`${cellInput} w-24 font-mono text-xs`} value={row.parentAccountCode ?? ""} onChange={(event) => update("parentAccountCode")(event.target.value)} />
                   </td>
                   {SelectFields.map((field) => (
                     <td key={field} className="border border-black/10 px-2 py-1">
-                      <select aria-label={`${field}, row ${row.rowNumber}`} className={cellInput} value={row[field] ?? ""} onChange={(event) => update(field)(event.target.value)}>
+                      <select disabled={locked} aria-label={`${field}, row ${row.rowNumber}`} className={cellInput} value={row[field] ?? ""} onChange={(event) => update(field)(event.target.value)}>
                         {!ChartPreviewOptions[field].some((option) => option === row[field]) && <option value={row[field] ?? ""}>{row[field] || "Choose"}</option>}
-                        {ChartPreviewOptions[field].map((option) => (
+                        {/* Only the five fixed accounts are MAJOR; other rows cannot become one. */}
+                        {ChartPreviewOptions[field].filter((option) => locked || option !== "MAJOR").map((option) => (
                           <option key={option} value={option}>
                             {option}
                           </option>
@@ -212,7 +220,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
                     {suggestions?.map((suggestion, index) => (
                       <div key={index} className="mt-1 flex flex-wrap items-center gap-2 text-amber-900">
                         <span>{suggestion.message}</span>
-                        {Object.keys(suggestion.changes).length > 0 && (
+                        {!locked && Object.keys(suggestion.changes).length > 0 && (
                           <button type="button" className="rounded border border-amber-700/40 bg-white px-1.5 py-0.5 font-semibold" onClick={() => wizard.applyChartSuggestion(suggestion)}>
                             Apply
                           </button>
@@ -225,9 +233,15 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
                   </td>
                   <td className="border border-black/10 px-2 py-1">
                     {/* Removing a row moves its children up to its parent; nothing is saved until Save chart. */}
-                    <button type="button" className="text-red-700" aria-label={`Remove row ${row.rowNumber}`} title="Remove from the chart" onClick={() => wizard.removeChartRow(row.rowNumber)}>
-                      <Trash2 aria-hidden className="size-4" />
-                    </button>
+                    {locked ? (
+                      <span className="inline-flex text-darknavy/50" role="img" aria-label="Major account, fixed" title="Major accounts are fixed">
+                        <Lock aria-hidden className="size-4" />
+                      </span>
+                    ) : (
+                      <button type="button" className="text-red-700" aria-label={`Remove row ${row.rowNumber}`} title="Remove from the chart" onClick={() => wizard.removeChartRow(row.rowNumber)}>
+                        <Trash2 aria-hidden className="size-4" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               );

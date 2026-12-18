@@ -138,6 +138,10 @@ function CreateSaveChartAccountPayload(
     payload.parentAccountId = values.parentId ?? undefined;
   }
 
+  if (!account || (account.parentId === values.parentId && account.accountNumber !== values.accountNumber)) {
+    payload.accountCode = values.accountNumber?.trim() || undefined;
+  }
+
   return payload;
 }
 

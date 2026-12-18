@@ -15,6 +15,9 @@
 # testing
 /coverage
 *.test.ts
+*.test.tsx
+*.test.mts
+*.test.mjs
 
 # next.js
 /.next/

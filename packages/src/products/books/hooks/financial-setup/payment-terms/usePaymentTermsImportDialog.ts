@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
   TermImportDefaultColumnWidths,
   TermImportFieldOrder,
+  TermImportColumnHeaders,
   TermImportSelectionColumnWidth,
 } from "@gr8books/frontend/products/books/constants/financial-setup/payment-terms/PaymentTermsConstants";
 import {
@@ -45,6 +48,7 @@ export function usePaymentTermsImportDialog({
   onClose,
   onImportTerms,
 }: Pick<PaymentTermsImportDialogProps, "existingTerms" | "onClose" | "onImportTerms">) {
+  const audit = useModuleImportAudit("terms-maintenance");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [previewRows, setPreviewRows] = useState<TermImportPreviewRow[]>([]);
@@ -75,7 +79,9 @@ export function usePaymentTermsImportDialog({
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / ModuleImportDefaultPreviewPageSize));
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice((safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize, safePreviewPage * ModuleImportDefaultPreviewPageSize);
-  const importTableWidth = TermImportSelectionColumnWidth + TermImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
+  const previewColumns = useModuleImportPreviewColumns(TermImportColumnHeaders, [TermImportFieldOrder[0]]);
+  const previewFields = previewColumns.columns.map((column) => column.id);
+  const importTableWidth = TermImportSelectionColumnWidth + previewFields.reduce((total, field) => total + columnWidths[field], 0);
 
   function updateColumnWidth(field: TermImportColumnId, width: number) {
     setColumnWidths((current) => ({
@@ -253,7 +259,7 @@ export function usePaymentTermsImportDialog({
     setImportError(null);
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) {
       return;
     }
@@ -262,17 +268,20 @@ export function usePaymentTermsImportDialog({
 
     if (sizeError) {
       setImportError(sizeError);
-      return;
+      throw new Error(sizeError);
     }
 
     setIsParsing(true);
 
     try {
       const text = await readTermImportFileText(file);
+      if (!parseTermImportText(text).length) throw new Error("No payment term rows were found.");
 
       previewImportText(text, true);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported terms."));
+      throw error;
     } finally {
       setIsParsing(false);
     }
@@ -296,7 +305,7 @@ export function usePaymentTermsImportDialog({
       return next;
     });
 
-    const startColumnIndex = TermImportFieldOrder.indexOf(field);
+    const startColumnIndex = previewFields.indexOf(field);
     const isSingleCellPaste = pastedRows.length === 1 && pastedRows[0]?.length === 1;
 
     if (isSingleCellPaste) {
@@ -323,7 +332,7 @@ export function usePaymentTermsImportDialog({
         const nextTerm = { ...targetRow.term };
 
         pastedRow.forEach((cellValue, cellIndex) => {
-          const targetField = TermImportFieldOrder[startColumnIndex + cellIndex];
+          const targetField = previewFields[startColumnIndex + cellIndex];
 
           if (!targetField) {
             return;
@@ -414,13 +423,16 @@ export function usePaymentTermsImportDialog({
     }));
 
     setProgress({ imported: 0, total: termsToImport.length });
+    let importedCount = 0;
 
     for (let index = 0; index < termsToImport.length; index += ModuleImportDefaultBatchSize) {
       const batch = termsToImport.slice(index, index + ModuleImportDefaultBatchSize);
 
       try {
         await onImportTerms(batch);
-      } catch {
+        importedCount += batch.length;
+      } catch (error) {
+        await audit.record({ mode, rows: rowsToImport, importedCount, failureReason: error instanceof Error ? error.message : "Import failed." });
         setProgress(null);
         releaseLock();
         return;
@@ -432,6 +444,8 @@ export function usePaymentTermsImportDialog({
       await waitForNextImportBatch();
     }
 
+    await audit.record({ mode, rows: rowsToImport, importedCount });
+    releaseLock();
     setProgress(null);
     toast.success(`${termsToImport.length} term ${termsToImport.length === 1 ? "definition" : "definitions"} imported.`);
     const nextRows = renumberImportRows(previewRows.filter((row) => !importedRowIds.has(row.id)));
@@ -474,6 +488,8 @@ export function usePaymentTermsImportDialog({
     importError,
     importMode,
     importTableWidth,
+    previewColumns,
+    previewFields,
     invalidRows,
     isImportMenuOpen,
     isParsing,

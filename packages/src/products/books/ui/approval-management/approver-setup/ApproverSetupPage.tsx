@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
+
 import {
 	CalendarClock,
 	Plus,
+	Upload,
 	ShieldCheck,
 	UserRoundCheck,
 	UsersRound,
@@ -28,11 +31,13 @@ import {
 	ModuleTableToolbar,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { ApproverSetupDrawer } from "./ApproverSetupDrawer";
+import { ApproverSetupImportDialog } from "./ApproverSetupImportDialog";
 import { ApproverSetupSummaryTile } from "./ApproverSetupSummaryTile";
 import { ApproverSetupTableRow } from "./ApproverSetupTableRow";
 
 export function ApproverSetupPage() {
 	const page = useApproverSetupPage();
+	const [importOpen, setImportOpen] = useState(false);
 
 	return (
 		<section className="grid gap-5">
@@ -93,6 +98,7 @@ export function ApproverSetupPage() {
 						statusFilter={page.statusFilter}
 						typeFilter={page.typeFilter}
 						onAdd={page.openAddDrawer}
+						onImport={() => setImportOpen(true)}
 						onQueryChange={page.setQuery}
 						onStatusFilterChange={page.setStatusFilter}
 						onTypeFilterChange={page.setTypeFilter}
@@ -125,6 +131,15 @@ export function ApproverSetupPage() {
 				validationMessage={page.drawerError}
 			/>
 
+			{importOpen ? <ApproverSetupImportDialog
+				isOpen={importOpen}
+				onClose={() => setImportOpen(false)}
+				onImportAssignment={page.importAssignment}
+				records={page.records}
+				users={page.approverUsers}
+				modules={page.moduleOptions}
+			/> : null}
+
 			<AppDialog
 				isOpen={Boolean(page.pendingDelete)}
 				title="Delete approver assignment?"
@@ -140,6 +155,7 @@ export function ApproverSetupPage() {
 
 function ApproverSetupToolbar({
 	onAdd,
+	onImport,
 	onQueryChange,
 	onStatusFilterChange,
 	onTypeFilterChange,
@@ -148,6 +164,7 @@ function ApproverSetupToolbar({
 	typeFilter,
 }: {
 	onAdd: () => void;
+	onImport: () => void;
 	onQueryChange: (value: string) => void;
 	onStatusFilterChange: (
 		value:
@@ -164,7 +181,7 @@ function ApproverSetupToolbar({
 	typeFilter: ApproverAssignmentType | typeof ApproverSetupAllTypesFilter;
 }) {
 	return (
-		<ModuleTableToolbar className="lg:grid-cols-[minmax(18rem,2fr)_minmax(11rem,0.8fr)_minmax(11rem,0.8fr)_minmax(10rem,0.8fr)]">
+		<ModuleTableToolbar className="lg:grid-cols-[minmax(18rem,2fr)_minmax(11rem,0.8fr)_minmax(11rem,0.8fr)_minmax(16rem,1fr)]">
 			<ModuleTableSearch
 				label="Search approver assignments"
 				placeholder="Search by approver, scope, or condition"
@@ -213,14 +230,18 @@ function ApproverSetupToolbar({
 					)
 				}
 			/>
-			<button
+			<div className="flex gap-2"><button
+				type="button"
+				onClick={onImport}
+				className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-darknavy/15 bg-white px-3 text-sm font-semibold text-darknavy hover:bg-darknavy/5"
+			><Upload className="h-4 w-4" aria-hidden="true" />Import</button><button
 				type="button"
 				onClick={onAdd}
-				className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-skyblue px-3 text-sm font-semibold text-white shadow-sm shadow-skyblue/20 transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
+				className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-skyblue px-3 text-sm font-semibold text-white shadow-sm shadow-skyblue/20 transition hover:bg-skyblue/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-skyblue/20"
 			>
 				<Plus className="h-4 w-4" aria-hidden="true" />
 				Assign Approver
-			</button>
+			</button></div>
 		</ModuleTableToolbar>
 	);
 }

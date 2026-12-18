@@ -335,6 +335,8 @@ function AcknowledgementReceiptActionInner<TReceipt>({
         <TransactionSection number={4 + caSectionOffset} title="Collection Details" collapsible flush className="overflow-hidden">
           <AcknowledgementReceiptEntries
             entryView="collection"
+            formPartyCode={receiptForm.values.partyCode}
+            formPartyName={receiptForm.values.customerName}
             isCopyLocked={isReceiptCopyLocked(receiptForm.values)}
             isReadonly={isReadonly}
             isMultiCheckNumber={Boolean(receiptForm.values.isMultiCheckNumber) && (paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Check" || paymentTypeOptions.find((option) => option.value === receiptForm.values.paymentId)?.label === "Debit Memo" || /check|debit memo/i.test(receiptForm.values.paymentType))}

@@ -23,5 +23,10 @@ export function GetApiBaseUrl() {
 
 export function BuildApiUrl(path: string) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${GetApiBaseUrl()}${normalizedPath}`;
+  const baseUrl = GetApiBaseUrl();
+  const versionPrefix = normalizedPath.match(/^\/api\/v\d+(?=\/|$)/)?.[0];
+  if (versionPrefix && baseUrl.endsWith(versionPrefix)) {
+    return `${baseUrl.slice(0, -versionPrefix.length)}${normalizedPath}`;
+  }
+  return `${baseUrl}${normalizedPath}`;
 }

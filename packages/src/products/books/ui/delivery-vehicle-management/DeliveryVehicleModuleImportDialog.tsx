@@ -1,9 +1,5 @@
 "use client";
 
-import {
-	ModuleImportDefaultAcceptedFileExtensions,
-	ModuleImportDefaultAcceptedFileLabel,
-} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { AlertCircle } from "lucide-react";
 import { AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import {
@@ -18,6 +14,7 @@ import type {
   DeliveryVehicleModuleRecord,
 } from "@gr8books/frontend/products/books/types/delivery-vehicle-management/DeliveryVehicleModuleTypes";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
 import {
   ModuleImportEmptyDropzone,
   ModuleImportFooter,
@@ -30,6 +27,8 @@ import {
 import { ModuleImportResizableColumnHeader } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
 import { DeliveryVehicleImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/delivery-vehicle-management/import/DeliveryVehicleImportPreviewTableRow";
 import {
+  DeliveryVehicleImportAcceptedFileExtensions,
+  DeliveryVehicleImportAcceptedFileLabel,
   downloadDeliveryVehicleImportTemplate,
   getDeliveryVehicleImportColumnWidth,
   isDeliveryVehicleImportGridPasteTarget,
@@ -58,7 +57,7 @@ export function DeliveryVehicleModuleImportDialog({
   });
   const importTableWidth =
     ModuleImportFixedColumnsWidth +
-    importDialog.fields.reduce(
+    importDialog.previewFields.reduce(
       (total, field) =>
         total +
         (importDialog.columnWidths[field.key] ?? getDeliveryVehicleImportColumnWidth(field)),
@@ -74,15 +73,24 @@ export function DeliveryVehicleModuleImportDialog({
       description="Upload, validate, edit, and import data in queued batches."
       onClose={onClose}
       actions={
-        <ModuleImportHeaderActions
-          accept={ModuleImportDefaultAcceptedFileExtensions}
+        <div className="flex flex-wrap items-center gap-3">
+          <ModuleDataEntryColumnSettingsButton
+            columns={importDialog.previewColumns.options}
+            menuZIndex={150}
+            onMoveColumn={importDialog.previewColumns.move}
+            onResetColumns={importDialog.previewColumns.reset}
+            onToggleColumnVisibility={importDialog.previewColumns.toggle}
+          />
+          <ModuleImportHeaderActions
+          accept={DeliveryVehicleImportAcceptedFileExtensions}
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
           onDownloadTemplate={() =>
             void downloadDeliveryVehicleImportTemplate(config, importDialog.fields)
           }
           onFileSelect={(file) => void importDialog.handleFileUpload(file)}
-        />
+          />
+        </div>
       }
       progress={
         importDialog.progress ? (
@@ -150,15 +158,15 @@ export function DeliveryVehicleModuleImportDialog({
               <colgroup>
                 <col style={{ width: ModuleImportSelectionColumnWidth }} />
                 <col style={{ width: ModuleImportRowNumberColumnWidth }} />
-                {importDialog.fields.map((field) => (
+                {importDialog.previewFields.map((field) => (
                   <col
                     key={field.key}
                     style={{
                       width: getModuleImportDataColumnWidth(
                         importDialog.columnWidths[field.key] ??
                           getDeliveryVehicleImportColumnWidth(field),
-                        Object.values(importDialog.columnWidths).reduce(
-                          (total, width) => total + width,
+                        importDialog.previewFields.reduce(
+                          (total, current) => total + (importDialog.columnWidths[current.key] ?? getDeliveryVehicleImportColumnWidth(current)),
                           0,
                         ),
                       ),
@@ -180,7 +188,7 @@ export function DeliveryVehicleModuleImportDialog({
                     onToggleOpen={() => importDialog.setIsSelectionMenuOpen((current) => !current)}
                   />
                   <ModuleImportRowNumberHeader />
-                  {importDialog.fields.map((field) => (
+                  {importDialog.previewFields.map((field) => (
                     <ModuleImportResizableColumnHeader
                       key={field.key}
                       className="px-3"
@@ -200,7 +208,7 @@ export function DeliveryVehicleModuleImportDialog({
                   importDialog.visibleRows.map((row) => (
                     <DeliveryVehicleImportPreviewTableRow
                       key={row.id}
-                      fields={importDialog.fields}
+                      fields={importDialog.previewFields}
                       isSelected={importDialog.selectedRowIds.has(row.id)}
                       row={row}
                       onPasteCell={importDialog.pasteIntoPreviewCell}
@@ -211,12 +219,12 @@ export function DeliveryVehicleModuleImportDialog({
                 ) : (
                   <tr>
                     <td
-                      colSpan={importDialog.fields.length + 2}
+                      colSpan={importDialog.previewFields.length + 2}
                       className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45"
                     >
                       <ModuleImportEmptyDropzone
-                        accept={ModuleImportDefaultAcceptedFileExtensions}
-                        acceptedFileLabel={ModuleImportDefaultAcceptedFileLabel}
+                        accept={DeliveryVehicleImportAcceptedFileExtensions}
+                        acceptedFileLabel={DeliveryVehicleImportAcceptedFileLabel}
                         disabled={Boolean(importDialog.progress)}
                         isParsing={importDialog.isParsing}
                         maxFileSizeLabel={AppMaxFileUploadSizeLabel}

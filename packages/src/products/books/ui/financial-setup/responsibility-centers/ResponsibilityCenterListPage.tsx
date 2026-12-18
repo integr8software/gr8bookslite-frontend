@@ -9,10 +9,15 @@ import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui
 import { ResponsibilityCenterHeader } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterHeader";
 import { ResponsibilityCenterStatisticCards } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterStatisticCards";
 import { ResponsibilityCenterTable } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterTable";
+import { ResponsibilityCenterImportDialog } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterImportDialog";
+import { ResponsibilityCenterUploadHistory } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterUploadHistory";
+import { createResponsibilityCenter } from "@gr8books/frontend/products/books/services/financial-setup/responsibility-centers/ResponsibilityCenterApi";
 
 export function ResponsibilityCenterListPage() {
   const page = useResponsibilityCenterListPage();
   const [drawerState, setDrawerState] = useState<ResponsibilityCenterDrawerState>(null);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [uploadHistoryRefreshKey, setUploadHistoryRefreshKey] = useState(0);
   const closeDrawer = useCallback(() => setDrawerState(null), []);
 
   useMaintenanceAddDrawerSpotlight(() => {
@@ -26,7 +31,7 @@ export function ResponsibilityCenterListPage() {
 
   return (
     <section className="grid gap-3">
-      <ResponsibilityCenterHeader onAdd={() => setDrawerState({ mode: "add" })} permissions={page.permissions} />
+      <ResponsibilityCenterHeader onAdd={() => setDrawerState({ mode: "add" })} onImport={() => setIsImportOpen(true)} permissions={page.permissions} />
       <ResponsibilityCenterStatisticCards statistics={page.statistics} isLoading={page.isLoading} />
       <ResponsibilityCenterTable
         categoryFilter={page.categoryFilter}
@@ -55,12 +60,22 @@ export function ResponsibilityCenterListPage() {
         onViewCenter={(center) => setDrawerState({ center, mode: "view" })}
         onViewModeChange={page.setViewMode}
       />
+      <ResponsibilityCenterUploadHistory refreshKey={uploadHistoryRefreshKey} />
       <ResponsibilityCenterDrawer
         center={drawerState?.center}
         isOpen={Boolean(drawerState)}
         mode={drawerState?.mode ?? "add"}
         onClose={closeDrawer}
       />
+      {isImportOpen ? <ResponsibilityCenterImportDialog
+        centers={page.centers}
+        classifications={page.classifications}
+        types={page.types}
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onImportCenter={createResponsibilityCenter}
+        onImported={() => { page.refreshCenters(); setUploadHistoryRefreshKey((key) => key + 1); }}
+      /> : null}
       <AppDialog
         isOpen={Boolean(page.pendingStatusCenter)}
         isPending={page.isMutating}

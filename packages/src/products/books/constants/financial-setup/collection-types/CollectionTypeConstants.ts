@@ -5,6 +5,7 @@ import type {
   CollectionTypeImportColumnId,
   CollectionTypeImportColumnWidths,
   CollectionTypeStatus,
+  CollectionTypeAccountSetupMode,
   CollectionTypeType,
 } from "@gr8books/frontend/products/books/types/financial-setup/collection-types/CollectionTypeTypes";
 import { AppMaxFileUploadSizeBytes } from "@gr8books/frontend/shared/constants/app/AppConstants";
@@ -73,8 +74,11 @@ export const CollectionTypeDefaultColumnVisibility: VisibilityState = {
 };
 export const CollectionTypeDefaultSorting: SortingState = [{ id: CollectionTypeNameColumnId, desc: false }];
 
-/** The backend accepts only COLLECTION for a collection type (CreateCollectionTypeDto). */
-export const CollectionTypeTypeOptions = [{ value: "COLLECTION", label: "Collections" }] as const satisfies readonly { value: CollectionTypeType; label: string }[];
+export const CollectionTypeTypeOptions = [
+  { value: "COLLECTION", label: "Collections" },
+] as const satisfies readonly { value: CollectionTypeType; label: string }[];
+
+export const CollectionTypeAccountSetupModeOptions = ["Existing", "Auto"] as const satisfies readonly CollectionTypeAccountSetupMode[];
 
 export const CollectionTypeTypeLabels: Record<CollectionTypeType, string> = {
   COLLECTION: "Collections",
@@ -90,25 +94,31 @@ export const CollectionTypeStatusOptions = [
   CollectionTypeStatuses.Inactive,
 ] as const satisfies readonly CollectionTypeStatus[];
 
-export const CollectionTypeImportTemplateHeaders = ["Collection Type Name", "Account Code", "Description", "Type"];
+export const CollectionTypeImportTemplateHeaders = ["Collection Type Name", "Account Code", "Account Title", "Description", "Type", "Status"];
 
+export const CollectionTypeImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
+export const CollectionTypeImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const CollectionTypeImportDefaultColumnIndexes: Record<CollectionTypeImportColumnId, number> = {
   collectionTypeName: 0,
   accountCode: 1,
-  description: 2,
-  type: 3,
+  accountTitle: 2,
+  description: 3,
+  type: 4,
+  status: 5,
 };
 
-export const CollectionTypeImportFieldOrder: CollectionTypeImportColumnId[] = [CollectionTypeNameColumnId, "accountCode", "description", "type"];
+export const CollectionTypeImportFieldOrder: CollectionTypeImportColumnId[] = [CollectionTypeNameColumnId, "accountCode", "accountTitle", "description", "type", "status"];
 
 export const CollectionTypeImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const CollectionTypeImportDefaultColumnWidths: CollectionTypeImportColumnWidths = {
   collectionTypeName: 240,
-  accountCode: 180,
+  accountCode: 170,
+  accountTitle: 280,
   description: 280,
   type: 176,
+  status: 130,
 };
 
 export const CollectionTypeImportColumnHeaders: CollectionTypeImportColumnHeader[] = [
@@ -119,8 +129,10 @@ export const CollectionTypeImportColumnHeaders: CollectionTypeImportColumnHeader
     stickyLeft: CollectionTypeImportSelectionColumnWidth,
   },
   { className: "px-3", id: "accountCode", label: "Account Code" },
+  { className: "px-3", id: "accountTitle", label: "Account Title" },
   { className: "px-3", id: "description", label: "Description" },
   { className: "px-3", id: "type", label: "Type" },
+  { className: "px-3", id: "status", label: "Status" },
 ];
 
 export const CollectionTypeImportPreviewColumnCount = CollectionTypeImportFieldOrder.length + 1;
@@ -133,15 +145,15 @@ export const CollectionTypeImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 export const CollectionTypeActionCopy = {
   add: {
     title: "New Collection Type",
-    description: "Create a reusable type that posts to an existing Chart of Accounts account.",
+    description: "Create a reusable template and generate its linked Chart of Accounts records.",
   },
   edit: {
     title: "Edit Collection Type",
-    description: "Update the type and the account it posts to.",
+    description: "Update the template and keep generated Chart of Accounts titles synchronized.",
   },
   view: {
     title: "View Collection Type",
-    description: "Review the type and the account it posts to.",
+    description: "Review the generated accounts linked to this template.",
   },
 } as const;
 

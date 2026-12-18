@@ -12,6 +12,7 @@ import {
 	type ModuleDataEntryColumn,
 	type ModuleDataEntryColumnOption,
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { pasteModuleDataEntryExcelRows } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryExcelPaste";
 
 type InventoryCountColumnKey = keyof Omit<InventoryCountLine, "id" | "remarks">;
 
@@ -187,19 +188,31 @@ export function InventoryCountItemsTable({
 		onRowsChange(nextRows.length > 0 ? nextRows : [createInventoryCountLine()]);
 	}
 
+	function pasteExcelRows(target: import("@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes").ModuleDataEntryCellTarget, pastedRows: string[][]) {
+		if (isReadonly) return;
+		onRowsChange(pasteModuleDataEntryExcelRows({
+			rows,
+			pastedRows,
+			target,
+			columns: visibleColumns.map((column) => ({ id: column.id, label: column.header, readonly: InventoryCountColumnConfigs.find((config) => config.id === column.id)?.isReadonly })),
+			createRow: () => createInventoryCountLine(),
+			updateRow: recalculateInventoryCountLine,
+		}));
+	}
+
 	return (
 		<ModuleDataEntry
 			canConfigureColumnsWhenReadonly
 			columns={visibleColumns}
 			columnOptions={columnOptions}
-			description=""
+			description="Select a cell and paste rows copied from Excel. Column headers are matched automatically when included."
 			emptyRowLabel="item"
 			footerDetails={
 				<span className="text-sm font-semibold text-darknavy">
 					Total Variance: {totalVariance.toFixed(2)}
 				</span>
 			}
-			isReadonly
+			isReadonly={isReadonly}
 			rows={rows}
 			summaryCells={{ variance: totalVariance.toFixed(2) }}
 			summaryRowHeader="Total"
@@ -211,6 +224,7 @@ export function InventoryCountItemsTable({
 			onFitColumnWidth={() => undefined}
 			onInsertRow={insertRow}
 			onMoveRow={moveRow}
+			onPasteCells={pasteExcelRows}
 			onRemoveRow={removeRow}
 			onToggleColumnVisibility={toggleColumnVisibility}
 			onUpdateColumnHeader={() => undefined}

@@ -150,8 +150,6 @@ export const BankImportTemplateSampleRow = [
   "Active",
 ] as const;
 
-export const BankImportStatusOptions = ["Active", "Inactive"] as const;
-
 export const BankImportFieldOrder: BankImportColumnId[] = [
   "bankName",
   "branch",
@@ -166,5 +164,4 @@ export const BankImportFieldOrder: BankImportColumnId[] = [
   "status",
 ];
 
-/** Longest check number a series may print; the backend uses the same limit (decision 2026-12-16). */
-export const MaxSeriesDigits = 20;
+export const BankImportPreviewColumns = BankImportFieldOrder.map((id, index) => ({ id, label: BankImportTemplateHeaders[index] }));

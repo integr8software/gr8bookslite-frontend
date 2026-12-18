@@ -22,6 +22,7 @@ import { ModuleDataEntry } from "@gr8books/frontend/products/books/ui/editable-e
 import type { ModuleDataEntryColumnOption } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 
 export function PettyCashVoucherDetailEntryTable({
+  headerActions,
   canAddDisbursementType,
   canAddResponsibilityCenter,
   canAddSupplier,
@@ -229,6 +230,7 @@ export function PettyCashVoucherDetailEntryTable({
 
   return (
     <ModuleDataEntry rowNumberColumnWidth={48}
+      headerActions={headerActions}
       autoGrow
       fitColumnsToContainer
       integratedHeader

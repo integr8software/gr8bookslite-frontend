@@ -24,6 +24,8 @@ const EmptyCollectionTypeFormValues: CollectionTypeFormValues = {
   description: "",
   status: "Active",
   revenueCoaId: "",
+  accountSetupMode: "Existing",
+  expenseParentCoaId: "",
 };
 
 export function useCollectionTypeFormPage({
@@ -46,6 +48,8 @@ export function useCollectionTypeFormPage({
         description: existingCollectionType.description,
         status: existingCollectionType.status,
         revenueCoaId: existingCollectionType.revenueCoaId ?? "",
+        accountSetupMode: existingCollectionType.accountSetupMode ?? "Existing",
+        expenseParentCoaId: existingCollectionType.expenseParentCoaId ?? "",
       }
     : {
         ...EmptyCollectionTypeFormValues,

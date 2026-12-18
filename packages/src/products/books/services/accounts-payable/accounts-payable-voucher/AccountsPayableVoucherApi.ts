@@ -417,6 +417,7 @@ function normalizeLookupParty(
     termName: party.termName ?? "",
     defaultPurchaseInputVatTaxSourceKey: party.defaultPurchaseInputVatTaxSourceKey ?? "",
     defaultPurchaseEwtTaxSourceKey: party.defaultPurchaseEwtTaxSourceKey ?? "",
+    defaultTaxTreatment: party.defaultTaxTreatment,
     defaultPurchaseFwtTaxSourceKey: party.defaultPurchaseFwtTaxSourceKey ?? "",
     defaultPurchaseWvatTaxSourceKey: party.defaultPurchaseWvatTaxSourceKey ?? "",
     contactPerson: party.contactPerson ?? "",

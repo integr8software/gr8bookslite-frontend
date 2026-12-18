@@ -29,7 +29,11 @@ import {
   updateVisibleColumnIds,
 } from "@gr8books/frontend/products/books/ui/other-transactions/beginning-balance-uploader/entries/BeginningBalanceUploaderDataEntryTableHelpers";
 import { BeginningBalanceUploaderPasteProgressModal } from "@gr8books/frontend/products/books/ui/other-transactions/beginning-balance-uploader/entries/BeginningBalanceUploaderPasteProgressModal";
-import { AppAdvancedDropdown, type AppAdvancedDropdownOption } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
+import { BeginningBalanceUploaderImportPanel } from "@gr8books/frontend/products/books/ui/other-transactions/beginning-balance-uploader/entries/BeginningBalanceUploaderImportPanel";
+import {
+  AppAdvancedDropdown,
+  type AppAdvancedDropdownOption,
+} from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
 import {
   ModuleDataEntry,
@@ -62,13 +66,8 @@ export function BeginningBalanceUploaderDetailEntryTable({
     ...BeginningBalanceUploaderAccountingColumnWidths,
   });
 
-  const {
-    ewtOptions,
-    partyOptions,
-    postingAccounts,
-    responsibilityCenterOptions,
-    vatOptions,
-  } = useBeginningBalanceUploaderDetailsLookups();
+  const { ewtOptions, partyOptions, postingAccounts, responsibilityCenterOptions, vatOptions } =
+    useBeginningBalanceUploaderDetailsLookups();
 
   const isReadonly = page.isReadonly;
   const isBalanced = page.totals.variance < 0.001;
@@ -172,7 +171,9 @@ export function BeginningBalanceUploaderDetailEntryTable({
   return (
     <>
       <ModuleDataEntry
+        sectionNumber={3}
         columns={columns}
+        headerActions={<BeginningBalanceUploaderImportPanel isReadonly={isReadonly} postingAccounts={postingAccounts} onImport={page.importRows} />}
         columnResetLabel="Default"
         columnOptions={columnOptions}
         description={BeginningBalanceUploaderPageCopy.entriesDescription}
@@ -180,12 +181,7 @@ export function BeginningBalanceUploaderDetailEntryTable({
         error={page.errors.rows}
         canConfigureColumnsWhenReadonly
         summaryEndContent={
-          <span
-            className={joinClasses(
-              "text-sm font-semibold",
-              isBalanced ? "text-emerald-700" : "text-coralpink",
-            )}
-          >
+          <span className={joinClasses("text-sm font-semibold", isBalanced ? "text-emerald-700" : "text-coralpink")}>
             Variance: {formatBeginningBalanceAmount(Math.abs(page.totals.variance))}
           </span>
         }
@@ -230,17 +226,12 @@ export function BeginningBalanceUploaderDetailEntryTable({
           setParticularsEditorEntryId(null);
         }}
       />
-      <BeginningBalanceUploaderPasteProgressModal
-        progress={page.pasteProgress}
-        onCancel={page.cancelPaste}
-      />
+      <BeginningBalanceUploaderPasteProgressModal progress={page.pasteProgress} onCancel={page.cancelPaste} />
     </>
   );
 }
 
-function isAccountingColumnId(
-  columnId: string,
-): columnId is BeginningBalanceUploaderAccountingColumnId {
+function isAccountingColumnId(columnId: string): columnId is BeginningBalanceUploaderAccountingColumnId {
   return (BeginningBalanceUploaderAccountingColumnIds as readonly string[]).includes(columnId);
 }
 
@@ -271,14 +262,7 @@ function renderAccountingCell({
 }) {
   switch (columnId) {
     case "accountCode":
-      return (
-        <LineInput
-          value={row.accountCode || row.accntCode || ""}
-          onChange={() => undefined}
-          readOnly
-          placeholder="Auto-filled"
-        />
-      );
+      return <LineInput value={row.accountCode || row.accntCode || ""} onChange={() => undefined} readOnly placeholder="Auto-filled" />;
 
     case "accountTitle":
       return (
@@ -316,14 +300,7 @@ function renderAccountingCell({
       );
 
     case "partyCode":
-      return (
-        <LineInput
-          value={row.partyCode}
-          onChange={() => undefined}
-          readOnly
-          placeholder="Auto-filled"
-        />
-      );
+      return <LineInput value={row.partyCode} onChange={() => undefined} readOnly placeholder="Auto-filled" />;
 
     case "partyName":
       return (

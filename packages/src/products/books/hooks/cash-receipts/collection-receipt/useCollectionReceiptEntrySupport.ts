@@ -60,7 +60,7 @@ export function useCollectionReceiptEntryMaintenance(
   };
 }
 
-export function useCollectionReceiptEntryLookups(rows: CollectionReceiptLineEntry[] = []) {
+export function useCollectionReceiptEntryLookups() {
   const partyStore = usePartiesStore();
   const collectionTypesQuery = useCollectionTypeLookup({ includeReceiptTypes: true });
   const outputVatQuery = useTaxDefaultAccountOptionGroups("output-sales");
@@ -88,26 +88,11 @@ export function useCollectionReceiptEntryLookups(rows: CollectionReceiptLineEntr
     [centersQuery.data],
   );
 
-  const collectionTypeOptions = useMemo(() => {
-    const options = (collectionTypesQuery.data ?? []).map((option) => ({ ...option, label: "", description: "" }));
-    const copiedAccounts: typeof options = [];
-    for (const row of rows) {
-      if (!row.accountCode.trim() || !row.accountTitle.trim() || row.collectionType !== row.accountTitle) continue;
-      if (options.some((option) => option.value === row.accountTitle) || copiedAccounts.some((option) => option.value === row.accountTitle)) continue;
-      copiedAccounts.push({
-        id: `copied-sales-invoice-account-${row.id}`,
-        type: "COLLECTION",
-        defaultAccountName: row.accountTitle,
-        name: row.accountTitle,
-        value: row.accountTitle,
-        label: "",
-        description: "",
-        accountCode: row.accountCode,
-        accountTitle: row.accountTitle,
-      });
-    }
-    return [...copiedAccounts, ...options];
-  }, [collectionTypesQuery.data, rows]);
+  const collectionTypeOptions = useMemo(() => (collectionTypesQuery.data ?? []).map((option) => ({
+    ...option,
+    label: "",
+    description: "",
+  })), [collectionTypesQuery.data]);
   const vatTaxes = useMemo(() => outputVatQuery.data?.find((group) => group.classification === "output-sales")?.options ?? [], [outputVatQuery.data]);
   const vatTypeOptions = useMemo(() => createReceiptOutputVatOptions(vatTaxes), [vatTaxes]);
   const cwtCodeOptions = useMemo(() => createReceiptCwtOptions(cwtCodesQuery.data ?? []), [cwtCodesQuery.data]);

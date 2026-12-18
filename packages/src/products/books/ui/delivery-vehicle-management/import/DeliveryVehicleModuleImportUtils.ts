@@ -246,6 +246,9 @@ export async function downloadDeliveryVehicleImportTemplate(
   }
 }
 
+export const DeliveryVehicleImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
+export const DeliveryVehicleImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
+
 export async function readDeliveryVehicleImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 

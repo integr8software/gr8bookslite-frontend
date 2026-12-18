@@ -3,6 +3,8 @@ import { createBlankSalesInvoiceLineItem } from "@gr8books/frontend/products/boo
 import { recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
 import { useDiscountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscounts";
+import { mergeSalesInvoiceImportedItems } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceImportData";
+import { SalesQuotationImportPanel } from "@gr8books/frontend/products/books/ui/sales/sales-quotation/entries/SalesQuotationImportPanel";
 import type { ItemRecord } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
 import type { SalesInvoiceLineItem } from "@gr8books/frontend/products/books/types/sales/sales-invoice/SalesInvoiceTypes";
 import type { SalesInvoiceReceiptLineBalance, SalesInvoiceVatContext } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
@@ -71,10 +73,11 @@ export function SalesInvoiceItemEntryTable({
   return (
     <div className="sales-invoice-entry [&_[data-module-data-entry-table]_th]:!border-[#102a5c]/45 [&_[data-module-data-entry-table]_td]:!border-[#102a5c]/35">
       <ModuleDataEntry
+        disableClipboardShortcuts
         columns={columns.filter((column) => visibleColumnIds.has(column.id))}
         columnOptions={columnOptions}
         canConfigureColumnsWhenReadonly
-        description=""
+        headerActions={<SalesQuotationImportPanel documentName="Sales Invoice" isReadonly={isReadonly} discountReadonly={false} itemOptions={sellableItems} discountOptions={discountOptions} onImport={(imported) => onRowsChange(mergeSalesInvoiceImportedItems(rows, imported, sellableItems))} />}
         emptyRowLabel="item"
         exportOptions={EntryExportOptions}
         fitColumnsToContainer
@@ -90,7 +93,6 @@ export function SalesInvoiceItemEntryTable({
         onClearRows={(action) => clearRows(action, rows, onRowsChange)}
         onDuplicateRow={(rowId) => duplicateRow(rowId, rows, onRowsChange)}
         onFitColumnWidth={() => undefined}
-        onImport={() => undefined}
         onInsertRow={(rowId, position) => insertRow(rowId, position, rows, onRowsChange)}
         onMoveRow={(fromRowId, toRowId) => moveRow(fromRowId, toRowId, rows, onRowsChange)}
         onRemoveRow={(rowId) => removeRow(rowId, rows, onRowsChange)}

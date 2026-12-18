@@ -1,11 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import toast from "react-hot-toast";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
 import {
 	UnitOfMeasurementImportBatchSize,
 	UnitOfMeasurementImportDefaultColumnWidths,
 	UnitOfMeasurementImportFieldOrder,
+	UnitOfMeasurementImportColumnHeaders,
 	UnitOfMeasurementImportPreviewPageSize,
 	UnitOfMeasurementImportSelectionColumnWidth,
 } from "@gr8books/frontend/products/books/constants/item-management/unit-of-measurement/UnitOfMeasurementConstants";
@@ -44,6 +47,7 @@ export function useUnitOfMeasurementImportDialog({
 	UnitOfMeasurementImportDialogProps,
 	"existingRecords" | "onClose" | "onImportRecords"
 >) {
+	const audit = useModuleImportAudit("unit-of-measurement");
 	const [importError, setImportError] = useState<string | null>(null);
 	const [isParsing, setIsParsing] = useState(false);
 	const [previewRows, setPreviewRows] = useState<
@@ -112,9 +116,11 @@ export function useUnitOfMeasurementImportDialog({
 		(safePreviewPage - 1) * UnitOfMeasurementImportPreviewPageSize,
 		safePreviewPage * UnitOfMeasurementImportPreviewPageSize,
 	);
+	const previewColumns = useModuleImportPreviewColumns(UnitOfMeasurementImportColumnHeaders, ["name"]);
+	const previewFields = previewColumns.columns.map((column) => column.id);
 	const importTableWidth =
 		UnitOfMeasurementImportSelectionColumnWidth +
-		UnitOfMeasurementImportFieldOrder.reduce(
+		previewFields.reduce(
 			(total, field) => total + columnWidths[field],
 			0,
 		);
@@ -382,6 +388,7 @@ export function useUnitOfMeasurementImportDialog({
 			const text = await readUnitOfMeasurementImportFileText(file);
 
 			previewImportText(text, true);
+			audit.setFileName(file.name);
 		} catch (error) {
 			setImportError(
 				error instanceof Error
@@ -418,7 +425,7 @@ export function useUnitOfMeasurementImportDialog({
 		});
 
 		const startColumnIndex =
-			UnitOfMeasurementImportFieldOrder.indexOf(field);
+			previewFields.indexOf(field);
 		const isSingleCellPaste =
 			pastedRows.length === 1 && pastedRows[0]?.length === 1;
 
@@ -459,7 +466,7 @@ export function useUnitOfMeasurementImportDialog({
 
 				pastedRow.forEach((cellValue, cellIndex) => {
 					const targetField =
-						UnitOfMeasurementImportFieldOrder[startColumnIndex + cellIndex];
+						previewFields[startColumnIndex + cellIndex];
 
 					if (!targetField) {
 						return;
@@ -577,6 +584,7 @@ export function useUnitOfMeasurementImportDialog({
 		}));
 
 		setProgress({ imported: 0, total: recordsToImport.length });
+		let importedCount = 0;
 
 		for (
 			let index = 0;
@@ -590,7 +598,9 @@ export function useUnitOfMeasurementImportDialog({
 
 			try {
 				await onImportRecords(batch);
-			} catch {
+				importedCount += batch.length;
+			} catch (error) {
+				await audit.record({ mode, rows: rowsToImport, importedCount, failureReason: error instanceof Error ? error.message : "Import failed." });
 				setProgress(null);
 				return;
 			}
@@ -601,6 +611,7 @@ export function useUnitOfMeasurementImportDialog({
 			await waitForNextUnitOfMeasurementImportBatch();
 		}
 
+		await audit.record({ mode, rows: rowsToImport, importedCount });
 		setProgress(null);
 		toast.success(
 			`${recordsToImport.length} unit ${recordsToImport.length === 1 ? "record" : "records"} imported.`,
@@ -655,6 +666,8 @@ export function useUnitOfMeasurementImportDialog({
 		importError,
 		importMode,
 		importTableWidth,
+		previewColumns,
+		previewFields,
 		invalidRows,
 		isImportMenuOpen,
 		isParsing,

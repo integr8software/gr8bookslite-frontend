@@ -24,6 +24,7 @@ export type {
 } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
 
 export function ModuleDataEntry<TRow extends { id: string }>({
+  disableClipboardShortcuts = false,
   addButtonLabel,
   hideAddButton = false,
   addColumnOptions = [],
@@ -268,6 +269,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         onInsertRow={onInsertRow}
         onMoveColumn={onMoveColumn}
         onMoveRow={onMoveRow}
+        disableClipboardShortcuts={disableClipboardShortcuts}
         onPasteCells={onPasteCells}
         onHideColumn={
           onRemoveColumn ? undefined : onToggleColumnVisibility ? (columnId) => onToggleColumnVisibility(columnId, false) : undefined

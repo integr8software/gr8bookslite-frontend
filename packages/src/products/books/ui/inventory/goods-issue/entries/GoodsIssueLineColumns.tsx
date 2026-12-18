@@ -31,9 +31,10 @@ export function createGoodsIssueLineColumns(
 	isReadonly: boolean,
 	onUpdateEntry: GoodsIssueEntryUpdater,
 ): ModuleDataEntryColumn<GoodsIssueLineEntry>[] {
-	return GoodsIssueEntryColumnConfigs.map((column) => ({
+	return GoodsIssueEntryColumnConfigs.map((column, index) => ({
 		header: column.header,
 		id: column.id,
+		stickyLeft: index <= 4,
 		width: column.width,
 		widthClassName: column.widthClassName,
 		renderCell: (row, _index, context) => (

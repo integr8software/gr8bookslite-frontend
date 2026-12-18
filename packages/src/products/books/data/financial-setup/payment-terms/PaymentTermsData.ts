@@ -1,9 +1,14 @@
 import {
   TermImportDefaultColumnIndexes,
+  TermImportFieldOrder,
   TermImportTemplateHeaders,
   PaymentTermsDatemodeOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/payment-terms/PaymentTermsConstants";
-import { ModuleImportDefaultMaxFileSizeBytes, ModuleImportDefaultMinFileSizeBytes, ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { getFinancialSetupImportHeaderField, PaymentTermsImportHeaderAliases } from "@gr8books/frontend/products/books/constants/financial-setup/FinancialSetupImportAliases";
+import {
+  ModuleImportDefaultMaxFileSizeBytes,
+  ModuleImportDefaultMinFileSizeBytes,
+} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import type {
   TermImportCellErrors,
   TermImportCellWarnings,
@@ -14,7 +19,7 @@ import type {
   PaymentTermsFormValues,
 } from "@gr8books/frontend/products/books/types/financial-setup/payment-terms/PaymentTermsTypes";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
-import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
+import { formatFileSize } from "@gr8books/frontend/shared/utils/file.util";
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export const PaymentTermsInitialFormValues: PaymentTermsFormValues = {
@@ -130,6 +135,10 @@ export function getNextImportRowNumber(rows: TermImportPreviewRow[]) {
 }
 
 export function normalizeImportedCellValue(field: TermImportColumnId, value: string) {
+  if (field === "status") {
+    if (!value.trim() || /^(active|yes|true|1)$/i.test(value.trim())) return "Active";
+    if (/^(inactive|no|false|0)$/i.test(value.trim())) return "Inactive";
+  }
   if (field === "datemode") {
     return normalizeImportedDatemode(value);
   }
@@ -156,7 +165,7 @@ export async function downloadTermImportTemplate() {
         type: "list",
       };
     }
-    worksheet.columns = [{ width: 28 }, { width: 16 }, { width: 14 }];
+    worksheet.columns = [{ width: 28 }, { width: 16 }, { width: 14 }, { width: 42 }, { width: 15 }];
 
     const buffer = await workbook.xlsx.writeBuffer();
 
@@ -183,7 +192,7 @@ function createTermImportTemplateCsv() {
 export async function readTermImportFileText(file: File) {
   const fileName = file.name.toLowerCase();
 
-  if (isExcelWorkbookFileName(fileName)) {
+  if (fileName.endsWith(".xlsx")) {
     const rows = await readTermImportXlsxRows(await file.arrayBuffer());
 
     return formatTermImportRowsAsText(rows);
@@ -193,7 +202,7 @@ export async function readTermImportFileText(file: File) {
     return (await file.text()).trim();
   }
 
-  throw new Error(ModuleImportUnsupportedFileMessage);
+  throw new Error("Please upload an .xlsx, .csv, .tsv, or .txt file.");
 }
 
 async function readTermImportXlsxRows(buffer: ArrayBuffer) {
@@ -230,7 +239,7 @@ export function parseTermImportText(text: string, startRowNumber = 1): TermImpor
   }
 
   const headerIndexes = getTermImportHeaderIndexes(rows[0]);
-  const indexes = headerIndexes ?? TermImportDefaultColumnIndexes;
+  const indexes = headerIndexes ?? (rows[0].length <= 3 ? { name: 0, datemode: 1, period: 2 } : TermImportDefaultColumnIndexes);
   const dataRows = headerIndexes ? rows.slice(1) : rows;
   const importBatchId = Date.now();
 
@@ -243,10 +252,10 @@ export function parseTermImportText(text: string, startRowNumber = 1): TermImpor
       const term = {
         name: rawName,
         termType: "CREDIT" as const,
-        description: "",
+        description: getImportedTermValue(row, indexes.description),
         datemode: normalizeImportedDatemode(getImportedTermValue(row, indexes.datemode)),
         period: rawPeriod,
-        status: "Active" as const,
+        status: normalizeImportedCellValue("status", getImportedTermValue(row, indexes.status)) as "Active" | "Inactive",
       };
 
       return {
@@ -281,6 +290,9 @@ export function validateTermImportRows(rows: TermImportPreviewRow[], existingTer
     if (!row.term.name.trim()) {
       cellErrors.name = ["Name is required."];
     }
+    if (row.term.name.trim().length > 150) cellErrors.name = [...(cellErrors.name ?? []), "Name must be 150 characters or fewer."];
+    if (row.term.description.trim().length > 500) cellErrors.description = ["Description must be 500 characters or fewer."];
+    if (row.term.status !== "Active" && row.term.status !== "Inactive") cellErrors.status = ["Choose Active or Inactive."];
 
     const existingTermName = existingTermNames.get(normalizedName);
 
@@ -395,7 +407,7 @@ function getTermImportHeaderIndexes(row: string[]) {
   const indexes: Partial<Record<TermImportColumnId, number>> = {};
 
   row.forEach((cell, index) => {
-    const key = normalizeTermImportHeader(cell);
+    const key = getFinancialSetupImportHeaderField(cell, TermImportTemplateHeaders, TermImportFieldOrder, PaymentTermsImportHeaderAliases);
 
     if (key) {
       indexes[key] = index;
@@ -405,30 +417,14 @@ function getTermImportHeaderIndexes(row: string[]) {
   return Object.keys(indexes).length >= 2 ? indexes : null;
 }
 
-function normalizeTermImportHeader(value: string): TermImportColumnId | null {
-  const normalized = value.toLowerCase().replace(/[^a-z0-9]/g, "");
-
-  if (["name", "term", "termname"].includes(normalized)) {
-    return "name";
-  }
-
-  if (["datemode", "datebasis", "mode"].includes(normalized)) {
-    return "datemode";
-  }
-
-  if (["period", "termperiod", "duration"].includes(normalized)) {
-    return "period";
-  }
-
-  return null;
-}
-
 function getImportedTermValue(row: string[], index?: number) {
   return typeof index === "number" ? String(row[index] ?? "").trim() : "";
 }
 
 export function normalizeImportedDatemode(value: string): PaymentTermsDatemode {
   const normalized = value.trim().toLowerCase();
+
+  if (!normalized) return "Day";
 
   if (normalized === "day" || normalized === "days") {
     return "Day";

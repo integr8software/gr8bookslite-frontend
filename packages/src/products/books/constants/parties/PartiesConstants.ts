@@ -60,8 +60,6 @@ export const PartyNonIndividualClassification = "Non-Individual";
 
 export const PartyClassificationOptions = ["Individual", PartyNonIndividualClassification] as const satisfies readonly PartyClassification[];
 
-export const PartyStatusImportOptions = ["Active", "Inactive"] as const;
-
 export const PartyTypeOptions = ["Vendor", "Customer", "Employee", "Member"] as const satisfies readonly PartyType[];
 
 export const PartyVendorCustomerType = "Vendor/Customer";
@@ -414,10 +412,11 @@ export const PartyImportTemplateHeaders = [
   "Default Payment Type",
   "Default Bank",
   "Default Bank Account No",
-  "Status",
 ];
 
+export const PartyImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
 
+export const PartyImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
 
 export const PartyImportDefaultColumnIndexes: Partial<Record<PartyImportColumnId, number>> = {
   partyCodeNo: 0,
@@ -467,7 +466,6 @@ export const PartyImportDefaultColumnIndexes: Partial<Record<PartyImportColumnId
   defaultPaymentTypeName: 44,
   defaultBank: 45,
   defaultBankAccountNo: 46,
-  status: 47,
 };
 
 export const PartyImportFieldOrder: PartyImportColumnId[] = [
@@ -518,17 +516,17 @@ export const PartyImportFieldOrder: PartyImportColumnId[] = [
   "defaultPaymentTypeName",
   "defaultBank",
   "defaultBankAccountNo",
-  "status",
 ];
 
 export const PartyImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
 export const PartyImportDefaultColumnWidths: PartyImportColumnWidths = {
-  partyCodeNo: 150,
-  classification: 160,
-  partyEntityType: 240,
-  partyTypes: 180,
-  partyName: 240,
+  status: 140,
+  partyCodeNo: 112,
+  classification: 132,
+  partyEntityType: 160,
+  partyTypes: 132,
+  partyName: 380,
   tradeName: 220,
   honorific: 150,
   firstName: 180,
@@ -576,7 +574,6 @@ export const PartyImportDefaultColumnWidths: PartyImportColumnWidths = {
   defaultPaymentTypeName: 200,
   defaultBank: 200,
   defaultBankAccountNo: 200,
-  status: 130,
 };
 
 export const PartyImportColumnHeaders: PartyImportColumnHeader[] = PartyImportFieldOrder.map((id, index) => ({
@@ -596,4 +593,8 @@ export const PartyImportBatchSize = 25;
 export const PartyImportMinFileSizeBytes = 1;
 export const PartyImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;
 
-export const PartyImportBasicFieldOrder: PartyImportColumnId[] = ["partyCodeNo", "classification", "partyEntityType", "partyTypes", "partyName", "tradeName", "tin", "contactPerson", "email", "contactNo", "status"];
+// Identity and contact fields are available in Basic; Details adds addresses and accounting settings.
+export const PartyImportBasicFieldOrder: PartyImportColumnId[] = PartyImportFieldOrder.slice(0, 21);
+export const PartyImportBasicTemplateHeaders = PartyImportBasicFieldOrder.map(
+  (field) => PartyImportTemplateHeaders[PartyImportDefaultColumnIndexes[field] ?? 0],
+);

@@ -4,6 +4,9 @@ import {
   createBlankDeliveryReceiptAccountingEntry,
   formatDeliveryReceiptQuantity,
 } from "@gr8books/frontend/products/books/data/inventory/delivery-receipt/DeliveryReceiptData";
+import { mergeImportedDeliveryReceiptLines } from "@gr8books/frontend/products/books/data/inventory/InventoryReceiptImportData";
+import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
+import { InventoryReceiptImportPanel } from "@gr8books/frontend/products/books/ui/inventory/InventoryReceiptImportPanel";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
@@ -61,6 +64,8 @@ export function DeliveryReceiptEntrySection({
   vatTypeOptions,
   atcCodeOptions,
 }: DeliveryReceiptEntrySectionProps) {
+  const itemRecords = useItemManagementStore((state) => state.items);
+  const itemOptions = useMemo(() => itemRecords.filter((item) => item.status === "Active" && item.sellable), [itemRecords]);
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleColumnIds);
   const accountLookupQuery = usePostingAccountLookup({}, { enabled: entryView === "accounting" });
   const accountOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
@@ -240,10 +245,11 @@ export function DeliveryReceiptEntrySection({
   return (
     <div className="[&_[data-module-data-entry-table]_th]:!border-[#102a5c]/40 [&_[data-module-data-entry-table]_td]:!border-[#102a5c]/30">
       <ModuleDataEntry
+        disableClipboardShortcuts
         columns={visibleColumns}
         columnOptions={columnOptions}
         columnResetLabel="Reset columns"
-        description=""
+        headerActions={<InventoryReceiptImportPanel kind="delivery" isReadonly={isReadonly} itemOptions={itemOptions} onImport={(imported) => onRowsChange(mergeImportedDeliveryReceiptLines(rows, imported, ""))} />}
         emptyRowLabel="DR Row"
         exportOptions={EntryExportOptions}
         isDraggable
@@ -264,7 +270,6 @@ export function DeliveryReceiptEntrySection({
         onClearRows={(action: ModuleDataEntryClearAction) => onRowsChange(clearDeliveryReceiptLines(rows, action))}
         onDuplicateRow={(rowId) => onRowsChange(duplicateDeliveryReceiptLine(rows, rowId))}
         onFitColumnWidth={() => undefined}
-        onImport={() => undefined}
         onInsertRow={(rowId, position) => onRowsChange(insertDeliveryReceiptLine(rows, rowId, position))}
         onMoveRow={(fromRowId, toRowId) => onRowsChange(moveDeliveryReceiptLine(rows, fromRowId, toRowId))}
         onRemoveRow={(rowId) => onRowsChange(removeDeliveryReceiptLine(rows, rowId))}

@@ -23,6 +23,7 @@ export function ReceivingReportEntries({
   onUpdateLine,
   rows,
   totals,
+  warehouse,
 }: {
   accountingEntries: ReceivingReportAccountingEntry[];
   error?: string;
@@ -33,6 +34,7 @@ export function ReceivingReportEntries({
   onUpdateLine: ReceivingReportEntryUpdater;
   rows: ReceivingReportLine[];
   totals: ReceivingReportTotals;
+  warehouse: string;
 }) {
   const [activeEntryTab, setActiveEntryTab] = useState<ReceivingReportEntryTab>("items");
   const tabs = (
@@ -58,6 +60,7 @@ export function ReceivingReportEntries({
       rows={rows}
       title={tabs}
       totals={totals}
+      warehouse={warehouse}
       onRowsChange={onRowsChange}
       onUpdateLine={onUpdateLine}
     />

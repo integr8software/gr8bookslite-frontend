@@ -49,6 +49,26 @@ export const PurchaseRequestCurrencyOptions = ["PHP", "USD", "JPY", "EUR"] as co
 
 export const PurchaseRequestUomOptions = ["PC", "BOX", "LOT", "SET", "KG"] as const;
 
+export const PurchaseRequestPasteColumnFields = [
+  "itemCode", "barcode", "description", "uom", "quantity", "lotNo", "cost", "responsibilityCenter",
+] as const;
+
+const PurchaseRequestPasteHeaderAliases: Record<(typeof PurchaseRequestPasteColumnFields)[number], string[]> = {
+  itemCode: ["item code", "code", "sku", "product code", "stock code"],
+  barcode: ["barcode", "upc", "ean"],
+  description: ["description", "item", "item name", "product", "product name", "particulars", "details", "name"],
+  uom: ["uom", "unit", "unit of measure"],
+  quantity: ["qty", "quantity", "order qty"],
+  lotNo: ["lot", "lot no", "batch", "batch no"],
+  cost: ["cost", "estimated cost", "unit cost", "price", "unit price", "rate"],
+  responsibilityCenter: ["responsibility center", "department", "cost center", "dept"],
+};
+
+export function resolvePurchaseRequestPasteField(header: string) {
+  const normalized = header.toLowerCase().replace(/[_-]/g, " ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  return PurchaseRequestPasteColumnFields.find((field) => PurchaseRequestPasteHeaderAliases[field].includes(normalized)) ?? null;
+}
+
 export const PurchaseRequestFormSignatoryModuleCodes = ["purchasing-purchase-request", "purchase-request", "purchasing"] as const;
 
 export const PurchaseRequestFormPageCopy = {

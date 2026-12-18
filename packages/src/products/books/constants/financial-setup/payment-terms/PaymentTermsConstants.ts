@@ -139,15 +139,17 @@ export const PaymentTermsActionCopy = {
   },
 } as const;
 
-export const TermImportTemplateHeaders = ["Term Name", "Datemode", "Period"];
+export const TermImportTemplateHeaders = ["Term Name", "Datemode", "Period", "Description", "Status"];
 
 export const TermImportDefaultColumnIndexes: Record<TermImportColumnId, number> = {
   name: 0,
   datemode: 1,
   period: 2,
+  description: 3,
+  status: 4,
 };
 
-export const TermImportFieldOrder: TermImportColumnId[] = ["name", "datemode", "period"];
+export const TermImportFieldOrder: TermImportColumnId[] = ["name", "datemode", "period", "description", "status"];
 
 export const TermImportSelectionColumnWidth = ModuleImportFixedColumnsWidth;
 
@@ -155,6 +157,8 @@ export const TermImportDefaultColumnWidths: TermImportColumnWidths = {
   name: 240,
   datemode: 150,
   period: 120,
+  description: 280,
+  status: 130,
 };
 
 export const TermImportColumnHeaders: TermImportColumnHeader[] = [
@@ -174,6 +178,8 @@ export const TermImportColumnHeaders: TermImportColumnHeader[] = [
     id: "period",
     label: "Period",
   },
+  { className: "px-3", id: "description", label: "Description" },
+  { className: "px-3", id: "status", label: "Status" },
 ];
 
 export const TermImportPreviewColumnCount = TermImportFieldOrder.length + 1;

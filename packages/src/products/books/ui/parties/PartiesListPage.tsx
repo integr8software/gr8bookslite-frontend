@@ -1,5 +1,6 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
 import { usePartiesListPage } from "@gr8books/frontend/products/books/hooks/parties/usePartiesListPage";
 import { PartyInformationHeader } from "@gr8books/frontend/products/books/ui/parties/overview/PartyInformationHeader";
 import { PartyInformationTable } from "@gr8books/frontend/products/books/ui/parties/overview/table/PartyInformationTable";
@@ -22,6 +23,7 @@ export function PartiesListPage() {
         records={page.records}
         onRefresh={page.refreshRecords}
       />
+      <ModuleImportHistory moduleKey="party-management" />
       <PartiesImportDialog
         existingParties={page.records}
         isOpen={isImportOpen}

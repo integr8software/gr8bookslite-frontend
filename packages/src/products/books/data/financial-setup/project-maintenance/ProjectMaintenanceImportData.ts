@@ -1,42 +1,83 @@
-import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
-import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
-import { ProjectImportColumns } from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceImportConstants";
-import type { ProjectMaintenanceFormValues } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
+import {
+  ProjectImportColumns,
+  ProjectImportHeaderAliases,
+} from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceImportConstants";
+import type {
+  ProjectImportColumnId,
+  ProjectImportSource,
+  ProjectMaintenanceFormValues,
+} from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
+import { suggestImportHeaderMapping } from "@gr8books/frontend/shared/data/imports/ImportHeaderMappingCore";
+import { normalizeProjectImportBudget, normalizeProjectImportStatus } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceImportNormalization";
 
-export function parseProjectImportRows(rows: string[][], columns = ProjectImportColumns): ProjectMaintenanceFormValues[] {
+export function suggestProjectImportColumns(headers: string[]): (ProjectImportColumnId | null)[] {
+  const labels = ProjectImportColumns.map((column) => column.label);
+  const aliases = Object.fromEntries(ProjectImportColumns.map((column) => [column.label, [column.id, ...ProjectImportHeaderAliases[column.id]]]));
+  return suggestImportHeaderMapping(headers, labels, aliases).map((label) =>
+    ProjectImportColumns.find((column) => column.label === label)?.id ?? null);
+}
+
+export function createProjectImportSource(rows: string[][]): ProjectImportSource {
   const nonempty = rows.filter((row) => row.some((cell) => cell.trim()));
-  if (!nonempty.length) return [];
-  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const header = nonempty[0].map(normalize);
-  const hasHeader = header.includes("projectname");
-  const mappedColumns = hasHeader ? ProjectImportColumns : columns;
-  const indexes = mappedColumns.map((column, index) => (hasHeader ? header.indexOf(normalize(column.id)) : index));
-  return (hasHeader ? nonempty.slice(1) : nonempty).map((row) => {
-    const values = {
+  if (!nonempty.length) return { originalRows: [], headers: [], rows: [], mapping: [], hasHeader: true };
+  const width = Math.max(...nonempty.map((row) => row.length));
+  const headers = Array.from({ length: width }, (_, index) => nonempty[0][index]?.trim() || `Column ${index + 1}`);
+  const mapping = suggestProjectImportColumns(headers);
+  return { originalRows: nonempty, headers, rows: nonempty.slice(1), mapping, hasHeader: true };
+}
+
+export function setProjectImportSourceHeader(source: ProjectImportSource, hasHeader: boolean): ProjectImportSource {
+  if (source.hasHeader === hasHeader) return source;
+  if (hasHeader) return createProjectImportSource(source.originalRows);
+  const width = Math.max(...source.originalRows.map((row) => row.length));
+  return {
+    originalRows: source.originalRows,
+    headers: Array.from({ length: width }, (_, index) => `Column ${index + 1}`),
+    rows: source.originalRows,
+    mapping: Array.from({ length: width }, () => null),
+    hasHeader: false,
+  };
+}
+
+export function mapProjectImportSource(source: ProjectImportSource): ProjectMaintenanceFormValues[] {
+  if (!source.mapping.includes("projectName")) throw new Error("Map a source column to Project Name before adding rows.");
+  return source.rows.filter((row) => row.some((cell) => cell.trim())).map((row) => {
+    const values: Record<string, string> = {
       projectCode: "",
       projectName: "",
       projectBudget: "",
       address: "",
       description: "",
       status: "Active",
-      ...Object.fromEntries(mappedColumns.map((column, index) => [column.id, (row[indexes[index]] ?? "").trim()])),
-    } as Record<string, string>;
-    values.status = !values.status
-      ? "Active"
-      : values.status.toLowerCase() === "active"
-        ? "Active"
-        : values.status.toLowerCase() === "inactive"
-          ? "Inactive"
-          : values.status;
+    };
+    source.mapping.forEach((field, index) => {
+      if (field) values[field] = (row[index] ?? "").trim();
+    });
+    values.status = normalizeProjectImportStatus(values.status);
+    values.projectBudget = normalizeProjectImportBudget(values.projectBudget);
     return values as ProjectMaintenanceFormValues;
   });
 }
 
-export async function readProjectImportFile(file: File, columns = ProjectImportColumns) {
+export function parseProjectImportRows(rows: string[][], columns = ProjectImportColumns): ProjectMaintenanceFormValues[] {
+  const nonempty = rows.filter((row) => row.some((cell) => cell.trim()));
+  if (!nonempty.length) return [];
+  const source = createProjectImportSource(nonempty);
+  if (source.mapping.includes("projectName")) return mapProjectImportSource(source);
+  return mapProjectImportSource({
+    originalRows: nonempty,
+    headers: columns.map((column) => column.label),
+    rows: nonempty,
+    mapping: columns.map((column) => column.id),
+    hasHeader: false,
+  });
+}
+
+export async function readProjectImportFile(file: File): Promise<ProjectImportSource> {
   if (file.size > AppMaxFileUploadSizeBytes) throw new Error(`Upload a file smaller than ${AppMaxFileUploadSizeLabel}.`);
-  if (isExcelWorkbookFileName(file.name)) {
+  if (/\.xlsx$/i.test(file.name)) {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
     await workbook.xlsx.load(await file.arrayBuffer());
@@ -50,32 +91,8 @@ export async function readProjectImportFile(file: File, columns = ProjectImportC
       });
       rows.push(cells);
     });
-    return parseProjectImportRows(rows, columns);
+    return createProjectImportSource(rows);
   }
-  if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error(ModuleImportUnsupportedFileMessage);
-  return parseProjectImportRows(parseClipboardRows((await file.text()).replace(/^\uFEFF/, "")), columns);
-}
-
-export async function downloadProjectImportTemplate(columns = ProjectImportColumns) {
-  const ExcelJS = await import("exceljs");
-  const workbook = new ExcelJS.default.Workbook();
-  const sheet = workbook.addWorksheet("Projects");
-  sheet.addRow(columns.map((column) => column.label));
-  sheet.columns = columns.map(() => ({ width: 24 }));
-  sheet.getRow(1).font = { bold: true };
-  for (let index = 2; index <= 101; index++) {
-    sheet.getCell(index, columns.findIndex((column) => column.id === "status") + 1).dataValidation = {
-      type: "list",
-      allowBlank: true,
-      formulae: ['"Active,Inactive"'],
-      showErrorMessage: true,
-    };
-  }
-  const buffer = await workbook.xlsx.writeBuffer();
-  const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "project-details-import-template.xlsx";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error("Upload an .xlsx, .csv, .tsv, or .txt file.");
+  return createProjectImportSource(parseClipboardRows((await file.text()).replace(/^\uFEFF/, "")));
 }

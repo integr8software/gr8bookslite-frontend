@@ -1,5 +1,8 @@
 "use client";
 
+import { ModuleImportPreviewRowCells } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportPreviewRowCells";
+import { TermImportFieldOrder } from "@gr8books/frontend/products/books/constants/financial-setup/payment-terms/PaymentTermsConstants";
+
 import { PaymentTermsDatemodeOptions } from "@gr8books/frontend/products/books/constants/financial-setup/payment-terms/PaymentTermsConstants";
 import type {
   TermImportColumnId,
@@ -14,6 +17,7 @@ import {
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 export function TermImportPreviewTableRow({
+  fields,
   row,
   isSelected,
   onUpdateCell,
@@ -21,6 +25,7 @@ export function TermImportPreviewTableRow({
   onMoveRow,
   onToggleSelected,
 }: {
+  fields: TermImportColumnId[];
   row: TermImportPreviewRow;
   isSelected: boolean;
   onUpdateCell: (rowId: string, field: TermImportColumnId, value: string) => void;
@@ -46,6 +51,7 @@ export function TermImportPreviewTableRow({
           </div>
         </td>
         <ModuleImportRowNumberCell rowId={row.id} rowNumber={row.rowNumber} onMoveRow={onMoveRow} />
+        <ModuleImportPreviewRowCells defaultFieldOrder={TermImportFieldOrder} fieldOrder={fields} backgroundClassName={stickyCellBackground}>
         <td className={joinClasses("module-import-first-data-column sticky z-10 px-3 py-2 align-middle", stickyCellBackground)}>
           <ModuleImportEditableCell
             value={row.term.name}
@@ -75,12 +81,19 @@ export function TermImportPreviewTableRow({
             onPaste={(text) => onPasteCell(row.id, "period", text)}
           />
         </td>
+        <td className="px-3 py-2 align-middle">
+          <ModuleImportEditableCell value={row.term.description} errors={row.cellErrors.description} onChange={(value) => onUpdateCell(row.id, "description", value)} onPaste={(text) => onPasteCell(row.id, "description", text)} />
+        </td>
+        <td className="px-3 py-2 align-middle">
+          <ModuleImportEditableSelect value={row.term.status} errors={row.cellErrors.status} options={["Active", "Inactive"]} onChange={(value) => onUpdateCell(row.id, "status", value)} onPaste={(text) => onPasteCell(row.id, "status", text)} />
+        </td>
+        </ModuleImportPreviewRowCells>
       </tr>
       {row.rowErrors.length > 0 ? (
         <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
           <td />
           <td />
-          <td colSpan={3} className="px-3 pb-3 text-xs font-semibold text-coralpink">
+          <td colSpan={fields.length} className="px-3 pb-3 text-xs font-semibold text-coralpink">
             {row.rowErrors.join(" ")}
           </td>
         </tr>

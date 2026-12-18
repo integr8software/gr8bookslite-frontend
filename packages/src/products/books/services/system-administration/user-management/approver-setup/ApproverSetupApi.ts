@@ -31,26 +31,31 @@ export async function FetchApproverSetupModules() {
 }
 
 export async function FetchApproverSetupUsers(search = "") {
-	const response = await approverSetupsControllerFindCompanyUsersV1({
-		page: 1,
-		limit: 100,
-		search: search.trim() || undefined,
-	});
-
-	return response.map<ApproverSetupUser>((user) => ({
+	const users: ApproverSetupUser[] = [];
+	for (let page = 1; ; page += 1) {
+		const response = await approverSetupsControllerFindCompanyUsersV1({
+			page,
+			limit: 100,
+			search: search.trim() || undefined,
+		});
+		users.push(...response.map<ApproverSetupUser>((user) => ({
 		id: String(user.id),
 		name: user.name,
 		email: user.email,
-	}));
+		})));
+		if (response.length < 100) break;
+	}
+	return users;
 }
 
 export async function FetchApproverSetups() {
-	const response = await approverSetupsControllerFindAllV1({
-		page: 1,
-		limit: 100,
-	});
-
-	return response.items.map(MapApproverSetupApiRecord);
+	const records: ApproverSetupRecord[] = [];
+	for (let page = 1; ; page += 1) {
+		const response = await approverSetupsControllerFindAllV1({ page, limit: 100 });
+		records.push(...response.items.map(MapApproverSetupApiRecord));
+		if (page >= response.totalPages) break;
+	}
+	return records;
 }
 
 export async function CreateApproverSetup(payload: CreateApproverSetupDto) {

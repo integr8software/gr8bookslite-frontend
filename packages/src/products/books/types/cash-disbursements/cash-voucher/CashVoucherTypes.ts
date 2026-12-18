@@ -129,6 +129,7 @@ export type CashVoucherActionPageState = ReturnType<typeof useCashVoucherActionP
 export type CashVoucherPartyDropdownOption = AppAdvancedDropdownOption & {
   defaultPurchaseInputVatTaxSourceKey?: string;
   defaultPurchaseEwtTaxSourceKey?: string;
+  defaultTaxTreatment?: "Gross Up" | "Inclusive" | "None";
   defaultSalesOutputVatTaxSourceKey?: string;
   defaultSalesCwtTaxSourceKey?: string;
   vatCode?: string;

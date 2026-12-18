@@ -1,5 +1,7 @@
 "use client";
 
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
+
 import { useCallback, useState } from "react";
 import { usePaymentTermsAssistantActions } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/usePaymentTermsAssistantActions";
 import { usePaymentTermsListPage } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/usePaymentTermsListPage";
@@ -73,6 +75,7 @@ export function PaymentTermsListPage() {
         onClose={closeDrawer}
         term={drawerState?.term}
       />
+      <ModuleImportHistory moduleKey="terms-maintenance" />
       {page.permissions.canImport ? (
         <PaymentTermsImportDialog
           existingTerms={page.terms}

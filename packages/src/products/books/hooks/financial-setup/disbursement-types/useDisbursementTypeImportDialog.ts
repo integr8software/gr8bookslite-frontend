@@ -1,11 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { DisbursementTypeQueryKeys } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeQueryKeys";
+import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
+import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import {
   DisbursementTypeImportBatchSize,
   DisbursementTypeImportDefaultColumnWidths,
   DisbursementTypeImportFieldOrder,
+  DisbursementTypeImportColumnHeaders,
   DisbursementTypeImportPreviewPageSize,
 } from "@gr8books/frontend/products/books/constants/financial-setup/disbursement-types/DisbursementTypeConstants";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
@@ -25,22 +30,27 @@ import {
 } from "@gr8books/frontend/products/books/data/financial-setup/disbursement-types/DisbursementTypeMaintenanceData";
 import type {
   DisbursementTypeImportColumnId,
+  DisbursementTypeImportPreviewColumnId,
   DisbursementTypeImportColumnWidths,
   DisbursementTypeImportDialogProps,
   DisbursementTypeImportMode,
   DisbursementTypeImportPreviewRow,
   DisbursementTypeImportProgress,
 } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
-import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { fetchDisbursementTypeAccountOptions } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeApi";
 
 export function useDisbursementTypeImportDialog({
   existingDisbursementTypes,
+  isOpen,
   onClose,
   onImportDisbursementTypes,
-}: Pick<DisbursementTypeImportDialogProps, "existingDisbursementTypes" | "onClose" | "onImportDisbursementTypes">) {
+}: Pick<DisbursementTypeImportDialogProps, "existingDisbursementTypes" | "isOpen" | "onClose" | "onImportDisbursementTypes">) {
+  const accountsQuery = useQuery({ queryKey: DisbursementTypeQueryKeys.accountOptions(), queryFn: () => fetchDisbursementTypeAccountOptions("disbursement"), enabled: isOpen });
+  const accountOptions = accountsQuery.data ?? [];
+  const audit = useModuleImportAudit("disbursement-type");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
   const [previewRows, setPreviewRows] = useState<DisbursementTypeImportPreviewRow[]>([]);
@@ -52,10 +62,9 @@ export function useDisbursementTypeImportDialog({
   const [importMode, setImportMode] = useState<DisbursementTypeImportMode>("all-rows");
   const [columnWidths, setColumnWidths] = useState<DisbursementTypeImportColumnWidths>(DisbursementTypeImportDefaultColumnWidths);
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set());
-  const postingAccountsQuery = usePostingAccountLookup();
   const validatedRows = useMemo(
-    () => validateDisbursementTypeImportRows(previewRows, existingDisbursementTypes, postingAccountsQuery.data ?? []),
-    [existingDisbursementTypes, postingAccountsQuery.data, previewRows],
+    () => validateDisbursementTypeImportRows(previewRows, existingDisbursementTypes, accountOptions, accountsQuery.isSuccess),
+    [existingDisbursementTypes, previewRows, accountOptions, accountsQuery.isSuccess],
   );
   const displayedRows = useMemo(
     () => validatedRows.map((row) => (pristineManualRowIds.has(row.id) ? { ...row, cellErrors: {}, rowErrors: [] } : row)),
@@ -71,14 +80,16 @@ export function useDisbursementTypeImportDialog({
     (safePreviewPage - 1) * DisbursementTypeImportPreviewPageSize,
     safePreviewPage * DisbursementTypeImportPreviewPageSize,
   );
-  const isBusy = Boolean(progress) || isParsing;
+  const isBusy = Boolean(progress) || isParsing || accountsQuery.isLoading;
   const canImportAllRows = validatedRows.length > 0 && !isBusy;
   const canImportAllValid = validRows.length > 0 && !isBusy;
   const canImportSelectedValid = validSelectedRows.length > 0 && !isBusy;
+  const previewColumns = useModuleImportPreviewColumns(DisbursementTypeImportColumnHeaders, [DisbursementTypeImportFieldOrder[0]]);
+  const previewFields = previewColumns.columns.map((column) => column.id);
   const importTableWidth =
-    ModuleImportFixedColumnsWidth + DisbursementTypeImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
+    ModuleImportFixedColumnsWidth + previewFields.reduce((total, field) => total + columnWidths[field], 0);
 
-  function updateColumnWidth(field: DisbursementTypeImportColumnId, width: number) {
+  function updateColumnWidth(field: DisbursementTypeImportPreviewColumnId, width: number) {
     setColumnWidths((current) => ({ ...current, [field]: width }));
   }
 
@@ -119,13 +130,13 @@ export function useDisbursementTypeImportDialog({
     );
   }
 
-  async function handleFileUpload(file: File | undefined) {
+  async function handleFileUpload(file: File | undefined, originalFileName?: string) {
     if (!file || progress) return;
     const sizeError = validateDisbursementTypeImportFileSize(file);
 
     if (sizeError) {
       setImportError(sizeError);
-      return;
+      throw new Error(sizeError);
     }
 
     setIsParsing(true);
@@ -134,8 +145,10 @@ export function useDisbursementTypeImportDialog({
       const rows = parseDisbursementTypeImportText(text, getNextDisbursementTypeImportRowNumber(previewRows));
       if (rows.length === 0) throw new Error("No disbursement type rows were found.");
       appendRows(rows);
+      audit.setFileName(originalFileName ?? file.name);
     } catch (error) {
       setImportError(getApiErrorMessage(error, "Could not read the imported disbursement types."));
+      throw error;
     } finally {
       setIsParsing(false);
     }
@@ -152,6 +165,13 @@ export function useDisbursementTypeImportDialog({
   }
 
   function updatePreviewCell(rowId: string, field: DisbursementTypeImportColumnId, value: string) {
+    const normalized = normalizeImportedDisbursementTypeCellValue(field, value);
+    const titleMatches = field === "accountTitle" ? accountOptions.filter((option) => option.accountName.trim().toLowerCase() === normalized.trim().toLowerCase()) : [];
+    const account = field === "accountCode"
+      ? accountOptions.find((option) => option.accountNumber.trim().toLowerCase() === normalized.trim().toLowerCase())
+      : field === "accountTitle"
+        ? titleMatches.length === 1 ? titleMatches[0] : undefined
+        : undefined;
     setPristineManualRowIds((current) => {
       if (!current.has(rowId)) return current;
       const next = new Set(current);
@@ -165,7 +185,8 @@ export function useDisbursementTypeImportDialog({
               ...row,
               disbursementType: {
                 ...row.disbursementType,
-                [field]: normalizeImportedDisbursementTypeCellValue(field, value) as never,
+                [field]: normalized as never,
+                ...(account ? { accountCode: account.accountNumber, accountTitle: account.accountName, expenseCoaId: account.id, accountSetupMode: "Existing" as const } : field === "accountCode" || field === "accountTitle" ? { [field === "accountCode" ? "accountTitle" : "accountCode"]: "", expenseCoaId: "" } : {}),
               },
             }
           : row,
@@ -178,7 +199,8 @@ export function useDisbursementTypeImportDialog({
     const pastedRows = parseImportTabularRows(text).filter((row) => row.some((cell) => cell.trim() !== ""));
 
     if (pastedRows.length === 0) return;
-    const startColumnIndex = DisbursementTypeImportFieldOrder.indexOf(field);
+    const editableFields: DisbursementTypeImportColumnId[] = previewFields;
+    const startColumnIndex = editableFields.indexOf(field);
 
     if (pastedRows.length === 1 && pastedRows[0]?.length === 1) {
       updatePreviewCell(rowId, field, pastedRows[0]?.[0] ?? "");
@@ -197,7 +219,7 @@ export function useDisbursementTypeImportDialog({
         const nextDisbursementType = { ...targetRow.disbursementType };
 
         pastedRow.forEach((cellValue, cellIndex) => {
-          const targetField = DisbursementTypeImportFieldOrder[startColumnIndex + cellIndex];
+          const targetField = editableFields[startColumnIndex + cellIndex];
           if (!targetField) return;
           nextDisbursementType[targetField] = normalizeImportedDisbursementTypeCellValue(targetField, cellValue) as never;
         });
@@ -292,11 +314,22 @@ export function useDisbursementTypeImportDialog({
     const importedRowIds = new Set(rowsToImport.map((row) => row.id));
     setProgress({ imported: 0, total: rowsToImport.length });
     setImportError(null);
+    let importedCount = 0;
+    let failureReason: string | undefined;
 
     try {
       for (let index = 0; index < rowsToImport.length; index += DisbursementTypeImportBatchSize) {
         const batch = rowsToImport.slice(index, index + DisbursementTypeImportBatchSize);
-        await onImportDisbursementTypes(batch.map((row) => row.disbursementType));
+        await onImportDisbursementTypes(batch.map((row) => ({
+          type: row.disbursementType.type,
+          disbursementTypeName: row.disbursementType.disbursementTypeName,
+          description: row.disbursementType.description,
+          status: row.disbursementType.status,
+          accountSetupMode: row.disbursementType.accountSetupMode,
+          expenseCoaId: row.disbursementType.expenseCoaId,
+          expenseParentCoaId: row.disbursementType.expenseParentCoaId,
+        })));
+        importedCount += batch.length;
         setProgress({
           imported: Math.min(index + batch.length, rowsToImport.length),
           total: rowsToImport.length,
@@ -304,7 +337,7 @@ export function useDisbursementTypeImportDialog({
         await waitForNextDisbursementTypeImportBatch();
       }
 
-      toast.success(`${rowsToImport.length} default ${rowsToImport.length === 1 ? "account" : "accounts"} imported.`);
+      toast.success(`${rowsToImport.length} disbursement ${rowsToImport.length === 1 ? "type" : "types"} imported.`);
       const nextRows = renumberDisbursementTypeImportRows(previewRows.filter((row) => !importedRowIds.has(row.id)));
       setPreviewRows(nextRows);
       setSelectedRowIds(new Set());
@@ -312,14 +345,19 @@ export function useDisbursementTypeImportDialog({
       setImportMode("all-rows");
       if (nextRows.length === 0) onClose();
     } catch (error) {
-      setImportError(getApiErrorMessage(error, "Disbursement types could not be imported."));
+      failureReason = getApiErrorMessage(error, "Disbursement types could not be imported.");
+      setImportError(failureReason);
       releaseLock();
     } finally {
+      await audit.record({ mode, rows: rowsToImport, importedCount, failureReason });
       setProgress(null);
+      releaseLock();
     }
   }
 
   return {
+    accountOptions,
+    accountOptionsError: accountsQuery.isError ? "Could not load Chart of Accounts suggestions." : null,
     addBlankRow,
     canImportAllRows,
     canImportAllValid,
@@ -331,6 +369,8 @@ export function useDisbursementTypeImportDialog({
     importError,
     importMode,
     importTableWidth,
+    previewColumns,
+    previewFields,
     invalidRows,
     isImportMenuOpen,
     isParsing,

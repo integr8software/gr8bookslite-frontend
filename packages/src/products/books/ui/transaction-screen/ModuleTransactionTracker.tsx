@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Banknote, BookOpen, ClipboardList, ListChecks, FileText, ReceiptText, ShoppingCart, Wallet, WalletCards, ChevronDown, ChevronRight, PackageCheck, FileCheck2, type LucideIcon } from "lucide-react";
+import { getVisibleTrackerSteps } from "@gr8books/frontend/products/books/data/transaction-screen/ModuleTransactionTrackerData";
 import { ModuleActionMenu, type ModuleActionMenuItem } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import {
   ModuleTransactionTrackerTransactionsButton,
@@ -31,6 +32,8 @@ type ModuleTransactionTrackerProps = {
   currentStep: string;
   label?: string;
   variant?: "default" | "fund";
+  /** Keeps blank steps that are normally hidden, for trackers that filter their own stages or always show the full flow. */
+  showAllSteps?: boolean;
   onStepClick?: (step: ModuleTransactionTrackerStep) => void;
 };
 
@@ -72,11 +75,12 @@ export function ModuleTransactionTracker({
   currentStep,
   label = "Transaction workflow",
   variant = "default",
+  showAllSteps = false,
   onStepClick,
 }: ModuleTransactionTrackerProps) {
   const isFund = variant === "fund";
   const [openChoiceStepCode, setOpenChoiceStepCode] = useState<string | null>(null);
-  const viewOnlySteps = steps.map((step) => ({
+  const viewOnlySteps = (showAllSteps ? steps : getVisibleTrackerSteps(steps, currentStep)).map((step) => ({
     ...step,
     href: getViewOnlyHref(step.href ?? (step.references?.length === 1 ? step.references[0].href : undefined)),
   }));
@@ -216,7 +220,7 @@ export function ModuleTransactionTracker({
                   label={step.referenceMenuLabel ?? `View ${step.label} references`}
                 />
               ) : null}
-              {index < steps.length - 1 ? (
+              {index < viewOnlySteps.length - 1 ? (
                 <TransactionTrackerSeparator
                   currentStep={currentStep}
                   nextStep={viewOnlySteps[index + 1]!}

@@ -203,11 +203,11 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
     title: "Request for Payment (RFP)",
     stages: [
       {
-        key: "requestor",
-        label: "Requestor",
-        hint: "Choose the Party to be paid.",
-        steps: ["dv_payee"],
-        getValue: (flow) => flow.partyName ?? "",
+        key: "source",
+        label: "Source",
+        hint: "Choose the approved AP Voucher or Purchase Order to pay.",
+        steps: ["rfp_source_choice", "select_rfp_source"],
+        getValue: (flow) => flow.rfpCopySource?.transactionNo ?? "",
       },
       {
         key: "payment_method",
@@ -215,14 +215,6 @@ const StagesByDocument: Record<string, { title: string; stages: readonly StageDe
         hint: "Choose how it will be paid, or skip.",
         steps: ["dv_payment_method"],
         getValue: (flow) => flow.paymentMethod ?? "",
-      },
-      ProjectStage,
-      ResponsibilityCenterStage,
-      {
-        key: "lines",
-        label: "Detail lines",
-        hint: "Enter disbursement types, particulars and amounts.",
-        steps: ["dv_lines"],
       },
     ],
   },

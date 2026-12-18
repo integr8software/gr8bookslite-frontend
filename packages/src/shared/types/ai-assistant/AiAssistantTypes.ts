@@ -54,7 +54,7 @@ export type AiAssistantDisbursementVoucherPrefill = {
 /** A DV detail line captured in the chat: Disbursement Type, Particulars and Gross Amount. */
 export type AiAssistantDvLine = {
   disbursementType: string;
-  /** Id of the chosen Disbursement Type option (the RFP form saves it; DV and CV use the name). */
+  /** Id of the chosen Disbursement Type option (DV and CV use the name). */
   disbursementTypeId?: string;
   accountCode: string;
   accountName: string;
@@ -73,11 +73,21 @@ export type AiAssistantDvLineDraft = {
   amount: string;
 };
 
+export type AiAssistantDraftGroup = {
+  id: string;
+  label: string;
+  choices: AiAssistantSuggestedChoice[];
+};
+
 export type AiAssistantSuggestedChoice = {
   label: string;
+  /** Short hint shown under the label in the draft menu. */
+  description?: string;
   value: string;
+  /** Set on a category reply: picking it lists that category's documents. */
+  draftGroupId?: string;
   document?:
-    | "choose_purchase_document"
+    | "choose_draft_group"
     | "purchase_request"
     | "purchase_order"
     | "accounts_payable_voucher"
@@ -219,6 +229,8 @@ export type AiAssistantSpeechControls = {
 
 /** Guided flow fields the chat's step tracker reads. `document` and `step` hold the hook's GuidedDocuments/GuidedSteps values. */
 export type AiAssistantGuidedProgressFlow = {
+  /** APV or PO a new Request for Payment is copied from. */
+  rfpCopySource?: { transactionNo: string };
   document: string;
   step: string;
   purchaseType?: string;
@@ -289,18 +301,4 @@ export type AiAssistantCashAdvancePrefill = {
   projectCode?: string;
   projectName?: string;
   responsibilityCenterName?: string;
-};
-
-/** Request for Payment prefill from the chat: Requestor, optional Payment Method, Project, Responsibility Center and lines. */
-export type AiAssistantRequestForPaymentPrefill = {
-  partyCode: string;
-  partyName: string;
-  paymentMethod?: string;
-  projectCode?: string;
-  projectName?: string;
-  responsibilityCenterId?: string;
-  responsibilityCenterCode?: string;
-  responsibilityCenterName?: string;
-  /** Detail lines from the chat's DV lines form. */
-  expenseLines?: AiAssistantDvLine[];
 };

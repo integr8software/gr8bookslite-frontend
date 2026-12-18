@@ -26,7 +26,6 @@ import type {
   AiAssistantPurchaseJournalPrefill,
   AiAssistantPurchaseOrderPrefill,
   AiAssistantPurchaseRequestPrefill,
-  AiAssistantRequestForPaymentPrefill,
   AiAssistantTransactionPrefill,
   AiAssistantPaymentTermsAction,
 } from "@gr8books/frontend/shared/types/ai-assistant/AiAssistantTypes";
@@ -185,17 +184,6 @@ export function SaveAiAssistantCashAdvancePrefill(prefill: AiAssistantCashAdvanc
 /** Reads and clears the Cash Advance prefill the chat saved, so it applies once. */
 export function TakeAiAssistantCashAdvancePrefill(): AiAssistantCashAdvancePrefill | null {
   const prefill = takeStoredPrefill<AiAssistantCashAdvancePrefill>(AiAssistantCashAdvancePrefillStorageKey);
-  return prefill && prefill.partyCode ? prefill : null;
-}
-
-export function SaveAiAssistantRequestForPaymentPrefill(prefill: AiAssistantRequestForPaymentPrefill) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(AiAssistantRequestForPaymentPrefillStorageKey, JSON.stringify(prefill));
-}
-
-/** Reads and clears the Request for Payment prefill the chat saved, so it applies once. */
-export function TakeAiAssistantRequestForPaymentPrefill(): AiAssistantRequestForPaymentPrefill | null {
-  const prefill = takeStoredPrefill<AiAssistantRequestForPaymentPrefill>(AiAssistantRequestForPaymentPrefillStorageKey);
   return prefill && prefill.partyCode ? prefill : null;
 }
 

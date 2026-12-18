@@ -1,4 +1,5 @@
 "use client";
+import { createRequestForPaymentSourceSteps } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentSourceData";
 import { useRequestForPaymentVoucherSource } from "@gr8books/frontend/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentVoucherSource";
 import { getRequestForPaymentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
 import { getPaymentVoucherSourceModuleLabel } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/PaymentVoucherSource";
@@ -433,6 +434,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         <ModuleTransactionTracker
           currentStep="DV"
           steps={[
+            ...createRequestForPaymentSourceSteps(requestForPaymentSource.data.formValues?.items ?? []),
             {
               code: "RFP",
               label: "Request for Payment",

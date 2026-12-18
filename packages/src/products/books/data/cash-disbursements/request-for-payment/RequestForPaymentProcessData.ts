@@ -110,7 +110,7 @@ export function createRequestForPaymentTrackerSteps(input: {
       : {
           code: RequestForPaymentPaymentStepCode,
           label: "Payment",
-          documentNo: "Choose voucher",
+          documentNo: "Choose document",
           openChoicesOnStepClick: true,
           choices: input.allowedVoucherTypes.map((type) => ({ code: type, label: getRequestForPaymentVoucherLabel(type), href: input.addLinks[type] })),
         };

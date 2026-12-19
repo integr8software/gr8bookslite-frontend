@@ -137,7 +137,7 @@ export function useAccountingSetupWizard() {
   // Records: AI suggestions and default lists, plus rows from the user's own lists or added by hand, with the user's edits on top.
   const [uploadedRecords, setUploadedRecords] = useState<SetupRecordItem[]>([]);
   const [suggestedRecords, setSuggestedRecords] = useState<SetupRecordItem[] | null>(null);
-  const [memoAccounts, setMemoAccounts] = useState<AccountingSetupDraft["memoAccounts"]>(null);
+  const [memoSuggestions, setMemoSuggestions] = useState<AccountingSetupDraft["memoSuggestions"]>(null);
   const [recordOverrides, setRecordOverrides] = useState<Record<string, SetupRecordOverride>>({});
   const [importedCounts, setImportedCounts] = useState({ banks: 0, parties: 0 });
   // Import batches report counts before a re-render, so the latest counts also live in a ref.
@@ -203,7 +203,7 @@ export function useAccountingSetupWizard() {
       if (draft.groupOptions) setGroupOptions(draft.groupOptions);
       setUploadedRecords(draft.uploadedRecords);
       setSuggestedRecords(draft.suggestedRecords);
-      setMemoAccounts(draft.memoAccounts);
+      setMemoSuggestions(draft.memoSuggestions);
       setRecordOverrides(draft.recordOverrides);
       setCounts(draft.importedCounts);
       setCategoryTree(draft.categoryTree);
@@ -234,7 +234,7 @@ export function useAccountingSetupWizard() {
       groupOptions,
       uploadedRecords,
       suggestedRecords,
-      memoAccounts,
+      memoSuggestions,
       recordOverrides,
       importedCounts,
       categoryTree,
@@ -304,7 +304,7 @@ export function useAccountingSetupWizard() {
     queryKey: AccountingSetupQueryKeys.recommendations(companyId),
     queryFn: fetchAccountingSetupRecommendations,
     // Default Accounts reads the mapping suggestions; the record rows are asked for only once, then kept in the draft.
-    enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "defaultAccounts" || suggestedRecords === null || memoAccounts === null) && currentStepId !== "chart",
+    enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "defaultAccounts" || suggestedRecords === null || memoSuggestions === null) && currentStepId !== "chart",
     staleTime: Infinity,
   });
   const recommendations = recommendationsQuery.data;
@@ -317,10 +317,10 @@ export function useAccountingSetupWizard() {
   }
   // Frozen apart from the rows, so a draft saved before memo suggestions existed still gets them the next time they are read.
   // An empty answer (AI failed) is not kept, so the next time the suggestions are read they are asked for again.
-  if (draftApplied && showOwnSteps && recommendations?.memoAccounts?.length && memoAccounts === null) {
+  if (draftApplied && showOwnSteps && recommendations?.memoAccounts?.length && memoSuggestions === null) {
     const frozenMemo = recommendations.memoAccounts;
-    setMemoAccounts(frozenMemo);
-    void saveDraft({ memoAccounts: frozenMemo });
+    setMemoSuggestions(frozenMemo);
+    void saveDraft({ memoSuggestions: frozenMemo });
   }
   const postingAccountsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.postingAccounts(companyId),
@@ -348,9 +348,11 @@ export function useAccountingSetupWizard() {
     const accountIdByCode = new Map(postingAccounts.map((account) => [account.accountCode, account.accountId]));
     const postingIds = new Set(postingAccounts.map((account) => account.accountId));
     // Own chart: the standard codes are not in it, so Credit and Debit Types take AI's account (QA 2026-12-16).
+    const memos = showOwnSteps ? (memoSuggestions ?? []) : [];
     const memoAccountIds = new Map(
-      (showOwnSteps ? (memoAccounts ?? []) : []).filter((memo) => postingIds.has(memo.accountId)).map((memo) => [`${memo.memoKind}:${memo.name}`, memo.accountId]),
+      memos.flatMap((memo) => (memo.accountId && postingIds.has(memo.accountId) ? [[`${memo.memoKind}:${memo.name}`, memo.accountId] as const] : [])),
     );
+    const memoNewAccounts = new Map(memos.flatMap((memo) => (memo.newAccount ? [[`${memo.memoKind}:${memo.name}`, memo.newAccount] as const] : [])));
     // When AI left a memo empty, three have one clear account from the saved Default Accounts (QA 2026-12-16: AI answers vary).
     const savedRoleAccount = (key: string) => {
       const id = setupRoles?.find((role) => `${role.moduleCode}:${role.accountRole}` === key && !role.issue)?.account?.id;
@@ -401,10 +403,11 @@ export function useAccountingSetupWizard() {
             valueType: record.valueType,
             value: record.value,
             memoKind: record.memoKind,
+            newAccount: group === "CREDIT_DEBIT_TYPES" && !accountId ? memoNewAccounts.get(`${record.memoKind}:${record.name}`) : undefined,
           };
         }),
       );
-  }, [standardRecordGroups, postingAccounts, showOwnSteps, memoAccounts, setupRoles]);
+  }, [standardRecordGroups, postingAccounts, showOwnSteps, memoSuggestions, setupRoles]);
 
   const records = useMemo(
     () =>
@@ -574,7 +577,7 @@ export function useAccountingSetupWizard() {
         setAddedRowNumbers([]);
         setUploadedRecords([]);
         setSuggestedRecords(null);
-        setMemoAccounts(null);
+        setMemoSuggestions(null);
         setRecordOverrides({});
         setCounts({ banks: 0, parties: 0 });
         setCategoryTree(null);
@@ -722,6 +725,9 @@ export function useAccountingSetupWizard() {
   const refreshChartPreview = () => run("preview", () => (workbook ? loadChartPreview(workbook.sheets, mappings) : Promise.resolve()), "Could not preview the chart.");
 
   function updateChartRow(rowNumber: number, field: keyof ChartAccountImportRow, value: string) {
+    // MAJOR accounts are the five fixed fundamentals (Assets, Liabilities, Equity, Revenue, Expenses): only their code can change, and no new MAJOR.
+    const isMajor = chartRows.find((row) => row.rowNumber === rowNumber)?.accountLevel === "MAJOR";
+    if ((isMajor && field !== "accountCode") || (field === "accountLevel" && value === "MAJOR")) return;
     setChartRows((rows) => {
       const oldCode = rows.find((row) => row.rowNumber === rowNumber)?.accountCode;
       return rows.map((row) => {
@@ -736,6 +742,7 @@ export function useAccountingSetupWizard() {
 
   /** Removes a preview row before the chart is saved; its children move up to its parent so none is lost. */
   function removeChartRow(rowNumber: number) {
+    if (chartRows.find((row) => row.rowNumber === rowNumber)?.accountLevel === "MAJOR") return;
     setChartRows((rows) => {
       const removed = rows.find((row) => row.rowNumber === rowNumber);
       return rows

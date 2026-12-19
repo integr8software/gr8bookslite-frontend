@@ -1,5 +1,7 @@
 import { isSetupBankRowIncluded } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import { CheckCircle2, CircleAlert, CircleMinus } from "lucide-react";
+import { useRef } from "react";
+import toast from "react-hot-toast";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { formatCount, joinClasses } from "@gr8books/frontend/shared/utils/string.util";
@@ -29,6 +31,7 @@ const plural = formatCount;
 export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
   const { status, result, results } = wizard;
   const accounts = useItemCategoryAccountsPreview(wizard.selectedCategoryRoots.filter((node) => results[node.key]?.status !== SetupRowStatus.Saved).map((node) => node.name));
+  const blockersRef = useRef<HTMLDivElement>(null);
   // After a successful Finish the guard sends users to the dashboard, which shows the welcome dialog.
   if (!status || result?.complete) return null;
 
@@ -99,14 +102,24 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
   );
   const newCategoryAccounts = unapprovedCategories.flatMap((node) => newAccountsOf(node.key, node.name));
   const incomplete = wizard.incompleteRecords;
-  const blocked =
-    Boolean(wizard.busy) ||
-    (missingLabels?.length ?? 1) > 0 ||
-    !groupsReady ||
-    incomplete.length > 0 ||
-    Object.keys(wizard.categoryErrors).length > 0 ||
-    unapprovedCategories.length > 0 ||
-    accounts.loading;
+  // Not ready yet: Finish stays disabled. A blocker the user can fix keeps Finish clickable, so the click explains it (user decision 2026-12-18).
+  const notReady = Boolean(wizard.busy) || missingLabels === null || !groupsReady || accounts.loading;
+  const categoryErrorCount = Object.keys(wizard.categoryErrors).length;
+  const blocker =
+    missingLabels && missingLabels.length > 0
+      ? `Set the required accounts before Finish: ${missingLabels.join(", ")}.`
+      : incomplete.length > 0
+        ? `Complete or untick ${plural(incomplete.length, "row")} before Finish.`
+        : categoryErrorCount > 0
+          ? `Fix ${plural(categoryErrorCount, "item category")} on Item Categories before Finish.`
+          : unapprovedCategories.length > 0
+            ? `Approve the ${plural(newCategoryAccounts.length, "new account")} for ${plural(unapprovedCategories.length, "item category")}, or choose existing accounts on Item Categories, before Finish.`
+            : null;
+  const onFinish = () => {
+    if (!blocker) return void wizard.finish();
+    toast.error(blocker);
+    blockersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className={AccountingSetupCardClassName}>
@@ -126,6 +139,83 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
           </button>
         </div>
       )}
+
+      <div ref={blockersRef} className="scroll-mt-20">
+        {incomplete.length > 0 && (
+          <div className="mt-4 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-semibold">Complete or untick these rows before Finish:</p>
+            <ul className="mt-1 grid gap-1">
+              {incomplete.map((item) => {
+                const group = RecordGroupStepIds.find((id) => RecordKindByGroup[id] === item.kind);
+                return (
+                  <li key={item.key} className="flex flex-wrap items-center gap-2">
+                    <span>
+                      {group ? StandardRecordGroupLabels[group] : item.kind}: {item.name.trim() || "Unnamed row"}
+                    </span>
+                    {group && (
+                      <button type="button" className="underline" onClick={() => wizard.goToStepId(group)}>
+                        Fix
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
+        {unapprovedCategories.length > 0 && (
+          <div className="mt-4 grid gap-2 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <p>
+              <span className="font-semibold">Finish will create {plural(newCategoryAccounts.length, "new account")}</span> for{" "}
+              {plural(unapprovedCategories.length, "item category")}, for example {newCategoryAccounts.slice(0, 3).join(", ")}. No account is
+              created without your approval: approve them here, or choose existing accounts on Item Categories.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className={moduleHeaderActionClassNames.secondary}
+                onClick={() => {
+                  wizard.approveCategoryAccounts(unapprovedCategories.map((node) => node.key), true);
+                  toast.success(`${plural(newCategoryAccounts.length, "new account")} approved. Finish will create them.`);
+                }}
+              >
+                Approve all new accounts
+              </button>
+              <button type="button" className="underline" onClick={() => wizard.goToStepId("ITEM_CATEGORIES")}>
+                Choose accounts on Item Categories
+              </button>
+            </div>
+          </div>
+        )}
+
+        {failed.length > 0 && (
+          <div className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+            <p className="font-semibold">These rows were not saved. Fix them on their step and finish again, or skip them; saved rows are kept.</p>
+            <ul className="mt-1 grid gap-1">
+              {failed.map(([key, value]) => {
+                const skipped = wizard.skipKeys.includes(key);
+                const group = RecordGroupStepIds.find((id) => RecordKindByGroup[id] === value.kind) ?? (value.kind === "itemCategories" ? "ITEM_CATEGORIES" : null);
+                return (
+                  <li key={key} className="flex flex-wrap items-center gap-2">
+                    <span className={skipped ? "line-through" : undefined}>
+                      {value.name}: {value.message}
+                    </span>
+                    {group && (
+                      <button type="button" className="underline" onClick={() => wizard.goToStepId(group)}>
+                        Fix
+                      </button>
+                    )}
+                    <button type="button" className="underline" onClick={() => wizard.toggleSkip(key, !skipped)}>
+                      {skipped ? "Undo skip" : "Skip"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
 
       <table data-spotlight-id="accounting-setup-step-table" className="mt-4 w-full table-fixed border-collapse text-left text-sm">
         <colgroup>
@@ -173,81 +263,9 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
         </tbody>
       </table>
 
-      {incomplete.length > 0 && (
-        <div className="mt-4 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <p className="font-semibold">Complete or untick these rows before Finish:</p>
-          <ul className="mt-1 grid gap-1">
-            {incomplete.map((item) => {
-              const group = RecordGroupStepIds.find((id) => RecordKindByGroup[id] === item.kind);
-              return (
-                <li key={item.key} className="flex flex-wrap items-center gap-2">
-                  <span>
-                    {group ? StandardRecordGroupLabels[group] : item.kind}: {item.name.trim() || "Unnamed row"}
-                  </span>
-                  {group && (
-                    <button type="button" className="underline" onClick={() => wizard.goToStepId(group)}>
-                      Fix
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
-      {unapprovedCategories.length > 0 && (
-        <div className="mt-4 grid gap-2 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <p>
-            <span className="font-semibold">Finish will create {plural(newCategoryAccounts.length, "new account")}</span> for{" "}
-            {plural(unapprovedCategories.length, "item category")}, for example {newCategoryAccounts.slice(0, 3).join(", ")}. No account is
-            created without your approval: approve them here, or choose existing accounts on Item Categories.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className={moduleHeaderActionClassNames.secondary}
-              onClick={() => wizard.approveCategoryAccounts(unapprovedCategories.map((node) => node.key), true)}
-            >
-              Approve all new accounts
-            </button>
-            <button type="button" className="underline" onClick={() => wizard.goToStepId("ITEM_CATEGORIES")}>
-              Choose accounts on Item Categories
-            </button>
-          </div>
-        </div>
-      )}
-
-      {failed.length > 0 && (
-        <div className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-          <p className="font-semibold">These rows were not saved. Fix them on their step and finish again, or skip them; saved rows are kept.</p>
-          <ul className="mt-1 grid gap-1">
-            {failed.map(([key, value]) => {
-              const skipped = wizard.skipKeys.includes(key);
-              const group = RecordGroupStepIds.find((id) => RecordKindByGroup[id] === value.kind) ?? (value.kind === "itemCategories" ? "ITEM_CATEGORIES" : null);
-              return (
-                <li key={key} className="flex flex-wrap items-center gap-2">
-                  <span className={skipped ? "line-through" : undefined}>
-                    {value.name}: {value.message}
-                  </span>
-                  {group && (
-                    <button type="button" className="underline" onClick={() => wizard.goToStepId(group)}>
-                      Fix
-                    </button>
-                  )}
-                  <button type="button" className="underline" onClick={() => wizard.toggleSkip(key, !skipped)}>
-                    {skipped ? "Undo skip" : "Skip"}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
       <AccountingSetupStepFooter onBack={() => wizard.moveBy(-1)}>
         {/* Finish waits for the record lists, so it never closes setup with no groups by accident. */}
-        <button type="button" className={moduleHeaderActionClassNames.primary} disabled={blocked} onClick={() => void wizard.finish()}>
+        <button type="button" className={moduleHeaderActionClassNames.primary} disabled={notReady} onClick={onFinish}>
           {wizard.busy === "finish" ? "Finishing..." : wizard.failedKeys.length > 0 ? "Retry failed rows and finish" : "Finish setup"}
         </button>
       </AccountingSetupStepFooter>

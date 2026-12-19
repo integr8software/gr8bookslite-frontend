@@ -28,7 +28,7 @@ export const EmptyAccountingSetupDraft: AccountingSetupDraft = {
   groupOptions: null,
   uploadedRecords: [],
   suggestedRecords: null,
-  memoAccounts: null,
+  memoSuggestions: null,
   recordOverrides: {},
   importedCounts: { banks: 0, parties: 0 },
   categoryTree: null,
@@ -149,9 +149,13 @@ export function fromAccountingSetupDraft(value: unknown): AccountingSetupDraft |
       .map(({ fromFile, ...item }) => ({ ...item, source: item.source ?? (fromFile ? "file" : "suggested") })),
     suggestedRecords: Array.isArray(value.suggestedRecords) ? arrayOf<SetupRecordItem>(value.suggestedRecords, []).filter(isObject) : null,
     // An empty list (AI failed) counts as not asked yet.
-    memoAccounts: Array.isArray(value.memoAccounts) && value.memoAccounts.length > 0
-      ? arrayOf<NonNullable<AccountingSetupDraft["memoAccounts"]>[number]>(value.memoAccounts, []).filter(
-          (item) => isObject(item) && typeof item.memoKind === "string" && typeof item.name === "string" && typeof item.accountId === "string",
+    memoSuggestions: Array.isArray(value.memoSuggestions) && value.memoSuggestions.length > 0
+      ? arrayOf<NonNullable<AccountingSetupDraft["memoSuggestions"]>[number]>(value.memoSuggestions, []).filter(
+          (item) =>
+            isObject(item) &&
+            typeof item.memoKind === "string" &&
+            typeof item.name === "string" &&
+            (typeof item.accountId === "string" || (isObject(item.newAccount) && typeof item.newAccount.accountCode === "string")),
         )
       : null,
     recordOverrides: isObject(value.recordOverrides) ? (value.recordOverrides as AccountingSetupDraft["recordOverrides"]) : {},

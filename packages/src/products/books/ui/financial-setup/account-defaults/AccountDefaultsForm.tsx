@@ -131,6 +131,8 @@ export function AccountDefaultsForm({
   useEffect(() => {
     if (missingCount !== null) onMissingCountChange?.(missingCount);
   }, [missingCount, onMissingCountChange]);
+  // A posting account already set for another role is not offered again (QA 2026-12-17: AI gave Creditable Withholding Tax to CWVAT too).
+  const usedPostingIds = new Set(roles.filter((role) => role.postingAccount).map(valueFor).filter(Boolean));
   const canSuggestNew = isWizard && quickAdd.canAdd && Boolean(suggestedAccountIds) && accountsQuery.isSuccess && Boolean(rolesQuery.data);
   // A ref, not the state, marks the request: a re-run before the state lands (React Strict Mode) would ask AI twice.
   const askedNewSuggestions = useRef(false);
@@ -142,14 +144,12 @@ export function AccountDefaultsForm({
       return;
     }
     setNewSuggestions([]);
-    fetchNewAccountSuggestions(missingRoleKeys)
+    fetchNewAccountSuggestions(missingRoleKeys, [...usedPostingIds])
       .then(setNewSuggestions)
       .catch(() => setNewSuggestions([]));
     // Asked once per form; roles filled later only hide their suggestion.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canSuggestNew, newSuggestions]);
-  // A posting account already set for another role is not offered again (QA 2026-12-17: AI gave Creditable Withholding Tax to CWVAT too).
-  const usedPostingIds = new Set(roles.filter((role) => role.postingAccount).map(valueFor).filter(Boolean));
   const openSuggestions = (newSuggestions ?? []).filter(
     (item) =>
       missingRoleKeys.includes(item.role) &&
@@ -257,7 +257,12 @@ export function AccountDefaultsForm({
           <button type="button" className={moduleHeaderActionClassNames.secondary} disabled={saving} onClick={cancelEdit}>
             Cancel
           </button>
-          <button type="button" className={moduleHeaderActionClassNames.primary} disabled={saving} onClick={() => setIsConfirmOpen(true)}>
+          <button
+            type="button"
+            className={moduleHeaderActionClassNames.primary}
+            disabled={saving || missingRequired.length > 0}
+            onClick={() => setIsConfirmOpen(true)}
+          >
             {saveLabel}
           </button>
         </>
@@ -377,7 +382,7 @@ export function AccountDefaultsForm({
                         </div>
                       );
                     })()}
-                    {isWizard && role.required && !value && !openSuggestions.some((item) => item.role === roleKey(role)) && (
+                    {!isReadonly && role.required && !value && !openSuggestions.some((item) => item.role === roleKey(role)) && (
                       <p className="text-xs text-black/60">
                         {/* "No account fits" only when the list is really empty; otherwise the user just has to pick one. */}
                         {accountsQuery.isFetching

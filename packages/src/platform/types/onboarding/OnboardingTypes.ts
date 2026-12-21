@@ -1,5 +1,5 @@
 import {
-  GetTodayReportDates,
+  GetDefaultReportDates,
   OnboardingReportYearBasisOptions,
 } from "@gr8books/frontend/platform/data/onboarding/OnboardingData";
 import type { BillingCycle, PricingPlan } from "@gr8books/frontend/public-site/pricing/types/PricingTypes";
@@ -102,7 +102,7 @@ export type OnboardingPricingMobilePlansProps = {
   onSelectPlan: (plan: PricingPlan, billingCycle: BillingCycle) => void;
 };
 
-const DefaultReportYear = GetTodayReportDates();
+const DefaultReportYear = GetDefaultReportDates();
 
 export const InitialOnboardingValues: OnboardingValues = {
   taxpayerType: "individual",

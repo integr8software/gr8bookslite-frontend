@@ -14,10 +14,13 @@ export const BankDepositApi = {
   async banks() {
     return (await ApiClient.get<BankDepositBank[]>(`${path}/banks`)).data;
   },
+  async transactionNumber(branchUnitId: number) {
+    return (await ApiClient.get<{ inputMode: "AUTO" | "MANUAL"; transactionNumber: string }>(`${path}/transaction-number`, { params: { branchUnitId } })).data;
+  },
   async one(id: string) {
     return (await ApiClient.get<BankDepositRecord>(`${path}/${id}`)).data;
   },
-  async create(input: { branchUnitId: number; depositDate: string; bankAccountId: string; depositSlipNo: string; remarks: string; attachments: TransactionAttachment[]; sources: Array<Pick<BankDepositSource, "sourceType" | "sourceId">> }) {
+  async create(input: { branchUnitId: number; depositDate: string; bankAccountId: string; depositNo: string; depositSlipNo: string; remarks: string; attachments: TransactionAttachment[]; sources: Array<Pick<BankDepositSource, "sourceType" | "sourceId">> }) {
     return (await ApiClient.post<BankDepositRecord>(path, input)).data;
   },
   async post(id: string) {

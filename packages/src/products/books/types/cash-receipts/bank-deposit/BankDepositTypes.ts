@@ -36,7 +36,25 @@ export type BankDepositRecord = {
   items: Array<Pick<BankDepositSource, "sourceType" | "sourceId" | "sourceNo" | "sourceAccountId" | "amount"> & {
     sourceAccountCode: string;
     sourceAccountTitle: string;
+    partyName: string | null;
   }>;
 };
 
 export type BankDepositBank = { id: string; bankName: string; accountNumber: string; currencyCode: string | null; accountCode: string; accountTitle: string };
+
+export type BankDepositAccountingColumnId = "accountCode" | "accountTitle" | "debit" | "credit" | "partyName" | "particulars";
+
+export type BankDepositAccountingSource = Pick<BankDepositSource, "sourceType" | "sourceId" | "sourceNo" | "sourceAccountCode" | "sourceAccountTitle" | "amount"> & {
+  party?: string;
+  partyName?: string | null;
+};
+
+export type BankDepositAccountingRow = {
+  id: string;
+  accountCode: string;
+  accountTitle: string;
+  debit: number;
+  credit: number;
+  partyName: string;
+  particulars: string;
+};

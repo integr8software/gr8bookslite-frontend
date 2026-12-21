@@ -47,6 +47,8 @@ import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shar
 import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
+import { normalizePartyImportCell, normalizePartyImportMobile, normalizePartyImportTin } from "@gr8books/frontend/products/books/data/parties/PartyImportContactData";
+import { resolvePartyImportAtc, type PartyImportAtcOption } from "@gr8books/frontend/products/books/data/parties/PartyImportAtcData";
 
 export const PartyAtcCodeSource = {
   label: "BIR Form 2307, January 2018 ENCS - Schedules of Alphanumeric Tax Codes",
@@ -586,6 +588,7 @@ export function getNextPartyImportRowNumber(rows: PartyImportPreviewRow[]) {
 }
 
 export function normalizeImportedPartyCellValue(field: PartyImportColumnId, value: string) {
+  if (/^null$/i.test(value.trim())) value = "";
   if (field === "classification") {
     return normalizeImportedPartyClassification(value);
   }
@@ -603,11 +606,11 @@ export function normalizeImportedPartyCellValue(field: PartyImportColumnId, valu
   }
 
   if (field === "tin") {
-    return formatImportedTin(value);
+    return normalizePartyImportTin(value);
   }
 
   if (field === "contactNo") {
-    return normalizePartyContactNo(value);
+    return normalizePartyImportMobile(value);
   }
 
   if (field === "memberRegistrationDate") {
@@ -615,7 +618,7 @@ export function normalizeImportedPartyCellValue(field: PartyImportColumnId, valu
   }
 
   if (field === "atcCode") {
-    return value ? normalizeAtcCode(value) : "";
+    return normalizePartyImportCell(value);
   }
 
   if (field === "cashAdvanceLimit") {
@@ -718,7 +721,7 @@ async function readPartyImportXlsxRows(buffer: ArrayBuffer) {
 
 export function parsePartyImportText(text: string, startRowNumber = 1, fields?: PartyImportColumnId[]): PartyImportPreviewRow[] {
   const rows = parsePartyImportTabularRows(text).filter((row) =>
-    row.some((cell) => cell.trim() !== ""),
+    row.some((cell) => normalizePartyImportCell(cell) !== ""),
   );
 
   if (rows.length === 0) {
@@ -731,7 +734,7 @@ export function parsePartyImportText(text: string, startRowNumber = 1, fields?: 
   const importBatchId = Date.now();
 
   return dataRows
-    .filter((row) => row.some((cell) => cell.trim() !== ""))
+    .filter((row) => row.some((cell) => normalizePartyImportCell(cell) !== ""))
     .map((row, index) => {
       const rowNumber = startRowNumber + index;
 
@@ -803,13 +806,13 @@ function createPartyImportPreviewRow(
     liquidationTermId: "",
     termName: getImportedPartyValue(row, indexes.termName),
     liquidationTermName: "",
-    tin: formatImportedTin(getImportedPartyValue(row, indexes.tin)),
-    atcCode: normalizeAtcCode(getImportedPartyValue(row, indexes.atcCode)),
+    tin: normalizePartyImportTin(getImportedPartyValue(row, indexes.tin)),
+    atcCode: getImportedPartyValue(row, indexes.atcCode),
     defaultTaxTreatment: normalizedPartyTypes.includes("Vendor") ? "Inclusive" : "None",
     ...PartyDefaultTaxSourceKeys,
     contactPerson: getImportedPartyValue(row, indexes.contactPerson),
     email: getImportedPartyValue(row, indexes.email),
-    contactNo: getImportedPartyValue(row, indexes.contactNo),
+    contactNo: normalizePartyImportMobile(getImportedPartyValue(row, indexes.contactNo)),
     landline: getImportedPartyValue(row, indexes.landline),
   };
 
@@ -911,6 +914,7 @@ export function validatePartyImportRows(
   existingPartyIdentities: ReturnType<typeof createExistingPartyIdentityMap>,
   options: {
     accountOptions?: PartyAccountingAccountOptions;
+    atcOptions?: PartyImportAtcOption[];
     allowBlankAddress?: boolean;
     defaultEmployeePayableAccount?: string;
     deferEmployeePayable?: boolean;
@@ -933,7 +937,18 @@ export function validatePartyImportRows(
     }
   });
 
-  return rows.map((row) => {
+  return rows.map((sourceRow) => {
+    const row = {
+      ...sourceRow,
+      party: {
+        ...sourceRow.party,
+        tin: normalizePartyImportTin(sourceRow.party.tin),
+        contactNo: normalizePartyImportMobile(sourceRow.party.contactNo),
+        atcCode: options.atcOptions === undefined
+          ? sourceRow.party.atcCode
+          : resolvePartyImportAtc(sourceRow.party.atcCode, sourceRow.party.classification, options.atcOptions),
+      },
+    };
     const cellErrors: PartyImportCellErrors = {};
     const cellWarnings: PartyImportCellWarnings = {};
     const rowErrors: string[] = [];
@@ -1029,8 +1044,8 @@ export function validatePartyImportRows(
       ];
     }
 
-    if (row.party.atcCode && !isAtcCodeLike(row.party.atcCode)) {
-      cellErrors.atcCode = ["Enter a valid BIR ATC code."];
+    if (row.party.atcCode && options.atcOptions === undefined) {
+      cellErrors.atcCode = ["ATC codes are unavailable. Wait for the tax catalog to load or clear this cell."];
     }
     if (row.party.tin && !isValidTin(row.party.tin)) {
       cellErrors.tin = [TinInvalidMessage];
@@ -1103,6 +1118,18 @@ export function partyImportRowHasErrors(row: PartyImportPreviewRow) {
     row.rowErrors.length > 0 ||
     Object.values(row.cellErrors).some((errors) => Boolean(errors?.length))
   );
+}
+
+export function getPartyImportErrorPages(rows: PartyImportPreviewRow[], pageSize: number) {
+  const errorsByPage = new Map<number, number>();
+
+  rows.forEach((row, index) => {
+    if (!partyImportRowHasErrors(row)) return;
+    const page = Math.floor(index / pageSize) + 1;
+    errorsByPage.set(page, (errorsByPage.get(page) ?? 0) + 1);
+  });
+
+  return Array.from(errorsByPage, ([page, errorCount]) => ({ page, errorCount }));
 }
 
 export function getPartyImportAccountFields(partyTypes: PartyType[]): PartyAccountingAccountField[] {
@@ -1704,7 +1731,7 @@ function normalizePartyImportHeader(value: string): PartyImportColumnId | null {
 }
 
 function getImportedPartyValue(row: string[], index?: number) {
-  return typeof index === "number" ? String(row[index] ?? "").trim() : "";
+  return typeof index === "number" ? normalizePartyImportCell(row[index]) : "";
 }
 
 export function normalizeImportedPartyClassification(value: string): PartyClassification {
@@ -1779,10 +1806,6 @@ function normalizeImportedDateValue(value: string) {
   }
 
   return parsedDate.toISOString().slice(0, 10);
-}
-
-function formatImportedTin(value: string) {
-  return FormatTinNumber(value);
 }
 
 function getImportPartyDisplayName(

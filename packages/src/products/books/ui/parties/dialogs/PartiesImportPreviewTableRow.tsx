@@ -126,6 +126,7 @@ function ImportCell({
 }) {
   return (
     <ModuleImportEditableCell
+      commitOnBlur={field === "tin" || field === "atcCode"}
       value={getPartyImportCellValue(row, field)}
       errors={row.cellErrors[field]}
       warnings={row.cellWarnings[field]}

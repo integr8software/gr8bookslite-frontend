@@ -259,6 +259,7 @@ export function PartiesImportDialog({
             </div>
             <ModuleImportPaginationBar
               currentPage={importDialog.safePreviewPage}
+              errorPages={importDialog.errorPages}
               invalidCount={importDialog.invalidRows.length}
               isBusy={Boolean(importDialog.progress)}
               selectedCount={importDialog.progress ? 0 : importDialog.selectedRowIds.size}

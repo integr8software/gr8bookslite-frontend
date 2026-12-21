@@ -6,6 +6,9 @@ Modify Parties to support members, honorifics, VAT Tax Maintenance, reusable dra
 
 Latest update:
 
+- Party import treats empty cells and standalone `NULL` column values as blank. Zero-only TINs and values with fewer than seven digits become blank. Preview validation formats Philippine mobile numbers and 9, 12 or 14 digit TINs, pads explicitly separated branch codes such as `-0` and `-0000` to `-000`, and retains malformed numbers as validation errors. Manually edited TIN cells normalize when the editor loses focus so leading zeros can be typed.
+- The Parties import preview highlights page numbers with invalid rows and lists every error page for direct navigation. Filtered previews recalculate the page counts.
+- Party import resolves ATC values against active tax maintenance records, accepting existing official codes, shortened codes, aliases and unique descriptions or shortened descriptions. Unknown and ambiguous values become blank. Description matches use the party classification. Rows with ATC data cannot validate before the catalog is available.
 - `Employee` and `Member` both support Gender, Civil Status, and Nationality.
 - `Member` has a Member Registration Date.
 - Member Registration Date defaults to the current date when the party type includes `Member`.

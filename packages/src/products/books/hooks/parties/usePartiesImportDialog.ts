@@ -21,6 +21,7 @@ import {
   formatPartyImportAccountOption,
   getNextPartyImportRowNumber,
   getPartyImportAccountFields,
+  getPartyImportErrorPages,
   normalizeImportedPartyCellValue,
   normalizePartyEntityTypeForClassification,
   normalizePartyIdentity,
@@ -53,6 +54,7 @@ import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-
 import { usePartiesAccountOptions } from "@gr8books/frontend/products/books/hooks/parties/usePartiesAccountOptions";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { useAlphanumericTaxCodes } from "@gr8books/frontend/shared/hooks/tax/useAlphanumericTaxCodeOptions";
 
 export function usePartiesImportDialog({
   existingParties,
@@ -77,6 +79,7 @@ export function usePartiesImportDialog({
     isVisible: visibleColumnIds.includes(id),
   }));
   const partyAccountOptions = usePartiesAccountOptions();
+  const taxCodesQuery = useAlphanumericTaxCodes();
   const audit = useModuleImportAudit("party-management");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -101,13 +104,14 @@ export function usePartiesImportDialog({
         existingPartyIdentities,
         {
           accountOptions,
+          atcOptions: taxCodesQuery.data,
           allowBlankAddress,
           defaultEmployeePayableAccount: defaultAccounts.employeePayableAccount,
           deferEmployeePayable,
           fieldMode,
         },
       ),
-    [accountOptions, allowBlankAddress, defaultAccounts, deferEmployeePayable, existingPartyIdentities, fieldMode, previewRows],
+    [accountOptions, allowBlankAddress, defaultAccounts, deferEmployeePayable, existingPartyIdentities, fieldMode, previewRows, taxCodesQuery.data],
   );
   const displayedRows = useMemo(
     () =>
@@ -125,6 +129,7 @@ export function usePartiesImportDialog({
   const canImportSelectedValid = validSelectedRows.length > 0 && !progress;
   const isInvalidFilterOn = showInvalidOnly && invalidRows.length > 0;
   const pagedRows = isInvalidFilterOn ? invalidRows : displayedRows;
+  const errorPages = getPartyImportErrorPages(pagedRows, PartyImportPreviewPageSize);
   const totalPages = Math.max(1, Math.ceil(pagedRows.length / PartyImportPreviewPageSize));
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = pagedRows.slice((safePreviewPage - 1) * PartyImportPreviewPageSize, safePreviewPage * PartyImportPreviewPageSize);
@@ -564,6 +569,7 @@ export function usePartiesImportDialog({
     canImportSelectedValid,
     clearRowSelection,
     columnWidths,
+    errorPages,
     handleFileUpload,
     handleImport,
     importError,

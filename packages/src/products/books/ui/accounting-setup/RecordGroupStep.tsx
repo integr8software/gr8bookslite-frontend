@@ -1,6 +1,7 @@
 import { ExcelWorkbookAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { Lock, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
@@ -19,8 +20,16 @@ import {
 } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountQuickAdd";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
-import type { SetupRecordItem, SetupRecordKind, StandardRecordGroup } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
-import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
+import type {
+  SetupMemoNewAccount,
+  SetupRecordItem,
+  SetupRecordKind,
+  StandardRecordGroup,
+} from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import type { AccountLevel, AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
+import { createSuggestedAccountFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsFormHelpers";
+import { SaveChartAccount } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
+import { ChartOfAccountsScope } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
 import { validateSetupRecord } from "@gr8books/frontend/products/books/validations/accounting-setup/AccountingSetupValidation";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
@@ -130,6 +139,30 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       return true;
     },
   });
+
+  const queryClient = useQueryClient();
+  const [creatingCode, setCreatingCode] = useState<string | null>(null);
+  async function createSuggestedAccount(newAccount: SetupMemoNewAccount) {
+    setCreatingCode(newAccount.accountCode);
+    try {
+      const saved = await SaveChartAccount(
+        createSuggestedAccountFormValues({
+          ...newAccount,
+          accountType: newAccount.accountType as AccountType,
+          accountLevel: newAccount.accountLevel as AccountLevel,
+        }),
+      );
+      await queryClient.invalidateQueries({ queryKey: ChartOfAccountsScope });
+      await wizard.refetchPostingAccounts();
+      rows
+        .filter((row) => !row.accountId && row.newAccount?.accountCode === newAccount.accountCode)
+        .forEach((row) => wizard.updateRecord(row.key, { accountId: saved.id }));
+    } catch (cause) {
+      toast.error(getApiErrorMessage(cause, `Could not create ${newAccount.accountTitle}.`));
+    } finally {
+      setCreatingCode(null);
+    }
+  }
 
   const accountOptions = accounts.map((account) => ({ value: account.accountId, name: account.accountTitle, label: account.accountCode }));
   const accountTypeById = useMemo(() => new Map(accounts.map((account) => [account.accountId, account.accountType])), [accounts]);
@@ -275,6 +308,8 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
                         errors={errorsOf(item)}
                         accountOptions={accountOptions}
                         accountTypeById={accountTypeById}
+                        creatingCode={creatingCode}
+                        onCreateSuggestedAccount={quickAdd.canAdd ? (newAccount) => void createSuggestedAccount(newAccount) : undefined}
                         onAddAccount={
                           quickAdd.canAdd
                             ? (searchText: string) => {
@@ -329,6 +364,8 @@ type RecordRowProps = {
   accountOptions: Array<{ value: string; name: string; label: string }>;
   accountTypeById: ReadonlyMap<string, string | undefined>;
   onAddAccount?: (searchText: string) => void;
+  creatingCode: string | null;
+  onCreateSuggestedAccount?: (newAccount: SetupMemoNewAccount) => void;
 };
 
 /**
@@ -344,7 +381,19 @@ function Field({ error, children }: { error?: string; children: ReactNode }) {
   );
 }
 
-function RecordRow({ wizard, item, canCreate, showChoice, showActions, errors, accountOptions, accountTypeById, onAddAccount }: RecordRowProps) {
+function RecordRow({
+  wizard,
+  item,
+  canCreate,
+  showChoice,
+  showActions,
+  errors,
+  accountOptions,
+  accountTypeById,
+  onAddAccount,
+  creatingCode,
+  onCreateSuggestedAccount,
+}: RecordRowProps) {
   const update = (change: Parameters<AccountingSetupWizard["updateRecord"]>[1]) => wizard.updateRecord(item.key, change);
   const result = wizard.results[item.key];
   const saved = result?.status === SetupRowStatus.Saved;
@@ -377,6 +426,21 @@ function RecordRow({ wizard, item, canCreate, showChoice, showActions, errors, a
         addAction={onAddAccount && !locked ? { label: "Add Account Title", onClick: onAddAccount } : undefined}
         onChange={(next) => update({ accountId: typeof next === "string" ? next : "" })}
       />
+      {item.newAccount && !item.accountId && !locked && onCreateSuggestedAccount && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-violet-200 bg-violet-50 px-2 py-1 text-xs text-violet-900">
+          <span>
+            Suggested new (AI): {item.newAccount.accountCode} {item.newAccount.accountTitle} under {item.newAccount.parentCode} {item.newAccount.parentTitle}.
+          </span>
+          <button
+            type="button"
+            className="font-semibold underline"
+            disabled={creatingCode !== null}
+            onClick={() => onCreateSuggestedAccount(item.newAccount!)}
+          >
+            {creatingCode === item.newAccount.accountCode ? "Creating..." : "Create"}
+          </button>
+        </div>
+      )}
     </Field>
   );
 

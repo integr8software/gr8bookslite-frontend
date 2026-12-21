@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AppName } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { ItemsListPage } from "@gr8books/frontend/products/books/ui/item-management/items/overview/ItemsListPage";
 
@@ -10,5 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default function ItemsPage() {
-  return <ItemsListPage />;
+  return (
+    <Suspense fallback={null}>
+      <ItemsListPage />
+    </Suspense>
+  );
 }

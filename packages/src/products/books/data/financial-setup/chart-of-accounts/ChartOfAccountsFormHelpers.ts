@@ -48,6 +48,7 @@ export function createSuggestedAccountFormValues(suggestion: {
   accountType: AccountType;
   accountLevel: AccountLevel;
   isPostingAccount: boolean;
+  accountNature?: NormalBalance;
 }): ChartAccountFormValues {
   const statementSection = suggestion.accountType === "REVENUE" || suggestion.accountType === "EXPENSE" ? "Income Statement" : "Balance Sheet";
   return {
@@ -57,7 +58,7 @@ export function createSuggestedAccountFormValues(suggestion: {
     accountType: suggestion.accountType,
     accountLevel: suggestion.accountLevel,
     parentId: suggestion.parentId,
-    normalBalance: getStandardNormalBalance(suggestion.accountType),
+    normalBalance: suggestion.accountNature ?? getStandardNormalBalance(suggestion.accountType),
     statementGroup: statementSection,
     statementSection,
     isPostingAccount: suggestion.isPostingAccount,

@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, CircleOff, Edit3, Save, X } from "lucide-react";
 import {
   ItemInactiveStatus,
-  ItemsHref,
 } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { createItemHref } from "@gr8books/frontend/products/books/data/item-management/items/ItemHrefData";
 import type {
   ItemActionMode,
   ItemRecord,
@@ -13,6 +13,7 @@ import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modul
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 type ItemActionButtonsProps = {
+  isBasicItem: boolean;
   isReadonly: boolean;
   item?: ItemRecord;
   mode: ItemActionMode;
@@ -22,6 +23,7 @@ type ItemActionButtonsProps = {
 };
 
 export function ItemActionButtons({
+  isBasicItem,
   isReadonly,
   item,
   mode,
@@ -35,7 +37,7 @@ export function ItemActionButtons({
   return (
     <>
       <Link
-        href={ItemsHref}
+        href={createItemHref("", isBasicItem)}
         className={joinClasses(responsiveActionClassName, moduleHeaderActionClassNames.secondary)}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -43,7 +45,7 @@ export function ItemActionButtons({
       </Link>
       {mode === "view" && item ? (
         <Link
-          href={`${ItemsHref}/edit/${item.id}`}
+          href={createItemHref(`/edit/${item.id}`, isBasicItem)}
           className={joinClasses(responsiveActionClassName, moduleHeaderActionClassNames.secondary)}
         >
           <Edit3 className="h-4 w-4" aria-hidden="true" />
@@ -66,7 +68,7 @@ export function ItemActionButtons({
       ) : null}
       {mode === "edit" && item ? (
         <Link
-          href={`${ItemsHref}/view/${item.id}`}
+          href={createItemHref(`/view/${item.id}`, isBasicItem)}
           className={joinClasses(responsiveActionClassName, moduleHeaderActionClassNames.secondary)}
         >
           <X className="h-4 w-4" aria-hidden="true" />

@@ -32,7 +32,7 @@ export function NotificationInvitationActions({ companyId, companyName }: { comp
 				isOpen={isDeclineOpen}
 				isPending={isPending}
 				title="Decline invitation?"
-				description={`You won't join ${companyName}. An admin will need to invite you again if you change your mind.`}
+				description={`You won't join ${companyName}. The admin will be told, and will need to invite you again if you change your mind.`}
 				confirmLabel="Decline"
 				pendingLabel="Declining..."
 				tone="danger"

@@ -4,8 +4,11 @@ import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/b
 import type { ApprovalOutcomeNotificationRecord } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import type { ActiveAnnouncement } from "@gr8books/frontend/platform/services/announcements/AnnouncementApi";
 import type { WorkspaceInvitation } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceInvitationApi";
+import { WorkspaceUsersManagementHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
 import { getApprovalTransactionSourceHref } from "@gr8books/frontend/products/books/data/approval-management/ApprovalTransactionData";
 
+// Matches the backend scope for notifications about managing workspace users.
+const WorkspaceUserNotificationScope = "WORKSPACE_USER";
 const ApprovalTransactionsHref = "/books/system-administration/approval-management/approval-transactions";
 
 export function getApprovalNotifications(
@@ -42,8 +45,10 @@ export function getApprovalOutcomeNotifications(records: ApprovalOutcomeNotifica
     title: record.title,
     body: record.body,
     href:
-      getApprovalTransactionSourceHref({ moduleScope: record.moduleScope, referenceId: record.referenceId }) ??
-      ApprovalTransactionsHref,
+      record.moduleScope === WorkspaceUserNotificationScope
+        ? WorkspaceUsersManagementHref
+        : (getApprovalTransactionSourceHref({ moduleScope: record.moduleScope, referenceId: record.referenceId }) ??
+          ApprovalTransactionsHref),
     time: new Date(record.createdAt).toLocaleString(),
     sortAt: Date.parse(record.createdAt),
     isRead: record.isRead,

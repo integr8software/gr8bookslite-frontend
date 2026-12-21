@@ -64,10 +64,11 @@ export function ItemMaintenanceDrawer({ onClose, onCreated, requiredItemType }: 
       title="New Item"
     >
       <form id={formId} onSubmit={page.handleSubmit} className="item-maintenance-drawer grid min-w-0 max-w-full gap-5 px-6 py-5">
-        <ModuleTabs activeTab={activeTab} ariaLabel="Item information sections" tabs={tabs} onTabChange={setActiveTab} />
-        {activeTab === "basic-information" ? <BasicInformation
+        {page.isBasicItem ? null : <ModuleTabs activeTab={activeTab} ariaLabel="Item information sections" tabs={tabs} onTabChange={setActiveTab} />}
+        {page.isBasicItem || activeTab === "basic-information" ? <BasicInformation
           {...fields}
-          hidePanelTitle
+          hidePanelTitle={!page.isBasicItem}
+          isSimplified={page.isBasicItem}
           categoryOptions={page.categoryOptions}
           defaultAccountEntries={page.defaultAccountEntries}
           isItemCodeReadonly={page.isItemCodeReadonly}
@@ -78,9 +79,9 @@ export function ItemMaintenanceDrawer({ onClose, onCreated, requiredItemType }: 
           onInputChange={page.handleInputChange}
           onRemoveTag={page.removeTag}
         /> : null}
-        {activeTab === "pricing" ? <Pricing
+        {page.isBasicItem || activeTab === "pricing" ? <Pricing
           {...fields}
-          hidePanelTitle
+          hidePanelTitle={!page.isBasicItem}
           priceLists={page.priceLists}
           taxTreatmentOptions={page.taxTreatmentOptions}
           onUpdateDiscount={page.updatePriceListDiscount}

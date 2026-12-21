@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { WorkspaceUsersManagementHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
+import { getWorkspaceUserSavedMessage, WorkspaceUsersManagementHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
 import { InitialWorkspaceCompanyUserFormValues } from "@gr8books/frontend/platform/data/workspace/companies/WorkspaceCompanyData";
 import { useWorkspaceCompanyManagementStore } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyManagementStore";
 import { FormatAddOnAmount } from "@gr8books/frontend/platform/data/billing/AddOnBillingData";
@@ -242,6 +242,10 @@ export function useWorkspaceUserActionForm(
 		setErrors({});
 	}
 
+	function setRequireAcceptance(requireAcceptance: boolean) {
+		setDraftValues((current) => ({ ...(current ?? values), requireAcceptance }));
+	}
+
 	function updatePartyAssignment(companyId: string, partyId: string) {
 		setDraftValues((current) => ({
 			...(current ?? values),
@@ -456,6 +460,7 @@ export function useWorkspaceUserActionForm(
 
 			const newUser = {
 				accountType: values.accountType,
+				requireAcceptance: values.requireAcceptance,
 				companyAssignments: values.companyAssignments,
 				partyAssignments: values.partyAssignments,
 				contactNumber: values.contactNumber.trim(),
@@ -473,7 +478,7 @@ export function useWorkspaceUserActionForm(
 			if (addOnQuotes.length > 0 && values.accountType === "existing") {
 				try {
 					await AddExistingWorkspaceUser(newUser);
-					finishSavedUser("Existing account added.");
+					finishSavedUser(getWorkspaceUserSavedMessage(newUser));
 
 					return true;
 				} catch (error) {
@@ -503,11 +508,7 @@ export function useWorkspaceUserActionForm(
 
 				if ((await RunAddOnDraft(draft)) === "created") {
 					ClearAddOnPendingCheckoutDraft();
-					finishSavedUser(
-						values.accountType === "existing"
-							? "Existing account added."
-							: "Workspace user created.",
-					);
+					finishSavedUser(getWorkspaceUserSavedMessage(newUser));
 				}
 
 				return true;
@@ -607,6 +608,7 @@ export function useWorkspaceUserActionForm(
 		removeCompanyAssignment,
 		selectedCompanyId: effectiveSelectedCompanyId,
 		setAccountType,
+		setRequireAcceptance,
 		setSelectedCompanyId,
 		submit,
 		validate,

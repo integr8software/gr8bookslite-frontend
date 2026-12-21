@@ -187,6 +187,7 @@ function WorkspaceUserDrawerPanel({
 							showAccountType={form.mode === "add"}
 							values={form.values}
 							onAccountTypeChange={form.setAccountType}
+							onRequireAcceptanceChange={form.setRequireAcceptance}
 							onUpdateField={form.updateField}
 						/>
 					</div>

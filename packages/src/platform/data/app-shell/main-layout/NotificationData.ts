@@ -3,6 +3,7 @@ import type { MainNotification } from "@gr8books/frontend/platform/types/app-she
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 import type { ApprovalOutcomeNotificationRecord } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import type { ActiveAnnouncement } from "@gr8books/frontend/platform/services/announcements/AnnouncementApi";
+import type { WorkspaceInvitation } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceInvitationApi";
 import { getApprovalTransactionSourceHref } from "@gr8books/frontend/products/books/data/approval-management/ApprovalTransactionData";
 
 const ApprovalTransactionsHref = "/books/system-administration/approval-management/approval-transactions";
@@ -61,6 +62,22 @@ export function getAnnouncementNotifications(records: ActiveAnnouncement[]): Mai
     tag: "Announcement",
     severity: record.severity,
   }));
+}
+
+export function getInvitationNotifications(records: WorkspaceInvitation[], current: MainNotification[]): MainNotification[] {
+  return records.map((record) => {
+    // The invitation time is part of the id, so inviting the person again shows as unread.
+    const id = `invitation-${record.companyId}-${record.invitedAt}`;
+    return {
+      id,
+      title: `Invitation to join ${record.companyName}`,
+      body: `${record.invitedByName ?? "An admin"} invited you to this company. You get access after you accept.`,
+      time: new Date(record.invitedAt).toLocaleString(),
+      sortAt: Date.parse(record.invitedAt),
+      isRead: current.find((notification) => notification.id === id)?.isRead ?? false,
+      invitation: { companyId: record.companyId, companyName: record.companyName },
+    };
+  });
 }
 
 export function sortNotificationsNewestFirst(notifications: MainNotification[]): MainNotification[] {

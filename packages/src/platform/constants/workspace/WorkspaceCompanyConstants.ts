@@ -3,6 +3,7 @@ import type {
 	WorkspaceCompanyStatus,
 	WorkspaceCompanyTableColumnKey,
 	WorkspaceCompanyType,
+	WorkspaceCompanyUserFormValues,
 	WorkspaceUserAccountType,
 	WorkspaceUserStatus,
 } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
@@ -97,3 +98,9 @@ export const WorkspaceUserAccountTypeOptions: { value: WorkspaceUserAccountType;
   { value: "new", label: "New user account" },
   { value: "existing", label: "Add existing account" },
 ];
+
+export function getWorkspaceUserSavedMessage({ accountType, requireAcceptance }: Pick<WorkspaceCompanyUserFormValues, "accountType" | "requireAcceptance">) {
+  if (accountType !== "existing") return "Workspace user created.";
+
+  return requireAcceptance ? "Invitation sent." : "Existing account added.";
+}

@@ -29,6 +29,7 @@ import type {
   CreateWorkspaceUserDto,
   UpdateWorkspaceUserDto,
   WorkspaceAvailableEmployeePartiesResponseDto,
+  WorkspaceInvitationResponseDto,
   WorkspaceUserCancelInvitationResponseDto,
   WorkspaceUserMessageResponseDto,
   WorkspaceUserResponseDto,
@@ -560,4 +561,218 @@ export const useWorkspaceUsersControllerUpdateV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getWorkspaceUsersControllerUpdateV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary List my pending company invitations
+ */
+export const workspaceInvitationsControllerFindMineV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceInvitationResponseDto[]>(
+      {url: `/api/v1/workspace/invitations`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getWorkspaceInvitationsControllerFindMineV1QueryKey = () => {
+    return [
+    `/api/v1/workspace/invitations`
+    ] as const;
+    }
+
+
+export const getWorkspaceInvitationsControllerFindMineV1QueryOptions = <TData = Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkspaceInvitationsControllerFindMineV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>> = ({ signal }) => workspaceInvitationsControllerFindMineV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkspaceInvitationsControllerFindMineV1QueryResult = NonNullable<Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>>
+export type WorkspaceInvitationsControllerFindMineV1QueryError = unknown
+
+
+export function useWorkspaceInvitationsControllerFindMineV1<TData = Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>,
+          TError,
+          Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkspaceInvitationsControllerFindMineV1<TData = Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>,
+          TError,
+          Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkspaceInvitationsControllerFindMineV1<TData = Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List my pending company invitations
+ */
+
+export function useWorkspaceInvitationsControllerFindMineV1<TData = Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerFindMineV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkspaceInvitationsControllerFindMineV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Accept a company invitation
+ */
+export const workspaceInvitationsControllerAcceptV1 = (
+    companyId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceUserMessageResponseDto>(
+      {url: `/api/v1/workspace/invitations/${companyId}/accept`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceInvitationsControllerAcceptV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerAcceptV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerAcceptV1>>, TError,{companyId: number}, TContext> => {
+
+const mutationKey = ['workspaceInvitationsControllerAcceptV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceInvitationsControllerAcceptV1>>, {companyId: number}> = (props) => {
+          const {companyId} = props ?? {};
+
+          return  workspaceInvitationsControllerAcceptV1(companyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceInvitationsControllerAcceptV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceInvitationsControllerAcceptV1>>>
+
+    export type WorkspaceInvitationsControllerAcceptV1MutationError = unknown
+
+    /**
+ * @summary Accept a company invitation
+ */
+export const useWorkspaceInvitationsControllerAcceptV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerAcceptV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceInvitationsControllerAcceptV1>>,
+        TError,
+        {companyId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceInvitationsControllerAcceptV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Decline a company invitation
+ */
+export const workspaceInvitationsControllerDeclineV1 = (
+    companyId: number,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<WorkspaceUserMessageResponseDto>(
+      {url: `/api/v1/workspace/invitations/${companyId}/decline`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getWorkspaceInvitationsControllerDeclineV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerDeclineV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerDeclineV1>>, TError,{companyId: number}, TContext> => {
+
+const mutationKey = ['workspaceInvitationsControllerDeclineV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof workspaceInvitationsControllerDeclineV1>>, {companyId: number}> = (props) => {
+          const {companyId} = props ?? {};
+
+          return  workspaceInvitationsControllerDeclineV1(companyId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WorkspaceInvitationsControllerDeclineV1MutationResult = NonNullable<Awaited<ReturnType<typeof workspaceInvitationsControllerDeclineV1>>>
+
+    export type WorkspaceInvitationsControllerDeclineV1MutationError = unknown
+
+    /**
+ * @summary Decline a company invitation
+ */
+export const useWorkspaceInvitationsControllerDeclineV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof workspaceInvitationsControllerDeclineV1>>, TError,{companyId: number}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof workspaceInvitationsControllerDeclineV1>>,
+        TError,
+        {companyId: number},
+        TContext
+      > => {
+      return useMutation(getWorkspaceInvitationsControllerDeclineV1MutationOptions(options), queryClient);
     }

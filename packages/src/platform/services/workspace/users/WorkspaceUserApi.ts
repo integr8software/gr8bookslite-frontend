@@ -98,6 +98,7 @@ export async function AddExistingWorkspaceUser(
       companyAssignments,
       email,
       partyAssignments,
+      requireAcceptance: Boolean(values.requireAcceptance),
       addOnPayments: addOnPayments?.map((payment) => ({
         companyId: Number(payment.companyId),
         paymentAttemptId: Number(payment.paymentAttemptId),

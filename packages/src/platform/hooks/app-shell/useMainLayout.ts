@@ -58,6 +58,7 @@ import {
   getAnnouncementNotifications,
   getApprovalNotifications,
   getApprovalOutcomeNotifications,
+  getInvitationNotifications,
   sortNotificationsNewestFirst,
 } from "@gr8books/frontend/platform/data/app-shell/main-layout/NotificationData";
 import { MainModuleCatalogHelperText } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
@@ -78,6 +79,8 @@ import { AuthQueryKeys, CreateAuthAccessTokenQueryScope } from "@gr8books/fronte
 import { IsUnauthorizedApiError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { AuthEffectiveRoleCodes, AuthMembershipRoleCodes, AuthSystemRoleCodes, type AuthProfile } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 import { CanAccessModuleRoute, MapUserModulesToNavigation } from "@gr8books/frontend/platform/data/app-shell/main-layout/sidebar/UserModuleNavigationAdapter";
+import { GetMyWorkspaceInvitations } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceInvitationApi";
+import { WorkspaceUserQueryKeys } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserQueryKeys";
 import type { MainBreadcrumb, MainBreadcrumbDropdownItem, MainNotificationTab } from "@gr8books/frontend/platform/types/app-shell/MainLayoutTypes";
 
 const DefaultExpandedKeys = [
@@ -228,8 +231,17 @@ export function useMainLayout() {
     refetchInterval: RealtimeEnabled ? 300_000 : 60_000,
     retry: false,
   });
+  // Invitations belong to the person, so they load even without an active company.
+  const invitationsQuery = useQuery({
+    queryKey: WorkspaceUserQueryKeys.myInvitations(),
+    queryFn: GetMyWorkspaceInvitations,
+    enabled: Boolean(accessToken) && isAuthSessionReady,
+    refetchInterval: RealtimeEnabled ? 300_000 : 60_000,
+    retry: false,
+  });
   useRealtimeConnection(storedActiveCompanyId, Boolean(accessToken) && isAuthSessionReady);
   useRealtimeInvalidate(RealtimeEvents.notificationsChanged, ApprovalManagementQueryKeys.notifications(storedActiveCompanyId));
+  useRealtimeInvalidate(RealtimeEvents.notificationsChanged, WorkspaceUserQueryKeys.myInvitations());
   useRealtimeInvalidate(RealtimeEvents.approvalsChanged, ApprovalManagementQueryKeys.transactions(storedActiveCompanyId));
   const announcementState = useActiveAnnouncements(
     storedActiveCompanyId,
@@ -303,9 +315,10 @@ export function useMainLayout() {
     setNotifications((current) => sortNotificationsNewestFirst([
       ...getAnnouncementNotifications(announcementRecords),
       ...outcomeNotifications,
+      ...getInvitationNotifications(invitationsQuery.data ?? [], current),
       ...getApprovalNotifications(transactions, current),
     ]));
-  }, [announcementRecords, approvalOutcomeNotificationsQuery.data, approvalTransactionsQuery.data, setApprovalTransactions]);
+  }, [announcementRecords, approvalOutcomeNotificationsQuery.data, approvalTransactionsQuery.data, invitationsQuery.data, setApprovalTransactions]);
   const query = queryState.pathname === pathname ? queryState.value : "";
   const isSearchOpen = searchOpenPath === pathname;
   const isNotificationsOpen = notificationsOpenPath === pathname;

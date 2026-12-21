@@ -1123,9 +1123,19 @@ export interface AddExistingWorkspaceUserDto {
   partyAssignments?: WorkspaceUserPartyAssignmentDto[];
   /** Paid prorated add-on checkouts, one per company that charges for an extra user. */
   addOnPayments?: WorkspaceUserAddOnPaymentDto[];
+  /** Invite the person instead; they join a company only after accepting. */
+  requireAcceptance?: boolean;
   email: string;
   /** @minItems 1 */
   companyAssignments: WorkspaceUserAssignmentDto[];
+}
+
+export interface WorkspaceInvitationResponseDto {
+  companyId: number;
+  companyName: string;
+  /** @nullable */
+  invitedByName: string | null;
+  invitedAt: string;
 }
 
 export interface WorkspaceUserMessageResponseDto {

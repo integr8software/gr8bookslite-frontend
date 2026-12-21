@@ -3,8 +3,12 @@ import type { MainNotification } from "@gr8books/frontend/platform/types/app-she
 import type { ApprovalTransactionApiRecord } from "@gr8books/frontend/products/books/types/approval-management/ApprovalTransactionTypes";
 import type { ApprovalOutcomeNotificationRecord } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import type { ActiveAnnouncement } from "@gr8books/frontend/platform/services/announcements/AnnouncementApi";
+import type { WorkspaceInvitation } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceInvitationApi";
+import { WorkspaceUsersManagementHref } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
 import { getApprovalTransactionSourceHref } from "@gr8books/frontend/products/books/data/approval-management/ApprovalTransactionData";
 
+// Matches the backend scope for notifications about managing workspace users.
+const WorkspaceUserNotificationScope = "WORKSPACE_USER";
 const ApprovalTransactionsHref = "/books/system-administration/approval-management/approval-transactions";
 
 export function getApprovalNotifications(
@@ -41,8 +45,10 @@ export function getApprovalOutcomeNotifications(records: ApprovalOutcomeNotifica
     title: record.title,
     body: record.body,
     href:
-      getApprovalTransactionSourceHref({ moduleScope: record.moduleScope, referenceId: record.referenceId }) ??
-      ApprovalTransactionsHref,
+      record.moduleScope === WorkspaceUserNotificationScope
+        ? WorkspaceUsersManagementHref
+        : (getApprovalTransactionSourceHref({ moduleScope: record.moduleScope, referenceId: record.referenceId }) ??
+          ApprovalTransactionsHref),
     time: new Date(record.createdAt).toLocaleString(),
     sortAt: Date.parse(record.createdAt),
     isRead: record.isRead,
@@ -61,6 +67,22 @@ export function getAnnouncementNotifications(records: ActiveAnnouncement[]): Mai
     tag: "Announcement",
     severity: record.severity,
   }));
+}
+
+export function getInvitationNotifications(records: WorkspaceInvitation[], current: MainNotification[]): MainNotification[] {
+  return records.map((record) => {
+    // The invitation time is part of the id, so inviting the person again shows as unread.
+    const id = `invitation-${record.companyId}-${record.invitedAt}`;
+    return {
+      id,
+      title: `Invitation to join ${record.companyName}`,
+      body: `${record.invitedByName ?? "An admin"} invited you to this company. You get access after you accept.`,
+      time: new Date(record.invitedAt).toLocaleString(),
+      sortAt: Date.parse(record.invitedAt),
+      isRead: current.find((notification) => notification.id === id)?.isRead ?? false,
+      invitation: { companyId: record.companyId, companyName: record.companyName },
+    };
+  });
 }
 
 export function sortNotificationsNewestFirst(notifications: MainNotification[]): MainNotification[] {

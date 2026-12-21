@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { getWorkspaceUserSavedMessage } from "@gr8books/frontend/platform/constants/workspace/WorkspaceCompanyConstants";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import {
   EmptyWorkspaceCompanyBranches,
@@ -230,11 +231,7 @@ export function useWorkspaceCompanyManagementStore<
       void queryClient.invalidateQueries({ queryKey: PartiesQueryKeys.all() });
       invalidateManagementSummary();
       InvalidateAddOnBillingQueries(queryClient);
-      toast.success(
-        values.accountType === "existing"
-          ? "Existing account added."
-          : "Workspace user created.",
-      );
+      toast.success(getWorkspaceUserSavedMessage(values));
     },
     onError: (error) => {
       toast.error(

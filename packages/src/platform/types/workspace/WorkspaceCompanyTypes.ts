@@ -140,6 +140,8 @@ export type WorkspaceUserAccountType = "new" | "existing";
 export type WorkspaceCompanyUserFormValues = {
   /** Add mode only: create a new account or add one that already exists. Defaults to "new". */
   accountType?: WorkspaceUserAccountType;
+  /** Existing accounts only: the person joins after accepting an invitation. */
+  requireAcceptance?: boolean;
   companyAssignments: WorkspaceUserCompanyAssignment[];
   partyAssignments?: { companyId: string; partyId?: string; partyCodeNo?: string }[];
   contactNumber: string;

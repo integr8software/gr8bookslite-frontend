@@ -182,9 +182,9 @@ export function IsValidOnboardingDateValue(value: string) {
   return Boolean(GetOnboardingDateParts(value));
 }
 
-// Default reporting period starts today (local time) and runs one full year.
-export function GetTodayReportDates(today = new Date()) {
-  const reportStartDate = GetOnboardingDateValue(today);
+// Default reporting period is the current calendar year (January 1 to December 31).
+export function GetDefaultReportDates() {
+  const reportStartDate = `${new Date().getFullYear()}-01-01`;
 
   return { reportStartDate, reportEndDate: GetSyncedReportEndDate(reportStartDate) };
 }

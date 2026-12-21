@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   CheckSquare2,
@@ -419,6 +419,7 @@ function ImportModeMenuItem({ count, disabled, label, onClick }: { count: number
 
 export function ModuleImportPaginationBar({
   currentPage,
+  errorPages = [],
   invalidCount,
   isBusy,
   removeLabel,
@@ -432,6 +433,7 @@ export function ModuleImportPaginationBar({
   onRemoveSelected,
 }: {
   currentPage: number;
+  errorPages?: readonly { page: number; errorCount: number }[];
   invalidCount: number;
   isBusy?: boolean;
   removeLabel?: string;
@@ -448,7 +450,7 @@ export function ModuleImportPaginationBar({
 
   return (
     <div className="grid items-center gap-2 border-t border-darknavy/10 bg-white px-2 py-1.5 lg:grid-cols-[1fr_auto_1fr]">
-      <div className="flex min-w-0 items-center gap-1">
+      <div className={joinClasses("flex min-w-0 items-center gap-1", errorPages.length > 0 && "flex-wrap")}>
         <button
           type="button"
           disabled={currentPage <= 1}
@@ -458,17 +460,29 @@ export function ModuleImportPaginationBar({
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
-        {visiblePages.map((page) => (
-          <button
-            key={page}
-            type="button"
-            onClick={() => onGoToPage(page)}
-            className={joinClasses("module-import-page-button", page === currentPage && "bg-purple-500 text-white")}
-            aria-current={page === currentPage ? "page" : undefined}
-          >
-            {page}
-          </button>
-        ))}
+        {visiblePages.map((page) => {
+          const errorCount = errorPages.find((item) => item.page === page)?.errorCount ?? 0;
+          const hasErrors = errorCount > 0;
+          const errorLabel = hasErrors ? `Page ${page}: ${errorCount} invalid ${errorCount === 1 ? "row" : "rows"}` : undefined;
+
+          return (
+            <button
+              key={page}
+              type="button"
+              onClick={() => onGoToPage(page)}
+              className={joinClasses(
+                "module-import-page-button",
+                page === currentPage && (hasErrors ? "ring-2 ring-darknavy/60 ring-offset-1" : "bg-purple-500 text-white"),
+              )}
+              data-invalid={hasErrors ? "true" : undefined}
+              title={errorLabel}
+              aria-label={errorLabel}
+              aria-current={page === currentPage ? "page" : undefined}
+            >
+              {page}
+            </button>
+          );
+        })}
         <button
           type="button"
           disabled={currentPage >= totalPages}
@@ -478,6 +492,21 @@ export function ModuleImportPaginationBar({
         >
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
+        {errorPages.length > 0 ? (
+          <select
+            aria-label="Go to a page with validation errors"
+            value=""
+            onChange={(event) => {
+              if (event.target.value) onGoToPage(Number(event.target.value));
+            }}
+            className="h-8 max-w-full rounded-md border border-coralpink bg-white px-2 text-xs font-semibold text-darknavy"
+          >
+            <option value="">Error pages ({errorPages.length})</option>
+            {errorPages.map(({ page, errorCount }) => (
+              <option key={page} value={page}>Page {page} ({errorCount} invalid {errorCount === 1 ? "row" : "rows"})</option>
+            ))}
+          </select>
+        ) : null}
       </div>
       <div className="flex items-center justify-center gap-3 text-xs font-semibold text-darknavy/55">
         <ImportCount icon={<Rows3 className="h-4 w-4" />} label="Total Rows" value={totalRowsCount} />
@@ -528,6 +557,7 @@ function getVisibleImportPages(currentPage: number, totalPages: number) {
 }
 
 export function ModuleImportEditableCell({
+  commitOnBlur = false,
   errors,
   suggestions,
   warnings,
@@ -536,6 +566,7 @@ export function ModuleImportEditableCell({
   onChange,
   onPaste,
 }: {
+  commitOnBlur?: boolean;
   errors?: string[];
   suggestions?: { value: string; label: string }[];
   warnings?: string[];
@@ -545,6 +576,8 @@ export function ModuleImportEditableCell({
   onPaste?: (text: string) => void;
 }) {
   const suggestionId = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const inputValue = commitOnBlur ? draft ?? value : value;
   const messages = [...(errors ?? []), ...(warnings ?? [])];
 
   return (
@@ -553,10 +586,10 @@ export function ModuleImportEditableCell({
         type={type}
         list={suggestions?.length ? suggestionId : undefined}
         min={type === "number" ? 0 : undefined}
-        value={value}
+        value={inputValue}
         onCopy={(event) => {
           event.preventDefault();
-          event.clipboardData.setData("text/plain", value);
+          event.clipboardData.setData("text/plain", inputValue);
         }}
         onChange={(event) => {
           const nextValue = event.target.value;
@@ -565,7 +598,14 @@ export function ModuleImportEditableCell({
             return;
           }
 
-          onChange(nextValue);
+          if (commitOnBlur) setDraft(nextValue);
+          else onChange(nextValue);
+        }}
+        onBlur={() => {
+          if (commitOnBlur && draft !== null) {
+            setDraft(null);
+            onChange(draft);
+          }
         }}
         onKeyDown={(event) => {
           if (type === "number" && ["-", "+", ".", "e", "E"].includes(event.key)) {
@@ -582,6 +622,7 @@ export function ModuleImportEditableCell({
 
           if (onPaste && isTabularPaste(text)) {
             event.preventDefault();
+            if (commitOnBlur) setDraft(null);
             onPaste(text);
           }
         }}

@@ -2126,6 +2126,12 @@ button {
   background-color: rgb(163 71 234 / 0.08);
 }
 
+.module-import-page-button[data-invalid="true"],
+.module-import-page-button[data-invalid="true"]:hover:not(:disabled) {
+  background-color: var(--coralpink);
+  color: var(--darknavy);
+}
+
 .module-import-page-button:disabled {
   cursor: not-allowed;
   opacity: 0.35;

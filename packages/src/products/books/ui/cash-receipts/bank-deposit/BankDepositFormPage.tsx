@@ -8,6 +8,7 @@ import { ArrowLeft, Landmark } from "lucide-react";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { BankDepositHref } from "@gr8books/frontend/products/books/constants/cash-receipts/bank-deposit/BankDepositConstants";
 import { BankDepositApi } from "@gr8books/frontend/products/books/services/cash-receipts/bank-deposit/BankDepositApi";
+import { BankDepositAccountingEntryTable } from "@gr8books/frontend/products/books/ui/cash-receipts/bank-deposit/BankDepositAccountingEntryTable";
 import type { BankDepositBank, BankDepositRecord, BankDepositSource } from "@gr8books/frontend/products/books/types/cash-receipts/bank-deposit/BankDepositTypes";
 import { BankDepositSchema } from "@gr8books/frontend/products/books/validations/cash-receipts/bank-deposit/BankDepositValidation";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -35,6 +36,8 @@ export function BankDepositFormPage({ mode }: { mode: "add" | "view" }) {
   const [error, setError] = useState("");
   const [bankAccountId, setBankAccountId] = useState("");
   const [depositDate, setDepositDate] = useState(new Date().toISOString().slice(0, 10));
+  const [depositNo, setDepositNo] = useState("");
+  const [numberInputMode, setNumberInputMode] = useState<"AUTO" | "MANUAL">("AUTO");
   const [depositSlipNo, setDepositSlipNo] = useState("");
   const [remarks, setRemarks] = useState("");
   const [attachments, setAttachments] = useState<TransactionAttachment[]>([]);
@@ -47,7 +50,7 @@ export function BankDepositFormPage({ mode }: { mode: "add" | "view" }) {
     if (mode === "add" && !branchId) { setLoading(false); return; }
     setLoading(true);
     const requests = mode === "add"
-      ? Promise.all([BankDepositApi.banks(), BankDepositApi.available(Number(branchId))]).then(([bankRows, sources]) => { if (live) { setBanks(bankRows); setAvailable(sources); } })
+      ? Promise.all([BankDepositApi.banks(), BankDepositApi.available(Number(branchId)), BankDepositApi.transactionNumber(Number(branchId))]).then(([bankRows, sources, numbering]) => { if (live) { setBanks(bankRows); setAvailable(sources); setNumberInputMode(numbering.inputMode); setDepositNo(numbering.transactionNumber); } })
       : BankDepositApi.one(params.recordId).then((row) => { if (live) { setRecord(row); setDraftAttachments(row.attachments); setAttachmentsDirty(false); } });
     requests.catch((cause) => { if (live) setError(getApiErrorMessage(cause, "Could not load bank deposit.")); })
       .finally(() => { if (live) setLoading(false); });
@@ -76,8 +79,9 @@ export function BankDepositFormPage({ mode }: { mode: "add" | "view" }) {
   async function create() {
     if (!branchId) { setError("Select a branch first."); return; }
     const sources = selectedSources.map(({ sourceType, sourceId }) => ({ sourceType, sourceId }));
-    const result = BankDepositSchema.safeParse({ bankAccountId, depositDate, depositSlipNo, remarks, sources });
+    const result = BankDepositSchema.safeParse({ bankAccountId, depositDate, depositNo: numberInputMode === "MANUAL" ? depositNo.trim() : "", depositSlipNo, remarks, sources });
     if (!result.success) { setError(result.error.issues[0]?.message ?? "Complete the deposit details."); return; }
+    if (numberInputMode === "MANUAL" && !result.data.depositNo) { setError("Enter a Deposit No."); return; }
     if (compatibilityMessage) { setError(compatibilityMessage); return; }
     setBusy(true); setError("");
     try {
@@ -121,6 +125,11 @@ export function BankDepositFormPage({ mode }: { mode: "add" | "view" }) {
     {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
     {!loading && mode === "add" && <>
       <TransactionSection number={1} title="Deposit Information" collapsible><div className="grid gap-4 md:grid-cols-2">
+        <label className="grid gap-1 text-sm font-medium">Deposit No.{numberInputMode === "MANUAL" && " *"}
+          {numberInputMode === "AUTO"
+            ? <output className="flex min-h-9 items-center rounded-md border border-darknavy/15 bg-darknavy/5 px-2 text-sm font-normal text-darknavy cursor-default">{depositNo || "Loading number..."}</output>
+            : <input className="rounded-md border border-darknavy/15 p-2" maxLength={80} value={depositNo} onChange={(event) => setDepositNo(event.target.value)} placeholder="Enter deposit number" />}
+        </label>
         <label className="grid gap-1 text-sm font-medium">Deposit Date *<input type="date" required className="rounded-md border border-darknavy/15 p-2" value={depositDate} onChange={(event) => setDepositDate(event.target.value)} /></label>
         <label className="grid gap-1 text-sm font-medium">Bank / Account *<select required className="rounded-md border border-darknavy/15 p-2" value={bankAccountId} onChange={(event) => setBankAccountId(event.target.value)}><option value="">Select bank account</option>{banks.map((bank) => <option key={bank.id} value={bank.id}>{bank.bankName} · {bank.accountNumber}{bank.currencyCode ? ` (${bank.currencyCode})` : ""}</option>)}</select></label>
         <label className="grid gap-1 text-sm font-medium">Deposit Slip No.<input className="rounded-md border border-darknavy/15 p-2" maxLength={120} value={depositSlipNo} onChange={(event) => setDepositSlipNo(event.target.value)} /></label>
@@ -136,17 +145,7 @@ export function BankDepositFormPage({ mode }: { mode: "add" | "view" }) {
         <div className="border-t border-darknavy/10 p-4 text-sm">{selected.length} selected · <strong>{selectedSources.length ? money(total, currency) : "—"}</strong></div>
       </div></TransactionSection>
       <TransactionTotalsSummary number={3} title="Totals Summary" rows={[{ label: "Source receipts", value: selectedSources.length }, { label: "Currency", value: currency || "—" }]} totalLabel="Total Deposit" totalValue={selectedSources.length ? money(total, currency) : "—"} />
-      <TransactionSection number={4} title="Proposed Accounting Entries" collapsible flush className="overflow-hidden">
-        <div className="overflow-x-auto"><table className="w-full min-w-[40rem] text-left text-sm">
-          <thead className="bg-offwhite text-xs"><tr><th className="p-3">Account Code</th><th className="p-3">Account Title</th><th className="p-3 text-right">Debit</th><th className="p-3 text-right">Credit</th></tr></thead>
-          <tbody>{chosenBank && selectedSources.length > 0 && !compatibilityMessage && <>
-            <tr className="border-t border-darknavy/8"><td className="p-3">{chosenBank.accountCode}</td><td className="p-3">{chosenBank.accountTitle}</td><td className="p-3 text-right tabular-nums">{money(total, currency)}</td><td className="p-3 text-right">—</td></tr>
-            {selectedSources.map((source) => <tr key={`${source.sourceType}:${source.sourceId}`} className="border-t border-darknavy/8"><td className="p-3">{source.sourceAccountCode}</td><td className="p-3">{source.sourceAccountTitle} <span className="text-darknavy/60">· {source.sourceNo}</span></td><td className="p-3 text-right">—</td><td className="p-3 text-right tabular-nums">{money(source.amount, currency)}</td></tr>)}
-          </>}
-          {(!chosenBank || !selectedSources.length || compatibilityMessage) && <tr><td colSpan={4} className="p-6 text-center text-darknavy/60">Select a bank account and compatible receipts to preview the entries.</td></tr>}</tbody>
-          {chosenBank && selectedSources.length > 0 && !compatibilityMessage && <tfoot><tr className="border-t border-darknavy/15 bg-offwhite/50 font-semibold"><td colSpan={2} className="p-3">Total</td><td className="p-3 text-right tabular-nums">{money(total, currency)}</td><td className="p-3 text-right tabular-nums">{money(total, currency)}</td></tr></tfoot>}
-        </table></div>
-      </TransactionSection>
+      <BankDepositAccountingEntryTable title="Proposed Accounting Entries" bankAccountCode={chosenBank?.accountCode} bankAccountTitle={chosenBank?.accountTitle} sources={selectedSources} isReady={!compatibilityMessage} />
       {compatibilityMessage && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{compatibilityMessage}</div>}
       <SalesDocumentSupportSections moduleCode="BD" moduleName="Bank Deposit" apiPath="/cash-receipts/bank-deposit" status="Draft" number={5}
         attachments={<TransactionFileAttachmentFields attachments={attachments} inputId="bank-deposit-attachments" inputName="bankDepositAttachments" isReadonly={false} compact preserveDataUrl maxFileSizeBytes={2_000_000} maxTotalFileSizeBytes={5_000_000} uploadTitle="Upload Deposit Slip or Supporting Document" onAttachmentsChange={setAttachments} />} />
@@ -179,14 +178,7 @@ export function BankDepositFormPage({ mode }: { mode: "add" | "view" }) {
         </table></div>
       </TransactionSection>
       <TransactionTotalsSummary number={3} title="Totals Summary" rows={[{ label: "Source receipts", value: record.items.length }, { label: "Currency", value: record.currencyCode }]} totalLabel="Total Deposit" totalValue={money(record.totalAmount, record.currencyCode)} />
-      <TransactionSection number={4} title={record.status === "DRAFT" ? "Proposed Accounting Entries" : "Accounting Entries"} collapsible flush className="overflow-hidden">
-        <div className="overflow-x-auto"><table className="w-full min-w-[40rem] text-left text-sm">
-          <thead className="bg-offwhite text-xs"><tr><th className="p-3">Account Code</th><th className="p-3">Account Title</th><th className="p-3 text-right">Debit</th><th className="p-3 text-right">Credit</th></tr></thead>
-          <tbody><tr className="border-t border-darknavy/8"><td className="p-3">{record.bankAccountCode}</td><td className="p-3">{record.bankAccountTitle}</td><td className="p-3 text-right tabular-nums">{money(record.totalAmount, record.currencyCode)}</td><td className="p-3 text-right">—</td></tr>
-            {record.items.map((item) => <tr key={`${item.sourceType}:${item.sourceId}`} className="border-t border-darknavy/8"><td className="p-3">{item.sourceAccountCode}</td><td className="p-3">{item.sourceAccountTitle} <span className="text-darknavy/60">· {item.sourceNo}</span></td><td className="p-3 text-right">—</td><td className="p-3 text-right tabular-nums">{money(item.amount, record.currencyCode)}</td></tr>)}
-          </tbody><tfoot><tr className="border-t border-darknavy/15 bg-offwhite/50 font-semibold"><td colSpan={2} className="p-3">Total</td><td className="p-3 text-right tabular-nums">{money(record.totalAmount, record.currencyCode)}</td><td className="p-3 text-right tabular-nums">{money(record.totalAmount, record.currencyCode)}</td></tr></tfoot>
-        </table></div>
-      </TransactionSection>
+      <BankDepositAccountingEntryTable title={record.status === "DRAFT" ? "Proposed Accounting Entries" : "Accounting Entries"} bankAccountCode={record.bankAccountCode} bankAccountTitle={record.bankAccountTitle} sources={record.items} />
       <SalesDocumentSupportSections moduleCode="BD" moduleName="Bank Deposit" apiPath="/cash-receipts/bank-deposit" recordId={record.id} status={record.status === "FOR_APPROVAL" ? "For Approval" : record.status} number={5}
         attachments={<div className="grid gap-3"><TransactionFileAttachmentFields attachments={record.status === "DRAFT" ? draftAttachments : record.attachments} inputId="bank-deposit-view-attachments" inputName="bankDepositViewAttachments" isReadonly={record.status !== "DRAFT"} compact preserveDataUrl maxFileSizeBytes={2_000_000} maxTotalFileSizeBytes={5_000_000} uploadTitle="Upload Deposit Slip or Supporting Document" onAttachmentsChange={(next) => { setDraftAttachments(next); setAttachmentsDirty(true); }} />
           {record.status === "DRAFT" && attachmentsDirty && <button type="button" disabled={busy} className={moduleHeaderActionClassNames.secondary} onClick={saveAttachments}>{busy ? "Saving..." : "Save Attachments"}</button>}</div>} />

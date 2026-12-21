@@ -18,6 +18,8 @@ export type BasicInformationProps = {
   isReadonly: boolean;
   isItemCodeReadonly: boolean;
   hidePanelTitle?: boolean;
+  /** Item Master: hides the fields that only Inventory Item Master maintains. */
+  isSimplified?: boolean;
   lockItemType?: boolean;
   showQuickEntryLink?: boolean;
   responsibilityCenterOptions: AppAdvancedDropdownOption[];
@@ -36,6 +38,7 @@ export function BasicInformation({
   isReadonly,
   isItemCodeReadonly,
   hidePanelTitle,
+  isSimplified = false,
   lockItemType,
   showQuickEntryLink,
   responsibilityCenterOptions,
@@ -69,16 +72,18 @@ export function BasicInformation({
         />
         <span className="mt-1 block text-xs text-darknavy/50">{isItemCodeReadonly ? "Generated from Item transaction number setup." : "Enter the item code."}</span>
       </ItemTabField>
-      <ItemTabField label="SKU Code" error={errors.skuCode}>
-        <input
-          name="skuCode"
-          value={values.skuCode}
-          onChange={onInputChange}
-          readOnly={isReadonly}
-          className={itemFieldClassName}
-          placeholder="SKU-000123"
-        />
-      </ItemTabField>
+      {isSimplified ? null : (
+        <ItemTabField label="SKU Code" error={errors.skuCode}>
+          <input
+            name="skuCode"
+            value={values.skuCode}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            className={itemFieldClassName}
+            placeholder="SKU-000123"
+          />
+        </ItemTabField>
+      )}
       <ItemTabField label="Item Name" error={errors.name} required>
         <input
           name="name"
@@ -98,16 +103,18 @@ export function BasicInformation({
           onChange={(value) => onFieldChange("itemType", String(value) as ItemFormValues["itemType"])}
         />
       </ItemTabField>
-      <ItemTabField label="Barcode" error={errors.barcode}>
-        <input
-          name="barcode"
-          value={values.barcode}
-          onChange={onInputChange}
-          readOnly={isReadonly}
-          className={itemFieldClassName}
-          placeholder="Barcode"
-        />
-      </ItemTabField>
+      {isSimplified ? null : (
+        <ItemTabField label="Barcode" error={errors.barcode}>
+          <input
+            name="barcode"
+            value={values.barcode}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            className={itemFieldClassName}
+            placeholder="Barcode"
+          />
+        </ItemTabField>
+      )}
       <ItemTabField label="Category" error={errors.primaryCategory} required>
         <AppAdvancedDropdown
           options={categoryOptions}
@@ -145,16 +152,18 @@ export function BasicInformation({
           onChange={(value) => onFieldChange("uom", String(value))}
         />
       </ItemTabField>
-      <ItemTabField label="Brand" error={errors.brand}>
-        <input
-          name="brand"
-          value={values.brand}
-          onChange={onInputChange}
-          readOnly={isReadonly}
-          className={itemFieldClassName}
-          placeholder="Brand"
-        />
-      </ItemTabField>
+      {isSimplified ? null : (
+        <ItemTabField label="Brand" error={errors.brand}>
+          <input
+            name="brand"
+            value={values.brand}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            className={itemFieldClassName}
+            placeholder="Brand"
+          />
+        </ItemTabField>
+      )}
       <ItemTabField label="Model" error={errors.model}>
         <input
           name="model"
@@ -165,16 +174,18 @@ export function BasicInformation({
           placeholder="Model, series, or variant"
         />
       </ItemTabField>
-      <ItemTabField label="External Reference Code" error={errors.externalReferenceCode}>
-        <input
-          name="externalReferenceCode"
-          value={values.externalReferenceCode}
-          onChange={onInputChange}
-          readOnly={isReadonly}
-          className={itemFieldClassName}
-          placeholder="Marketplace, legacy, or external system code"
-        />
-      </ItemTabField>
+      {isSimplified ? null : (
+        <ItemTabField label="External Reference Code" error={errors.externalReferenceCode}>
+          <input
+            name="externalReferenceCode"
+            value={values.externalReferenceCode}
+            onChange={onInputChange}
+            readOnly={isReadonly}
+            className={itemFieldClassName}
+            placeholder="Marketplace, legacy, or external system code"
+          />
+        </ItemTabField>
+      )}
       <ItemTabField label="Responsibility Center" error={errors.responsibilityCenter}>
         <AppAdvancedDropdown
           isClearable
@@ -185,28 +196,32 @@ export function BasicInformation({
           onChange={(value) => onFieldChange("responsibilityCenter", String(value))}
         />
       </ItemTabField>
-      <ItemTabField label="Description" error={errors.description} wide>
-        <AppLimitedTextarea
-          name="description"
-          value={values.description}
-          onChange={onInputChange}
-          readOnly={isReadonly}
-          className={`${itemFieldClassName} min-h-24 max-h-40 resize-y py-3`}
-          placeholder="Item notes"
-        />
-      </ItemTabField>
-      <ItemTabField label="Tags" error={errors.tags} wide>
-        <AppTagInput isReadonly={isReadonly} tags={values.tags} onAddTag={onAddTag} onRemoveTag={onRemoveTag} />
-      </ItemTabField>
-      <ItemTabField label="Status" error={errors.status} required wide>
-        <AppSwitch
-          falseOption={inactiveStatusOption}
-          readOnly={isReadonly}
-          trueOption={activeStatusOption}
-          value={values.status}
-          onChange={(value) => onFieldChange("status", value)}
-        />
-      </ItemTabField>
+      {isSimplified ? null : (
+        <>
+          <ItemTabField label="Description" error={errors.description} wide>
+            <AppLimitedTextarea
+              name="description"
+              value={values.description}
+              onChange={onInputChange}
+              readOnly={isReadonly}
+              className={`${itemFieldClassName} min-h-24 max-h-40 resize-y py-3`}
+              placeholder="Item notes"
+            />
+          </ItemTabField>
+          <ItemTabField label="Tags" error={errors.tags} wide>
+            <AppTagInput isReadonly={isReadonly} tags={values.tags} onAddTag={onAddTag} onRemoveTag={onRemoveTag} />
+          </ItemTabField>
+          <ItemTabField label="Status" error={errors.status} required wide>
+            <AppSwitch
+              falseOption={inactiveStatusOption}
+              readOnly={isReadonly}
+              trueOption={activeStatusOption}
+              value={values.status}
+              onChange={(value) => onFieldChange("status", value)}
+            />
+          </ItemTabField>
+        </>
+      )}
     </ItemTabPanel>
   );
 }

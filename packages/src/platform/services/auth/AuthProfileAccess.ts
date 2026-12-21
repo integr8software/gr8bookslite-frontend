@@ -54,6 +54,11 @@ export function HasAuthProfileModulePermission(profile: AuthProfile | undefined,
   });
 }
 
+/** Whether the active company's plan (with its add-ons) includes the module, regardless of the user's role. */
+export function HasAuthProfileEnabledModule(profile: AuthProfile | undefined, moduleCode: string) {
+  return GetAuthProfileAccess(profile)?.enabledModules?.includes(moduleCode) ?? false;
+}
+
 export function ResolveAuthProfileEffectiveRole(profile: AuthProfile | undefined): AuthEffectiveRole {
   if (profile?.user.systemRole === AuthEffectiveRoleCodes.SuperAdmin) {
     return AuthEffectiveRoleCodes.SuperAdmin;

@@ -6,7 +6,7 @@ import type { ItemsTableProps } from "@gr8books/frontend/products/books/types/it
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import { ItemsTableRow } from "@gr8books/frontend/products/books/ui/item-management/items/overview/ItemsTableRow";
 
-export function ItemsTable({ isLoading, lastSyncedAt, setPendingStatusItem, table, tableTitle, toolbar }: ItemsTableProps) {
+export function ItemsTable({ isBasicView, isLoading, lastSyncedAt, setPendingStatusItem, table, tableTitle, toolbar }: ItemsTableProps) {
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
       <ModuleTable
@@ -22,7 +22,7 @@ export function ItemsTable({ isLoading, lastSyncedAt, setPendingStatusItem, tabl
         table={table}
         tableTitle={tableTitle}
         toolbar={toolbar}
-        renderRow={(row) => <ItemsTableRow key={row.id} row={row} onStatusChange={setPendingStatusItem} />}
+        renderRow={(row) => <ItemsTableRow key={row.id} isBasicView={isBasicView} row={row} onStatusChange={setPendingStatusItem} />}
       />
     </div>
   );

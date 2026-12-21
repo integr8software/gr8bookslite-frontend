@@ -57,8 +57,10 @@ export async function createItem(item: ItemRecord, branchUnitId?: number): Promi
   return mapItem(created);
 }
 
-export async function saveItem(item: ItemRecord): Promise<ItemRecord> {
-  const updated = await itemsControllerUpdateV1(item.id, toPayload(item));
+/** keepSavedSuppliers leaves supplier rows untouched, for forms that do not show them. */
+export async function saveItem(item: ItemRecord, keepSavedSuppliers = false): Promise<ItemRecord> {
+  const payload = toPayload(item);
+  const updated = await itemsControllerUpdateV1(item.id, keepSavedSuppliers ? { ...payload, suppliers: undefined } : payload);
   const pricing = await itemsControllerUpsertPricingV1(item.id, toPricingPayload(item));
   return mapItem({
     ...updated,

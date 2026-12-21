@@ -39,7 +39,7 @@ type ItemManagementStoreState = {
   updateItemVariation: (variation: ItemVariationRecord) => void;
   updateItemBundle: (bundle: ItemBundleRecord) => void;
   updateItemSupplier: (supplier: ItemSupplierRecord) => void;
-  updateItem: (item: ItemRecord) => Promise<ItemRecord>;
+  updateItem: (item: ItemRecord, options?: { keepSavedSuppliers?: boolean }) => Promise<ItemRecord>;
   updatePriceList: (priceList: ItemPriceListRecord) => void;
   deleteItem: (itemId: string) => void;
   getSetupRecords: (kind: ItemSetupKind) => ItemSetupRecord[];
@@ -179,7 +179,7 @@ export function useItemManagementStore<TSelected = ItemManagementStoreState>(
   });
 
   const updateItemMutation = useMutation({
-    mutationFn: saveItem,
+    mutationFn: ({ item, keepSavedSuppliers }: { item: ItemRecord; keepSavedSuppliers?: boolean }) => saveItem(item, keepSavedSuppliers),
     onError: (error) => toast.error(itemSaveError(error)),
     onSuccess: (item) => {
       updateCachedItems((items) =>
@@ -358,7 +358,7 @@ export function useItemManagementStore<TSelected = ItemManagementStoreState>(
     updateItemVariation: (variation) => updateItemVariationMutation.mutate(variation),
     updateItemBundle: (bundle) => updateItemBundleMutation.mutate(bundle),
     updateItemSupplier: (supplier) => updateItemSupplierMutation.mutate(supplier),
-    updateItem: (item) => updateItemMutation.mutateAsync(item),
+    updateItem: (item, options) => updateItemMutation.mutateAsync({ item, ...options }),
     updatePriceList: (priceList) => updatePriceListMutation.mutate(priceList),
     deleteItem: (itemId) => deleteItemMutation.mutate(itemId),
     getSetupRecords: (kind) => setupQueries[kind].data,

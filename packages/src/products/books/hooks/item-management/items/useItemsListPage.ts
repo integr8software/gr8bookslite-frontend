@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { normalizeLowercaseText } from "@gr8books/frontend/shared/utils/string.util";
 import {
   type ColumnDef,
@@ -23,14 +24,23 @@ import type {
   ItemStatus,
   ItemTableColumnKey,
 } from "@gr8books/frontend/products/books/types/item-management/items/ItemManagementTypes";
+import { BasicItemTypeParam } from "@gr8books/frontend/products/books/data/item-management/items/ItemHrefData";
+import { useHasInventoryPlan } from "@gr8books/frontend/products/books/hooks/item-management/items/useHasInventoryPlan";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
 
 const AllItemCategoriesFilter = "All";
 const AllItemStatusesFilter = "All";
 const DefaultItemStatusFilter = ItemDefaultStatus;
 
+type ItemsView = "master" | "basic";
+
 export function useItemsListPage() {
   const { isLoading, isMutating, items, lastSyncedAt, updateItem } = useItemManagementStore();
+  const searchParams = useSearchParams();
+  const hasInventoryPlan = useHasInventoryPlan();
+  const [selectedView, setActiveView] = useState<ItemsView>(searchParams.get("type") === BasicItemTypeParam ? "basic" : "master");
+  const activeView: ItemsView = hasInventoryPlan ? selectedView : "basic";
+  const isBasicView = activeView === "basic";
   const [categoryFilter, setCategoryFilterState] = useState(AllItemCategoriesFilter);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilterState] = useState<ItemStatus | typeof AllItemStatusesFilter>(
@@ -80,7 +90,7 @@ export function useItemsListPage() {
   );
   const columns = useMemo<ColumnDef<ItemRecord>[]>(
     () =>
-      ItemsTableColumns.map((column) => {
+      ItemsTableColumns.filter((column) => !(isBasicView && "key" in column && column.key === "skuCode")).map((column) => {
         if (!("key" in column)) {
           return {
             id: "actions",
@@ -92,7 +102,7 @@ export function useItemsListPage() {
 
         return createItemColumn(column.key, column.label, column.className);
       }),
-    [],
+    [isBasicView],
   );
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns table state handlers.
@@ -141,16 +151,19 @@ export function useItemsListPage() {
     try { await updateItem({
       ...pendingStatusItem,
       status: pendingStatusItem.status === ItemActiveStatus ? ItemInactiveStatus : ItemActiveStatus,
-    }); } catch { return; }
+    }, { keepSavedSuppliers: isBasicView }); } catch { return; }
     setPendingStatusItem(null);
   }
 
   return {
+    activeView,
     categoryFilter,
     categoryFilterOptions,
     filteredItems,
     handleConfirmStatusChange,
     handleQueryChange,
+    hasInventoryPlan,
+    isBasicView,
     items,
     isLoading,
     isMutating,
@@ -158,6 +171,7 @@ export function useItemsListPage() {
     pendingStatusItem,
     query,
     resetFilters,
+    setActiveView,
     setCategoryFilter,
     setPendingStatusItem,
     setStatusFilter,

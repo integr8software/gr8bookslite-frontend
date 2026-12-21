@@ -20,6 +20,12 @@ import { Variations } from "@gr8books/frontend/products/books/ui/item-management
 
 const ItemsFormId = "items-form";
 
+const BasicItemDescriptions = {
+  add: "Create a basic item with the fields used by purchasing and sales transactions.",
+  edit: "Update item information, pricing, and tax details.",
+  view: "Review item information, pricing, and tax details.",
+} as const;
+
 type ItemFormTabId = "item-information" | "variations" | "pricing-tax" | "inventory" | "suppliers";
 
 type ItemFormTab = {
@@ -32,7 +38,7 @@ type ItemFormTab = {
 export function ItemsFormPage() {
   const page = useItemsFormPage();
   const copy = ItemsFormPageCopy[page.mode];
-  const isBasicItem = page.itemType === "basic";
+  const { isBasicItem } = page;
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ItemFormTabId>("item-information");
   const {
@@ -68,7 +74,8 @@ export function ItemsFormPage() {
     onInputChange: page.handleInputChange,
     onRemoveTag: page.removeTag,
   };
-  const allTabs: ItemFormTab[] = [
+  const pricing = <Pricing {...itemFieldsProps} priceLists={page.priceLists} onUpdatePrice={page.updatePriceListPrice} onUpdateDiscount={page.updatePriceListDiscount} />;
+  const tabs: ItemFormTab[] = [
     {
       badge: countErrors(page.errors, [
         "code",
@@ -108,11 +115,7 @@ export function ItemsFormPage() {
     },
     {
       badge: countErrors(page.errors, ["costPrice", "wholesalePrice", "wholesaleQuantity", "promoPrice", "discount", "taxTreatment", "priceListPrices"]),
-      content: (
-        <div className="grid gap-5">
-          <Pricing {...itemFieldsProps} priceLists={page.priceLists} onUpdatePrice={page.updatePriceListPrice} onUpdateDiscount={page.updatePriceListDiscount} />
-        </div>
-      ),
+      content: pricing,
       id: "pricing-tax",
       label: "Pricing",
     },
@@ -152,7 +155,6 @@ export function ItemsFormPage() {
       label: "Suppliers",
     },
   ];
-  const tabs = isBasicItem ? allTabs.filter((tab) => tab.id === "item-information" || tab.id === "pricing-tax") : allTabs;
   const activeTabContent = tabs.find((tab) => tab.id === activeTab)?.content;
 
   return (
@@ -161,8 +163,8 @@ export function ItemsFormPage() {
         <ModuleHeader
           variant="panel"
           titleAs="h1"
-          title={page.mode === "view" && page.existingItem ? page.existingItem.name : isBasicItem ? "Add Basic Item" : copy.title}
-          description={isBasicItem ? "Create a basic item with the fields used by purchasing and sales transactions." : copy.description}
+          title={page.mode === "view" && page.existingItem ? page.existingItem.name : isBasicItem && page.mode === "add" ? "Add Basic Item" : copy.title}
+          description={isBasicItem ? BasicItemDescriptions[page.mode] : copy.description}
           actionsClassName="w-full sm:w-auto sm:justify-end"
           eyebrow={
             <>
@@ -172,6 +174,7 @@ export function ItemsFormPage() {
           }
           actions={
             <ItemActionButtons
+              isBasicItem={isBasicItem}
               isReadonly={page.isReadonly}
               item={page.existingItem}
               mode={page.mode}
@@ -186,14 +189,23 @@ export function ItemsFormPage() {
           }
         />
 
-        <ModuleTabs
-          activeTab={activeTab}
-          ariaLabel="Item setup sections"
-          tabClassName="w-40 justify-center"
-          tabs={tabs}
-          onTabChange={setActiveTab}
-        />
-        {activeTabContent}
+        {isBasicItem ? (
+          <>
+            <BasicInformation {...itemFieldsProps} isSimplified showQuickEntryLink={page.mode === "add"} />
+            {pricing}
+          </>
+        ) : (
+          <>
+            <ModuleTabs
+              activeTab={activeTab}
+              ariaLabel="Item setup sections"
+              tabClassName="w-40 justify-center"
+              tabs={tabs}
+              onTabChange={setActiveTab}
+            />
+            {activeTabContent}
+          </>
+        )}
       </form>
 
       <AppDialog

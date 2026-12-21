@@ -298,12 +298,13 @@ export type ItemCategoryFormErrors = Partial<Record<keyof ItemCategoryFormValues
 
 export type ItemActionMode = "add" | "edit" | "view";
 
-export type ItemsTableProps = Pick<ReturnType<typeof useItemsListPage>, "isLoading" | "lastSyncedAt" | "setPendingStatusItem" | "table"> & {
+export type ItemsTableProps = Pick<ReturnType<typeof useItemsListPage>, "isBasicView" | "isLoading" | "lastSyncedAt" | "setPendingStatusItem" | "table"> & {
   tableTitle?: string;
   toolbar?: ReactNode;
 };
 
 export type ItemsTableRowProps = {
+  isBasicView: boolean;
 	row: Row<ItemRecord>;
   onStatusChange: (item: ItemRecord) => void;
 };

@@ -61,11 +61,11 @@
     opacity: 1;
   }
 
-  /* Accounting Setup uses square corners (decision 2026-12-15); the menu is portaled to body, hence :has. */
+  /* Accounting Setup and Default Accounts use square corners; the menu is portaled to body, hence :has. */
   .accounting-setup .app-advanced-dropdown-control,
   .accounting-setup .app-advanced-dropdown-control *,
-  body:has(.accounting-setup) .app-advanced-dropdown-menu,
-  body:has(.accounting-setup) .app-advanced-dropdown-menu * {
+  body:has(.accounting-setup, .account-defaults-form) .app-advanced-dropdown-menu,
+  body:has(.accounting-setup, .account-defaults-form) .app-advanced-dropdown-menu * {
     border-radius: 0 !important;
   }
 

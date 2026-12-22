@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
+import { useRealtimeActiveRefresh } from "@gr8books/frontend/platform/hooks/realtime/useRealtimeActiveRefresh";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 
 type ModuleTableSyncStatusProps = {
@@ -21,6 +22,8 @@ export function ModuleTableSyncStatus({
 	timestampLabel = "Updated",
 	tableTitle,
 }: ModuleTableSyncStatusProps) {
+	// "Live" is true: the page refetches when anyone in the company saves data.
+	useRealtimeActiveRefresh();
 	const syncedDate = lastSyncedAt ? new Date(lastSyncedAt) : null;
 	const hasValidSyncDate =
 		Boolean(syncedDate) && !Number.isNaN(syncedDate?.getTime());

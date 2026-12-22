@@ -1,5 +1,6 @@
 "use client";
 
+import { invalidateUsedBankCheckNumbers } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import {
@@ -77,6 +78,7 @@ export function useDisbursementVoucherStore<TSelected = DisbursementVoucherStore
     });
     // Voucher status changes close or reopen the Requests for Payment they pay.
     void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
+    void invalidateUsedBankCheckNumbers(queryClient);
   }, [queryClient]);
 
   const updateStatusMutation = useMutation({

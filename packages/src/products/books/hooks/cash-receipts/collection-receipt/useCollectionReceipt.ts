@@ -1,4 +1,5 @@
 "use client";
+import { invalidateUsedBankCheckNumbers } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyReceiptTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-receipts/official-receipt/OfficialReceiptData";
 import { useSearchParams } from "next/navigation";
@@ -129,6 +130,7 @@ export function useCollectionReceiptStore<
         .then((updatedReceipt) => {
           void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: FundsQueryKeys.all });
+      void invalidateUsedBankCheckNumbers(queryClient);
       void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
           setReceipts((currentReceipts) =>
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
@@ -409,6 +411,7 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
       );
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: FundsQueryKeys.all });
+      void invalidateUsedBankCheckNumbers(queryClient);
       void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
       onSaved?.(nextRecord);
       return nextRecord;

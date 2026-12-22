@@ -550,6 +550,7 @@ export function DeliveryReceiptActionPage() {
               attachments={
                 <DeliveryReceiptFileAttachmentFields
                   attachments={receiptForm.values.attachments ?? []}
+                  otherAttachments={receiptForm.values.proofOfDelivery ?? []}
                   isReadonly={isReadonly}
                   onAttachmentsChange={(attachments) => receiptForm.updateField("attachments", attachments)}
                 />

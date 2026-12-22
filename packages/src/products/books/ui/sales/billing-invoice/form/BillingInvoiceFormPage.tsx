@@ -22,6 +22,10 @@ import { BillingInvoiceNotFound } from "@gr8books/frontend/products/books/ui/sal
 import { BillingInvoiceReportPreview } from "@gr8books/frontend/products/books/ui/sales/billing-invoice/reports/BillingInvoiceReportPreview";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
+import {
+  TransactionAttachmentMaxFileSizeBytes,
+  TransactionAttachmentMaxTotalSizeBytes,
+} from "@gr8books/frontend/products/books/constants/transaction-setup/TransactionAttachmentConstants";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 import { TransactionTotalsSummary } from "@gr8books/frontend/products/books/ui/transactions/layout/TransactionTotalsSummary";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
@@ -265,6 +269,8 @@ export function BillingInvoiceFormPage() {
               attachments={invoiceForm.values.attachments}
               inputId="billing-invoice-attachments"
               inputName="billing-invoice-attachments"
+              maxFileSizeBytes={TransactionAttachmentMaxFileSizeBytes}
+              maxTotalFileSizeBytes={TransactionAttachmentMaxTotalSizeBytes}
               isReadonly={isReadonly}
               compact
               preserveDataUrl

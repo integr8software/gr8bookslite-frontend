@@ -369,11 +369,11 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                     {issue(errors.accountType)}
                   </td>
                   <td className={`${cell} relative`}>
-                    <input aria-label={`Series start of ${label}`} className={control} disabled={row.saved} inputMode="numeric" value={row.seriesStart} onChange={(event) => set({ seriesStart: event.target.value })} />
+                    <input aria-label={`Series start of ${label}`} className={control} disabled={row.saved} inputMode="numeric" value={row.seriesStart} placeholder="e.g. 000001" onChange={(event) => set({ seriesStart: event.target.value })} />
                     {issue(errors.seriesStart)}
                   </td>
                   <td className={`${cell} relative`}>
-                    <input aria-label={`Series end of ${label}`} className={control} disabled={row.saved} inputMode="numeric" value={row.seriesEnd} onChange={(event) => set({ seriesEnd: event.target.value })} />
+                    <input aria-label={`Series end of ${label}`} className={control} disabled={row.saved} inputMode="numeric" value={row.seriesEnd} placeholder="e.g. 999999" onChange={(event) => set({ seriesEnd: event.target.value })} />
                     {issue(errors.seriesEnd)}
                   </td>
                   <td className={`${cell} relative`}>

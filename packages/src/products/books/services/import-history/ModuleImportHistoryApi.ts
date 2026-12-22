@@ -3,8 +3,8 @@ import { OrvalApiClient } from "@gr8books/frontend/shared/services/api/OrvalApiC
 export type ModuleImportKey =
   | "bank-masterfile" | "collection-type" | "disbursement-type" | "discount-maintenance"
   | "payment-type" | "services-maintenance" | "terms-maintenance" | "party-management"
-  | "project-maintenance" | "items" | "unit-of-measurement" | "delivery-vehicles"
-  | "vehicle-types" | "vehicle-repair-maintenance" | "material-request";
+  | "project-maintenance" | "project-template" | "items" | "unit-of-measurement" | "delivery-vehicles"
+  | "vehicle-types" | "vehicle-repair-maintenance" | "material-request" | "credit-debit-type";
 
 export type ModuleImportHistoryEntry = {
   id: string;

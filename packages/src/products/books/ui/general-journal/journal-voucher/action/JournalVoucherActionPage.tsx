@@ -56,6 +56,10 @@ import { AppLookupDropdown } from "@gr8books/frontend/shared/ui/form-controls/ad
 import { ResponsibilityCenterDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/responsibility-centers/ResponsibilityCenterDrawer";
 import { DisbursementTypeDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/disbursement-types/DisbursementTypeDrawer";
 import { ModuleApprovalAuditPanel } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleApprovalAuditPanel";
+import {
+  TransactionAttachmentMaxFileSizeBytes,
+  TransactionAttachmentMaxTotalSizeBytes,
+} from "@gr8books/frontend/products/books/constants/transaction-setup/TransactionAttachmentConstants";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
@@ -525,6 +529,8 @@ function JournalVoucherActionInner() {
                 preserveDataUrl
                 inputId="journal-voucher-file-attachments"
                 inputName="journalVoucherAttachments"
+                maxFileSizeBytes={TransactionAttachmentMaxFileSizeBytes}
+                maxTotalFileSizeBytes={TransactionAttachmentMaxTotalSizeBytes}
                 isReadonly={page.isReadonly}
                 moduleCode="JV"
                 uploadTitle="Attach Journal Voucher Files"

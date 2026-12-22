@@ -203,7 +203,7 @@ export function BankAccountsFields({
             onKeyDown={preventNonWholeNumberInput}
             onPaste={preventNonWholeNumberPaste}
             readOnly={isReadonly}
-            placeholder="000001"
+            placeholder="e.g. 000001"
           />
         </FormField>
         <FormField label="Series End" error={errors.seriesEnd} required>
@@ -216,7 +216,7 @@ export function BankAccountsFields({
             onKeyDown={preventNonWholeNumberInput}
             onPaste={preventNonWholeNumberPaste}
             readOnly={isReadonly}
-            placeholder="999999"
+            placeholder="e.g. 999999"
           />
         </FormField>
         <FormField label="Series Digits" error={errors.seriesDigits} required>

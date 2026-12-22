@@ -99,6 +99,7 @@ export function DeliveryReceiptDeliveryInfoFields({
 			<FieldShell controlId="delivery-receipt-proof-of-delivery" label="Proof of Delivery">
 				<DeliveryReceiptFileAttachmentFields
 					attachments={values.proofOfDelivery ?? []}
+					otherAttachments={values.attachments ?? []}
 					isReadonly={isReadonly}
 					inputId="delivery-receipt-proof-of-delivery"
 					inputName="deliveryReceiptProofOfDelivery"

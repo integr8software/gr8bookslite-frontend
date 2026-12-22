@@ -23,6 +23,7 @@ import {
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryTableCommands";
 import { ModuleDataEntryTableHeader } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryTableHeader";
 import { clampIndex, createColumnWidthStyle, getColumnDisplayWidth, getStickyColumnLeftOffset, ModuleDataEntryRowNumberColumnWidth, isCellEditorElement, isMinusKey, isPlusKey, type ModuleDataEntryDisplayColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/utils";
+import { MaximumAutoFitColumnWidth, measureColumnFitWidth } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnFit";
 import { clampColumnWidth } from "@gr8books/frontend/shared/utils/entry-table-state.util";
 import { isTabularPaste, parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
 import type {
@@ -42,6 +43,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   autoGrow = false,
   maxVisibleRows = 8,
   fitColumnsToContainer = false,
+  manualWidthColumnIds,
   isDraggable,
   isReadonly,
   hideRowActionMenu = false,
@@ -94,8 +96,33 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
   const canEditColumns =
     (canEditRows || canConfigureColumnsWhenReadonly) && Boolean(onMoveColumn || onHideColumn || onRemoveColumn || onUpdateColumnHeader);
   const shouldEnableVerticalScroll = !autoGrow && rows.length > 8;
+  const [fitWidths, setFitWidths] = useState<Record<string, number>>({});
+  const fitWidthsRef = useRef(fitWidths);
+  const measureFitWidths = useCallback(() => {
+    const tableElement = tableRef.current;
+    // Keep widths steady while the user types; they are measured again when focus leaves the table.
+    if (!tableElement || fitColumnsToContainer || (tableElement.contains(document.activeElement) && isCellEditorElement(document.activeElement as HTMLElement))) return;
+
+    const nextWidths: Record<string, number> = {};
+    for (const header of tableElement.querySelectorAll<HTMLTableCellElement>("th[data-column-id]")) {
+      const column = columns.find((item) => item.id === header.dataset.columnId);
+      if (!column || column.preserveWidth) continue;
+      const width = measureColumnFitWidth(header, column.header);
+      if (width !== undefined) nextWidths[column.id] = Math.min(MaximumAutoFitColumnWidth, clampColumnWidth(width));
+    }
+    // Compare before setting state: a layout effect that always sets state crashes pages that re-render repeatedly while loading.
+    const currentWidths = fitWidthsRef.current;
+    const columnIds = Object.keys(nextWidths);
+    if (columnIds.length === Object.keys(currentWidths).length && columnIds.every((id) => currentWidths[id] === nextWidths[id])) return;
+    fitWidthsRef.current = nextWidths;
+    setFitWidths(nextWidths);
+  }, [columns, fitColumnsToContainer]);
+  useLayoutEffect(measureFitWidths, [measureFitWidths, rows, summaryCells]);
   const displayColumns = useMemo(() => {
-    const sizedColumns = createFullWidthColumns(columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer);
+    const fittedColumns = columns.map((column) =>
+      fitWidths[column.id] === undefined || manualWidthColumnIds?.includes(column.id) ? column : { ...column, width: fitWidths[column.id] },
+    );
+    const sizedColumns = createFullWidthColumns(fittedColumns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer);
     const frozenWidth = sizedColumns.reduce(
       (width, column) => width + (column.stickyLeft ? getColumnDisplayWidth(column) ?? 0 : 0),
       0,
@@ -105,7 +132,7 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
       return sizedColumns.map((column) => column.stickyLeft ? { ...column, stickyLeft: false } : column);
     }
     return sizedColumns;
-  }, [columns, containerWidth, rowNumberColumnWidth, fitColumnsToContainer]);
+  }, [columns, containerWidth, fitWidths, manualWidthColumnIds, rowNumberColumnWidth, fitColumnsToContainer]);
 
   const updateRowMenuPosition = useCallback((rowId: string) => {
     const trigger = rowMenuTriggerRefs.current.get(rowId);
@@ -572,6 +599,9 @@ export function ModuleDataEntryTable<TRow extends { id: string }>({
       data-module-data-entry-table
       onKeyDown={handleGridKeyDown}
       onPaste={handleGridPaste}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) window.setTimeout(measureFitWidths);
+      }}
     >
       <table className={`${fitColumnsToContainer ? "w-full" : "w-max"} min-w-full table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy`}>
         <colgroup>

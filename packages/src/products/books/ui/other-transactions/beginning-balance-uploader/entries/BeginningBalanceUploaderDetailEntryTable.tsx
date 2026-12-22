@@ -1,5 +1,6 @@
 "use client";
 
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   BeginningBalanceUploaderAccountingColumnIds,
@@ -56,9 +57,7 @@ export function BeginningBalanceUploaderDetailEntryTable({
   const [columnOrder, setColumnOrder] = useState<BeginningBalanceUploaderAccountingColumnId[]>([
     ...BeginningBalanceUploaderAccountingColumnIds,
   ]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<BeginningBalanceUploaderAccountingColumnId[]>([
-    ...BeginningBalanceUploaderAccountingDefaultVisibleColumnIds,
-  ]);
+  const [visibleColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<BeginningBalanceUploaderAccountingColumnId>("beginning-balance-uploader:details", BeginningBalanceUploaderAccountingDefaultVisibleColumnIds);
   const [columnLabels, setColumnLabels] = useState<Record<BeginningBalanceUploaderAccountingColumnId, string>>({
     ...BeginningBalanceUploaderAccountingColumnLabels,
   });
@@ -157,7 +156,7 @@ export function BeginningBalanceUploaderDetailEntryTable({
 
   function resetColumns() {
     setColumnOrder([...BeginningBalanceUploaderAccountingColumnIds]);
-    setVisibleColumnIds([...BeginningBalanceUploaderAccountingDefaultVisibleColumnIds]);
+    resetVisibleColumnIds();
     setColumnLabels({ ...BeginningBalanceUploaderAccountingColumnLabels });
     setColumnWidths({ ...BeginningBalanceUploaderAccountingColumnWidths });
   }

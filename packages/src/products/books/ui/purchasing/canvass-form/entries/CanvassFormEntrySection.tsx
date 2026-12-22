@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo } from "react";
 import {
 	createBlankCanvassFormItem,
 	createCanvassFormId,
@@ -35,6 +36,11 @@ type CanvassFormEntrySectionProps = {
 	onRowsChange: (rows: CanvassFormItem[]) => void;
 };
 
+const DefaultVisibleCanvassColumnIds = {
+	"goods-assets": ["itemCode", "description", "uom", "quantity", "supplierQuotations"],
+	services: ["description", "quantity", "supplierQuotations", "selectedSupplier"],
+};
+
 export function CanvassFormEntrySection({
 	error,
 	itemDescriptionOptions,
@@ -46,11 +52,10 @@ export function CanvassFormEntrySection({
 	supplierOptions,
 }: CanvassFormEntrySectionProps) {
 	const columnSetKey = ["goods", "assets"].includes(purchaseType.toLowerCase()) ? "goods-assets" : "services";
-	const [visibleColumnIdsBySet, setVisibleColumnIdsBySet] = useState<Record<string, string[]>>({
-		"goods-assets": ["itemCode", "description", "uom", "quantity", "supplierQuotations"],
-		services: ["description", "quantity", "supplierQuotations", "selectedSupplier"],
-	});
-	const visibleColumnIds = visibleColumnIdsBySet[columnSetKey] ?? [];
+	const [visibleColumnIds, setVisibleColumnIds] = usePersistedColumnVisibility<string>(
+		`canvass-form:details:${columnSetKey}`,
+		DefaultVisibleCanvassColumnIds[columnSetKey],
+	);
 	const updateEntry = useCallback(
 		(rowId: string, updates: Partial<CanvassFormItem>) => {
 			onRowsChange(
@@ -87,17 +92,7 @@ export function CanvassFormEntrySection({
 
 	function toggleColumnVisibility(columnId: string, isVisible: boolean) {
 		if (!isVisible && getRequiredCanvassColumnIds(columnSetKey).includes(columnId)) return;
-		setVisibleColumnIdsBySet((current) => {
-			const visible = current[columnSetKey] ?? [];
-			return {
-				...current,
-				[columnSetKey]: isVisible
-					? visible.includes(columnId)
-						? visible
-						: [...visible, columnId]
-					: visible.filter((id) => id !== columnId),
-			};
-		});
+		setVisibleColumnIds((current) => (isVisible ? [...current, columnId] : current.filter((id) => id !== columnId)));
 	}
 
 	function addRows(count: number) {

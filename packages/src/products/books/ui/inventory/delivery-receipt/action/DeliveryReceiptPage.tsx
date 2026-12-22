@@ -461,8 +461,8 @@ export function DeliveryReceiptActionPage() {
                     moduleRefNo: referencedOrder.referenceNo,
                     sourceModule: "Sales Quotation",
                     referenceDate: formatReferenceDate(referencedQuotation?.prDate),
-                    onView: referencedQuotation
-                      ? () => router.push(`${SalesQuotationHref}/view/${referencedQuotation.id}`)
+                    href: referencedQuotation
+                      ? `${SalesQuotationHref}/view/${referencedQuotation.id}`
                       : undefined,
                   },
                 ]
@@ -473,17 +473,17 @@ export function DeliveryReceiptActionPage() {
                   moduleRefNo: order.transNo,
                   sourceModule: "Sales Order",
                   referenceDate: formatReferenceDate(order.prDate),
-                  onView: () => router.push(`${SalesOrderHref}/view/${order.id}`),
+                  href: `${SalesOrderHref}/view/${order.id}`,
                 }))
               : receiptForm.values.soNo
-                ? [{ moduleRefNo: receiptForm.values.soNo, sourceModule: "Sales Order", referenceDate: undefined, onView: undefined }]
+                ? [{ moduleRefNo: receiptForm.values.soNo, sourceModule: "Sales Order", referenceDate: undefined, href: undefined }]
                 : []),
             ...(receiptForm.values.plNo.trim()
               ? [
                   {
                     moduleRefNo: receiptForm.values.plNo.trim(),
                     sourceModule: "Pick List",
-                    onView: pickListHref ? () => router.push(pickListHref) : undefined,
+                    href: pickListHref || undefined,
                   },
                 ]
               : []),

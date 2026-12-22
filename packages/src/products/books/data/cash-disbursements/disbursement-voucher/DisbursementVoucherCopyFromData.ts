@@ -116,6 +116,8 @@ type PaymentVoucherCopyRecordOptions<TCandidate extends PaymentVoucherCopyCandid
   getRemarks?: (candidate: TCandidate) => string;
   getSourceNo?: (candidate: TCandidate) => string;
   isAlreadyAdded?: (candidate: TCandidate) => boolean;
+  /** Keeps a source that cannot be copied in the list, with the reason. */
+  getUnavailableReason?: (candidate: TCandidate) => string | undefined;
 };
 
 export function buildPaymentVoucherCopyFromRecords({
@@ -146,6 +148,8 @@ export function buildPaymentVoucherCopyFromRecords({
       getAmount: (apv) => apv.availableAmount,
       getRemarks: (apv) => apv.remarks || apv.referenceNo || "",
       isAlreadyAdded: (apv) => copiedReferences.has(`accountsPayableVoucherId:${apv.id}`),
+      getUnavailableReason: (apv) =>
+        Number(apv.availableAmount) > 0 && Number(apv.availableGrossAmount) > 0 ? undefined : "Fully used by other vouchers or requests",
       prefix: PaymentVoucherCopyPrefixes.AccountsPayableVoucher,
       source: "Accounts Payable Voucher",
     }),
@@ -361,23 +365,25 @@ export function buildCashDisbursementCopyRecordSet<TCandidate extends PaymentVou
   getReferencePrefix,
   getRemarks,
   getSourceNo,
+  getUnavailableReason,
   isAlreadyAdded,
   prefix,
   source,
 }: PaymentVoucherCopyRecordOptions<TCandidate>): AppCopyFromRecord[] {
   return candidates.map((candidate) => {
     const referencePrefix = getReferencePrefix ? getReferencePrefix(candidate) : prefix;
-    const disabled = isAlreadyAdded
+    const alreadyAdded = isAlreadyAdded
       ? isAlreadyAdded(candidate)
       : isPaymentVoucherCopyAlreadyAdded(candidate, referencePrefix, copiedReferences);
+    const disabledReason = alreadyAdded ? "Already added" : getUnavailableReason?.(candidate);
 
     return {
       amount: String(getAmount ? (getAmount(candidate) ?? 0) : candidate.availableGrossAmount || 0),
       grossAmount: candidate.grossAmount ?? candidate.amount ?? 0,
       ewtAmount: candidate.ewtAmount ?? 0,
       cashReleased: candidate.cashReleased ?? getAmount?.(candidate) ?? candidate.amount ?? 0,
-      disabled,
-      disabledReason: disabled ? "Already added" : undefined,
+      disabled: Boolean(disabledReason),
+      disabledReason,
       documentDate: candidate.documentDate,
       id: `${prefix}:${candidate.id}`,
       partyName: candidate.partyName || "",

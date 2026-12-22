@@ -276,7 +276,7 @@ export function SalesOrderActionPage() {
                   moduleRefNo: page.values.referenceNo,
                   sourceModule: "Sales Quotation",
                   referenceDate: sourceQuotation?.prDate,
-                  onView: sourceQuotation ? () => router.push(`${SalesQuotationHref}/view/${sourceQuotation.id}`) : undefined,
+                  href: sourceQuotation ? `${SalesQuotationHref}/view/${sourceQuotation.id}` : undefined,
                 },
               ]
             : []

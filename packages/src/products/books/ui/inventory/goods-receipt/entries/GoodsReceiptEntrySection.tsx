@@ -73,6 +73,7 @@ export function GoodsReceiptEntrySection({
   if (activeTab === "accounting") {
     return (
       <AccountingEntryTable
+        tableKey="goods-receipt"
         createBlankRow={createBlankGoodsReceiptAccountingEntry}
         description="Record goods receipt accounting distributions."
         fieldOptions={{

@@ -4,20 +4,19 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import {
-  FundCountPurposeLabels,
   FundLifecycleActionTitles,
   FundLifecycleTabs,
   FundMovementLabels,
+  FundStatusNotices,
+  FundTurnoverNoSheetMessage,
   type FundLifecycleAction,
 } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
 import { useFundBalance } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundBalance";
-import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/responsibility-centers/useResponsibilityCenterLookup";
 import {
   closeFund,
   fetchFund,
   fetchFundHistory,
   FundsQueryKeys,
-  reassignFundResponsibilityCenter,
   setFundStatus,
   turnOverFund,
   type Fund,
@@ -28,7 +27,6 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { AppLimitedTextarea } from "@gr8books/frontend/shared/ui/form-controls/AppLimitedTextarea";
 import { FormField } from "@gr8books/frontend/shared/ui/form-controls/field-management/ModuleFormField";
-import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ModuleTabs } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleTabs";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { formatCurrency } from "@gr8books/frontend/shared/utils/currency.util";
@@ -41,7 +39,6 @@ type Tab = (typeof FundLifecycleTabs)[number]["id"];
 type Action = FundLifecycleAction;
 const Tabs = FundLifecycleTabs;
 const MovementLabels = FundMovementLabels;
-const PurposeLabels = FundCountPurposeLabels;
 const ActionTitles = FundLifecycleActionTitles;
 const cellClassName = "px-3 py-2 text-sm text-darknavy";
 const headClassName = "px-3 py-2 text-left text-xs font-semibold uppercase text-darknavy/60";
@@ -54,7 +51,6 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
   const [action, setAction] = useState<Action | null>(null);
   const [remarks, setRemarks] = useState("");
   const [countSheetId, setCountSheetId] = useState("");
-  const [centerId, setCenterId] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [historyRange, setHistoryRange] = useState<DateRangeValue>({ from: "", to: "" });
   const [historyPage, setHistoryPage] = useState(1);
@@ -69,10 +65,6 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
     queryFn: () => fetchFundHistory(fund.id, historyQuery),
     enabled: activeCompanyId !== null,
   });
-  const centers = useResponsibilityCenterLookup({ status: "ACTIVE" }, { enabled: action === "reassign" });
-  const centerOptions = (centers.data ?? [])
-    .filter((option) => option.centerId !== fund.responsibilityCenter.id)
-    .map((option) => ({ value: option.centerId, name: option.name, label: option.code }));
   const turnoverSheets = (history.data?.countSheets ?? []).filter((sheet) => sheet.countPurpose === "TURNOVER" && sheet.status === "APPROVED");
   const isOperating = fund.status === "ACTIVE" || fund.status === "SUSPENDED";
   const money = (value: number) => formatCurrency(value, fund.currencyCode);
@@ -80,26 +72,24 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
   function open(next: Action) {
     setRemarks("");
     setCountSheetId(next === "turnover" ? (turnoverSheets[0]?.id ?? "") : "");
-    setCenterId("");
     setAction(next);
   }
 
   async function confirm() {
     if (!action) return;
     if (action === "turnover" && !countSheetId) return void toast.error("Select the approved turnover count sheet.");
-    if (action === "reassign" && (!centerId || !remarks.trim())) return void toast.error("Select the Responsibility Center and enter the reason.");
     setIsPending(true);
     try {
       const updated =
-        action === "initiateClosure"
+        action === "suspend"
+          ? await setFundStatus(fund.id, "SUSPENDED", remarks.trim() || undefined)
+        : action === "initiateClosure"
           ? await setFundStatus(fund.id, "FOR_CLOSURE", remarks.trim() || undefined)
-          : action === "cancelClosure"
+          : action === "cancelClosure" || action === "reactivate"
             ? await setFundStatus(fund.id, "ACTIVE", remarks.trim() || undefined)
             : action === "close"
               ? await closeFund(fund.id, remarks.trim() || undefined)
-              : action === "turnover"
-                ? await turnOverFund(fund.id, countSheetId, remarks.trim() || undefined)
-                : await reassignFundResponsibilityCenter(fund.id, centerId, remarks.trim());
+              : await turnOverFund(fund.id, countSheetId, remarks.trim() || undefined);
       setAction(null);
       toast.success(`Fund ${updated.fundCode} updated.`);
       await queryClient.invalidateQueries({ queryKey: FundsQueryKeys.all });
@@ -112,11 +102,12 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
   }
 
   const descriptions: Record<Action, string> = {
+    suspend: `${fund.fundName} will accept no new petty cash or revolving fund vouchers until it is reactivated.`,
+    reactivate: `${fund.fundName} will accept new vouchers again.`,
     initiateClosure: `${fund.fundName} will accept no new vouchers. Replenish it, count it with a Closure count sheet, then return its cash.`,
     cancelClosure: `${fund.fundName} will be active again.`,
     close: `${fund.fundName} will be closed for good. Its history stays available.`,
     turnover: `The incoming custodian named on the turnover count sheet becomes accountable for ${fund.fundName}.`,
-    reassign: `New documents of ${fund.fundName} will default to the new Responsibility Center. Existing documents keep theirs.`,
   };
 
   return (
@@ -125,11 +116,11 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
         <div className="flex flex-wrap gap-3">
           {isOperating && (
             <>
+              <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => open(fund.status === "ACTIVE" ? "suspend" : "reactivate")}>
+                {fund.status === "ACTIVE" ? "Suspend" : "Reactivate"}
+              </button>
               <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => open("turnover")}>
                 Complete Turnover
-              </button>
-              <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => open("reassign")}>
-                Reassign Responsibility Center
               </button>
               <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => open("initiateClosure")}>
                 Initiate Closure
@@ -148,6 +139,8 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
           )}
         </div>
       )}
+
+      {FundStatusNotices[fund.status] && <p className="text-sm text-darknavy/70">{FundStatusNotices[fund.status]}</p>}
 
       <ModuleTabs ariaLabel="Fund details" variant="compact" activeTab={tab} onTabChange={setTab} tabs={Tabs} />
       {history.isError && <p role="alert" className="text-sm text-coralpink">Could not load fund history. <button type="button" className="underline" onClick={() => void history.refetch()}>Retry</button></p>}
@@ -187,8 +180,10 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
       {tab === "history" && (
         <div className="grid gap-4">
         <DateRangePicker label="Movement Date Range" value={historyRange} onChange={(range) => { setHistoryRange(range); setHistoryPage(1); }} />
-        {history.data && <p className="text-sm text-darknavy">Opening cash balance: {money(history.data.openingBalance)}</p>}
+        <h3 className="text-sm font-semibold text-darknavy">Cash Movements</h3>
+        {history.data && <p className="text-sm text-darknavy">Balance before this period: {money(history.data.openingBalance)}</p>}
         <HistoryTable
+          wrapIndex={3}
           isLoading={history.isFetching}
           empty="No cash has moved through this fund yet."
           headers={["Date and Time", "Transaction", "Type", "Description", "Cash In", "Cash Out", "Running Balance"]}
@@ -209,43 +204,10 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
           <span>Page {historyPage} of {history.data?.pagination.totalPages ?? 1}</span>
           <button type="button" disabled={!history.data || historyPage >= history.data.pagination.totalPages || history.isFetching} className={moduleHeaderActionClassNames.secondary} onClick={() => setHistoryPage((page) => page + 1)}>Next</button>
         </div>
-        <HistoryTable isLoading={history.isFetching} empty="No lifecycle events in this period." headers={["Date and Time", "Action", "By", "Description"]}
+        <h3 className="text-sm font-semibold text-darknavy">Activity Log</h3>
+        <HistoryTable wrapIndex={3} isLoading={history.isFetching} empty="No lifecycle events in this period." headers={["Date and Time", "Action", "By", "Description"]}
           rows={(history.data?.events ?? []).map((event) => [event.id, dateTime(event.createdAt), event.action.replaceAll("_", " "), event.actorName, event.description])} />
         </div>
-      )}
-
-      {tab === "custodians" && (
-        <HistoryTable
-          isLoading={history.isLoading}
-          empty="No custodian assignment recorded."
-          headers={["Custodian", "From", "To", "Turnover Count"]}
-          rows={(history.data?.custodianAssignments ?? []).map((row) => [
-            row.id,
-            `${row.custodianName} (${row.custodianCode})`,
-            dateTime(row.effectiveFrom),
-            row.effectiveTo ? dateTime(row.effectiveTo) : "Current",
-            row.turnoverCountSheetNo ?? "",
-          ])}
-        />
-      )}
-
-      {tab === "counts" && (
-        <HistoryTable
-          isLoading={history.isLoading}
-          empty="This fund has not been counted yet."
-          headers={["Sheet No.", "Time of Count", "Purpose", "Status", "Result", "Cash on Hand", "Over / Short"]}
-          rows={(history.data?.countSheets ?? []).map((sheet) => [
-            sheet.id,
-            sheet.sheetNo,
-            dateTime(sheet.countedAt),
-            PurposeLabels[sheet.countPurpose] ?? sheet.countPurpose,
-            <ModuleStatusBadge key="status" status={sheet.status.replace("_", " ")} />,
-            sheet.countResult ?? "",
-            money(sheet.totalCashOnHand),
-            money(sheet.overShortAmount),
-          ])}
-          numericFrom={5}
-        />
       )}
 
       <AppDialog
@@ -253,16 +215,20 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
         title={action ? ActionTitles[action] : ""}
         description={action ? descriptions[action] : ""}
         confirmLabel="Confirm"
-        tone={action === "close" || action === "initiateClosure" ? "warning" : "default"}
+        tone={action === "close" || action === "initiateClosure" || action === "suspend" ? "warning" : "default"}
         isPending={isPending}
         maxWidthClassName="max-w-lg"
         onCancel={() => {
           if (!isPending) setAction(null);
         }}
         onConfirm={confirm}
+        isConfirmDisabled={action === "turnover" && turnoverSheets.length === 0}
         content={
           <div className="grid gap-3 text-left">
-            {action === "turnover" && (
+            {action === "turnover" && turnoverSheets.length === 0 && (
+              <p role="alert" className="text-sm text-coralpink">{FundTurnoverNoSheetMessage}</p>
+            )}
+            {action === "turnover" && turnoverSheets.length > 0 && (
               <FormField label="Turnover Count Sheet" required>
                 <AppAdvancedDropdown
                   value={countSheetId}
@@ -272,12 +238,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
                 />
               </FormField>
             )}
-            {action === "reassign" && (
-              <FormField label="New Responsibility Center" required>
-                <AppAdvancedDropdown value={centerId} options={centerOptions} onChange={(value) => setCenterId(String(value ?? ""))} />
-              </FormField>
-            )}
-            <FormField label={action === "reassign" ? "Reason" : "Remarks"} required={action === "reassign"}>
+            <FormField label="Remarks">
               <AppLimitedTextarea value={remarks} maxLength={500} onChange={(event) => setRemarks(event.target.value)} />
             </FormField>
           </div>
@@ -293,17 +254,20 @@ function HistoryTable({
   empty,
   isLoading,
   numericFrom,
+  wrapIndex,
 }: {
   headers: string[];
   rows: Array<[string, ...React.ReactNode[]]>;
   empty: string;
   isLoading: boolean;
   numericFrom?: number;
+  wrapIndex?: number;
 }) {
-  const align = (index: number) => (numericFrom !== undefined && index >= numericFrom ? "text-right tabular-nums" : "");
+  const align = (index: number) =>
+    `${numericFrom !== undefined && index >= numericFrom ? "text-right tabular-nums" : ""} ${index === wrapIndex ? "min-w-48 whitespace-normal break-words" : "whitespace-nowrap"}`;
   return (
     <div className="min-w-0 overflow-x-auto rounded-lg border border-darknavy/10">
-      <table className="w-full min-w-max">
+      <table className="w-full">
         <thead className="bg-darknavy/[0.03]">
           <tr>
             {headers.map((header, index) => (

@@ -32,7 +32,6 @@ import type {
   FundHistoryResponseDto,
   FundOpeningCandidatesResponseDto,
   FundOpeningContainerResponseDto,
-  FundResponsibilityCenterReassignDto,
   FundTurnoverDto,
   FundsContainerResponseDto,
   FundsControllerFindAllV1Params,
@@ -40,11 +39,13 @@ import type {
   FundsControllerGetAuditTrailV1Params,
   FundsControllerGetBalanceV1Params,
   FundsControllerGetHistoryV1Params,
+  FundsControllerUpdateLimitStatusV1200,
   FundsListResponseDto,
   FundsOptionsResponseDto,
   SaveFundOpeningDto,
   SaveFundOpeningResponseDto,
   SaveFundsResponseDto,
+  UpdateFundLimitStatusDto,
   UpdateFundOpeningStatusDto,
   UpdateFundsDto,
   UpdateFundsStatusDto
@@ -926,6 +927,70 @@ export const useFundsControllerUpdateOpeningStatusV1 = <TError = unknown,
       return useMutation(getFundsControllerUpdateOpeningStatusV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Recall the Authorized Fund Amount change awaiting approval (approval is done in Approval Management)
+ */
+export const fundsControllerUpdateLimitStatusV1 = (
+    id: string,
+    updateFundLimitStatusDto: UpdateFundLimitStatusDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<FundsControllerUpdateLimitStatusV1200>(
+      {url: `/api/v1/financial-setup/funds/${id}/limit/status`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateFundLimitStatusDto, signal
+    },
+      options);
+    }
+
+
+
+export const getFundsControllerUpdateLimitStatusV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundsControllerUpdateLimitStatusV1>>, TError,{id: string;data: UpdateFundLimitStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof fundsControllerUpdateLimitStatusV1>>, TError,{id: string;data: UpdateFundLimitStatusDto}, TContext> => {
+
+const mutationKey = ['fundsControllerUpdateLimitStatusV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fundsControllerUpdateLimitStatusV1>>, {id: string;data: UpdateFundLimitStatusDto}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  fundsControllerUpdateLimitStatusV1(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FundsControllerUpdateLimitStatusV1MutationResult = NonNullable<Awaited<ReturnType<typeof fundsControllerUpdateLimitStatusV1>>>
+    export type FundsControllerUpdateLimitStatusV1MutationBody = UpdateFundLimitStatusDto
+    export type FundsControllerUpdateLimitStatusV1MutationError = unknown
+
+    /**
+ * @summary Recall the Authorized Fund Amount change awaiting approval (approval is done in Approval Management)
+ */
+export const useFundsControllerUpdateLimitStatusV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundsControllerUpdateLimitStatusV1>>, TError,{id: string;data: UpdateFundLimitStatusDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof fundsControllerUpdateLimitStatusV1>>,
+        TError,
+        {id: string;data: UpdateFundLimitStatusDto},
+        TContext
+      > => {
+      return useMutation(getFundsControllerUpdateLimitStatusV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get fund details by ID
  */
 export const fundsControllerFindOneV1 = (
@@ -1372,68 +1437,4 @@ export const useFundsControllerCloseV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getFundsControllerCloseV1MutationOptions(options), queryClient);
-    }
-    /**
- * @summary Reassign the fund to another responsibility center (audited; history keeps its snapshots)
- */
-export const fundsControllerReassignResponsibilityCenterV1 = (
-    id: string,
-    fundResponsibilityCenterReassignDto: FundResponsibilityCenterReassignDto,
- options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
-) => {
-
-
-      return OrvalApiClient<SaveFundsResponseDto>(
-      {url: `/api/v1/financial-setup/funds/${id}/responsibility-center`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: fundResponsibilityCenterReassignDto, signal
-    },
-      options);
-    }
-
-
-
-export const getFundsControllerReassignResponsibilityCenterV1MutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundsControllerReassignResponsibilityCenterV1>>, TError,{id: string;data: FundResponsibilityCenterReassignDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
-): UseMutationOptions<Awaited<ReturnType<typeof fundsControllerReassignResponsibilityCenterV1>>, TError,{id: string;data: FundResponsibilityCenterReassignDto}, TContext> => {
-
-const mutationKey = ['fundsControllerReassignResponsibilityCenterV1'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fundsControllerReassignResponsibilityCenterV1>>, {id: string;data: FundResponsibilityCenterReassignDto}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  fundsControllerReassignResponsibilityCenterV1(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type FundsControllerReassignResponsibilityCenterV1MutationResult = NonNullable<Awaited<ReturnType<typeof fundsControllerReassignResponsibilityCenterV1>>>
-    export type FundsControllerReassignResponsibilityCenterV1MutationBody = FundResponsibilityCenterReassignDto
-    export type FundsControllerReassignResponsibilityCenterV1MutationError = unknown
-
-    /**
- * @summary Reassign the fund to another responsibility center (audited; history keeps its snapshots)
- */
-export const useFundsControllerReassignResponsibilityCenterV1 = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fundsControllerReassignResponsibilityCenterV1>>, TError,{id: string;data: FundResponsibilityCenterReassignDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof fundsControllerReassignResponsibilityCenterV1>>,
-        TError,
-        {id: string;data: FundResponsibilityCenterReassignDto},
-        TContext
-      > => {
-      return useMutation(getFundsControllerReassignResponsibilityCenterV1MutationOptions(options), queryClient);
     }

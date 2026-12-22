@@ -479,9 +479,6 @@ export function disbursementEntryHasData(entry: CashVoucherLineEntry) {
   return (
     entry.accountCode.trim() !== "" ||
     entry.accountName.trim() !== "" ||
-    (entry.checkDate ?? "").trim() !== "" ||
-    (entry.checkNo ?? "").trim() !== "" ||
-    (entry.checkStatus ?? "").trim() !== "" ||
     (entry.partyCode ?? "").trim() !== "" ||
     (entry.partyName ?? "").trim() !== "" ||
     (entry.responsibilityCenter ?? "").trim() !== "" ||

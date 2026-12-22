@@ -609,9 +609,6 @@ export function useCashVoucherActionPage() {
             : existingVoucher.fundId && Number(d.debit || 0) > 0
               ? "Fund"
               : undefined,
-        checkDate: (d.checkDate as string) || "",
-        checkNo: (d.checkNo as string) || "",
-        checkStatus: (d.checkStatus as string) || "",
         status: BalancedEntryStatus,
       };
     });

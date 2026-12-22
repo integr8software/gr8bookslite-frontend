@@ -181,9 +181,6 @@ export async function createCashVoucherApi(payload: {
       responsibilityCenter: detail.responsibilityCenter || "",
       responsibilityCenterId: detail.responsibilityCenterId,
       ...toPaymentVoucherLineSourcePayload(detail.source),
-      checkDate: cleanOptional(detail.checkDate),
-      checkNo: detail.checkNo,
-      checkStatus: detail.checkStatus,
     })),
     ...(journalEntries ? { journalEntries } : {}),
     exchangeRate: payload.exchangeRate === undefined ? undefined : Number(payload.exchangeRate),
@@ -266,9 +263,6 @@ export async function updateCashVoucherApi(
             responsibilityCenter: detail.responsibilityCenter || "",
             responsibilityCenterId: detail.responsibilityCenterId,
             ...toPaymentVoucherLineSourcePayload(detail.source),
-            checkDate: cleanOptional(detail.checkDate),
-            checkNo: detail.checkNo,
-            checkStatus: detail.checkStatus,
           })),
           ...(journalEntries ? { journalEntries } : {}),
         }
@@ -321,9 +315,6 @@ function mapCashVoucherRecordFromApi(record: CashVoucherRecordResponseDto): Cash
       disbursementTypeId: (detail as typeof detail & { disbursementTypeId?: string | null }).disbursementTypeId ?? undefined,
       accountCode: detail.accountCode,
       accountName: detail.accountTitle,
-      checkDate: detail.checkDate ?? undefined,
-      checkNo: detail.checkNo ?? undefined,
-      checkStatus: detail.checkStatus ?? undefined,
       partyCode: detail.partyCode ?? undefined,
       partyName: detail.partyName ?? undefined,
       responsibilityCenter: detail.responsibilityCenter ?? undefined,
@@ -558,9 +549,6 @@ function cashVoucherLineEntryHasData(detail: CashVoucherLineEntry) {
   return (
     detail.accountCode.trim() !== "" ||
     detail.accountName.trim() !== "" ||
-    (detail.checkDate ?? "").trim() !== "" ||
-    (detail.checkNo ?? "").trim() !== "" ||
-    (detail.checkStatus ?? "").trim() !== "" ||
     (detail.partyCode ?? "").trim() !== "" ||
     (detail.partyName ?? "").trim() !== "" ||
     (detail.responsibilityCenter ?? "").trim() !== "" ||

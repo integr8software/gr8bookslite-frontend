@@ -1,5 +1,6 @@
 "use client";
 
+import { invalidateUsedBankCheckNumbers } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -11,6 +12,7 @@ import {
   type PaginationState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useTransactionNumberSetupStore } from "@gr8books/frontend/products/books/hooks/system-administration/transaction-number-setup/useTransactionNumberSetup";
 import { getPurchaseTransactionNumberSetup } from "@gr8books/frontend/products/books/services/purchasing/PurchaseTransactionNumbering";
@@ -106,6 +108,7 @@ export function useProvisionalReceiptStore<
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState(() => Date.now());
   const [reloadKey, setReloadKey] = useState(0);
+  const queryClient = useQueryClient();
   const refreshRecords = useCallback(() => {
     setIsRefreshing(true);
     setReloadKey((current) => current + 1);
@@ -148,13 +151,14 @@ export function useProvisionalReceiptStore<
             currentReceipts.map((currentReceipt) => (currentReceipt.id === receipt.id ? updatedReceipt : currentReceipt)),
           );
           setLastSyncedAt(Date.now());
+          void invalidateUsedBankCheckNumbers(queryClient);
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
         .catch((error) => {
           toast.error(getApiErrorMessage(error, `Could not update ${receiptLabel} status.`));
         });
     },
-    [api, receiptLabel],
+    [api, queryClient, receiptLabel],
   );
 
   const state = useMemo<ProvisionalReceiptStoreState>(
@@ -187,6 +191,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
     [activeBranchId, transactionNumberSetup.setups],
   );
   const isTransactionNumberReadonly = receiptNumberSetup?.inputMode !== "Manual";
+  const queryClient = useQueryClient();
   const [isNotFound, setIsNotFound] = useState(mode !== "add" && !recordId);
   const [entryView, setEntryView] = useState<ProvisionalReceiptEntryView>("collection");
   const [loadedRecord, setLoadedRecord] = useState<ProvisionalReceiptRecord | null>(null);
@@ -350,6 +355,7 @@ export function useProvisionalReceiptActionForm<TReceipt = Parameters<typeof map
 
       setLoadedRecord(nextRecord);
       setValues(createProvisionalReceiptFormValuesFromRecord(nextRecord));
+      void invalidateUsedBankCheckNumbers(queryClient);
       toast.success(
         saveAsDraft
           ? `${receiptLabel} ${mode === "edit" ? "updated" : "saved"} as a draft.`

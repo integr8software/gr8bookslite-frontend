@@ -35166,3 +35166,111 @@ branchUnitId?: number;
 search?: string;
 };
 
+export type ProjectTemplateResponseDtoStatus = typeof ProjectTemplateResponseDtoStatus[keyof typeof ProjectTemplateResponseDtoStatus];
+
+export const ProjectTemplateResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface ProjectTemplateResponseDto {
+  id: string;
+  templateName: string;
+  projectName: string;
+  /** @nullable */
+  projectBudget: number | null;
+  address: string;
+  description: string;
+  status: ProjectTemplateResponseDtoStatus;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface ProjectTemplateListResponseDto {
+  templates: ProjectTemplateResponseDto[];
+  permissions: ProjectMaintenancePermissionsResponseDto;
+}
+
+export type CreateProjectTemplateDtoStatus = typeof CreateProjectTemplateDtoStatus[keyof typeof CreateProjectTemplateDtoStatus];
+
+export const CreateProjectTemplateDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface CreateProjectTemplateDto {
+  /** @maxLength 150 */
+  templateName: string;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Null or omitted leaves the project budget blank.
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  projectBudget?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  status?: CreateProjectTemplateDtoStatus;
+}
+
+export interface SaveProjectTemplateResponseDto {
+  message: string;
+  template: ProjectTemplateResponseDto;
+}
+
+export type UpdateProjectTemplateDtoStatus = typeof UpdateProjectTemplateDtoStatus[keyof typeof UpdateProjectTemplateDtoStatus];
+
+export const UpdateProjectTemplateDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateProjectTemplateDto {
+  /** @maxLength 150 */
+  templateName?: string;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Null or omitted leaves the project budget blank.
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  projectBudget?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  status?: UpdateProjectTemplateDtoStatus;
+}
+
+export interface DeleteProjectTemplateResponseDto {
+  message: string;
+}

@@ -10,6 +10,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import {
+  ServicesColumnValueKeys,
   ServicesDefaultColumnOrder,
   ServicesDefaultColumnVisibility,
   ServicesDefaultSorting,
@@ -88,7 +89,8 @@ function createServicesColumn(
   },
 ): ColumnDef<Services> {
   return {
-    accessorKey: key,
+    id: key,
+    accessorFn: (service) => service[ServicesColumnValueKeys[key] ?? key],
     header,
     sortingFn: "alphanumeric",
     meta,

@@ -69,7 +69,7 @@ import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useA
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useWorkspaceCompanyMainLayoutBranches } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyMainLayoutBranches";
 import { GetAuthProfileAccess, GetAuthProfileCompanyId, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
-import { AuthRouteCapabilities, HasAuthRouteCapability, ResolveAuthRouteAccess } from "@gr8books/frontend/platform/services/auth/AuthRouteAccess";
+import { AuthRouteCapabilities, GetOwnWorkspaceCompanyIdToSwitchTo, HasAuthRouteCapability, ResolveAuthRouteAccess } from "@gr8books/frontend/platform/services/auth/AuthRouteAccess";
 import { CreateFrontendAuthSession, SwitchCompanyContext } from "@gr8books/frontend/platform/services/auth/AuthApi";
 import { AuthenticatedSessionMarker } from "@gr8books/frontend/platform/data/auth/AuthSessionStorage";
 import { NotifyAuthSessionExpired } from "@gr8books/frontend/platform/services/auth/AuthSessionExpired";
@@ -331,7 +331,7 @@ export function useMainLayout() {
     company: activeNavigationScope === MainNavigationScopes.Company ? currentCompany : undefined,
   });
   const switchCompanyMutation = useMutation({
-    mutationFn: async ({ companyId, requestId }: { companyId: string; requestId: number }) => {
+    mutationFn: async ({ companyId, requestId }: { companyId: string; requestId: number; toWorkspace?: boolean }) => {
       const numericCompanyId = Number(companyId);
 
       if (!Number.isInteger(numericCompanyId) || numericCompanyId <= 0) {
@@ -355,8 +355,15 @@ export function useMainLayout() {
         queryKey: AuthQueryKeys.profiles(),
       });
     },
-    onSuccess: ({ result, profile, requestId }) => {
+    onSuccess: ({ result, profile, requestId }, { toWorkspace }) => {
       if (requestId !== latestCompanySwitchRequestRef.current || !profile) {
+        return;
+      }
+
+      if (toWorkspace) {
+        setStoredAccessToken(AuthenticatedSessionMarker);
+        queryClient.setQueryData(AuthQueryKeys.profile(CreateAuthAccessTokenQueryScope(AuthenticatedSessionMarker)), profile);
+        router.push(WorkspaceHomeHref);
         return;
       }
 
@@ -378,6 +385,7 @@ export function useMainLayout() {
 
       setSwitchingCompanyName(null);
       setSwitchingCompanyId(null);
+      setSwitchingAdministrationScope(null);
       clearShellContextSwitch(false);
     },
   });
@@ -924,6 +932,17 @@ export function useMainLayout() {
     setStoredActiveCompanyName(null);
     setSearchOpenPath(null);
     setNotificationsOpenPath(null);
+
+    // From a company the user was only added to, move the session to their own company first.
+    const ownWorkspaceCompanyId = GetOwnWorkspaceCompanyIdToSwitchTo(authProfile);
+
+    if (ownWorkspaceCompanyId != null) {
+      const requestId = latestCompanySwitchRequestRef.current + 1;
+      latestCompanySwitchRequestRef.current = requestId;
+      switchCompanyMutation.mutate({ companyId: String(ownWorkspaceCompanyId), requestId, toWorkspace: true });
+      return;
+    }
+
     void PrepareQueryCacheForContextSwitch(queryClient);
     router.push(WorkspaceHomeHref);
   }

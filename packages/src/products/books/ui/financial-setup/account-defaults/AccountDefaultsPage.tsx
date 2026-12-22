@@ -6,13 +6,19 @@ import { AccountDefaultsForm } from "@gr8books/frontend/products/books/ui/financ
 export function AccountDefaultsPage() {
   return (
     <section className="grid min-h-0 min-w-0 gap-3 text-darknavy">
-      <ModuleHeader
-        variant="panel"
-        title="Default Accounts"
-        titleAs="h1"
-        description="Choose the accounts each module uses: cash on hand, petty cash and revolving funds, discounts, item categories, parties, and Value Added Tax (VAT) and withholding taxes."
+      <AccountDefaultsForm
+        scope="general"
+        renderHeader={(actions) => (
+          <ModuleHeader
+            variant="panel"
+            title="Default Accounts"
+            titleAs="h1"
+            description="Set the accounts each module uses by default."
+            actions={actions}
+            actionsClassName="items-center sm:justify-end"
+          />
+        )}
       />
-      <AccountDefaultsForm scope="general" />
     </section>
   );
 }

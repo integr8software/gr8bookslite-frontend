@@ -147,7 +147,7 @@ export function BankAccountsFields({
                 type="button"
                 onClick={handleToggleDashes}
                 aria-pressed={withDashes}
-                className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
+                className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
                   withDashes
                     ? "border-skyblue bg-skyblue/15 text-darknavy"
                     : "border-darknavy/15 bg-white text-darknavy/70 hover:bg-darknavy/5"

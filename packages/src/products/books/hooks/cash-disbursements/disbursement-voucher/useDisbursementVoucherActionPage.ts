@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundOptions";
 import {
   buildFundPaymentCopyFromRecords,
@@ -1498,6 +1499,8 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   async function confirmDisbursementVoucherSubmit(
     valuesToSubmit: DisbursementVoucherFormValues | null = pendingSubmitValues,
     navigateAfterSave = true,
+    /** The final approver chose Save and Approve (decision 2026-12-22). */
+    approveNow = false,
   ): Promise<DisbursementVoucherRecord | undefined> {
     if (!valuesToSubmit || isSubmittingRef.current) return undefined;
 
@@ -1533,7 +1536,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       } satisfies Parameters<typeof createDisbursementVoucherApi>[0];
 
       const isEdit = mode === DisbursementVoucherActionModes.Edit && existingVoucher;
-      const savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) =>
+      let savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) =>
         isEdit
           ? updateDisbursementVoucherApi(existingVoucher.id, { ...payload, cashAdvanceReleaseConfirmation })
           : createDisbursementVoucherApi({ ...payload, cashAdvanceReleaseConfirmation }),
@@ -1547,6 +1550,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         return undefined;
       }
       toast.success(isEdit ? "Disbursement Voucher updated successfully." : "Disbursement Voucher created successfully.");
+      if (approveNow) {
+        savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "DV", fetchDisbursementVoucherById, activeBranchId, Number(valuesToSubmit.amount) || 0);
+      }
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });

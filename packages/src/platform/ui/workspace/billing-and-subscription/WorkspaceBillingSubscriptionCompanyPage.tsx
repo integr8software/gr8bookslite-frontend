@@ -221,10 +221,13 @@ export function ExpandedCompanyBilling({
   transactionQuery,
   transactionStatusFilter,
 }: ExpandedCompanyBillingProps) {
+  // Every paid invoice is a purchase; free add-ons are recorded as paid zero-amount invoices.
+  const purchases = invoices.filter((invoice) => invoice.status === "PAID");
   const tabs = [
     { id: "overview", label: "Overview" },
     { id: "invoices", label: "Invoices", badge: invoices.length },
     { id: "payments", label: "Payments", badge: payments.length },
+    { id: "purchases", label: "Purchase history", badge: purchases.length },
     { id: "subscription", label: "Subscription" },
   ] as const;
 
@@ -278,6 +281,7 @@ export function ExpandedCompanyBilling({
           onStatusFilterChange={onTransactionStatusFilterChange}
         />
       ) : null}
+      {activeTab === "purchases" ? <CompanyPurchaseHistoryTab purchases={purchases} onSelectInvoice={onSelectInvoice} /> : null}
       {activeTab === "subscription" ? (
         <CompanySubscriptionTab
           account={account}
@@ -458,6 +462,64 @@ export function OverviewUsageMetric({ label, maxVisual, value }: { label: string
         />
       </div>
     </div>
+  );
+}
+
+function CompanyPurchaseHistoryTab({
+  onSelectInvoice,
+  purchases,
+}: {
+  onSelectInvoice: (invoice: WorkspaceBillingInvoiceRecord) => void;
+  purchases: WorkspaceBillingInvoiceRecord[];
+}) {
+  return (
+    <section className="min-w-0 overflow-x-auto rounded-lg border border-darknavy/10 bg-white">
+      <table className="w-full min-w-[44rem] text-left text-sm">
+        <thead className="bg-offwhite text-xs font-bold uppercase tracking-[0.08em] text-darknavy/55">
+          <tr>
+            <th className="px-4 py-3">Date</th>
+            <th className="px-4 py-3">Item</th>
+            <th className="px-4 py-3">Type</th>
+            <th className="px-4 py-3 text-right">Amount</th>
+            <th className="px-4 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-darknavy/10">
+          {purchases.length > 0 ? (
+            purchases.map((purchase) => (
+              <tr key={purchase.id} className="hover:bg-skyblue/5">
+                <td className="px-4 py-3 text-darknavy/75">{formatWorkspaceBillingDate(purchase.paidDate ?? purchase.issuedDate)}</td>
+                <td className="px-4 py-3">
+                  <p className="font-semibold text-darknavy">{purchase.description}</p>
+                  <p className="mt-1 text-xs text-darknavy/45">
+                    {purchase.invoiceNo} · {formatWorkspaceBillingRecordCategory(purchase.category)}
+                  </p>
+                </td>
+                <td className="px-4 py-3">
+                  <ModuleStatusBadge status={purchase.amount > 0 ? "Paid" : "Free"} />
+                </td>
+                <td className="px-4 py-3 text-right font-semibold text-darknavy">{formatWorkspaceBillingCurrency(purchase.amount)}</td>
+                <td className="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => onSelectInvoice(purchase)}
+                    className="inline-flex h-8 items-center rounded-md border border-darknavy/10 px-3 text-xs font-semibold text-darknavy transition hover:border-skyblue hover:bg-skyblue/10"
+                  >
+                    View
+                  </button>
+                </td>
+              </tr>
+            ))
+          ) : (
+            <tr>
+              <td colSpan={5} className="px-4 py-8 text-center text-sm font-medium text-darknavy/55">
+                No purchases yet.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

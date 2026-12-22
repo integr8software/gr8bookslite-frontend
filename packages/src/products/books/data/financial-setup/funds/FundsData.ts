@@ -1,6 +1,6 @@
 import type { Fund } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
 import type { FundCustodianChoice, FundDraft } from "@gr8books/frontend/products/books/types/financial-setup/funds/FundsTypes";
-import { FundClassificationLabels } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
+import { FundClassificationLabels, FundStatusLabels } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
 import type { ModuleReferenceRow } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
 
@@ -30,6 +30,7 @@ export function createFundDraft(
     projectId: record?.project?.id ?? "",
     projectName: record?.project?.name ?? "",
     currencyCode: record?.currencyCode ?? baseCurrencyCode,
+    authorizedLimitAmount: record?.authorizedLimitAmount != null ? String(record.authorizedLimitAmount) : "",
     remarks: record?.remarks ?? "",
   };
 }
@@ -59,6 +60,12 @@ export function applyFundCustodian(draft: FundDraft, custodian: FundCustodianCho
     responsibilityCenterId: custodian.defaultResponsibilityCenterId,
     responsibilityCenterName: custodian.defaultResponsibilityCenterName ?? "",
   };
+}
+
+export function getFundStatusLabel(fund: Pick<Fund, "status" | "pendingLimitRequest" | "authorizedLimitAmount" | "authorizedAmount">) {
+  if (fund.status === "PENDING") return fund.pendingLimitRequest ? "For Approval" : FundStatusLabels.PENDING;
+  if (fund.status === "ACTIVE" && fund.authorizedLimitAmount != null && fund.authorizedAmount < fund.authorizedLimitAmount) return "Partially Funded";
+  return FundStatusLabels[fund.status];
 }
 
 export function isFundFundingLocked(record: Fund | undefined) {

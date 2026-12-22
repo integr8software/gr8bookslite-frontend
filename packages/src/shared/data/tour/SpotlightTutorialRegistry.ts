@@ -1,5 +1,3 @@
-import { AccountingSetupHref } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupStatus";
-import { AccountingSetupSpotlightOpenEvent } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupSpotlightData";
 import { BranchManagementHref } from "@gr8books/frontend/products/books/constants/system-administration/branch-manager/BranchManagementConstants";
 import { ChartOfAccountsHref } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import {
@@ -40,7 +38,6 @@ const SpotlightTutorialEventsByHref: Readonly<Record<string, string>> = {
     ]),
   ),
   "/books/dashboard": BranchDashboardSpotlightTutorialOpenEvent,
-  [AccountingSetupHref]: AccountingSetupSpotlightOpenEvent,
   "/master/dashboard": WorkspaceSpotlightTutorialOpenEvent,
   "/workspace/dashboard": WorkspaceSpotlightTutorialOpenEvent,
   [WorkspaceBillingSubscriptionHref]: WorkspaceBillingSpotlightTutorialOpenEvent,

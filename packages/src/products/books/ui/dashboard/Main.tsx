@@ -9,7 +9,6 @@ import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useA
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { GetAuthProfileAccess, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
 import type { AuthProfile } from "@gr8books/frontend/platform/types/auth/AuthTypes";
-import { AccountingSetupWelcomeDialog } from "@gr8books/frontend/products/books/ui/dashboard/AccountingSetupWelcomeDialog";
 import { BranchDashboardSpotlightTutorial } from "@gr8books/frontend/products/books/ui/dashboard/BranchDashboardSpotlightTutorial";
 
 const DashboardLibrary = [
@@ -35,7 +34,6 @@ export function ManagementMain() {
   return (
     <div className="mx-auto flex w-full max-w-[94rem] flex-col gap-4">
       <BranchDashboardSpotlightTutorial />
-      <AccountingSetupWelcomeDialog />
       <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5" data-spotlight-id="branch-dashboard-header">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">

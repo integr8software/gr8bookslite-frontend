@@ -61,8 +61,6 @@ export type MainTopbarProps = {
   onToggleNotifications: () => void;
   onToggleSearch: () => void;
   onToggleSidebar: () => void;
-  /** False hides the sidebar toggle, e.g. while Books accounting setup is unfinished. */
-  canToggleSidebar?: boolean;
 };
 
 export type OpenSwitcherKey = "company" | "branch";

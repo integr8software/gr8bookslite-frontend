@@ -112,6 +112,8 @@ Net Payable = Gross Amount - EWT Amount
 
 VAT is not deducted from the payable amount for VAT-inclusive vouchers. VAT is separated for accounting and reporting, while EWT reduces the payable amount.
 
+Accounts Payable Voucher posts Input VAT and EWT to the accounts set for the company in the tax account mappings (`tax/default-account-options`). Account codes are not hardcoded; if no account is set, the row stays blank and validation asks for one.
+
 ## VAT-Inclusive Example
 
 Given:

@@ -71,6 +71,7 @@ export function GoodsIssueEntrySection({
   if (activeTab === "accounting") {
     return (
       <AccountingEntryTable
+        tableKey="goods-issue"
         createBlankRow={createBlankGoodsIssueAccountingEntry}
         description="Record goods issue accounting distributions."
         isReadonly={isReadonly}

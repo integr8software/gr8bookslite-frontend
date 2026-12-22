@@ -48,6 +48,7 @@ export function CashVoucherAccountingEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<CashVoucherAccountingTableColumnId>({
     storageKey: CashVoucherAccountingTablePreferencesStorageKey,
     defaultColumnOrder: CashVoucherDefaultAccountingColumnIds,
@@ -123,7 +124,7 @@ export function CashVoucherAccountingEntryTable({
   const computedVariance = variance ?? Math.abs(computedDebit - computedCredit);
 
   return (
-    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+    <ModuleDataEntry manualWidthColumnIds={manualWidthColumnIds} rowNumberColumnWidth={48} bordered
       isRowReadonly={isPaymentVoucherSourceLockedEntry}
       sectionNumber={sectionNumber}
       integratedHeader

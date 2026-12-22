@@ -19,5 +19,5 @@ export function useApprovalSubmissionMessage({ moduleCode, amount, enabled, docu
     enabled: enabled && companyId !== null,
     staleTime: 0,
   });
-  return describeApprovalSubmission(previewQuery.data, documentLabel, completedVerb);
+  return describeApprovalSubmission(previewQuery.data, documentLabel, completedVerb, moduleCode);
 }

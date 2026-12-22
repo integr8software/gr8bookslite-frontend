@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { createReceivingReportAccountingEntry } from "@gr8books/frontend/products/books/data/inventory/receiving-report/ReceivingReportData";
 import {
   DefaultVisibleReceivingReportAccountingColumns,
@@ -43,9 +44,8 @@ export function ReceivingReportAccountingEntries({
     () => createReceivingReportAccountingColumns(isReadonly, updateEntry),
     [isReadonly, updateEntry],
   );
-  const [visibleColumnIds, setVisibleColumnIds] = useState<Set<string>>(
-    () => new Set(DefaultVisibleReceivingReportAccountingColumns),
-  );
+  const [visibleColumnIdsList, setVisibleColumnIds] = usePersistedColumnVisibility<string>("receiving-report:accounting", DefaultVisibleReceivingReportAccountingColumns);
+  const visibleColumnIds = useMemo(() => new Set(visibleColumnIdsList), [visibleColumnIdsList]);
   const visibleColumns = useMemo(
     () => columns.filter((column) => visibleColumnIds.has(column.id)),
     [columns, visibleColumnIds],

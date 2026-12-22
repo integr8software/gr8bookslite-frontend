@@ -44,6 +44,7 @@ export function PurchaseJournalEntrySection({
 }: PurchaseJournalEntrySectionProps) {
   return (
     <AccountingEntryTable
+      tableKey="purchase-journal"
       createBlankRow={createBlankPurchaseJournalAccountingEntry}
       columnIds={ColumnIds}
       description="Record the purchase journal accounting distribution."

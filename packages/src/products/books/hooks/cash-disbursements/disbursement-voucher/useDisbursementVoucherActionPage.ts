@@ -1,9 +1,9 @@
 "use client";
+import { invalidateUsedBankCheckNumbers } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
 import { toVoucherLineEntryId } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-voucher/CashVoucherApi";
 import { getHistoricalReplenishmentAccount } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundOpeningData";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/PaymentVoucherSource";
-import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyDisbursementVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
 import { createDisbursementVoucherAssistantExpenseLines } from "@gr8books/frontend/products/books/data/cash-disbursements/disbursement-voucher/DisbursementVoucherAssistantPrefillData";
@@ -544,6 +544,20 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
   const selectedBankAccount = bankAccounts.find((account) => account.accountCode === values.paymentDetails.bankAccountCode)
     ?? (createdBankAccount?.accountCode === values.paymentDetails.bankAccountCode ? createdBankAccount : null);
   const selectedPaymentTypeRecord = paymentTypeRecords.find((record) => record.paymentType === values.paymentMethod) ?? null;
+  const suggestCheckNo = (bankAccount: DisbursementVoucherBankAccount) =>
+    issuedCheckNumbers.isReady ? createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode, issuedCheckNumbers)) : "";
+  const pendingCheckBankAccount =
+    mode === DisbursementVoucherActionModes.Add &&
+    !isReadonly &&
+    isCheckPaymentType(values.paymentMethod, selectedPaymentTypeRecord) &&
+    !values.paymentDetails.isMultiCheckNumber &&
+    !values.paymentDetails.checkNo.trim()
+      ? selectedBankAccount
+      : null;
+  const pendingCheckNo = pendingCheckBankAccount ? suggestCheckNo(pendingCheckBankAccount) : "";
+  useEffect(() => {
+    if (pendingCheckNo) setValues((current) => ({ ...current, paymentDetails: { ...current.paymentDetails, checkNo: pendingCheckNo } }));
+  }, [pendingCheckNo]);
   const isCashPaymentMethod = (paymentMethod: string) =>
     paymentTypeRecords.some((record) => record.paymentType === paymentMethod && record.type === "Cash");
   const isRecordMissing = mode !== DisbursementVoucherActionModes.Add && !recordQuery.isLoading && !existingVoucher;
@@ -1031,7 +1045,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
           };
       const generatedCheckNo =
         isCheck && bankAccount
-          ? createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode, issuedCheckNumbers))
+          ? suggestCheckNo(bankAccount)
           : "";
 
       const updatedEntries = current.lineEntries.map((entry) => {
@@ -1116,7 +1130,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const isCheck = nextPaymentTypeRecord?.type === "Check" || paymentMethod.trim().toLowerCase().includes("check");
     const generatedCheckNo =
       isCheck && selectedBankAccount
-        ? createCheckNumberFromBank(selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode, issuedCheckNumbers))
+        ? suggestCheckNo(selectedBankAccount)
         : "";
 
     updateField("paymentMethod", paymentMethod);
@@ -1185,7 +1199,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       checkNo:
         isCheckPaymentType(values.paymentMethod, selectedPaymentTypeRecord)
           ? (values.paymentDetails.bankAccountCode === accountCode ? values.paymentDetails.checkNo : "") ||
-            createCheckNumberFromBank(bankAccount, getUsedCheckNumbersForBank(vouchers, bankAccount.accountCode, issuedCheckNumbers))
+            suggestCheckNo(bankAccount)
           : "",
       ...(isSameAsToBank
         ? {
@@ -1493,7 +1507,6 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     try {
       const payload = {
         branchUnitId: activeBranchId ?? undefined,
-        referenceId: sourceApvId && valuesToSubmit.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER" ? sourceApvId : undefined,
         voucherNo: valuesToSubmit.voucherNo,
         voucherDate: valuesToSubmit.voucherDate,
         paymentDueDate: valuesToSubmit.paymentDueDate,
@@ -1516,10 +1529,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         remarks: valuesToSubmit.remarks,
         status: valuesToSubmit.status,
         details: valuesToSubmit.lineEntries,
-      };
+        // The API rejects unknown fields; `satisfies` makes the type check catch one here. The copied APV is linked per line.
+      } satisfies Parameters<typeof createDisbursementVoucherApi>[0];
 
       const isEdit = mode === DisbursementVoucherActionModes.Edit && existingVoucher;
-      let savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) =>
+      const savedVoucher = await cashAdvanceReleaseGuard.run((cashAdvanceReleaseConfirmation) =>
         isEdit
           ? updateDisbursementVoucherApi(existingVoucher.id, { ...payload, cashAdvanceReleaseConfirmation })
           : createDisbursementVoucherApi({ ...payload, cashAdvanceReleaseConfirmation }),
@@ -1532,11 +1546,11 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         submitLockReleaseRef.current = null;
         return undefined;
       }
-      savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "DV", fetchDisbursementVoucherById, activeBranchId);
       toast.success(isEdit ? "Disbursement Voucher updated successfully." : "Disbursement Voucher created successfully.");
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
+      void invalidateUsedBankCheckNumbers(queryClient);
       draft.suspend();
       setPendingSubmitValues(null);
       submitLockReleaseRef.current?.();
@@ -1618,6 +1632,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       void queryClient.invalidateQueries({ queryKey: DisbursementVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: RequestForPaymentQueryKeys.all });
+      void invalidateUsedBankCheckNumbers(queryClient);
       void queryClient.invalidateQueries({
         queryKey: DisbursementVoucherQueryKeys.record(actionRecordId, activeCompanyId, activeBranchId),
       });
@@ -2122,7 +2137,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
               checkStatus: "",
               checkNo:
                 isCheck && selectedBankAccount
-                  ? createCheckNumberFromBank(selectedBankAccount, getUsedCheckNumbersForBank(vouchers, selectedBankAccount.accountCode, issuedCheckNumbers))
+                  ? suggestCheckNo(selectedBankAccount)
                   : "",
               isMultiCheckNumber: false,
               payee,
@@ -2543,7 +2558,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       const paymentType = paymentTypeRecords.find((record) => record.paymentType === paymentMethod);
       const checkNo = fromBankAccount && isCheckPaymentType(paymentMethod, paymentType) && !current.paymentDetails.isMultiCheckNumber
         ? (current.paymentDetails.bankAccountCode === fromBankAccount.accountCode ? current.paymentDetails.checkNo : "") ||
-          createCheckNumberFromBank(fromBankAccount, getUsedCheckNumbersForBank(vouchers, fromBankAccount.accountCode, issuedCheckNumbers))
+          suggestCheckNo(fromBankAccount)
         : current.paymentDetails.checkNo;
       const automaticEntries = createAutomaticEntriesForPayment(mergedEntries, { paymentMethod, bankAccount: fromBankAccount });
       const nextAmount = getDisbursementVoucherCopiedDisburseAmount(mergedEntries);

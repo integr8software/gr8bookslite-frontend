@@ -1,5 +1,6 @@
 "use client";
 
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import {
   AccountsPayableVoucherAccountingColumnIds,
   AccountsPayableVoucherAccountingColumnLabels,
@@ -74,9 +75,7 @@ export function AccountsPayableVoucherAccountingTable({
   const [columnOrder, setColumnOrder] = useState<AccountsPayableVoucherAccountingColumnId[]>([
     ...AccountsPayableVoucherAccountingColumnIds,
   ]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<AccountsPayableVoucherAccountingColumnId[]>([
-    ...AccountsPayableVoucherAccountingDefaultVisibleColumnIds,
-  ]);
+  const [visibleColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<AccountsPayableVoucherAccountingColumnId>("accounts-payable-voucher:accounting", AccountsPayableVoucherAccountingDefaultVisibleColumnIds);
   const [columnLabels, setColumnLabels] = useState<Record<AccountsPayableVoucherAccountingColumnId, string>>({
     ...AccountsPayableVoucherAccountingColumnLabels,
   });
@@ -211,7 +210,7 @@ export function AccountsPayableVoucherAccountingTable({
 
   function resetColumns() {
     setColumnOrder([...AccountsPayableVoucherAccountingColumnIds]);
-    setVisibleColumnIds([...AccountsPayableVoucherAccountingDefaultVisibleColumnIds]);
+    resetVisibleColumnIds();
     setColumnLabels({ ...AccountsPayableVoucherAccountingColumnLabels });
     setColumnWidths({ ...AccountsPayableVoucherAccountingColumnWidths });
   }

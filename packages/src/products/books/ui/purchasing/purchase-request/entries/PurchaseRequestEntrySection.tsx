@@ -1,3 +1,4 @@
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useCallback, useMemo, useState } from "react";
 import {
   createBlankPurchaseRequestAccountingEntry,
@@ -71,10 +72,7 @@ export function PurchaseRequestEntrySection({
   rows,
 }: PurchaseRequestEntrySectionProps) {
   const activeTab = tab;
-  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<PurchasingAccountingColumnId[]>([
-    ...PurchasingAccountingDefaultVisibleColumnIds,
-  ]);
-  const [visibleLineColumnIds, setVisibleLineColumnIds] = useState<string[] | null>(null);
+  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = usePersistedColumnVisibility<PurchasingAccountingColumnId>("purchase-request:accounting", PurchasingAccountingDefaultVisibleColumnIds);
   const [addItemRowId, setAddItemRowId] = useState<string | null>(null);
   const [addServiceRowId, setAddServiceRowId] = useState<string | null>(null);
   const { canCreateService } = useSalesEntryMaintenance();
@@ -109,9 +107,13 @@ export function PurchaseRequestEntrySection({
     [canCreateService, defaultCenterId, defaultCenterName, isReadonly, itemDescriptionOptions, purchaseType, responsibilityCenters, serviceDescriptionOptions, updateEntry],
   );
   const defaultVisibleLineColumnIds = useMemo(() => columns.filter((column) => column.id !== "lotNo").map((column) => column.id), [columns]);
+  const [visibleLineColumnIds, setVisibleLineColumnIds, resetVisibleLineColumnIds] = usePersistedColumnVisibility<string>(
+    `purchase-request:details:${isServices ? "services" : "goods"}`,
+    defaultVisibleLineColumnIds,
+  );
   const visibleColumns = useMemo(
-    () => columns.filter((column) => (visibleLineColumnIds ?? defaultVisibleLineColumnIds).includes(column.id)),
-    [columns, defaultVisibleLineColumnIds, visibleLineColumnIds],
+    () => columns.filter((column) => visibleLineColumnIds.includes(column.id)),
+    [columns, visibleLineColumnIds],
   );
   const totalCost = useMemo(() => rows.reduce((total, row) => total + (Number(row.quantity) || 0) * (Number(row.cost) || 0), 0), [rows]);
   const accountingColumns = useMemo(
@@ -126,12 +128,12 @@ export function PurchaseRequestEntrySection({
     () =>
       columns.map((column) => ({
         id: column.id,
-        isVisible: (visibleLineColumnIds ?? defaultVisibleLineColumnIds).includes(column.id),
+        isVisible: visibleLineColumnIds.includes(column.id),
         label: column.header,
         width: column.width,
         widthMode: column.widthMode,
       })),
-    [columns, defaultVisibleLineColumnIds, visibleLineColumnIds],
+    [columns, visibleLineColumnIds],
   );
 
   if (activeTab === "accounting") {
@@ -265,30 +267,12 @@ export function PurchaseRequestEntrySection({
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}
-        onResetColumns={() => setVisibleLineColumnIds(null)}
+        onResetColumns={resetVisibleLineColumnIds}
         onToggleColumnVisibility={(columnId, isVisible) =>
           setVisibleLineColumnIds((current) => {
-            const currentIds = current ?? defaultVisibleLineColumnIds;
-            const column = columns.find((candidate) => candidate.id === columnId);
-
-            if (!column || (!isVisible && currentIds.length <= 1)) {
-              return current;
-            }
-
-            const nextIds = isVisible
-              ? currentIds.includes(columnId)
-                ? currentIds
-                : [...currentIds, columnId]
-              : currentIds.filter((id) => id !== columnId);
-
-            if (nextIds.length === 0) {
-              return current;
-            }
-
-            const orderedIds = columns.map((candidate) => candidate.id).filter((id) => nextIds.includes(id));
-            return orderedIds.length === defaultVisibleLineColumnIds.length && defaultVisibleLineColumnIds.every((id) => orderedIds.includes(id))
-              ? null
-              : orderedIds;
+            if (isVisible) return [...current, columnId];
+            const nextIds = current.filter((id) => id !== columnId);
+            return nextIds.some((id) => columns.some((column) => column.id === id)) ? nextIds : current;
           })
         }
         onUpdateColumnHeader={() => undefined}

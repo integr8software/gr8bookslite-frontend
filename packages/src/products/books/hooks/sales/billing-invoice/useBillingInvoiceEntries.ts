@@ -1,3 +1,4 @@
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useCallback, useMemo, useState } from "react";
 import {
 	BillingInvoiceAccountingDefaultVisibleColumnIds,
@@ -99,9 +100,7 @@ export function useBillingInvoiceAccountEntries({
 	rows: BillingInvoiceAccountEntry[];
 	onRowsChange: (rows: BillingInvoiceAccountEntry[]) => void;
 }) {
-	const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>([
-		...BillingInvoiceAccountingDefaultVisibleColumnIds,
-	]);
+	const [visibleColumnIds, setVisibleColumnIds] = usePersistedColumnVisibility<string>("billing-invoice:account-entries", BillingInvoiceAccountingDefaultVisibleColumnIds);
 	const updateEntry = useCallback(
 		(rowId: string, updates: Partial<BillingInvoiceAccountEntry>) => {
 			onRowsChange(

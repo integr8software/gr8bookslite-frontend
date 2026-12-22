@@ -1,3 +1,4 @@
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useMemo, useState } from "react";
 import {
   CollectionReceiptAccountingColumnIds,
@@ -40,9 +41,7 @@ export function useCollectionReceiptEntryColumns({
   const [collectionColumnOrder, setCollectionColumnOrder] = useState<CollectionReceiptCollectionColumnId[]>([
     ...CollectionReceiptCollectionColumnIds,
   ]);
-  const [visibleCollectionColumnIds, setVisibleCollectionColumnIds] = useState<CollectionReceiptCollectionColumnId[]>([
-    ...CollectionReceiptCollectionDefaultVisibleColumnIds,
-  ]);
+  const [visibleCollectionColumnIds, setVisibleCollectionColumnIds, resetVisibleCollectionColumnIds] = usePersistedColumnVisibility<CollectionReceiptCollectionColumnId>("collection-receipt:details", CollectionReceiptCollectionDefaultVisibleColumnIds);
   const [collectionColumnLabels, setCollectionColumnLabels] = useState<Record<CollectionReceiptCollectionColumnId, string>>({
     ...CollectionReceiptCollectionColumnLabels,
   });
@@ -55,9 +54,7 @@ export function useCollectionReceiptEntryColumns({
   const [accountingColumnOrder, setAccountingColumnOrder] = useState<CollectionReceiptAccountingColumnId[]>([
     ...CollectionReceiptAccountingColumnIds,
   ]);
-  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<CollectionReceiptAccountingColumnId[]>([
-    ...CollectionReceiptAccountingDefaultVisibleColumnIds,
-  ]);
+  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds, resetVisibleAccountingColumnIds] = usePersistedColumnVisibility<CollectionReceiptAccountingColumnId>("collection-receipt:accounting", CollectionReceiptAccountingDefaultVisibleColumnIds);
   const [accountingColumnLabels, setAccountingColumnLabels] = useState<Record<CollectionReceiptAccountingColumnId, string>>({
     ...CollectionReceiptAccountingColumnLabels,
   });
@@ -148,7 +145,7 @@ export function useCollectionReceiptEntryColumns({
 
   function resetCollectionColumns() {
     setCollectionColumnOrder([...CollectionReceiptCollectionColumnIds]);
-    setVisibleCollectionColumnIds([...CollectionReceiptCollectionDefaultVisibleColumnIds]);
+    resetVisibleCollectionColumnIds();
     setCollectionColumnLabels({ ...CollectionReceiptCollectionColumnLabels });
     setCollectionColumnWidths({ ...CollectionReceiptCollectionColumnWidths });
     setResizedCollectionColumnIds(new Set());
@@ -216,7 +213,7 @@ export function useCollectionReceiptEntryColumns({
 
   function resetAccountingColumns() {
     setAccountingColumnOrder([...CollectionReceiptAccountingColumnIds]);
-    setVisibleAccountingColumnIds([...CollectionReceiptAccountingDefaultVisibleColumnIds]);
+    resetVisibleAccountingColumnIds();
     setAccountingColumnLabels({ ...CollectionReceiptAccountingColumnLabels });
     setAccountingColumnWidths({ ...CollectionReceiptAccountingColumnWidths });
     setResizedAccountingColumnIds(new Set());

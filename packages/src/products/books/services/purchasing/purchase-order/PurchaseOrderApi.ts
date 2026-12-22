@@ -67,8 +67,14 @@ export async function fetchPurchaseOrderApprovalHistory(id: string): Promise<Pur
 }
 
 export async function fetchPurchaseOrders(): Promise<PurchaseOrderRecord[]> {
-  const response = await purchaseOrderControllerFindAllV1({ page: 1, limit: 100 });
-  return response.purchaseOrders.map(mapPurchaseOrderResponse);
+  const firstPage = await purchaseOrderControllerFindAllV1({ page: 1, limit: 100 });
+  // Load the remaining pages too, so older orders stay available to Copy From and reference lookups.
+  const otherPages = await Promise.all(
+    Array.from({ length: Math.max(0, firstPage.pagination.totalPages - 1) }, (_, index) =>
+      purchaseOrderControllerFindAllV1({ page: index + 2, limit: 100 }),
+    ),
+  );
+  return [firstPage, ...otherPages].flatMap((response) => response.purchaseOrders.map(mapPurchaseOrderResponse));
 }
 
 export async function fetchPurchaseOrder(id: string): Promise<PurchaseOrderRecord> {

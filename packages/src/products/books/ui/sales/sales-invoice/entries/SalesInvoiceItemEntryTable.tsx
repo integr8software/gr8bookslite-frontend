@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePersistedColumnVisibility, useStickyFlag } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { createBlankSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceFactories";
 import { recalculateSalesInvoiceLineItem } from "@gr8books/frontend/products/books/data/sales/sales-invoice/SalesInvoiceData";
 import { useItemManagementStore } from "@gr8books/frontend/products/books/hooks/item-management/items/useItemManagement";
@@ -44,19 +45,19 @@ export function SalesInvoiceItemEntryTable({
 }: SalesInvoiceItemEntryTableProps) {
   const sellableItems = useItemManagementStore(selectSellableItems);
   const discountOptions = useDiscountsStore((state) => state.discounts);
-  const [visibleColumnIds, setVisibleColumnIds] = useState(() => new Set(SalesInvoiceDefaultItemColumnIds));
   // Column groups stay hidden while every line is empty for them, and show once a line has a value.
-  const hasDiscount = rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discount) > 0);
-  const hasCwt = rows.some((row) => Number(row.ewtType) > 0 || Number(row.ewtAmount) > 0);
-  const hasDeliveryReceipt = rows.some((row) => Boolean(row.sourceDeliveryReceiptLineId));
-  useEffect(() => {
-    const groups = [
+  const hasDiscount = useStickyFlag(rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discount) > 0));
+  const hasCwt = useStickyFlag(rows.some((row) => Number(row.ewtType) > 0 || Number(row.ewtAmount) > 0));
+  const hasDeliveryReceipt = useStickyFlag(rows.some((row) => Boolean(row.sourceDeliveryReceiptLineId)));
+  const [visibleColumnList, setVisibleColumnIds] = usePersistedColumnVisibility<string>("sales-invoice:details", [
+    ...new Set([
+      ...SalesInvoiceDefaultItemColumnIds,
       ...(hasDiscount ? SalesInvoiceDiscountColumnIds : []),
       ...(hasCwt ? SalesInvoiceCwtColumnIds : []),
       ...(hasDeliveryReceipt ? SalesInvoiceDeliveryReceiptColumnIds : []),
-    ];
-    if (groups.length) setVisibleColumnIds((current) => (groups.every((id) => current.has(id)) ? current : new Set([...current, ...groups])));
-  }, [hasCwt, hasDeliveryReceipt, hasDiscount]);
+    ]),
+  ]);
+  const visibleColumnIds = useMemo(() => new Set(visibleColumnList), [visibleColumnList]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesInvoiceLineItem>) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? recalculateSalesInvoiceLineItem({ ...row, ...updates }) : row)));

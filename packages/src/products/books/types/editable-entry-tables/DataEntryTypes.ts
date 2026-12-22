@@ -99,6 +99,8 @@ export type ModuleDataEntryProps<TRow extends { id: string }> = {
   autoGrow?: boolean;
   maxVisibleRows?: number;
   fitColumnsToContainer?: boolean;
+  /** Columns that keep their given width. Other columns fit their header and data. */
+  manualWidthColumnIds?: readonly string[];
   isDraggable?: boolean;
   isReadonly: boolean;
   isRowReadonly?: (row: TRow) => boolean;
@@ -157,6 +159,8 @@ export type ModuleDataEntryTableProps<TRow extends { id: string }> = {
   autoGrow?: boolean;
   maxVisibleRows?: number;
   fitColumnsToContainer?: boolean;
+  /** Columns that keep their given width. Other columns fit their header and data. */
+  manualWidthColumnIds?: readonly string[];
   isDraggable: boolean;
   isReadonly: boolean;
   hideRowActionMenu?: boolean;

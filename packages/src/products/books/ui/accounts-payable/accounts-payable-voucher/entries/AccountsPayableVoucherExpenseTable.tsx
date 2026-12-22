@@ -1,4 +1,5 @@
 "use client";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { AtcTreatmentSelectionOptions } from "@gr8books/frontend/shared/data/tax/TaxData";
 
 import {
@@ -81,9 +82,10 @@ export function AccountsPayableVoucherExpenseTable({
 }: AccountsPayableVoucherDataEntryPanelProps) {
   const isReadonly = page.isExpenseDetailsReadonly;
   const [columnOrder, setColumnOrder] = useState<AccountsPayableVoucherExpenseColumnId[]>([...AccountsPayableVoucherExpenseColumnIds]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<AccountsPayableVoucherExpenseColumnId[]>([
-    ...(page.mode === "view" ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
-  ]);
+  const [visibleColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<AccountsPayableVoucherExpenseColumnId>(
+    "accounts-payable-voucher:details",
+    page.mode === "view" ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds,
+  );
   const [columnLabels, setColumnLabels] = useState<Record<AccountsPayableVoucherExpenseColumnId, string>>({
     ...AccountsPayableVoucherExpenseColumnLabels,
   });
@@ -211,9 +213,7 @@ export function AccountsPayableVoucherExpenseTable({
 
   function resetColumns() {
     setColumnOrder([...AccountsPayableVoucherExpenseColumnIds]);
-    setVisibleColumnIds([
-      ...(page.mode === "view" ? AccountsPayableVoucherExpenseReadonlyVisibleColumnIds : AccountsPayableVoucherExpenseDefaultVisibleColumnIds),
-    ]);
+    resetVisibleColumnIds();
     setColumnLabels({ ...AccountsPayableVoucherExpenseColumnLabels });
     setColumnWidths({ ...AccountsPayableVoucherExpenseColumnWidths });
   }

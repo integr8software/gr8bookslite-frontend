@@ -2,7 +2,6 @@
 import { getHistoricalReplenishmentAccount } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundOpeningData";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/PaymentVoucherSource";
-import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyCashVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherAssistantPrefillData";
 import { applyCashVoucherAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherAssistantPrefillData";
@@ -1293,7 +1292,6 @@ export function useCashVoucherActionPage() {
         cancelCashVoucherSubmit();
         return undefined;
       }
-      savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "CV", fetchCashVoucherById, activeBranchId, totalDebit);
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });

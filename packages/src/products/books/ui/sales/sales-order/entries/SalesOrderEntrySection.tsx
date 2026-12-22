@@ -1,3 +1,4 @@
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { SalesEntryMaintenanceDrawers } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesEntryMaintenanceDrawers";
 import { useSalesEntryMaintenance } from "@gr8books/frontend/products/books/hooks/sales/useSalesEntryMaintenance";
 import toast from "react-hot-toast";
@@ -71,11 +72,17 @@ export function SalesOrderEntrySection({
 }: SalesOrderEntrySectionProps) {
   const maintenance = useSalesEntryMaintenance();
   const { canCreateDiscount, canCreateItem, setDrawer } = maintenance;
-  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(() => [...DefaultVisibleSalesOrderColumnIds]);
+  const [savedColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<string>(
+    "sales-order:details",
+    DefaultVisibleSalesOrderColumnIds,
+  );
+  // Hiding EWT clears the EWT of this order, so it follows the document instead of the saved column choice.
+  const [showEwt, setShowEwt] = useState(false);
+  const visibleColumnIds = useMemo(() => (showEwt ? [...savedColumnIds, "ewtRate", "ewtAmount"] : savedColumnIds), [savedColumnIds, showEwt]);
   const cwtVisibilityChanged = useRef(false);
   useEffect(() => {
     if (!cwtVisibilityChanged.current && rows.some((row) => Number(row.ewtRate) > 0)) {
-      setVisibleColumnIds((current) => [...new Set([...current, "ewtRate", "ewtAmount"])]);
+      setShowEwt(true);
     }
   }, [rows]);
   const updateEntry = useCallback(
@@ -154,9 +161,7 @@ export function SalesOrderEntrySection({
         cwtVisibilityChanged.current = true;
         onRowsChange(rows.map((row) => recalculateSalesQuotationItem({ ...row, ewtRate: 0, ewtAmount: 0 })));
       }
-      setVisibleColumnIds((current) =>
-        isVisible ? [...new Set([...current, "ewtRate", "ewtAmount"])] : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"),
-      );
+      setShowEwt(isVisible);
       return;
     }
     setVisibleColumnIds((current) =>
@@ -275,7 +280,8 @@ export function SalesOrderEntrySection({
         onResetColumns={() => {
           cwtVisibilityChanged.current = true;
           onRowsChange(rows.map((row) => recalculateSalesQuotationItem({ ...row, ewtRate: 0, ewtAmount: 0 })));
-          setVisibleColumnIds([...DefaultVisibleSalesOrderColumnIds]);
+          setShowEwt(false);
+          resetVisibleColumnIds();
         }}
         onToggleColumnVisibility={toggleColumnVisibility}
         onUpdateColumnHeader={() => undefined}

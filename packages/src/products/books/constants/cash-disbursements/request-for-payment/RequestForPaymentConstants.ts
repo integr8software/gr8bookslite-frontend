@@ -18,6 +18,7 @@ export const RequestForPaymentTransactionPrefix = "RFP";
 export const RequestForPaymentBackendModuleKey = "cash-disbursements:request-for-payment";
 
 export const RequestForPaymentCopyFromSources = [
+  "Purchase Request",
   "Purchase Order",
   "Accounts Payable Voucher",
 ] as const;

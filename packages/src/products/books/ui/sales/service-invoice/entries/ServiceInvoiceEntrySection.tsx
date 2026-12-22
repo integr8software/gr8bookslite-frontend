@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo } from "react";
 import {
   calculateServiceInvoiceTotals,
   createBlankServiceInvoiceLineEntry,
@@ -56,7 +57,8 @@ export function ServiceInvoiceEntrySection({
   onRowsChange,
   values,
 }: ServiceInvoiceEntrySectionProps) {
-  const [visibleDetailColumnIds, setVisibleDetailColumnIds] = useState(() => new Set(InvoiceDefaultDetailColumnIds));
+  const [visibleDetailColumnIdsList, setVisibleDetailColumnIds] = usePersistedColumnVisibility<string>("service-invoice:details", InvoiceDefaultDetailColumnIds);
+  const visibleDetailColumnIds = useMemo(() => new Set(visibleDetailColumnIdsList), [visibleDetailColumnIdsList]);
   const serviceRows = values.lineEntries;
   const accountingRows =
     values.accountingEntries?.length > 0 ? values.accountingEntries : createDefaultServiceInvoiceAccountingEntries(values);
@@ -78,6 +80,7 @@ export function ServiceInvoiceEntrySection({
   if (entryView === "accounting") {
     return (
       <AccountingEntryTable
+        tableKey="service-invoice"
         createBlankRow={createBlankServiceInvoiceAccountingEntry}
         description="Record service invoice accounting distributions."
         error={errors?.accountingEntries}

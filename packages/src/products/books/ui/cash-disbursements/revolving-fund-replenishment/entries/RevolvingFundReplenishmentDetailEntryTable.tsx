@@ -44,6 +44,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<RevolvingFundReplenishmentEntryColumnId>({
     storageKey: RevolvingFundReplenishmentDetailTablePreferencesStorageKey,
     defaultColumnOrder: RevolvingFundReplenishmentEntryColumnOrder,
@@ -143,7 +144,7 @@ export function RevolvingFundReplenishmentDetailEntryTable({
   }
 
   return (
-    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+    <ModuleDataEntry manualWidthColumnIds={manualWidthColumnIds} rowNumberColumnWidth={48} bordered
       sectionNumber={3}
       integratedHeader
       collapsible

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useMemo, useState } from "react";
 import {
   JournalVoucherLineColumnIds,
@@ -53,7 +54,7 @@ type JournalVoucherAccountingEntryTableProps = {
 
 export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddPartyName, onAddResponsibilityCenter, page, sectionNumber = 6 }: JournalVoucherAccountingEntryTableProps) {
   const [columnOrder, setColumnOrder] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineColumnIds]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<JournalVoucherLineColumnId[]>([...JournalVoucherLineDefaultVisibleColumnIds]);
+  const [visibleColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<JournalVoucherLineColumnId>("journal-voucher:accounting", JournalVoucherLineDefaultVisibleColumnIds);
   const [columnLabels, setColumnLabels] = useState<Record<JournalVoucherLineColumnId, string>>({ ...JournalVoucherLineColumnLabels });
   const [columnWidths, setColumnWidths] = useState<Record<JournalVoucherLineColumnId, number>>({ ...JournalVoucherLineColumnWidths });
   const partiesRecords = usePartiesStore((state) => state.records);
@@ -199,7 +200,7 @@ export function JournalVoucherAccountingEntryTable({ canAddPartyName, onAddParty
 
   function resetColumns() {
     setColumnOrder([...JournalVoucherLineColumnIds]);
-    setVisibleColumnIds([...JournalVoucherLineDefaultVisibleColumnIds]);
+    resetVisibleColumnIds();
     setColumnLabels({ ...JournalVoucherLineColumnLabels });
     setColumnWidths({ ...JournalVoucherLineColumnWidths });
   }

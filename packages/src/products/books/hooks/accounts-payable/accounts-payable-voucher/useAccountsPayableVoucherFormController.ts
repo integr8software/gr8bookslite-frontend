@@ -55,6 +55,8 @@ import {
 import { usePaymentTermsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/usePaymentTerms";
 import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
+import { isPurchaseOrderLinkedToRequest } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestCopyFromData";
+import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrder";
 import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
 import { useTransactionAuditTrail } from "@gr8books/frontend/shared/hooks/audit-logs/useTransactionAuditTrail";
 import { useRecordApprovalTimeline } from "@gr8books/frontend/shared/hooks/approval-management/useTransactionApprovalHistory";
@@ -83,6 +85,7 @@ export function useAccountsPayableVoucherFormController() {
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
   const purchaseRequests = usePurchaseRequestStore((state) => state.requests);
+  const purchaseOrders = usePurchaseOrderStore((state) => state.orders);
   const partyStore = usePartiesStore();
   const paymentTermsStore = usePaymentTermsStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
@@ -172,15 +175,24 @@ export function useAccountsPayableVoucherFormController() {
     page.values.expenseLines.forEach((line) => {
       if (line.referenceNo?.trim()) references.add(line.referenceNo.trim());
     });
+    const linkedPurchaseOrder = purchaseOrders.find((order) => order.id === page.values.purchaseOrderId);
+    if (linkedPurchaseOrder) references.add(linkedPurchaseOrder.transNo);
+    // A Purchase Order reference also lists the Purchase Requests it was made from.
+    const referencedNumbers = new Set(Array.from(references, (reference) => reference.replace(/^(?:PR|PO)\s*:/i, "").trim().toLowerCase()));
+    purchaseOrders
+      .filter((order) => referencedNumbers.has(order.transNo.trim().toLowerCase()))
+      .forEach((order) =>
+        purchaseRequests
+          .filter((request) => isPurchaseOrderLinkedToRequest(order, request) && !referencedNumbers.has(request.transNo.trim().toLowerCase()))
+          .forEach((request) => references.add(request.transNo)),
+      );
     const rows = Array.from(references).map((referenceNo) => {
       const normalizedReference = referenceNo
         .replace(/^(?:PR|PO)\s*:/i, "")
         .trim()
         .toLowerCase();
-      const isPurchaseRequest = /^PR/i.test(normalizedReference);
-      const purchaseRequest = isPurchaseRequest
-        ? purchaseRequests.find((record) => record.transNo.trim().toLowerCase() === normalizedReference)
-        : undefined;
+      const purchaseRequest = purchaseRequests.find((record) => record.transNo.trim().toLowerCase() === normalizedReference);
+      const isPurchaseRequest = Boolean(purchaseRequest) || /^PR/i.test(normalizedReference);
       const purchaseRequestId =
         purchaseRequest?.id ||
         (normalizedReference === (page.workflowPurchaseRequestNo || linkedPurchaseRequest?.transNo || "").trim().toLowerCase()
@@ -200,9 +212,9 @@ export function useAccountsPayableVoucherFormController() {
         referenceDate: isPurchaseRequest
           ? purchaseRequest?.prDate ? formatTransactionDisplayDate(purchaseRequest.prDate) : "-"
           : purchaseOrder?.documentDate ? formatTransactionDisplayDate(purchaseOrder.documentDate) : "-",
-        onView: isPurchaseRequest
-          ? purchaseRequestId ? () => router.push(`${PurchaseRequestHref}/view/${purchaseRequestId}`) : undefined
-          : purchaseOrder ? () => router.push(`${PurchaseOrderHref}/view/${purchaseOrder.id}`) : undefined,
+        href: isPurchaseRequest
+          ? purchaseRequestId ? `${PurchaseRequestHref}/view/${purchaseRequestId}` : undefined
+          : purchaseOrder ? `${PurchaseOrderHref}/view/${purchaseOrder.id}` : undefined,
       };
     });
 
@@ -211,7 +223,7 @@ export function useAccountsPayableVoucherFormController() {
         moduleRefNo: linkedDisbursementVoucher.voucherNo,
         sourceModule: "Disbursement Voucher",
         referenceDate: formatTransactionDisplayDate(linkedDisbursementVoucher.voucherDate),
-        onView: () => router.push(getDisbursementVoucherViewLink(linkedDisbursementVoucher.id)),
+        href: getDisbursementVoucherViewLink(linkedDisbursementVoucher.id),
       });
     }
     if (linkedCashVoucher && !rows.some((row) => row.moduleRefNo === linkedCashVoucher.voucherNo)) {
@@ -219,7 +231,7 @@ export function useAccountsPayableVoucherFormController() {
         moduleRefNo: linkedCashVoucher.voucherNo,
         sourceModule: "Cash Voucher",
         referenceDate: formatTransactionDisplayDate(linkedCashVoucher.voucherDate),
-        onView: () => router.push(getCashVoucherViewLink(linkedCashVoucher.id)),
+        href: getCashVoucherViewLink(linkedCashVoucher.id),
       });
     }
     if (linkedRequestForPayment) {
@@ -227,14 +239,15 @@ export function useAccountsPayableVoucherFormController() {
         moduleRefNo: linkedRequestForPayment.transactionNo,
         sourceModule: "Request for Payment",
         referenceDate: formatTransactionDisplayDate(linkedRequestForPayment.documentDate),
-        onView: () => router.push(getRequestForPaymentViewLink(linkedRequestForPayment.id)),
+        href: getRequestForPaymentViewLink(linkedRequestForPayment.id),
       });
     }
     return rows;
-  }, [linkedRequestForPayment, linkedCashVoucher, linkedDisbursementVoucher, page.purchaseOrderCopyRecords, page.values.expenseLines, page.values.referenceNo, page.workflowPurchaseRequestId, page.workflowPurchaseRequestNo, purchaseRequests, router]);
+  }, [linkedRequestForPayment, linkedCashVoucher, linkedDisbursementVoucher, page.purchaseOrderCopyRecords, page.values.expenseLines, page.values.purchaseOrderId, page.values.referenceNo, page.workflowPurchaseRequestId, page.workflowPurchaseRequestNo, purchaseOrders, purchaseRequests]);
 
   useEffect(() => {
-    if (page.mode !== "add") return;
+    // Wait for the list: the empty fallback is a new array on each render and would rerun this effect endlessly.
+    if (page.mode !== "add" || !responsibilityCenterOptionsQuery.data) return;
 
     const selectedCenter = responsibilityCenters.find(
       (center) =>
@@ -249,7 +262,7 @@ export function useAccountsPayableVoucherFormController() {
       page.updateHeaderField("responsibilityCenterId", activeCenter?.id);
       page.updateHeaderField("responsibilityCenter", activeCenter?.name ?? "");
     }
-  }, [page.mode, page.values.responsibilityCenterId, responsibilityCenters]);
+  }, [page.mode, page.values.responsibilityCenterId, responsibilityCenterOptionsQuery.data]);
 
   const workflowSaveConfirmation = useWorkflowSaveConfirmation({
     moduleCode: "APV", amount: Number(page.values.amount) || 0, documentLabel: "accounts payable voucher",

@@ -28,13 +28,22 @@ export function useCreditDebitTypesListPage() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const records = useMemo(() => result.data?.records ?? [], [result.data]);
-  const permissions = result.data?.permissions ?? { canView: false, canCreate: false, canUpdate: false, canExport: false };
+  const permissions = result.data?.permissions ?? { canView: false, canCreate: false, canUpdate: false, canExport: false, canImport: false };
   const filteredRecords = useMemo(() => records.filter((record) => (!memoKind || record.memoKind === memoKind) && (!status || record.status === status) && [record.name, record.memoKind, record.description, record.defaultCoaCode, record.defaultCoaTitle].some(value => value.toLowerCase().includes(query.trim().toLowerCase()))), [records, memoKind, status, query]);
   const saveMutation = useMutation({
     mutationFn: ({ values, id }: { values: CreditDebitTypesFormValues; id?: string }) => saveCreditDebitTypes(values, id),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setDrawer(null); toast.success("Memo type saved successfully."); },
     onError: (error) => toast.error(getApiErrorMessage(error, "Could not save memo type.")),
   });
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  /** Saves one import batch through the normal create request, then reloads the list once. */
+  const importCreditDebitTypes = async (batch: CreditDebitTypesFormValues[]) => {
+    try {
+      for (const values of batch) await saveCreditDebitTypes(values);
+    } finally {
+      await queryClient.invalidateQueries({ queryKey });
+    }
+  };
   const statusMutation = useMutation({
     mutationFn: changeCreditDebitTypesStatus,
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey }); setPendingStatus(null); toast.success("Memo type status updated."); },
@@ -42,6 +51,6 @@ export function useCreditDebitTypesListPage() {
   });
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table owns its state handlers.
   const table = useReactTable({ data: filteredRecords, columns: CreditDebitTypesTableColumns, state: { pagination, sorting, columnVisibility }, onPaginationChange: setPagination, onSortingChange: setSorting, onColumnVisibilityChange: setColumnVisibility, getCoreRowModel: getCoreRowModel(), getPaginationRowModel: getPaginationRowModel(), getSortedRowModel: getSortedRowModel(), getRowId: record => record.id });
-  return { records, filteredRecords, permissions, table, query, setQuery, memoKind, setMemoKind, status, setStatus, drawer, setDrawer, pendingStatus, setPendingStatus, saveMutation, statusMutation, isLoading: result.isLoading || profile.isLoading, isRefreshing: result.isFetching && !result.isLoading, error: result.error, refresh: () => void result.refetch(), lastSyncedAt: result.dataUpdatedAt,
+  return { records, filteredRecords, permissions, table, query, setQuery, memoKind, setMemoKind, status, setStatus, drawer, setDrawer, isImportOpen, setIsImportOpen, importCreditDebitTypes, pendingStatus, setPendingStatus, saveMutation, statusMutation, isLoading: result.isLoading || profile.isLoading, isRefreshing: result.isFetching && !result.isLoading, error: result.error, refresh: () => void result.refetch(), lastSyncedAt: result.dataUpdatedAt,
     statistics: { total: records.length, credit: records.filter(r => r.memoKind === "Credit").length, debit: records.filter(r => r.memoKind === "Debit").length, active: records.filter(r => r.status === "Active").length } };
 }

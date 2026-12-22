@@ -9,6 +9,8 @@ import {
   createProjectMaintenanceFormValues,
   updateProjectMaintenanceFromForm,
 } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceData";
+import { applyProjectTemplateToForm } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectTemplateData";
+import { useProjectTemplatesQuery } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectTemplates";
 import {
   useProjectMaintenanceNextCode,
   useProjectMaintenanceStore,
@@ -33,6 +35,9 @@ export function useProjectMaintenanceFormPage(options: ProjectMaintenanceFormPag
   });
   const mode = options.mode ?? getActionMode(pathname);
   const nextCodeQuery = useProjectMaintenanceNextCode(mode === "add" && (options.isOpen ?? true));
+  const templatesQuery = useProjectTemplatesQuery(mode === "add" && (options.isOpen ?? true));
+  const templates = templatesQuery.data?.templates ?? [];
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const existingProject = options.existingProject ?? projects.find((project) => project.id === params.recordId);
   const isReadonly = mode === "view";
   const initialValues: ProjectMaintenanceFormValues = options.initialValues
@@ -77,6 +82,18 @@ export function useProjectMaintenanceFormPage(options: ProjectMaintenanceFormPag
     const field = event.target.name as keyof ProjectMaintenanceFormValues;
 
     updateField(field, event.target.value);
+  }
+
+  function handleTemplateChange(templateId: string) {
+    setSelectedTemplateId(templateId);
+    const template = templates.find((item) => item.id === templateId);
+
+    if (!template || isReadonly) {
+      return;
+    }
+
+    setValues((current) => applyProjectTemplateToForm(current, template));
+    setErrors({});
   }
 
   function validateBeforeSubmit() {
@@ -184,13 +201,16 @@ export function useProjectMaintenanceFormPage(options: ProjectMaintenanceFormPag
     handleBudgetChange: (value: string) => updateField("projectBudget", value.replace(/,/g, "")),
     handleStatusChange: (status: ProjectMaintenanceFormValues["status"]) => updateField("status", status),
     handleSubmit,
+    handleTemplateChange,
     isStatusDialogOpen,
     isSubmitting,
     isReadonly,
     mode,
     needsRecord: mode === "edit" || mode === "view",
     nextStatus,
+    selectedTemplateId,
     setIsStatusDialogOpen,
+    templates,
     validateBeforeSubmit,
     values,
   };

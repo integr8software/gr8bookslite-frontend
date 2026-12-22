@@ -12,8 +12,9 @@ export function ServicesAccountingSetupTab({
   onAccountChange,
 }: ServicesAccountingSetupTabProps) {
   const selectedAccount = accountOptions.find((account) => account.id === values.accountCoaId);
-  const displayedAccountCode =
-    selectedAccount?.accountNumber ?? (selectedService && selectedService.accountCoaId === values.accountCoaId ? selectedService.accountCode : "");
+  // The saved account may no longer be selectable, e.g. after it is deactivated. Keep showing its title and code.
+  const savedAccount = selectedService?.accountCoaId && selectedService.accountCoaId === values.accountCoaId ? selectedService : undefined;
+  const displayedAccountCode = selectedAccount?.accountNumber ?? savedAccount?.accountCode ?? "";
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -25,6 +26,9 @@ export function ServicesAccountingSetupTab({
           emptyMessage="No active accounts found."
           placeholder="Select Account Title"
           searchPlaceholder="Search account title or code"
+          selectedFallbackOption={
+            savedAccount ? { value: savedAccount.accountCoaId, name: savedAccount.accountTitle, label: savedAccount.accountCode } : null
+          }
           value={values.accountCoaId ?? ""}
           valueField="id"
           onChange={onAccountChange}

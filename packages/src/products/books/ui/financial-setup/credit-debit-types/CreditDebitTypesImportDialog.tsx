@@ -1,0 +1,231 @@
+"use client";
+
+import { AlertCircle, Download } from "lucide-react";
+import {
+  CreditDebitTypesImportAcceptedFileExtensions,
+  CreditDebitTypesImportAcceptedFileLabel,
+  CreditDebitTypesImportPreviewGridLabel,
+  CreditDebitTypesImportTemplateHeaders,
+} from "@gr8books/frontend/products/books/constants/financial-setup/credit-debit-types/CreditDebitTypesConstants";
+import { CreditDebitTypesImportHeaderAliases } from "@gr8books/frontend/products/books/constants/financial-setup/credit-debit-types/CreditDebitTypesImportHeaderAliases";
+import {
+  downloadCreditDebitTypesImportTemplate,
+  isCreditDebitTypesImportGridPasteTarget,
+} from "@gr8books/frontend/products/books/data/financial-setup/credit-debit-types/CreditDebitTypesData";
+import { useCreditDebitTypesImportDialog } from "@gr8books/frontend/products/books/hooks/financial-setup/credit-debit-types/useCreditDebitTypesImportDialog";
+import type { CreditDebitTypesImportDialogProps } from "@gr8books/frontend/products/books/types/financial-setup/credit-debit-types/CreditDebitTypesTypes";
+import { ModuleDataEntryColumnSettingsButton } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnSettings";
+import { CreditDebitTypesImportPreviewTableRow } from "@gr8books/frontend/products/books/ui/financial-setup/credit-debit-types/CreditDebitTypesImportPreviewTableRow";
+import { AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
+import {
+  getModuleImportDataColumnWidth,
+  ModuleImportFixedColumnsWidth,
+  ModuleImportRowNumberColumnWidth,
+  ModuleImportSelectionColumnWidth,
+} from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { useImportHeaderMapping } from "@gr8books/frontend/shared/hooks/module/useImportHeaderMapping";
+import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
+import { ImportHeaderMappingFooter, ImportHeaderMappingPanel, ImportPreviewHeading } from "@gr8books/frontend/shared/ui/modules/imports/ImportHeaderMappingPanel";
+import {
+  ModuleImportEmptyDropzone,
+  ModuleImportFooter,
+  ModuleImportHeaderActions,
+  ModuleImportPaginationBar,
+  ModuleImportProgressPanel,
+  ModuleImportRowNumberHeader,
+  ModuleImportSelectionHeader,
+} from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls";
+import { ModuleImportResizableColumnHeader } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
+
+const Title = "Import Credit & Debit Types";
+
+export function CreditDebitTypesImportDialog(props: CreditDebitTypesImportDialogProps) {
+  const { isOpen, onClose } = props;
+  const importDialog = useCreditDebitTypesImportDialog(props);
+  const headerMapping = useImportHeaderMapping({
+    moduleKey: "credit-debit-type",
+    fields: CreditDebitTypesImportTemplateHeaders,
+    requiredFields: [CreditDebitTypesImportTemplateHeaders[0]],
+    aliases: CreditDebitTypesImportHeaderAliases,
+    isOpen,
+    onBackToMapping: importDialog.resetImportState,
+    onMappedFile: (file, originalName) => importDialog.handleFileUpload(file, originalName),
+  });
+  const isBusy = Boolean(importDialog.progress);
+  const dataColumnsWidth = importDialog.previewFields.reduce((total, field) => total + importDialog.columnWidths[field], 0);
+
+  return (
+    <ModuleImportDialog
+      isOpen={isOpen}
+      isBusy={isBusy}
+      title={Title}
+      titleId="credit-debit-type-import-title"
+      description="Upload, validate, edit, and import credit and debit memo types in queued batches."
+      onClose={onClose}
+      actions={headerMapping.isMapping ? null : (
+        <div className="flex flex-wrap items-center gap-3">
+          <ModuleDataEntryColumnSettingsButton
+            columns={importDialog.previewColumns.options}
+            menuZIndex={150}
+            onMoveColumn={importDialog.previewColumns.move}
+            onResetColumns={importDialog.previewColumns.reset}
+            onToggleColumnVisibility={importDialog.previewColumns.toggle}
+          />
+          <ModuleImportHeaderActions
+            accept={CreditDebitTypesImportAcceptedFileExtensions}
+            disabled={isBusy}
+            isParsing={importDialog.isParsing}
+            onDownloadTemplate={() => void downloadCreditDebitTypesImportTemplate()}
+            onFileSelect={(file) => void headerMapping.openFile(file)}
+          />
+        </div>
+      )}
+      progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
+      footer={headerMapping.isMapping ? <ImportHeaderMappingFooter mapping={headerMapping} onCancel={onClose} importLabel={Title} /> : (
+        <ModuleImportFooter
+          canImportAllRows={importDialog.canImportAllRows}
+          canImportAllValid={importDialog.canImportAllValid}
+          canImportSelectedValid={importDialog.canImportSelectedValid}
+          importLabel={Title}
+          importMode={importDialog.importMode}
+          isBusy={isBusy}
+          isImportMenuOpen={importDialog.isImportMenuOpen}
+          selectedValidRowsCount={importDialog.validSelectedRows.length}
+          totalRowsCount={importDialog.validatedRows.length}
+          validRowsCount={importDialog.validRows.length}
+          onCancel={onClose}
+          onBackToMapping={headerMapping.canGoBack ? headerMapping.backToMapping : undefined}
+          onImport={(mode) => void importDialog.handleImport(mode)}
+          onReset={() => { importDialog.resetImportState(); headerMapping.reset(); }}
+          onSetImportMode={importDialog.setImportSelection}
+          onToggleImportMenu={() => importDialog.setIsImportMenuOpen((open) => !open)}
+        />
+      )}
+    >
+      <ImportHeaderMappingPanel mapping={headerMapping} headerContent={
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-darknavy/65">Map Memo Type, Memo Category, Purpose, Default Account Code, Default Account Title, and Status. Exact, shortened, reordered, and slightly misspelled headers are suggested automatically.</p>
+          <button
+            type="button"
+            onClick={() => void downloadCreditDebitTypesImportTemplate()}
+            className="inline-flex items-center gap-2 rounded border border-darknavy/20 bg-white px-3 py-2 text-xs font-semibold text-darknavy"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Download Template
+          </button>
+        </div>
+      } />
+      <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
+        <div className="flex h-full min-h-0 flex-col gap-3">
+          <ImportPreviewHeading title="Credit & Debit Types" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
+          <p className="text-xs text-darknavy/65">Each memo type needs a Credit or Debit category, a purpose, and an active posting account. Enter the account code or title; either fills the other. Blank Memo Category defaults to Credit, and blank Status defaults to Active.</p>
+          {importDialog.accountOptionsError ? <p className="text-xs text-coralpink">{importDialog.accountOptionsError}</p> : null}
+          {importDialog.importError ? (
+            <div className="flex gap-2 rounded-md border border-coralpink/25 bg-coralpink/8 px-3 py-2 text-sm font-medium text-coralpink">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{importDialog.importError}</span>
+            </div>
+          ) : null}
+          <div
+            tabIndex={0}
+            onDragOver={(event) => { if (!isBusy) event.preventDefault(); }}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (!isBusy) void headerMapping.openFile(event.dataTransfer.files[0]);
+            }}
+            onPaste={(event) => {
+              if (!isCreditDebitTypesImportGridPasteTarget(event.target)) return;
+              const text = event.clipboardData.getData("text");
+              if (text.trim()) {
+                event.preventDefault();
+                headerMapping.setPasteText(text);
+              }
+            }}
+            className="module-import-reference-preview flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-darknavy/15 bg-white shadow-sm outline-none focus:ring-2 focus:ring-skyblue/15"
+            aria-label={CreditDebitTypesImportPreviewGridLabel}
+          >
+            <div className="min-h-36 flex-1 overflow-auto">
+              <table className="module-import-preview-table table-fixed text-left text-sm text-darknavy" style={{ width: `max(100%, ${importDialog.importTableWidth}px)` }}>
+                <colgroup>
+                  <col style={{ width: ModuleImportSelectionColumnWidth }} />
+                  <col style={{ width: ModuleImportRowNumberColumnWidth }} />
+                  {importDialog.previewFields.map((field) => (
+                    <col key={field} style={{ width: getModuleImportDataColumnWidth(importDialog.columnWidths[field], dataColumnsWidth) }} />
+                  ))}
+                </colgroup>
+                <thead className="text-xs uppercase text-darknavy/55">
+                  <tr>
+                    <ModuleImportSelectionHeader
+                      checked={importDialog.selectedRowIds.size > 0}
+                      disabled={importDialog.visibleRows.length === 0 || isBusy}
+                      isOpen={importDialog.isSelectionMenuOpen}
+                      onClearSelection={importDialog.clearRowSelection}
+                      onSelectAll={() => importDialog.selectRows("all")}
+                      onSelectPage={() => importDialog.selectRows("page")}
+                      onToggleOpen={() => importDialog.setIsSelectionMenuOpen((open) => !open)}
+                    />
+                    <ModuleImportRowNumberHeader />
+                    {importDialog.previewColumns.columns.map((column) => (
+                      <ModuleImportResizableColumnHeader
+                        key={column.id}
+                        className={column.id === importDialog.previewFields[0] ? "module-import-first-data-column sticky z-40" : undefined}
+                        left={column.id === importDialog.previewFields[0] ? ModuleImportFixedColumnsWidth : undefined}
+                        width={importDialog.columnWidths[column.id]}
+                        onResize={(width) => importDialog.updateColumnWidth(column.id, width)}
+                      >
+                        {column.label}
+                      </ModuleImportResizableColumnHeader>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-darknavy/8 bg-white">
+                  {importDialog.visibleRows.length > 0 ? (
+                    importDialog.visibleRows.map((row) => (
+                      <CreditDebitTypesImportPreviewTableRow
+                        key={row.id}
+                        accountOptions={importDialog.accountOptions}
+                        fields={importDialog.previewFields}
+                        row={row}
+                        isSelected={importDialog.selectedRowIds.has(row.id)}
+                        onMoveRow={importDialog.movePreviewRow}
+                        onPasteCell={importDialog.pasteIntoPreviewCell}
+                        onToggleSelected={importDialog.toggleRowSelection}
+                        onUpdateCell={importDialog.updatePreviewCell}
+                      />
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={importDialog.previewFields.length + 2} className="module-import-empty-cell px-3 py-10 text-center text-sm font-medium text-darknavy/45">
+                        <ModuleImportEmptyDropzone
+                          accept={CreditDebitTypesImportAcceptedFileExtensions}
+                          acceptedFileLabel={CreditDebitTypesImportAcceptedFileLabel}
+                          disabled={isBusy}
+                          isParsing={importDialog.isParsing}
+                          maxFileSizeLabel={AppMaxFileUploadSizeLabel}
+                          onFileSelect={(file) => void headerMapping.openFile(file)}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <ModuleImportPaginationBar
+              currentPage={importDialog.safePreviewPage}
+              invalidCount={importDialog.invalidRows.length}
+              isBusy={isBusy}
+              selectedCount={isBusy ? 0 : importDialog.selectedRowIds.size}
+              totalRowsCount={importDialog.validatedRows.length}
+              totalPages={importDialog.totalPages}
+              onAddRow={importDialog.addBlankRow}
+              onGoToPage={importDialog.setPreviewPage}
+              onNextPage={() => importDialog.setPreviewPage((page) => Math.min(importDialog.totalPages, page + 1))}
+              onPreviousPage={() => importDialog.setPreviewPage((page) => Math.max(1, page - 1))}
+              onRemoveSelected={importDialog.removeSelectedRows}
+            />
+          </div>
+        </div>
+      </div>
+    </ModuleImportDialog>
+  );
+}

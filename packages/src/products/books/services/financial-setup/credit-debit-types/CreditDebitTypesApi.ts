@@ -37,6 +37,7 @@ export async function fetchCreditDebitTypes(): Promise<CreditDebitTypesListResul
       canCreate: response.permissions?.canCreate ?? false,
       canUpdate: response.permissions?.canUpdate ?? false,
       canExport: response.permissions?.canExport ?? false,
+      canImport: response.permissions?.canImport ?? response.permissions?.canCreate ?? false,
     },
   };
 }

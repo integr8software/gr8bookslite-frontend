@@ -70,6 +70,7 @@ export interface LoginDto {
   password: string;
   companyId?: number;
   rememberMe?: boolean;
+  forceLogin?: boolean;
 }
 
 export interface ExchangeGoogleSessionDto {

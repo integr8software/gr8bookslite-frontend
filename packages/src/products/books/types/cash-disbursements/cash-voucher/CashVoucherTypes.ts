@@ -164,10 +164,6 @@ export type CashVoucherPaymentDetails = {
   bankAccountTitle: string;
   bankBranch: string;
   bankName: string;
-  checkDate: string;
-  checkNo: string;
-  checkStatus?: string;
-  isMultiCheckNumber?: boolean;
   payee?: string;
   paymentReferenceNo: string;
   transferAccountName?: string;

@@ -651,8 +651,6 @@ export function useCashVoucherActionPage() {
           bankAccountTitle: "",
           bankBranch: "",
           bankName: "",
-          checkDate: "",
-          checkNo: "",
           paymentReferenceNo: "",
         },
         preparedBy: existingVoucher.preparedBy || "",

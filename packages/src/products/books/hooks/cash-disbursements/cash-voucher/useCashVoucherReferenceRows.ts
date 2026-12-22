@@ -1,9 +1,16 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { AccountsPayableVoucherHref } from "@gr8books/frontend/products/books/constants/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherConstants";
+import { fetchAccountsPayableVoucher } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherApi";
+import { AccountsPayableVoucherQueryKeys } from "@gr8books/frontend/products/books/services/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherQueryKeys";
 import { getCashAdvanceViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-advance/CashAdvanceConstants";
 import { getPettyCashReplenishmentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentConstants";
 import { parseCashDisbursementReference } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherReferenceData";
-import { createCashVoucherReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherReferenceData";
+import {
+  createCashVoucherReferenceRows,
+  findCashVoucherReferenceApvId,
+  getCashVoucherApvIdsByNumber,
+} from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherReferenceData";
 import { useFundReferenceRow } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundReferenceRow";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
@@ -18,6 +25,7 @@ import { createRequestForPaymentVoucherReferenceRows } from "@gr8books/frontend/
 
 export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const companyId = useAppStore((state) => state.activeCompanyId);
+  const branchUnitId = useAppStore((state) => state.activeBranchId);
   const rows = useMemo(() => createCashVoucherReferenceRows(values), [values]);
   const references = rows.map((row) => parseCashDisbursementReference(row.moduleRefNo, row.sourceModule));
   const replenishmentNumbers = references.flatMap((reference) => reference.replenishmentNumber ? [reference.replenishmentNumber] : []);
@@ -48,6 +56,16 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
     },
     enabled: companyId !== null && replenishmentNumbers.length > 0,
   });
+  const apvIdsByNumber = useMemo(() => getCashVoucherApvIdsByNumber(values.lineEntries), [values.lineEntries]);
+  const apvIds = [...new Set(apvIdsByNumber.values())];
+  const apvQueries = useQueries({
+    queries: apvIds.map((id) => ({
+      queryKey: AccountsPayableVoucherQueryKeys.detail(companyId, branchUnitId, id),
+      queryFn: () => fetchAccountsPayableVoucher(id, { branchUnitId }),
+      enabled: companyId !== null && branchUnitId !== null,
+      retry: false,
+    })),
+  });
   const requestForPayment = useRequestForPaymentVoucherSource({ sourceModule: values.sourceModule, voucherReferenceNo: values.voucherReferenceNo }).data;
 
   const currentVoucherNo = values.voucherNo.trim().toUpperCase();
@@ -75,6 +93,17 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
         ...createRequestForPaymentReferenceRows(paidRequest.formValues?.items ?? []),
         ...createRequestForPaymentVoucherReferenceRows(paidRequest.vouchers).filter((voucher) => voucher.moduleRefNo.trim().toUpperCase() !== currentVoucherNo),
       ];
+    }
+    const apvId = findCashVoucherReferenceApvId(apvIdsByNumber, row.moduleRefNo);
+    if (apvId) {
+      const apvDate = apvQueries[apvIds.indexOf(apvId)]?.data?.documentDate;
+      return {
+        ...row,
+        displayRefNo: reference.displayRefNo,
+        sourceModule: "Accounts Payable Voucher",
+        referenceDate: apvDate ? formatTransactionDisplayDate(apvDate) : undefined,
+        href: `${AccountsPayableVoucherHref}/view/${apvId}`,
+      };
     }
     return {
       ...row,

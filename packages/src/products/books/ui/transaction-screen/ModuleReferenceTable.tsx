@@ -6,11 +6,13 @@ import { TransactionSection } from "@gr8books/frontend/products/books/ui/transac
 export type ModuleReferenceRow = {
   moduleRefNo: string;
   displayRefNo?: string;
+  /** Opens in a new tab, so the current form is not left. */
   href?: string;
   otherRefNo?: string;
   sourceModule?: string;
   amount?: string;
   referenceDate?: string;
+  /** For a source shown on the same page, such as a drawer. Use `href` for another document. */
   onView?: () => void;
   /** Optional discard action shown beside View, e.g. deleting a linked draft document. */
   onDiscard?: () => void;
@@ -105,7 +107,7 @@ export function ModuleReferenceTable({
                     <td className="app-theme-field border p-0 align-middle">
                       <div className="flex h-8 items-center px-3">
                         {viewHref ? (
-                          <Link href={viewHref} className="font-semibold text-skyblue hover:text-darknavy hover:underline">
+                          <Link href={viewHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-skyblue hover:text-darknavy hover:underline">
                             {row.displayRefNo || row.moduleRefNo}
                           </Link>
                         ) : (
@@ -139,7 +141,7 @@ export function ModuleReferenceTable({
                     <td className="app-theme-field border p-0 align-middle">
                       <div className={`flex h-8 items-center px-3 ${isReferenceTypeLayout ? "justify-center" : ""}`}>
                         {viewHref ? (
-                          <Link href={viewHref} className="inline-flex items-center gap-1 font-semibold !text-skyblue hover:!text-darknavy hover:underline">
+                          <Link href={viewHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold !text-skyblue hover:!text-darknavy hover:underline">
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                             View
                           </Link>

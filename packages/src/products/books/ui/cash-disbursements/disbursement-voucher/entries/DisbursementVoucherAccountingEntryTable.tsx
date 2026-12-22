@@ -51,6 +51,7 @@ export function DisbursementVoucherAccountingEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<DisbursementEntryColumnId>({
     storageKey: DisbursementVoucherAccountingTablePreferencesStorageKey,
     defaultColumnOrder: DefaultDisbursementEntryColumnOrder,
@@ -138,7 +139,7 @@ export function DisbursementVoucherAccountingEntryTable({
   );
 
   return (
-    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+    <ModuleDataEntry manualWidthColumnIds={manualWidthColumnIds} rowNumberColumnWidth={48} bordered
       isRowReadonly={isPaymentVoucherSourceLockedEntry}
       sectionNumber={sectionNumber}
       integratedHeader

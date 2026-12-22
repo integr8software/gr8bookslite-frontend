@@ -62,6 +62,8 @@ export type LoginCredentials = {
   email: string;
   password: string;
   rememberMe?: boolean;
+  /** Sign out the account's session on other devices and continue. */
+  forceLogin?: boolean;
 };
 
 export type LoginResult = {

@@ -29,6 +29,8 @@ import type {
   BankDepositBankResponseDto,
   BankDepositControllerAvailableV1Params,
   BankDepositControllerListV1Params,
+  BankDepositControllerTransactionNumberV1Params,
+  BankDepositNumberSuggestionResponseDto,
   BankDepositResponseDto,
   CreateBankDepositDto,
   SalesApprovalHistoryResponseDto,
@@ -296,6 +298,99 @@ export function useBankDepositControllerAvailableV1<TData = Awaited<ReturnType<t
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getBankDepositControllerAvailableV1QueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Preview the next Bank Deposit number and input mode
+ */
+export const bankDepositControllerTransactionNumberV1 = (
+    params: BankDepositControllerTransactionNumberV1Params,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<BankDepositNumberSuggestionResponseDto>(
+      {url: `/api/v1/cash-receipts/bank-deposit/transaction-number`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getBankDepositControllerTransactionNumberV1QueryKey = (params?: BankDepositControllerTransactionNumberV1Params,) => {
+    return [
+    `/api/v1/cash-receipts/bank-deposit/transaction-number`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBankDepositControllerTransactionNumberV1QueryOptions = <TData = Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError = unknown>(params: BankDepositControllerTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBankDepositControllerTransactionNumberV1QueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>> = ({ signal }) => bankDepositControllerTransactionNumberV1(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BankDepositControllerTransactionNumberV1QueryResult = NonNullable<Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>>
+export type BankDepositControllerTransactionNumberV1QueryError = unknown
+
+
+export function useBankDepositControllerTransactionNumberV1<TData = Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError = unknown>(
+ params: BankDepositControllerTransactionNumberV1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>,
+          TError,
+          Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBankDepositControllerTransactionNumberV1<TData = Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError = unknown>(
+ params: BankDepositControllerTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>,
+          TError,
+          Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBankDepositControllerTransactionNumberV1<TData = Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError = unknown>(
+ params: BankDepositControllerTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Preview the next Bank Deposit number and input mode
+ */
+
+export function useBankDepositControllerTransactionNumberV1<TData = Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError = unknown>(
+ params: BankDepositControllerTransactionNumberV1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankDepositControllerTransactionNumberV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBankDepositControllerTransactionNumberV1QueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

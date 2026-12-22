@@ -1,4 +1,5 @@
 "use client";
+import { invalidateUsedBankCheckNumbers } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyReceiptTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-receipts/official-receipt/OfficialReceiptData";
@@ -131,6 +132,7 @@ export function useAcknowledgementReceiptStore<
           setLastSyncedAt(Date.now());
           void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: FundsQueryKeys.all });
+      void invalidateUsedBankCheckNumbers(queryClient);
       void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
           toast.success(`${receiptLabel} marked as ${status}.`);
         })
@@ -405,6 +407,7 @@ export function useAcknowledgementReceiptActionForm<TReceipt = Parameters<typeof
       draft.clearDraft();
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: FundsQueryKeys.all });
+      void invalidateUsedBankCheckNumbers(queryClient);
       void queryClient.invalidateQueries({ queryKey: PcfRfCountSheetQueryKeys.all });
       toast.success(
         nextRecord.status === "For Approval"

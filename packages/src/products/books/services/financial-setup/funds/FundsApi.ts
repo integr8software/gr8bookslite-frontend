@@ -2,15 +2,16 @@ import {
   fundsControllerCreateV1,
   fundsControllerCloseV1,
   fundsControllerFindAllV1,
+  fundsControllerFindDefaultAccountsV1,
   fundsControllerFindOneV1,
   fundsControllerFindOpeningCandidatesV1,
   fundsControllerFindOptionsV1,
   fundsControllerGetBalanceV1,
   fundsControllerGetHistoryV1,
   fundsControllerGetOpeningV1,
-  fundsControllerReassignResponsibilityCenterV1,
   fundsControllerSaveOpeningV1,
   fundsControllerTurnoverV1,
+  fundsControllerUpdateLimitStatusV1,
   fundsControllerUpdateOpeningStatusV1,
   fundsControllerUpdateStatusV1,
   fundsControllerUpdateV1,
@@ -31,7 +32,6 @@ import type {
   FundsResponseDto,
   UpdateFundsStatusDtoStatus,
 } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
-import { ApiClient } from "@gr8books/frontend/shared/services/api/ApiClient";
 
 export type Fund = FundsResponseDto;
 export type FundReference = FundsReferenceResponseDto;
@@ -40,6 +40,7 @@ export type FundOptionsQuery = {
   classification?: FundsControllerFindOptionsV1Classification;
   statuses?: FundsControllerFindOptionsV1StatusesItem[];
   branchUnitId?: number | null;
+  forFunding?: boolean;
 };
 
 export const FundsQueryKeys = {
@@ -55,9 +56,12 @@ export const FundsQueryKeys = {
 
 export type FundDefaultAccount = { accountId: string; accountCode: string; accountTitle: string } | null;
 
-/** Default Fund Account per classification, from Default Accounts (Petty Cash Fund, Revolving Fund). Called by hand: not in the generated client yet. */
 export async function fetchFundDefaultAccounts() {
-  return (await ApiClient.get<Record<"PETTY_CASH" | "REVOLVING_FUND", FundDefaultAccount>>("/financial-setup/funds/default-accounts")).data;
+  return fundsControllerFindDefaultAccountsV1();
+}
+
+export async function recallFundLimitRequest(id: string) {
+  return fundsControllerUpdateLimitStatusV1(id, { action: "RECALL" });
 }
 
 export async function fetchFunds(branchUnitId?: number | null): Promise<FundsListResponseDto> {
@@ -99,9 +103,6 @@ export async function closeFund(id: string, remarks?: string): Promise<Fund> {
   return (await fundsControllerCloseV1(id, remarks ? { remarks } : {})).fund;
 }
 
-export async function reassignFundResponsibilityCenter(id: string, responsibilityCenterId: string, reason: string): Promise<Fund> {
-  return (await fundsControllerReassignResponsibilityCenterV1(id, { responsibilityCenterId, reason })).fund;
-}
 
 export type FundOpening = FundOpeningResponseDto;
 export type FundOpeningContainer = FundOpeningContainerResponseDto;

@@ -36,7 +36,7 @@ import type {
 const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-4";
 // Accounting Setup uses square corners (decision 2026-12-15); the Default Accounts page keeps its own look.
 const wizardCard = "min-w-0 rounded-none border border-black/10 bg-white p-3 sm:p-4";
-const dropdownStyle = { height: "2rem", minHeight: "2rem" };
+const dropdownStyle = { height: "2rem", minHeight: "2rem", borderRadius: 0 };
 
 const roleKey = (role: Pick<AccountDefaultRole, "moduleCode" | "accountRole">) => `${role.moduleCode}:${role.accountRole}`;
 
@@ -58,6 +58,8 @@ type AccountDefaultsFormProps = {
   onDirtyChange?: (dirty: boolean) => void;
   /** Wizard: wraps the save action, for example in the setup's sticky step footer. */
   renderActions?: (actions: ReactNode) => ReactNode;
+  /** Page: renders the screen header with the actions in it, instead of below the form. Actions are null until the accounts load. */
+  renderHeader?: (actions: ReactNode) => ReactNode;
   /** Wizard: how many required roles still have no account, as shown on the step card. */
   onMissingCountChange?: (count: number) => void;
 };
@@ -71,6 +73,7 @@ export function AccountDefaultsForm({
   onSaved,
   onDirtyChange,
   renderActions,
+  renderHeader,
   onMissingCountChange,
 }: AccountDefaultsFormProps) {
   const queryClient = useQueryClient();
@@ -193,8 +196,16 @@ export function AccountDefaultsForm({
     if (created > 0) toast.success(`${created} account${created === 1 ? "" : "s"} set. Save this step to keep them.`);
   }
 
-  if (rolesQuery.isPending) return <div className="p-6">Loading accounts...</div>;
-  if (rolesQuery.error) return <div className="p-6">{getApiErrorMessage(rolesQuery.error, "Could not load the default accounts.")}</div>;
+  if (rolesQuery.isPending || rolesQuery.error) {
+    return (
+      <>
+        {renderHeader?.(null)}
+        <div className="p-6">
+          {rolesQuery.error ? getApiErrorMessage(rolesQuery.error, "Could not load the default accounts.") : "Loading accounts..."}
+        </div>
+      </>
+    );
+  }
 
   const missingRequired = roles.filter((role) => role.required && !valueFor(role));
 
@@ -280,7 +291,8 @@ export function AccountDefaultsForm({
   );
 
   return (
-    <div className="grid gap-3" data-tour="account-defaults-form">
+    <div className="account-defaults-form grid gap-3" data-tour="account-defaults-form">
+      {renderHeader?.(actions)}
       {openSuggestions.length > 0 && !isReadonly && (
         <div className="flex flex-wrap items-center gap-2 border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900">
           <span>
@@ -327,7 +339,6 @@ export function AccountDefaultsForm({
                       className="w-full min-w-0"
                       controlStyle={dropdownStyle}
                       disabled={isReadonly}
-                      readOnly={isReadonly}
                       options={optionsFor(role)}
                       value={value}
                       placeholder={role.postingAccount ? "Select a posting account" : "Select a group account"}
@@ -398,7 +409,9 @@ export function AccountDefaultsForm({
           </div>
         </div>
       ))}
-      {renderActions ? renderActions(actions) : <div className="flex flex-wrap items-center justify-end gap-3">{actions}</div>}
+      {renderActions
+        ? renderActions(actions)
+        : !renderHeader && <div className="flex flex-wrap items-center justify-end gap-3">{actions}</div>}
       {quickAdd.isDialogOpen && (
         <ChartOfAccountsDrawer
           account={null}

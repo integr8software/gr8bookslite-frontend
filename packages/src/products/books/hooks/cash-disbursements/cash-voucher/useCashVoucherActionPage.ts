@@ -2,7 +2,6 @@
 import { getHistoricalReplenishmentAccount } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundOpeningData";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/PaymentVoucherSource";
-import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyCashVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherAssistantPrefillData";
 import { applyCashVoucherAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherAssistantPrefillData";
@@ -512,7 +511,7 @@ export function useCashVoucherActionPage() {
       ),
     [values.lineEntries, values.cashAdvanceReimbursementId],
   );
-  const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== CashVoucherFormModes.View);
+  const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], forFunding: true, branchUnitId: activeBranchId }, mode !== CashVoucherFormModes.View);
   const copyFromRecords = useMemo(
     () => [
       ...buildPaymentVoucherCopyFromRecords({
@@ -609,9 +608,6 @@ export function useCashVoucherActionPage() {
             : existingVoucher.fundId && Number(d.debit || 0) > 0
               ? "Fund"
               : undefined,
-        checkDate: (d.checkDate as string) || "",
-        checkNo: (d.checkNo as string) || "",
-        checkStatus: (d.checkStatus as string) || "",
         status: BalancedEntryStatus,
       };
     });
@@ -654,8 +650,6 @@ export function useCashVoucherActionPage() {
           bankAccountTitle: "",
           bankBranch: "",
           bankName: "",
-          checkDate: "",
-          checkNo: "",
           paymentReferenceNo: "",
         },
         preparedBy: existingVoucher.preparedBy || "",
@@ -1298,7 +1292,6 @@ export function useCashVoucherActionPage() {
         cancelCashVoucherSubmit();
         return undefined;
       }
-      savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "CV", fetchCashVoucherById, activeBranchId, totalDebit);
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
@@ -2129,12 +2122,13 @@ export function useCashVoucherActionPage() {
     }
     const purpose = getFundSourcePurpose(fund);
     const particulars = `${purpose === "ESTABLISHMENT" ? "Establishment" : "Increase"} of ${fund.fundName}`;
+    const amount = fund.remainingFundingAmount ?? 0;
     const entry = createBlankCashVoucherLineEntry({
       copiedFrom: "Fund",
       accountCode: fund.fundAccount.code, accountName: fund.fundAccount.title,
-      credit: 0, debit: 0, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
+      credit: 0, debit: amount, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
       refId: fund.fundCode, remarks: particulars, responsibilityCenter: fund.responsibilityCenter.name, responsibilityCenterId: fund.responsibilityCenter.id, status: BalancedEntryStatus,
-      taxDetails: { ...createTaxDetails(0, "0%"), refId: fund.fundCode }, taxRate: "0%", vatType: "",
+      taxDetails: { ...createTaxDetails(amount, "0%"), amount, grossAmount: amount, refId: fund.fundCode }, taxRate: "0%", vatType: "",
     });
     setValues((current) => ({
       ...current, ...mergeCopiedEntries(current, [entry]),
@@ -2144,7 +2138,7 @@ export function useCashVoucherActionPage() {
       projectName: current.projectName || fund.project?.name || "",
       costCenter: current.projectCode || fund.project?.code || current.costCenter,
     }));
-    toast.success(`Copied ${fund.fundCode}. Enter the amount to pay the custodian.`);
+    toast.success(`${fund.fundName} copied successfully. Remaining authorized amount: ${formatAmount(amount)}.`);
   }
 
   function copyFromCashAdvanceReimbursement(selected: CashAdvanceSettlementCandidate[]) {

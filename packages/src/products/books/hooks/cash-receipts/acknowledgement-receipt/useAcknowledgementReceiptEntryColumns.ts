@@ -1,3 +1,4 @@
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useMemo, useState } from "react";
 import {
   AcknowledgementReceiptAccountingColumnIds,
@@ -40,9 +41,7 @@ export function useAcknowledgementReceiptEntryColumns({
   const [collectionColumnOrder, setCollectionColumnOrder] = useState<AcknowledgementReceiptCollectionColumnId[]>([
     ...AcknowledgementReceiptCollectionColumnIds,
   ]);
-  const [visibleCollectionColumnIds, setVisibleCollectionColumnIds] = useState<AcknowledgementReceiptCollectionColumnId[]>([
-    ...AcknowledgementReceiptCollectionDefaultVisibleColumnIds,
-  ]);
+  const [visibleCollectionColumnIds, setVisibleCollectionColumnIds, resetVisibleCollectionColumnIds] = usePersistedColumnVisibility<AcknowledgementReceiptCollectionColumnId>("acknowledgement-receipt:details", AcknowledgementReceiptCollectionDefaultVisibleColumnIds);
   const [collectionColumnLabels, setCollectionColumnLabels] = useState<Record<AcknowledgementReceiptCollectionColumnId, string>>({
     ...AcknowledgementReceiptCollectionColumnLabels,
   });
@@ -52,9 +51,7 @@ export function useAcknowledgementReceiptEntryColumns({
   const [accountingColumnOrder, setAccountingColumnOrder] = useState<AcknowledgementReceiptAccountingColumnId[]>([
     ...AcknowledgementReceiptAccountingColumnIds,
   ]);
-  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<AcknowledgementReceiptAccountingColumnId[]>([
-    ...AcknowledgementReceiptAccountingDefaultVisibleColumnIds,
-  ]);
+  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds, resetVisibleAccountingColumnIds] = usePersistedColumnVisibility<AcknowledgementReceiptAccountingColumnId>("acknowledgement-receipt:accounting", AcknowledgementReceiptAccountingDefaultVisibleColumnIds);
   const [accountingColumnLabels, setAccountingColumnLabels] = useState<Record<AcknowledgementReceiptAccountingColumnId, string>>({
     ...AcknowledgementReceiptAccountingColumnLabels,
   });
@@ -141,7 +138,7 @@ export function useAcknowledgementReceiptEntryColumns({
 
   function resetCollectionColumns() {
     setCollectionColumnOrder([...AcknowledgementReceiptCollectionColumnIds]);
-    setVisibleCollectionColumnIds([...AcknowledgementReceiptCollectionDefaultVisibleColumnIds]);
+    resetVisibleCollectionColumnIds();
     setCollectionColumnLabels({ ...AcknowledgementReceiptCollectionColumnLabels });
     setCollectionColumnWidths({ ...AcknowledgementReceiptCollectionColumnWidths });
   }
@@ -207,7 +204,7 @@ export function useAcknowledgementReceiptEntryColumns({
 
   function resetAccountingColumns() {
     setAccountingColumnOrder([...AcknowledgementReceiptAccountingColumnIds]);
-    setVisibleAccountingColumnIds([...AcknowledgementReceiptAccountingDefaultVisibleColumnIds]);
+    resetVisibleAccountingColumnIds();
     setAccountingColumnLabels({ ...AcknowledgementReceiptAccountingColumnLabels });
     setAccountingColumnWidths({ ...AcknowledgementReceiptAccountingColumnWidths });
   }

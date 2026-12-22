@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnalyzeProjectImportDto,
+  AnalyzeProjectImportResponseDto,
   CreateProjectMaintenanceDto,
   ProjectMaintenanceContainerResponseDto,
   ProjectMaintenanceControllerFindAllV1Params,
@@ -400,6 +402,69 @@ export function useProjectMaintenanceControllerGetNextCodeV1<TData = Awaited<Ret
 
 
 /**
+ * @summary Suggest project import column mappings for review without saving rows
+ */
+export const projectMaintenanceControllerAnalyzeImportV1 = (
+    analyzeProjectImportDto: AnalyzeProjectImportDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AnalyzeProjectImportResponseDto>(
+      {url: `/api/v1/financial-setup/project-maintenance/import/analyze`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: analyzeProjectImportDto, signal
+    },
+      options);
+    }
+
+
+
+export const getProjectMaintenanceControllerAnalyzeImportV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof projectMaintenanceControllerAnalyzeImportV1>>, TError,{data: AnalyzeProjectImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof projectMaintenanceControllerAnalyzeImportV1>>, TError,{data: AnalyzeProjectImportDto}, TContext> => {
+
+const mutationKey = ['projectMaintenanceControllerAnalyzeImportV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof projectMaintenanceControllerAnalyzeImportV1>>, {data: AnalyzeProjectImportDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  projectMaintenanceControllerAnalyzeImportV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProjectMaintenanceControllerAnalyzeImportV1MutationResult = NonNullable<Awaited<ReturnType<typeof projectMaintenanceControllerAnalyzeImportV1>>>
+    export type ProjectMaintenanceControllerAnalyzeImportV1MutationBody = AnalyzeProjectImportDto
+    export type ProjectMaintenanceControllerAnalyzeImportV1MutationError = unknown
+
+    /**
+ * @summary Suggest project import column mappings for review without saving rows
+ */
+export const useProjectMaintenanceControllerAnalyzeImportV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof projectMaintenanceControllerAnalyzeImportV1>>, TError,{data: AnalyzeProjectImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof projectMaintenanceControllerAnalyzeImportV1>>,
+        TError,
+        {data: AnalyzeProjectImportDto},
+        TContext
+      > => {
+      return useMutation(getProjectMaintenanceControllerAnalyzeImportV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get project details by ID
  */
 export const projectMaintenanceControllerFindOneV1 = (

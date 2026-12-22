@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useMemo, type ReactNode } from "react";
 import {
 	createInventoryCountLine,
 	recalculateInventoryCountLine,
@@ -70,9 +71,8 @@ export function InventoryCountItemsTable({
 	onRowsChange: (rows: InventoryCountLine[]) => void;
 	rows: InventoryCountLine[];
 }) {
-	const [visibleColumnIds, setVisibleColumnIds] = useState<Set<string>>(
-		() => new Set(DefaultVisibleInventoryCountColumns),
-	);
+	const [visibleColumnIdsList, setVisibleColumnIds] = usePersistedColumnVisibility<string>("inventory-count:details", DefaultVisibleInventoryCountColumns);
+	const visibleColumnIds = useMemo(() => new Set(visibleColumnIdsList), [visibleColumnIdsList]);
 	const totalVariance = rows.reduce(
 		(total, row) => total + (Number.parseFloat(row.variance) || 0),
 		0,

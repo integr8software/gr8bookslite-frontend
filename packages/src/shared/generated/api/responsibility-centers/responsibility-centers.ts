@@ -26,6 +26,8 @@ import type {
 
 import type {
   CreateResponsibilityCenterDto,
+  RecordResponsibilityCenterUploadDto,
+  RecordResponsibilityCenterUploadResponseDto,
   ResponsibilityCenterClassificationsResponseDto,
   ResponsibilityCenterCodeSuggestionResponseDto,
   ResponsibilityCenterContainerResponseDto,
@@ -33,6 +35,7 @@ import type {
   ResponsibilityCenterOptionsResponseDto,
   ResponsibilityCenterTreeResponseDto,
   ResponsibilityCenterTypesResponseDto,
+  ResponsibilityCenterUploadHistoryResponseDto,
   ResponsibilityCentersControllerFindAllV1Params,
   ResponsibilityCentersControllerFindOptionsByTypeV1Params,
   ResponsibilityCentersControllerFindOptionsV1Params,
@@ -787,6 +790,161 @@ export function useResponsibilityCentersControllerSuggestCodeV1<TData = Awaited<
 
 
 /**
+ * @summary Get responsibility center upload history and audit trail
+ */
+export const responsibilityCentersControllerUploadHistoryV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<ResponsibilityCenterUploadHistoryResponseDto>(
+      {url: `/api/v1/financial-setup/responsibility-centers/upload-history`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getResponsibilityCentersControllerUploadHistoryV1QueryKey = () => {
+    return [
+    `/api/v1/financial-setup/responsibility-centers/upload-history`
+    ] as const;
+    }
+
+
+export const getResponsibilityCentersControllerUploadHistoryV1QueryOptions = <TData = Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getResponsibilityCentersControllerUploadHistoryV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>> = ({ signal }) => responsibilityCentersControllerUploadHistoryV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ResponsibilityCentersControllerUploadHistoryV1QueryResult = NonNullable<Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>>
+export type ResponsibilityCentersControllerUploadHistoryV1QueryError = unknown
+
+
+export function useResponsibilityCentersControllerUploadHistoryV1<TData = Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useResponsibilityCentersControllerUploadHistoryV1<TData = Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>,
+          TError,
+          Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useResponsibilityCentersControllerUploadHistoryV1<TData = Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get responsibility center upload history and audit trail
+ */
+
+export function useResponsibilityCentersControllerUploadHistoryV1<TData = Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof responsibilityCentersControllerUploadHistoryV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getResponsibilityCentersControllerUploadHistoryV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Record a responsibility center upload result
+ */
+export const responsibilityCentersControllerRecordUploadV1 = (
+    recordResponsibilityCenterUploadDto: RecordResponsibilityCenterUploadDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<RecordResponsibilityCenterUploadResponseDto>(
+      {url: `/api/v1/financial-setup/responsibility-centers/upload-history`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: recordResponsibilityCenterUploadDto, signal
+    },
+      options);
+    }
+
+
+
+export const getResponsibilityCentersControllerRecordUploadV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof responsibilityCentersControllerRecordUploadV1>>, TError,{data: RecordResponsibilityCenterUploadDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof responsibilityCentersControllerRecordUploadV1>>, TError,{data: RecordResponsibilityCenterUploadDto}, TContext> => {
+
+const mutationKey = ['responsibilityCentersControllerRecordUploadV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof responsibilityCentersControllerRecordUploadV1>>, {data: RecordResponsibilityCenterUploadDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  responsibilityCentersControllerRecordUploadV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResponsibilityCentersControllerRecordUploadV1MutationResult = NonNullable<Awaited<ReturnType<typeof responsibilityCentersControllerRecordUploadV1>>>
+    export type ResponsibilityCentersControllerRecordUploadV1MutationBody = RecordResponsibilityCenterUploadDto
+    export type ResponsibilityCentersControllerRecordUploadV1MutationError = unknown
+
+    /**
+ * @summary Record a responsibility center upload result
+ */
+export const useResponsibilityCentersControllerRecordUploadV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof responsibilityCentersControllerRecordUploadV1>>, TError,{data: RecordResponsibilityCenterUploadDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof responsibilityCentersControllerRecordUploadV1>>,
+        TError,
+        {data: RecordResponsibilityCenterUploadDto},
+        TContext
+      > => {
+      return useMutation(getResponsibilityCentersControllerRecordUploadV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get responsibility center details by ID
  */
 export const responsibilityCentersControllerFindOneV1 = (

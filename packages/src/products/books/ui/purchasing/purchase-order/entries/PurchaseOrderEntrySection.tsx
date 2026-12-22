@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo } from "react";
 import {
   createBlankPurchaseOrderAccountingEntry,
   createBlankPurchaseOrderItem,
@@ -80,19 +81,18 @@ export function PurchaseOrderEntrySection({
   serviceDescriptionOptions,
 }: PurchaseOrderEntrySectionProps) {
   const activeTab = tab;
-  const [lineColumnIdsByPurchaseType, setLineColumnIdsByPurchaseType] = useState<Record<string, string[]>>({});
   const purchaseTypeKey = purchaseType.toLowerCase();
   const sourceHiddenColumnId = copyFromSource === "Purchase Request" ? "canvassNo" : copyFromSource === "Canvass" ? "linePrNo" : "";
   const defaultVisibleColumnIds = getPurchaseOrderDefaultVisibleColumnIds(purchaseType);
   if (copyFromSource === "Purchase Request") defaultVisibleColumnIds.push("barcode", "responsibilityCenter");
   // Lines prefilled with a Responsibility Center (e.g. by the AI assistant) show that column too.
   else if (rows.some((row) => row.responsibilityCenter.trim())) defaultVisibleColumnIds.push("responsibilityCenter");
-  const visibleLineColumnIds = (lineColumnIdsByPurchaseType[purchaseTypeKey] ?? defaultVisibleColumnIds).filter(
-    (columnId) => columnId !== sourceHiddenColumnId,
+  const [lineColumnIds, setLineColumnIds, resetLineColumnIds] = usePersistedColumnVisibility<string>(
+    `purchase-order:details:${purchaseTypeKey}`,
+    defaultVisibleColumnIds,
   );
-  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<PurchasingAccountingColumnId[]>([
-    ...PurchasingAccountingDefaultVisibleColumnIds,
-  ]);
+  const visibleLineColumnIds = lineColumnIds.filter((columnId) => columnId !== sourceHiddenColumnId);
+  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = usePersistedColumnVisibility<PurchasingAccountingColumnId>("purchase-order:accounting", PurchasingAccountingDefaultVisibleColumnIds);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<PurchaseOrderItem>) => {
       onRowsChange(
@@ -358,23 +358,9 @@ export function PurchaseOrderEntrySection({
         onInsertRow={insertRow}
         onMoveRow={moveRow}
         onRemoveRow={removeRow}
-        onResetColumns={() =>
-          setLineColumnIdsByPurchaseType((current) => {
-            const next = { ...current };
-            delete next[purchaseTypeKey];
-            return next;
-          })
-        }
+        onResetColumns={resetLineColumnIds}
         onToggleColumnVisibility={(columnId, isVisible) =>
-          setLineColumnIdsByPurchaseType((current) => ({
-            ...current,
-            [purchaseTypeKey]: toggleLineColumnVisibility(
-              current[purchaseTypeKey] ?? visibleLineColumnIds,
-              allColumns,
-              columnId,
-              isVisible,
-            ),
-          }))
+          setLineColumnIds((current) => (isVisible ? [...current, columnId] : current.filter((id) => id !== columnId)))
         }
         onUpdateColumnHeader={() => undefined}
         onUpdateColumnWidth={() => undefined}
@@ -399,18 +385,6 @@ export function PurchaseOrderTotalsSummary({ currency, rows }: { currency: strin
       totalValue={`${currency} ${formatPurchaseOrderAmount(totals.netAmount)}`}
     />
   );
-}
-
-function toggleLineColumnVisibility(
-  current: string[],
-  columns: ModuleDataEntryColumn<PurchaseOrderItem>[],
-  columnId: string,
-  isVisible: boolean,
-) {
-  const visibleIds = new Set(current);
-  if (isVisible) visibleIds.add(columnId);
-  else visibleIds.delete(columnId);
-  return columns.map((column) => column.id).filter((id) => visibleIds.has(id));
 }
 
 function createAccountingColumnOptions(

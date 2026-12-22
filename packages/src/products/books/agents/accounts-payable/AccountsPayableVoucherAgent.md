@@ -122,3 +122,9 @@ packages/src/products/books/services/accounts-payable/accounts-payable-voucher/
 ```
 
 Keep backend posting and approval rules authoritative. Frontend validation should remain a user-experience guard for balanced accounting entries and required header fields.
+
+## Purchase Request in Copy From (2026-12-21)
+
+- Copy From lists Purchase Requests and Purchase Orders. Billing still follows PR -> PO -> APV: picking a Purchase Request copies its approved Purchase Orders that have a balance.
+- A Purchase Request that cannot be billed yet stays listed as disabled with the reason: not approved, no Purchase Order, Purchase Order not approved, fully billed, or different party.
+- Reference Information shows both the Purchase Order (from `purchaseOrderId` or the reference numbers) and the Purchase Requests it was made from.

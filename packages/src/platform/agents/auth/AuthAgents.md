@@ -328,3 +328,9 @@ This layer contains reusable and screen-level auth components.
   5. Connect the route page
 
 - Keep this file updated when auth structure or behavior changes significantly
+
+## Single active session
+
+- The backend keeps one active session per user (`users.active_session_id`, JWT `sid`). A new login replaces it, and the old device gets `401 SESSION_REPLACED` on its next request.
+- Password login while another device holds a live session returns `409` with the message "This account is already logged in to other device." `LoginForm` then shows the notice. "Logout other devices…" retries the same login with `forceLogin: true`. "Logout this session…" returns to the login form.
+- Google sign-in and email verification take over the session without asking (they use redirect or OTP flows and never show the notice).

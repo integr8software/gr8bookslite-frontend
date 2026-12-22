@@ -307,19 +307,23 @@ export async function fetchAccountsPayableVoucherCopyFromCandidates(query: {
   search?: string;
   target: "cash-voucher" | "disbursement-voucher";
 }) {
-  const response = await accountsPayableVoucherControllerFindCopyFromCandidatesV1(
-    cleanQueryParams({
-      branchUnitId: query.branchUnitId,
-      limit: query.limit ?? 100,
-      page: query.page ?? 1,
-      partyCode: query.partyCode,
-      partyName: query.partyName,
-      search: query.search,
-      target: query.target,
-    }) as AccountsPayableVoucherControllerFindCopyFromCandidatesV1Params,
-  );
-
-  return response.records;
+  const records: AccountsPayableVoucherCopyFromCandidate[] = [];
+  // Without a requested page, load every page so older vouchers stay selectable.
+  for (let page = query.page ?? 1; ; page += 1) {
+    const response = await accountsPayableVoucherControllerFindCopyFromCandidatesV1(
+      cleanQueryParams({
+        branchUnitId: query.branchUnitId,
+        limit: query.limit ?? 100,
+        page,
+        partyCode: query.partyCode,
+        partyName: query.partyName,
+        search: query.search,
+        target: query.target,
+      }) as AccountsPayableVoucherControllerFindCopyFromCandidatesV1Params,
+    );
+    records.push(...response.records);
+    if (query.page || page >= response.pagination.totalPages) return records;
+  }
 }
 
 async function fetchAccountsPayableVoucherSharedPartyOptions() {

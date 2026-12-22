@@ -16,15 +16,17 @@ type ApplyField = 'itemType' | 'categoryId' | 'unitOfMeasurementId' | 'taxTreatm
 export function ItemsQuickEntryPage() {
   const page = useItemsQuickEntryPage();
   const uploadInputRef = useRef<HTMLInputElement>(null);
-  const [applyField, setApplyField] = useState<ApplyField>('itemType');
+  const [applyField, setApplyField] = useState<ApplyField | ''>('');
   const [applyValue, setApplyValue] = useState('');
-  const applyOptions = applyField === 'itemType'
-    ? ItemTypeOptions.map((value) => ({ value, label: value }))
-    : applyField === 'categoryId'
-      ? page.categoryOptions.map((category) => ({ value: category.id, label: category.name }))
-      : applyField === 'unitOfMeasurementId'
-        ? page.uomOptions.map((unit) => ({ value: unit.value, label: unit.name }))
-        : page.taxOptions.map((tax) => ({ value: tax.value, label: tax.label }));
+  const applyOptions = !applyField
+    ? []
+    : applyField === 'itemType'
+      ? ItemTypeOptions.map((value) => ({ value, label: value }))
+      : applyField === 'categoryId'
+        ? page.categoryOptions.map((category) => ({ value: category.id, label: category.name }))
+        : applyField === 'unitOfMeasurementId'
+          ? page.uomOptions.map((unit) => ({ value: unit.value, label: unit.name }))
+          : page.taxOptions.map((tax) => ({ value: tax.value, label: tax.label }));
 
   return (
     <section className="grid gap-3">
@@ -70,6 +72,7 @@ export function ItemsQuickEntryPage() {
               { name: 'Unit of Measure', value: 'unitOfMeasurementId' },
               { name: 'VAT Type', value: 'taxTreatment' },
             ]}
+            placeholder="Choose field"
             value={applyField}
             onChange={(value) => { setApplyField(String(value) as ApplyField); setApplyValue(''); }}
           />
@@ -78,13 +81,14 @@ export function ItemsQuickEntryPage() {
             key={applyField}
             aria-labelledby="quick-entry-apply-value-label"
             className="w-48 [&_.app-advanced-dropdown-control]:!h-9 [&_.app-advanced-dropdown-control]:!min-h-9 [&_.app-advanced-dropdown-control]:!rounded-md [&_.app-advanced-dropdown-control]:!border-skyblue/20 [&_.app-advanced-dropdown-control]:!px-2.5"
+            disabled={!applyField}
             isClearable={false}
             options={applyOptions.map((option) => ({ name: option.label, value: option.value }))}
             placeholder="Select value"
             value={applyValue}
             onChange={(value) => setApplyValue(String(value))}
           />
-          <ModuleDataEntryToolbarButton icon={Check} label="Apply" disabled={!applyValue} onClick={() => page.applyToAll(applyField, applyValue)} />
+          <ModuleDataEntryToolbarButton icon={Check} label="Apply" disabled={!applyField || !applyValue} onClick={() => { if (applyField) page.applyToAll(applyField, applyValue); }} />
         </div>}
       />
     </section>

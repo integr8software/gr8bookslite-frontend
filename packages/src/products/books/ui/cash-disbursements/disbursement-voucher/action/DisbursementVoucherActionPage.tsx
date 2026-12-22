@@ -275,19 +275,25 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     voucherAction.values.sourceModule === "ACCOUNTS_PAYABLE_VOUCHER",
   );
   const addLinkedReference = (row: ModuleReferenceRow) => {
-    const exists = referenceRows.some(
+    const existing = referenceRows.find(
       (current) =>
         current.sourceModule === row.sourceModule &&
         current.moduleRefNo.trim().toLowerCase() === row.moduleRefNo.trim().toLowerCase(),
     );
-    if (!exists) referenceRows.push(row);
+    if (!existing) {
+      referenceRows.push(row);
+      return;
+    }
+    // The row built from the reference text has no link; give it the resolved document's link and date.
+    if (!existing.onView) existing.href ??= row.href;
+    if (!existing.referenceDate || existing.referenceDate === "-") existing.referenceDate = row.referenceDate;
   };
   if (linkedApv) {
     addLinkedReference({
       moduleRefNo: linkedApv.transactionNo,
       sourceModule: "Accounts Payable Voucher",
       referenceDate: formatTransactionDisplayDate(linkedApv.documentDate),
-      onView: () => router.push(`${AccountsPayableVoucherHref}/view/${linkedApv.id}`),
+      href: `${AccountsPayableVoucherHref}/view/${linkedApv.id}`,
     });
   }
   if (linkedPurchaseOrder) {
@@ -295,7 +301,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       moduleRefNo: linkedPurchaseOrder.transNo,
       sourceModule: "Purchase Order",
       referenceDate: formatTransactionDisplayDate(linkedPurchaseOrder.documentDate),
-      onView: () => router.push(`${PurchaseOrderHref}/view/${linkedPurchaseOrder.id}`),
+      href: `${PurchaseOrderHref}/view/${linkedPurchaseOrder.id}`,
     });
   }
   if (linkedPurchaseRequest) {
@@ -303,7 +309,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       moduleRefNo: linkedPurchaseRequest.transNo,
       sourceModule: "Purchase Request",
       referenceDate: formatTransactionDisplayDate(linkedPurchaseRequest.prDate),
-      onView: () => router.push(`${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`),
+      href: `${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`,
     });
   }
   // A fund establishment/increase links by fundId only (no reference text): add its row with the

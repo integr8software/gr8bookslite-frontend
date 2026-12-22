@@ -17,6 +17,7 @@
 - A copied amount must be above zero and no more than the source line amount.
 - **Expected Behavior (fixed 25 November 2026).** Copying an APV consumes it: the request's amount per APV cannot exceed what Cash/Disbursement Vouchers, other Requests for Payment (not Cancelled or Disapproved) and Petty Cash Vouchers left. The APV's own Copy From balance for CV/DV counts these requests too.
 - A source line can be copied once per request.
+- **Current Implementation (2026-12-21).** Copy From also lists Purchase Requests. Picking one copies its approved Purchase Orders, and the saved lines keep the Purchase Order entry as their source. A request with no copyable Purchase Order stays listed as disabled with the reason. See `PurchaseRequestCopyFromData.ts`.
 
 ## Payment Method and payment (confirmed by the user, 25 November 2026)
 

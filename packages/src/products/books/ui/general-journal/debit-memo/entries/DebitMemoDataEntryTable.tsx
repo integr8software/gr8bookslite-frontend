@@ -1,5 +1,6 @@
 "use client";
 
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useMemo, useState } from "react";
 import {
   DebitMemoAccountingColumnIds,
@@ -85,9 +86,7 @@ export function DebitMemoDataEntryTable({ page }: DebitMemoDataEntryTableProps) 
   const [columnOrder, setColumnOrder] = useState<DebitMemoAccountingColumnId[]>([
     ...DebitMemoAccountingColumnIds,
   ]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<DebitMemoAccountingColumnId[]>([
-    ...DebitMemoAccountingDefaultVisibleColumnIds,
-  ]);
+  const [visibleColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<DebitMemoAccountingColumnId>("debit-memo:accounting", DebitMemoAccountingDefaultVisibleColumnIds);
   const [columnLabels, setColumnLabels] = useState<
     Record<DebitMemoAccountingColumnId, string>
   >({ ...DebitMemoAccountingColumnLabels });
@@ -356,7 +355,7 @@ export function DebitMemoDataEntryTable({ page }: DebitMemoDataEntryTableProps) 
 
   function resetColumns() {
     setColumnOrder([...DebitMemoAccountingColumnIds]);
-    setVisibleColumnIds([...DebitMemoAccountingDefaultVisibleColumnIds]);
+    resetVisibleColumnIds();
     setColumnLabels({ ...DebitMemoAccountingColumnLabels });
     setColumnWidths({ ...DebitMemoAccountingColumnWidths });
   }

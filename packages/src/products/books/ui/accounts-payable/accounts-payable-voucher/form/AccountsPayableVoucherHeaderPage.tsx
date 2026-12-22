@@ -67,7 +67,9 @@ export function AccountsPayableVoucherHeaderPage({ onPreview, page }: AccountsPa
                     records={page.purchaseOrderCopyRecords}
                     restrictToSameParty
                     selectionMode="multiple"
-                    sources={["Purchase Order"]}
+                    isLoading={page.isCopyFromLoading}
+                    sources={["Purchase Request", "Purchase Order"]}
+                    onOpen={page.refreshCopyFromRecords}
                     onApply={page.copyFromPurchaseOrder}
                   />
                   {page.mode === "edit" ? (

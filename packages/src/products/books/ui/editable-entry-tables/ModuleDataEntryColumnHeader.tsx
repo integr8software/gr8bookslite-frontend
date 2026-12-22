@@ -1,5 +1,6 @@
 "use client";
 
+import { measureColumnFitWidth } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryColumnFit";
 import { GripVertical } from "lucide-react";
 import { type ModuleDataEntryDisplayColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/utils";
 import { clampColumnWidth } from "@gr8books/frontend/shared/utils/entry-table-state.util";
@@ -49,37 +50,14 @@ export function ModuleDataEntryColumnHeader<TRow>({
             event.preventDefault();
             event.stopPropagation();
             const header = event.currentTarget.closest("th");
-            const table = header?.closest("table");
-            const context = document.createElement("canvas").getContext("2d");
+            const width = header ? measureColumnFitWidth(header, column.header) : undefined;
 
-            if (!header || !table || !context) {
+            if (width === undefined) {
               onFitColumnWidth?.(column.id);
               return;
             }
 
-            context.font = getComputedStyle(header).font;
-            let width = context.measureText(column.header).width + 36;
-
-            for (const body of Array.from(table.tBodies)) {
-              for (const row of Array.from(body.rows)) {
-                const cell = row.cells.item(header.cellIndex);
-                if (!cell) continue;
-
-                const content = cell.querySelector<HTMLElement>("[role='combobox']")
-                  ?? cell.querySelector<HTMLElement>("input:not([type='hidden']), textarea, select")
-                  ?? cell;
-                const value = content instanceof HTMLInputElement || content instanceof HTMLTextAreaElement
-                  ? content.value || content.placeholder
-                  : content instanceof HTMLSelectElement
-                    ? content.selectedOptions[0]?.textContent ?? ""
-                    : content.textContent ?? "";
-
-                context.font = getComputedStyle(content).font;
-                width = Math.max(width, context.measureText(value.trim()).width + (content.getAttribute("role") === "combobox" ? 56 : 24));
-              }
-            }
-
-            onUpdateColumnWidth?.(column.id, clampColumnWidth(Math.ceil(width), column.preserveWidth ? 70 : undefined));
+            onUpdateColumnWidth?.(column.id, clampColumnWidth(width, column.preserveWidth ? 70 : undefined));
           }}
           onPointerDown={(event) => {
             event.preventDefault();

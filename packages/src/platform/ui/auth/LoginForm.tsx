@@ -24,6 +24,9 @@ export function LoginForm() {
 		values,
 		handleEmailChange,
 		handleSubmit,
+		hasSessionConflict,
+		handleLogoutOtherDevices,
+		handleCancelSessionConflict,
 	} = useLoginForm();
 	const { redirectState: googleRedirectState } =
 		useGoogleAuthSessionRedirect();
@@ -35,6 +38,36 @@ export function LoginForm() {
 
 	if (isSystemRedirecting || googleRedirectState === "system") {
 		return <MainLoadingScreen />;
+	}
+
+	if (hasSessionConflict) {
+		return (
+			<AuthPageShell>
+				<AuthFormCard
+					title="This account is already logged in to other device."
+					description="One user account cannot be used concurrently on another device. Please log out of other devices first before using it on another device."
+				>
+					<div className="mt-8 flex flex-col gap-3">
+						<button
+							type="button"
+							onClick={handleLogoutOtherDevices}
+							disabled={pending}
+							className="w-full rounded-lg bg-darknavy px-4 py-3 text-sm font-semibold text-white transition hover:bg-darknavy/90 disabled:cursor-not-allowed disabled:opacity-60"
+						>
+							{pending ? "Signing in..." : "Logout other devices with the same user account"}
+						</button>
+						<button
+							type="button"
+							onClick={handleCancelSessionConflict}
+							disabled={pending}
+							className="w-full rounded-lg border border-darknavy/15 px-4 py-3 text-sm font-semibold text-darknavy transition hover:bg-offwhite disabled:cursor-not-allowed disabled:opacity-60"
+						>
+							Logout this session and go back to login page
+						</button>
+					</div>
+				</AuthFormCard>
+			</AuthPageShell>
+		);
 	}
 
 	return (

@@ -20946,21 +20946,6 @@ export interface CashVoucherDetailResponseDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
-  /**
-     * Check Date (YYYY-MM-DD)
-     * @nullable
-     */
-  checkDate?: string | null;
-  /**
-     * Check Number
-     * @nullable
-     */
-  checkNo?: string | null;
-  /**
-     * Check Status
-     * @nullable
-     */
-  checkStatus?: string | null;
 }
 
 /**
@@ -21451,23 +21436,6 @@ export interface CashVoucherDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
-  /**
-     * Check Date (YYYY-MM-DD)
-     * @nullable
-     */
-  checkDate?: string | null;
-  /**
-     * Check Number
-     * @maxLength 80
-     * @nullable
-     */
-  checkNo?: string | null;
-  /**
-     * Check Status
-     * @maxLength 50
-     * @nullable
-     */
-  checkStatus?: string | null;
 }
 
 export interface CashAdvanceReleaseConfirmationDto {

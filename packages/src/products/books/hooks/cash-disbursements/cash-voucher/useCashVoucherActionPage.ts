@@ -608,9 +608,6 @@ export function useCashVoucherActionPage() {
             : existingVoucher.fundId && Number(d.debit || 0) > 0
               ? "Fund"
               : undefined,
-        checkDate: (d.checkDate as string) || "",
-        checkNo: (d.checkNo as string) || "",
-        checkStatus: (d.checkStatus as string) || "",
         status: BalancedEntryStatus,
       };
     });
@@ -653,8 +650,6 @@ export function useCashVoucherActionPage() {
           bankAccountTitle: "",
           bankBranch: "",
           bankName: "",
-          checkDate: "",
-          checkNo: "",
           paymentReferenceNo: "",
         },
         preparedBy: existingVoucher.preparedBy || "",

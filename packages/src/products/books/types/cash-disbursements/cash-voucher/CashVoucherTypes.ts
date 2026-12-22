@@ -164,10 +164,6 @@ export type CashVoucherPaymentDetails = {
   bankAccountTitle: string;
   bankBranch: string;
   bankName: string;
-  checkDate: string;
-  checkNo: string;
-  checkStatus?: string;
-  isMultiCheckNumber?: boolean;
   payee?: string;
   paymentReferenceNo: string;
   transferAccountName?: string;
@@ -232,9 +228,6 @@ export type CashVoucherLineEntry = {
   accountName: string;
   disbursementType?: string;
   disbursementTypeId?: string;
-  checkDate?: string;
-  checkNo?: string;
-  checkStatus?: string;
   partyCode?: string;
   partyName?: string;
   responsibilityCenter?: string;

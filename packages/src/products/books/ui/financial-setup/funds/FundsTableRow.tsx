@@ -1,6 +1,8 @@
 import type { Row } from "@tanstack/react-table";
-import { FundStatusLabels } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
+import { Banknote, CirclePause, CirclePlay, FileText } from "lucide-react";
+import { getFundStatusLabel } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundsData";
 import type { Fund } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
+import { ModuleActionMenu } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionMenu";
 import { ModuleStatusBadge } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
 import { ModuleTableActionButton, ModuleTableActions } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableActions";
 import { getColumnMetaClassName } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
@@ -10,18 +12,27 @@ import { formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
 export function FundsTableRow({
   row,
   canEdit,
+  canCreateCv,
+  canCreateDv,
   onView,
+  onDetails,
+  onGiveFunds,
   onEdit,
   onToggleStatus,
 }: {
   row: Row<Fund>;
   canEdit: boolean;
+  canCreateCv: boolean;
+  canCreateDv: boolean;
   onView: (fund: Fund) => void;
+  onDetails: (fund: Fund) => void;
+  onGiveFunds: (fund: Fund) => void;
   onEdit: (fund: Fund) => void;
   onToggleStatus: (fund: Fund) => void;
 }) {
   const fund = row.original;
   const canToggle = canEdit && (fund.status === "ACTIVE" || fund.status === "SUSPENDED");
+  const canGiveFunds = (canCreateCv || canCreateDv) && (fund.status === "PENDING" || fund.status === "ACTIVE") && fund.authorizedLimitAmount != null;
   return (
     <tr className="module-table-row">
       {row.getVisibleCells().map((cell) => (
@@ -32,16 +43,25 @@ export function FundsTableRow({
               {canEdit && fund.status !== "CLOSED" && (
                 <ModuleTableActionButton variant="edit" label={`Edit ${fund.fundName}`} onClick={() => onEdit(fund)} />
               )}
-              {canToggle && (
-                <ModuleTableActionButton
-                  variant={fund.status === "ACTIVE" ? "inactive" : "active"}
-                  label={`${fund.status === "ACTIVE" ? "Suspend" : "Reactivate"} ${fund.fundName}`}
-                  onClick={() => onToggleStatus(fund)}
-                />
-              )}
+              <ModuleActionMenu
+                label={`More actions for ${fund.fundName}`}
+                items={[
+                  { type: "button", icon: FileText, label: "Details", onSelect: () => onDetails(fund) },
+                  ...(canGiveFunds
+                    ? [{ type: "button" as const, icon: Banknote, label: fund.status === "ACTIVE" ? "Establish Fund" : "Give Funds", onSelect: () => onGiveFunds(fund) }]
+                    : []),
+                  ...(canToggle
+                    ? [
+                        fund.status === "ACTIVE"
+                          ? { type: "button" as const, icon: CirclePause, label: "Suspend", tone: "warning" as const, onSelect: () => onToggleStatus(fund) }
+                          : { type: "button" as const, icon: CirclePlay, label: "Reactivate", onSelect: () => onToggleStatus(fund) },
+                      ]
+                    : []),
+                ]}
+              />
             </ModuleTableActions>
           ) : cell.column.id === "status" ? (
-            <ModuleStatusBadge status={FundStatusLabels[fund.status]} />
+            <ModuleStatusBadge status={getFundStatusLabel(fund)} />
           ) : cell.column.id === "authorizedAmount" || cell.column.id === "availableAmount" ? (
             formatCurrency(fund[cell.column.id] ?? 0, fund.currencyCode)
           ) : cell.column.id === "createdAt" || cell.column.id === "updatedAt" ? (

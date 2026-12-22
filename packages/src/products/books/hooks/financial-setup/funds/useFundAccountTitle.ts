@@ -39,6 +39,22 @@ export function useFundAccountTitle({ draft, setDraft, isReadonly, isNew = false
     }));
   }, [isNew, isReadonly, defaults.data, defaultAccount, draft.fundAccountId, setDraft]);
 
+  const appliedVarianceDefaults = useRef(false);
+  useEffect(() => {
+    if (!isNew || isReadonly || !defaults.data || appliedVarianceDefaults.current) return;
+    appliedVarianceDefaults.current = true;
+    const { cashOver, cashShort } = defaults.data;
+    setDraft((current) => ({
+      ...current,
+      ...(!current.cashOverAccountId && cashOver
+        ? { cashOverAccountId: cashOver.accountId, cashOverAccountCode: cashOver.accountCode, cashOverAccountTitle: cashOver.accountTitle }
+        : {}),
+      ...(!current.cashShortAccountId && cashShort
+        ? { cashShortAccountId: cashShort.accountId, cashShortAccountCode: cashShort.accountCode, cashShortAccountTitle: cashShort.accountTitle }
+        : {}),
+    }));
+  }, [isNew, isReadonly, defaults.data, setDraft]);
+
   const accounts = usePostingAccountLookup({ accountType: "ASSET" }, { enabled: !isReadonly });
   const quickAdd = useChartAccountQuickAdd({
     isReadonly,

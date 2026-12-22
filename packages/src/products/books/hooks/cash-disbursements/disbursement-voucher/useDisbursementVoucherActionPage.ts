@@ -482,7 +482,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     () => journalVoucherCopyFromCandidatesQuery.data ?? [],
     [journalVoucherCopyFromCandidatesQuery.data],
   );
-  const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== DisbursementVoucherActionModes.View);
+  const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], forFunding: true, branchUnitId: activeBranchId }, mode !== DisbursementVoucherActionModes.View);
   const copyFromRecords = useMemo(
     () => [
       ...buildPaymentVoucherCopyFromRecords({
@@ -2599,12 +2599,13 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     }
     const purpose = getFundSourcePurpose(fund);
     const particulars = `${purpose === "ESTABLISHMENT" ? "Establishment" : "Increase"} of ${fund.fundName}`;
+    const amount = fund.remainingFundingAmount ?? 0;
     const entry = createBlankDisbursementLineEntry({
       copiedFrom: "Fund",
       accountCode: fund.fundAccount.code, accountName: fund.fundAccount.title,
-      credit: 0, debit: 0, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
+      credit: 0, debit: amount, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
       refId: fund.fundCode, remarks: particulars, responsibilityCenter: fund.responsibilityCenter.name, responsibilityCenterId: fund.responsibilityCenter.id, status: BalancedEntryStatus,
-      taxDetails: { ...createTaxDetails(0, "0%"), refId: fund.fundCode }, taxRate: "0%", vatType: "",
+      taxDetails: { ...createTaxDetails(amount, "0%"), amount, grossAmount: amount, refId: fund.fundCode }, taxRate: "0%", vatType: "",
     });
     setValues((current) => ({
       ...current, lineEntries: createAutomaticEntriesForPayment([entry], { paymentMethod: current.paymentMethod }),
@@ -2614,7 +2615,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       projectName: current.projectName || fund.project?.name || "",
       costCenter: current.projectCode || fund.project?.code || current.costCenter,
     }));
-    toast.success(`Copied ${fund.fundCode}. Enter the amount to pay the custodian.`);
+    toast.success(`${fund.fundName} copied successfully. Remaining authorized amount: ${formatAmount(amount)}.`);
   }
 
   function copyFromCashAdvanceReimbursement(selected: CashAdvanceSettlementCandidate[]) {

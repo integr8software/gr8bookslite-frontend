@@ -14,6 +14,7 @@ import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundOptions";
 import {
   buildFundPaymentCopyFromRecords,
@@ -1227,7 +1228,8 @@ export function useCashVoucherActionPage() {
     return valuesForSubmit;
   }
 
-  async function confirmCashVoucherSubmit(valuesToSubmit: CashVoucherFormValues | null = pendingSubmitValues, navigateAfterSave = true): Promise<CashVoucherRecord | undefined> {
+  /** approveNow: the final approver chose Save and Approve (decision 2026-12-22). */
+  async function confirmCashVoucherSubmit(valuesToSubmit: CashVoucherFormValues | null = pendingSubmitValues, navigateAfterSave = true, approveNow = false): Promise<CashVoucherRecord | undefined> {
     if (!valuesToSubmit || isSubmittingRef.current) {
       return;
     }
@@ -1292,6 +1294,7 @@ export function useCashVoucherActionPage() {
         cancelCashVoucherSubmit();
         return undefined;
       }
+      if (approveNow) savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "CV", fetchCashVoucherById, activeBranchId, totalDebit);
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });

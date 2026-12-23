@@ -247,7 +247,7 @@ export function ItemVariationsDrawer({ drawer, records, onClose, onSave }: ItemV
                     }`}
                   />
                 ) : null}
-                <span className="inline-flex h-11 w-11 shrink-0 overflow-hidden rounded-md border border-darknavy/10 bg-darknavy/[0.03] text-xs font-bold text-darknavy/55">
+                <span className="inline-flex h-10 w-10 shrink-0 overflow-hidden rounded-md border border-darknavy/10 bg-darknavy/[0.03] text-xs font-bold text-darknavy/55">
                   {!isReadonly ? (
                     <span
                       draggable
@@ -278,7 +278,7 @@ export function ItemVariationsDrawer({ drawer, records, onClose, onSave }: ItemV
                     {value.isUsed ? (
                       <button
                         type="button"
-                        className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border bg-white transition ${
+                        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border bg-white transition ${
                           value.status === "Active"
                             ? "border-amber-300/60 text-amber-600 hover:bg-amber-50"
                             : "border-emerald-300/60 text-emerald-600 hover:bg-emerald-50"
@@ -297,7 +297,7 @@ export function ItemVariationsDrawer({ drawer, records, onClose, onSave }: ItemV
                     ) : (
                       <button
                         type="button"
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-coralpink/25 bg-white text-coralpink transition hover:bg-coralpink/10"
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-coralpink/25 bg-white text-coralpink transition hover:bg-coralpink/10"
                         aria-label="Remove value"
                         onClick={() =>
                           setValues((current) => ({

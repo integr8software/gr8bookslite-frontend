@@ -443,7 +443,8 @@ export type CashVoucherActionHeaderProps = {
   onBack?: () => void;
   onDiscard?: () => void;
   onCancelSubmit: () => void;
-  onConfirmSubmit: () => void;
+  /** approveNow: the final approver chose Save and Approve. */
+  onConfirmSubmit: (approveNow?: boolean) => void;
   onCopyFrom?: (recordIds: string[]) => void;
   onCopyFromRefresh?: () => Promise<unknown> | void;
   onCopyFromOpen?: () => Promise<unknown> | void;

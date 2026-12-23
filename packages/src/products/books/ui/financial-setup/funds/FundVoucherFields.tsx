@@ -44,7 +44,7 @@ export function FundVoucherFields({
   selectableCustodian = false,
 }: FundVoucherFieldsProps) {
   const branchUnitId = useAppStore((state) => state.activeBranchId);
-  const { funds } = useFundOptions({ classification, branchUnitId, ...(statuses ? { statuses } : {}) }, !isReadonly);
+  const { funds, isLoading: isFundLoading, refetch: refetchFunds } = useFundOptions({ classification, branchUnitId, ...(statuses ? { statuses } : {}) }, !isReadonly);
   const { balance } = useFundBalance(showBalance && fundId ? fundId : undefined);
   const [custodianFilter, setCustodianFilter] = useState("");
   const label = FundLabels[classification];
@@ -84,8 +84,9 @@ export function FundVoucherFields({
             readOnly={isReadonly}
             placeholder={isReadonly ? "" : `Select ${label}`}
             searchPlaceholder={`Search ${label}`}
-            emptyMessage={`No ${statuses ? "" : "active "}${label.toLowerCase()} found.`}
+            emptyMessage={isFundLoading ? `Loading ${label} options...` : `No ${statuses ? "" : "active "}${label.toLowerCase()} found.`}
             addAction={isReadonly ? undefined : addFundAction}
+            onOpen={() => void refetchFunds()}
             onChange={(value) => {
               const fund = funds.find((item) => item.id === String(value ?? "")) ?? null;
               if (fund) setCustodianFilter(fund.custodian.id);

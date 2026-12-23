@@ -50,7 +50,7 @@ export function FundsTableRow({
                 items={[
                   { type: "button", icon: FileText, label: "Details", onSelect: () => onDetails(fund) },
                   ...(canGiveFunds
-                    ? [{ type: "button" as const, icon: Banknote, label: isActive ? "Establish Fund" : "Give Funds", onSelect: () => onGiveFunds(fund) }]
+                    ? [{ type: "button" as const, icon: Banknote, label: isActive ? "Increase Fund" : "Give Funds", onSelect: () => onGiveFunds(fund) }]
                     : []),
                   ...(canToggle
                     ? [

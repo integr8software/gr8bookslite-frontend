@@ -1063,7 +1063,8 @@ export function useJournalVoucherFormPage() {
     if (validateEntry(status)) setSaveConfirmation({ status, nextDocumentHref });
   }
 
-  async function saveVoucher(status: "Draft" | "For Approval", nextDocumentHref?: string | ((recordId: string) => string)) {
+  /** approveLater: the final approver chose Save over Save and Approve, so their approval is not recorded now. */
+  async function saveVoucher(status: "Draft" | "For Approval", nextDocumentHref?: string | ((recordId: string) => string), approveLater = false) {
     if (!validateEntry(status)) {
       setSaveConfirmation(null);
       return;
@@ -1083,7 +1084,7 @@ export function useJournalVoucherFormPage() {
     draft.clearDraft();
     setSaveConfirmation(null);
     try {
-      if (savedRecord.status === "For Approval") {
+      if (savedRecord.status === "For Approval" && !approveLater) {
         const ownApproval = await ApproveOwnApprovalStep({ moduleCode: "JV", referenceId: savedRecord.id, amount: totals.totalDebit, branchUnitId: activeBranchId });
         if (ownApproval.error) toast.error(getApiErrorMessage(ownApproval.error, "Saved for approval, but your approval could not be recorded."));
         if (ownApproval.approved) {

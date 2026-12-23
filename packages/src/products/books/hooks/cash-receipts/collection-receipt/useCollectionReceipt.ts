@@ -18,6 +18,8 @@ import {
   type PaginationState,
 } from "@tanstack/react-table";
 import toast from "react-hot-toast";
+import { calculateCollectionReceiptTotals } from "@gr8books/frontend/products/books/data/cash-receipts/collection-receipt/CollectionReceiptData";
+import { ApproveOwnApprovalStep } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import { formatLoadedExchangeRate, useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
 import { hasModuleDraftChanges } from "@gr8books/frontend/shared/hooks/module/useModuleDraftChanges";
@@ -354,13 +356,14 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
     setPendingSaveAsDraft(saveAsDraft);
   }
 
-  async function confirmSubmit() {
+  /** approveNow: the final approver chose Save and Approve (decision 2026-12-22). */
+  async function confirmSubmit(approveNow = false) {
     if (pendingSaveAsDraft === null) return;
-    await submitReceipt(pendingSaveAsDraft);
+    await submitReceipt(pendingSaveAsDraft, approveNow);
     setPendingSaveAsDraft(null);
   }
 
-  async function submitReceipt(saveAsDraft = false) {
+  async function submitReceipt(saveAsDraft = false, approveNow = false) {
     if (isSubmitting) return;
     if (mode === "edit" && !loadedRecord) {
       toast.error(`Wait for the ${receiptLabel} to load before saving.`);
@@ -396,6 +399,13 @@ export function useCollectionReceiptActionForm<TReceipt = Parameters<typeof mapA
           onSaved?.(nextRecord);
           return;
         }
+      }
+      if (approveNow && nextRecord.status === "For Approval") {
+        const ownApproval = await ApproveOwnApprovalStep({
+          moduleCode: "CR", referenceId: nextRecord.id, amount: calculateCollectionReceiptTotals(syncedValues.lineEntries).grossReceipt, branchUnitId: activeBranchId,
+        });
+        if (ownApproval.error) toast.error(getApiErrorMessage(ownApproval.error, "Saved for approval, but your approval could not be recorded."));
+        if (ownApproval.approved) nextRecord = await api.fetchReceipt(nextRecord.id, { branchUnitId: activeBranchId ?? undefined });
       }
 
       setLoadedRecord(nextRecord);

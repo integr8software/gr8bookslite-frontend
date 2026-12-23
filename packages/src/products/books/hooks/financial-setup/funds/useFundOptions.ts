@@ -13,5 +13,5 @@ export function useFundOptions(query: FundOptionsQuery, enabled = true) {
     queryFn: () => fetchFundOptions(query),
     enabled: enabled && activeCompanyId !== null,
   });
-  return { funds: result.data ?? [], isLoading: result.isLoading };
+  return { funds: result.data ?? [], isLoading: result.isLoading, refetch: result.refetch };
 }

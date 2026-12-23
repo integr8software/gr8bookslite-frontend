@@ -193,12 +193,12 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   }
 
   // A reimbursement CV is the last CA step, so its cash is released right after a posted save.
-  async function handleConfirmSubmit() {
+  async function handleConfirmSubmit(approveNow = false) {
     if (!isReimbursement) {
-      await voucherAction.confirmCashVoucherSubmit();
+      await voucherAction.confirmCashVoucherSubmit(undefined, true, approveNow);
       return;
     }
-    const savedVoucher = await voucherAction.confirmCashVoucherSubmit(undefined, false);
+    const savedVoucher = await voucherAction.confirmCashVoucherSubmit(undefined, false, approveNow);
     if (!savedVoucher) return;
     if (savedVoucher.status === CashVoucherStatuses.Posted) await cashRelease.releaseForJournal(savedVoucher.id);
     router.push(voucherAction.returnLink);
@@ -280,7 +280,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
       ) : null}
       <CashVoucherDetailsSection voucherAction={voucherAction} isCashAdvanceFlow={isCashAdvanceFlow} cashAdvanceProcess={cashAdvanceProcess} />
       <CashVoucherApprovalAuditSection
-        number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7}
+        number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow || voucherAction.values.fundId ? 6 : 7}
         attachments={
           <CashVoucherFileAttachmentFields
             attachments={voucherAction.values.attachments}
@@ -345,7 +345,7 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow, cashAdvan
       <CashVoucherEntrySection
         sectionOffset={cashAdvanceProcess.sources.length ? 1 : 0}
         reimbursementReference={values.sourceModule === "CASH_ADVANCE_REIMBURSEMENT" && values.voucherReferenceNo.startsWith("JV:") ? values.voucherReferenceNo : undefined}
-        isCashAdvanceFlow={isCashAdvanceFlow}
+        isCashAdvanceFlow={isCashAdvanceFlow || Boolean(values.fundId)}
         fundId={values.fundId}
         currency={voucherAction.values.currency}
         canAddDisbursementType={voucherAction.defaultAccountStore.permissions.canCreate}

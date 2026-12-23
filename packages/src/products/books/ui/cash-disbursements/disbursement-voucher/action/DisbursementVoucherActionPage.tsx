@@ -360,12 +360,12 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
   }
 
   // A reimbursement DV is the last CA step, so its checks are released right after a posted save.
-  async function handleConfirmSubmit() {
+  async function handleConfirmSubmit(approveNow = false) {
     if (!isReimbursement) {
-      await voucherAction.confirmDisbursementVoucherSubmit();
+      await voucherAction.confirmDisbursementVoucherSubmit(undefined, true, approveNow);
       return;
     }
-    const savedVoucher = await voucherAction.confirmDisbursementVoucherSubmit(undefined, false);
+    const savedVoucher = await voucherAction.confirmDisbursementVoucherSubmit(undefined, false, approveNow);
     if (!savedVoucher) return;
     if (savedVoucher.status === DisbursementVoucherStatuses.Posted) await checkRelease.releaseAllForJournal(savedVoucher.id);
     router.push(voucherAction.returnLink);
@@ -408,7 +408,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onBack={voucherAction.saveDraft}
         onDiscard={voucherAction.discardDraft}
         onCancelSubmit={voucherAction.cancelDisbursementVoucherSubmit}
-        onConfirmSubmit={() => void handleConfirmSubmit()}
+        onConfirmSubmit={(approveNow) => void handleConfirmSubmit(approveNow)}
         onCopyFrom={voucherAction.handleCopyFrom}
         onCopyFromOpen={voucherAction.refreshCopyFromRecords}
         onCopyFromRefresh={voucherAction.refreshCopyFromRecords}
@@ -568,7 +568,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       ) : null}
       <DisbursementVoucherEntrySection
         sectionOffset={hasCashAdvanceSummary ? 1 : 0}
-        isCashAdvanceFlow={isCashAdvanceFlow}
+        isCashAdvanceFlow={isCashAdvanceFlow || Boolean(voucherAction.values.fundId)}
         fundId={voucherAction.values.fundId}
         reimbursementJournalNo={linkedReferences.reimbursementJournalNo}
         reimbursementRemarks={isReimbursement && !voucherAction.isReadonly ? voucherAction.values.remarks : undefined}
@@ -605,7 +605,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         onUpdateEntryFields={voucherAction.handleUpdateEntryFields}
       />
       <TransactionSection
-        number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow ? 6 : 7}
+        number={hasCashAdvanceSummary ? 7 : isCashAdvanceFlow || voucherAction.values.fundId ? 6 : 7}
         title="Attachments, Approval & Audit"
         collapsible
         flush

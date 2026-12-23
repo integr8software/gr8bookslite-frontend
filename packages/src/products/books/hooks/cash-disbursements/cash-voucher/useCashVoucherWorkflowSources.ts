@@ -17,6 +17,8 @@ import {
   fetchRevolvingFundReplenishmentById,
   fetchRevolvingFundReplenishmentList,
 } from "@gr8books/frontend/products/books/services/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentApi";
+import { getPettyCashReplenishmentSourceVouchers } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentSourceData";
+import { getRevolvingFundReplenishmentSourceFunds } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentSourceData";
 import { CashAdvanceQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceQueryKeys";
 import { fetchCashAdvanceList } from "@gr8books/frontend/products/books/services/cash-disbursements/cash-advance/CashAdvanceApi";
 import {
@@ -49,10 +51,12 @@ export function usePettyCashWorkflowSource(referenceText: string, sourcePcrId = 
         record = match ? await fetchPettyCashReplenishmentById(match.id) : undefined;
       }
       if (!record) return null;
-      const sourcePcv = record.entries?.find((entry) => entry.pettyCashVoucherId || entry.pettyCashNo);
+      const entries = record.formValues?.entries ?? record.entries;
+      const sourcePcv = entries?.find((entry) => entry.pettyCashVoucherId || entry.pettyCashNo);
       return {
-        pcr: { id: record.id, no: record.transactionNo },
+        pcr: { id: record.id, no: record.transactionNo, date: record.documentDate },
         pcv: sourcePcv ? { id: sourcePcv.pettyCashVoucherId, no: sourcePcv.pettyCashNo } : undefined,
+        pcvs: getPettyCashReplenishmentSourceVouchers(entries),
       };
     },
   });
@@ -80,10 +84,12 @@ export function useRevolvingFundWorkflowSource(referenceText: string, sourceRfrI
         record = match ? await fetchRevolvingFundReplenishmentById(match.id) : undefined;
       }
       if (!record) return null;
-      const sourceRf = record.entries?.find((entry) => entry.revolvingFundId || entry.revolvingFundNo);
+      const entries = record.formValues?.entries ?? record.entries;
+      const sourceRf = entries?.find((entry) => entry.revolvingFundId || entry.revolvingFundNo);
       return {
         rfr: { id: record.id, no: record.transactionNo },
         rf: sourceRf ? { id: sourceRf.revolvingFundId, no: sourceRf.revolvingFundNo } : undefined,
+        rfs: getRevolvingFundReplenishmentSourceFunds(entries),
       };
     },
   });

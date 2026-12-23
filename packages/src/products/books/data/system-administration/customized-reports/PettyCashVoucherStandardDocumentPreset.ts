@@ -188,7 +188,7 @@ export const PettyCashVoucherStandardDocumentPreset: CustomizeReportLayout = {
     columns: [
       { key: "lineNo", label: "#", width: 22, visible: true, align: "center" },
       { key: "date", label: "Date", width: 58, visible: true, align: "left" },
-      { key: "supplierName", label: "Supplier / Payee Name", width: 90, visible: true, align: "left" },
+      { key: "supplierName", label: "Vendor Name", width: 90, visible: true, align: "left" },
       { key: "particulars", label: "Particulars", width: 92, visible: true, align: "left" },
       { key: "grossAmount", label: "Gross Amount", width: 67, visible: true, align: "right" },
       { key: "vatType", label: "VAT Type", width: 48, visible: true, align: "center" },

@@ -41,6 +41,7 @@ function focusDialogStart(dialog: HTMLElement, confirmButton: HTMLButtonElement 
 
 export function AppDialog({
   actionButtonClassName = "",
+  actionsLayout = "inline",
   animateIcon = true,
   cancelLabel = "Cancel",
   closeOnBackdrop = true,
@@ -78,6 +79,7 @@ export function AppDialog({
   const resolvedPendingLabel = pendingLabel ?? getDefaultPendingLabel(tone);
   const canConfirm = !isConfirmDisabled && (!confirmationPhrase || confirmationValue.trim().toLowerCase() === confirmationPhrase.toLowerCase());
   const resolvedIconTone = iconTone === false ? null : (iconTone ?? getDefaultIconTone(tone));
+  const isStacked = actionsLayout === "stacked";
 
   const handleCancel = useCallback(() => {
     if (isConfirmPending || confirmingRef.current) {
@@ -241,7 +243,7 @@ export function AppDialog({
           </label>
         ) : null}
         {content && contentPosition === "afterConfirmation" ? <div className="mt-5">{content}</div> : null}
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <div className={isStacked ? "mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2" : "mt-5 flex flex-wrap justify-center gap-2"}>
           <button
             ref={confirmButtonRef}
             type="button"
@@ -252,7 +254,7 @@ export function AppDialog({
               isDisabled: !canConfirm,
               isPending: isConfirmPending,
               tone,
-            })} ${actionButtonClassName}`}
+            })} ${isStacked ? "w-full" : ""} ${actionButtonClassName}`}
           >
             {isConfirmPending ? (
               <>
@@ -275,7 +277,7 @@ export function AppDialog({
               type="button"
               onClick={() => void handleSecondary()}
               disabled={isConfirmPending}
-              className={`${getConfirmButtonClassName({ isDisabled: false, isPending: isConfirmPending, tone })} ${actionButtonClassName}`}
+              className={`${getConfirmButtonClassName({ isDisabled: false, isPending: isConfirmPending, tone })} ${isStacked ? "w-full" : ""} ${actionButtonClassName}`}
             >
               {secondaryAction.label}
             </button>
@@ -285,7 +287,9 @@ export function AppDialog({
               type="button"
               onClick={handleCancel}
               disabled={isConfirmPending}
-              className="app-dialog-cancel-button inline-flex h-10 min-w-32 items-center justify-center rounded-md border border-darknavy/10 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-darknavy/5 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+              className={isStacked
+                ? "app-dialog-cancel-button inline-flex h-10 w-full items-center sm:col-span-2 justify-center rounded-md px-4 text-sm font-semibold text-darknavy/70 transition hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                : "app-dialog-cancel-button inline-flex h-10 min-w-32 items-center justify-center rounded-md border border-darknavy/10 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-darknavy/5 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"}
             >
               {cancelLabel}
             </button>
@@ -295,8 +299,6 @@ export function AppDialog({
     </div>
   );
 
-  // Render at document level so the dialog is not trapped beneath a layout
-  // stacking context (for example, the sticky topbar or sidebar).
   return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }
 

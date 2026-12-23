@@ -69,7 +69,7 @@ export function BankReconciliationBalanceSummary({ bankId, endingDate, bankBalan
     <TransactionSection number={2} title="Balance Summary">
       <p className="mb-3 text-xs text-darknavy/60">Book balance, uncleared deposits, and released checks come from live Books records. Enter the ending balance shown on the bank statement.</p>
       {!bankId || !branchId ? <p className="text-sm text-darknavy/60">Select a bank and branch to load live reconciliation balances.</p> : error ? <p role="alert" className="mb-3 text-xs font-semibold text-coralpink">Some live balance data could not be loaded. Refresh the page and try again.</p> : loading ? <p className="mb-3 text-xs text-darknavy/60">Loading live reconciliation balances…</p> : null}
-      {enabled && !loading && !error && !hasLiveTransactions ? <p className="mb-3 rounded-md border border-darknavy/10 bg-offwhite px-3 py-2 text-xs text-darknavy/60">No posted deposits or released checks were found for this bank and BR date. The live book balance is still shown when available.</p> : null}
+      {enabled && !loading && !error && !hasLiveTransactions ? <BankReconciliationBalanceEmptyState /> : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-xs font-semibold text-darknavy">Bank Balance from Statement
           <input type="number" min="0" step="0.01" value={bankBalance || ""} onChange={(event) => onBankBalanceChange(Number(event.target.value || 0))} disabled={!bankId || !branchId} placeholder="Enter statement ending balance" className="h-10 rounded-md border border-darknavy/15 bg-white px-3 text-right text-sm tabular-nums outline-none focus:border-skyblue/50 disabled:bg-offwhite" />
@@ -84,6 +84,15 @@ export function BankReconciliationBalanceSummary({ bankId, endingDate, bankBalan
       {bankId && branchId && !isBankBalanceEntered ? <p className="mt-2 text-xs text-darknavy/55">Enter the statement ending balance to calculate adjusted bank balance and variance.</p> : null}
       {enabled && !loading && !error && bookBalance.data === undefined ? <p className="mt-2 text-xs text-darknavy/55">No posted journal balance is available for this bank through the selected BR date.</p> : null}
     </TransactionSection>
+  );
+}
+
+function BankReconciliationBalanceEmptyState() {
+  return (
+    <div role="status" className="mb-3 rounded-md border border-darknavy/10 bg-offwhite px-3 py-3 text-xs text-darknavy/60">
+      <p className="font-semibold text-darknavy">No live reconciliation transactions</p>
+      <p className="mt-1">No posted deposits or released checks were found for this bank and BR date. The live book balance is still shown when available.</p>
+    </div>
   );
 }
 

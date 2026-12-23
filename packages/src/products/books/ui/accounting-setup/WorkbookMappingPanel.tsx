@@ -15,7 +15,7 @@ export function WorkbookMappingPanel({ wizard }: { wizard: AccountingSetupWizard
   if (!workbook) return null;
 
   return (
-    <div className="mt-4 rounded-lg border border-skyblue/40 bg-skyblue/10 p-3 sm:p-4">
+    <div data-spotlight-id="accounting-setup-workbook-mapping" className="mt-4 rounded-lg border border-skyblue/40 bg-skyblue/10 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-sm font-semibold">
           {workbook.source === "AI" ? <Sparkles aria-hidden className="size-4" /> : <FileSpreadsheet aria-hidden className="size-4" />}

@@ -17,6 +17,7 @@ import { categoryNewAccounts, countCategoryNodes } from "@gr8books/frontend/prod
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import { useItemCategoryAccountsPreview } from "@gr8books/frontend/products/books/hooks/accounting-setup/useItemCategoryAccountsPreview";
 import type { SetupStepId, StandardRecordGroup } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import { SetupLoadError } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupLoadError";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
 import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
@@ -166,17 +167,14 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
       )}
 
       {wizard.standardRecordGroupsError && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-700">
-          {getApiErrorMessage(wizard.standardRecordGroupsError, "Could not load the default records.")}
-          <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={wizard.retryStandardRecordGroups}>
-            Try again
-          </button>
+        <div className="mt-3">
+          <SetupLoadError error={wizard.standardRecordGroupsError} fallback="Could not load the default records." onRetry={wizard.retryStandardRecordGroups} />
         </div>
       )}
 
       <div ref={blockersRef} className="scroll-mt-20">
         {incomplete.length > 0 && (
-          <div className="mt-4 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <div data-spotlight-id="accounting-setup-step-problem" className="mt-4 border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="font-semibold">{plural(incomplete.length, "row")} to complete or leave out before Finish</p>
               {canLeaveOut.length > 0 && (
@@ -206,7 +204,7 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
         )}
 
         {failed.length > 0 && (
-          <div className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+          <div data-spotlight-id="accounting-setup-step-problem" className="mt-4 border border-red-300 bg-red-50 p-3 text-sm text-red-900">
             <p className="font-semibold">These rows were not saved. Fix them on their screen and finish again, or skip them; saved rows are kept.</p>
             <ul className="mt-1 grid gap-1">
               {failed.map(([key, value]) => {

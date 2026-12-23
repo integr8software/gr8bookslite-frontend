@@ -105,7 +105,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
       />
 
       {applicableSuggestions > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border border-amber-300 bg-amber-50 px-2 py-1.5 text-sm text-amber-900">
+        <div data-spotlight-id="accounting-setup-suggested-fixes" className="flex flex-wrap items-center gap-2 border border-amber-300 bg-amber-50 px-2 py-1.5 text-sm text-amber-900">
           <span>{applicableSuggestions} suggested fix{applicableSuggestions === 1 ? "" : "es"} change nothing until you apply them. Each row is checked again on Save chart.</span>
           <button type="button" className="rounded border border-amber-700/40 bg-white px-2 py-0.5 font-semibold" onClick={wizard.applyAllChartSuggestions}>
             Apply all ({applicableSuggestions})
@@ -113,7 +113,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
+      <div data-spotlight-id="accounting-setup-preview-toolbar" className="flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
         <input
           type="search"
           aria-label="Search the chart preview"
@@ -155,7 +155,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
         {editedRows.size > 0 && <span className="text-xs text-darknavy/60">{editedRows.size} edited row(s) are checked again when you save.</span>}
       </div>
 
-      <div className="max-h-[60vh] overflow-auto border border-black/10">
+      <div data-spotlight-id="accounting-setup-step-table" className="max-h-[60vh] overflow-auto border border-black/10">
         <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-[1] bg-offwhite text-xs uppercase text-darknavy/70">
             <tr>

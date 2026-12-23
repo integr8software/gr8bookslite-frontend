@@ -18,6 +18,7 @@ import { formatExchangeRateDisplay, formatExchangeRateInput } from "@gr8books/fr
 export function CashVoucherDetailsFields({
   cashAccountCode = "",
   cashAccountOptions = [],
+  showCashAccount = true,
   onCashAccountChange,
   canAddPartyName,
   canAddProjectName,
@@ -162,20 +163,22 @@ export function CashVoucherDetailsFields({
               placeholder={isReadonly ? "" : "0.00"}
             />
           </TransactionField>
-          <TransactionField compact controlId="cash-voucher-cash-account" label="Cash Account" error={errors.lineEntries} isRequired>
-            <AppAdvancedDropdown
-              id="cash-voucher-cash-account"
-              className="w-full min-w-0"
-              value={cashAccountCode}
-              readOnly={isReadonly}
-              isClearable={false}
-              menuMinWidth={320}
-              options={cashAccountOptions}
-              placeholder={isReadonly ? "" : "Select Cash Account"}
-              searchPlaceholder="Search account code or title"
-              onChange={(value) => onCashAccountChange?.(String(value))}
-            />
-          </TransactionField>
+          {showCashAccount && (
+            <TransactionField compact controlId="cash-voucher-cash-account" label="Cash Account" error={errors.lineEntries} isRequired>
+              <AppAdvancedDropdown
+                id="cash-voucher-cash-account"
+                className="w-full min-w-0"
+                value={cashAccountCode}
+                readOnly={isReadonly}
+                isClearable={false}
+                menuMinWidth={320}
+                options={cashAccountOptions}
+                placeholder={isReadonly ? "" : "Select Cash Account"}
+                searchPlaceholder="Search account code or title"
+                onChange={(value) => onCashAccountChange?.(String(value))}
+              />
+            </TransactionField>
+          )}
           <TransactionTextField compact
             value={values.status}
             isReadonly

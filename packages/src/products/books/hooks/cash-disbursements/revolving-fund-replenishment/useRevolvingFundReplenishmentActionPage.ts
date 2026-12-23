@@ -180,8 +180,13 @@ export function useRevolvingFundReplenishmentActionPage(options: { mode: Revolvi
         getAmount: (candidate) => candidate.availableAmount,
         prefix: PaymentVoucherCopyPrefixes.RevolvingFund,
         source: "Revolving Fund",
-      }).sort((left, right) => left.sourceNo.localeCompare(right.sourceNo, undefined, { numeric: true, sensitivity: "base" })),
-    [copiedRevolvingFundReferences, revolvingFundCandidates],
+      })
+        .map((record, index) => {
+          const fundId = revolvingFundCandidates[index]?.fundId ?? "";
+          return { ...record, fundId, fundName: replenishableFunds.find((fund) => fund.id === fundId)?.fundName };
+        })
+        .sort((left, right) => left.sourceNo.localeCompare(right.sourceNo, undefined, { numeric: true, sensitivity: "base" })),
+    [copiedRevolvingFundReferences, revolvingFundCandidates, replenishableFunds],
   );
 
   useEffect(() => {

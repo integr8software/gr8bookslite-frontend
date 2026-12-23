@@ -22,6 +22,10 @@ import { getRequestForPaymentViewLink } from "@gr8books/frontend/products/books/
 import { useRequestForPaymentVoucherSource } from "@gr8books/frontend/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentVoucherSource";
 import { createRequestForPaymentReferenceRows, formatRequestForPaymentAmount } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentData";
 import { createRequestForPaymentVoucherReferenceRows } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentProcessData";
+import { getPettyCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-voucher/PettyCashVoucherConstants";
+import { usePettyCashWorkflowSource } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-voucher/useCashVoucherWorkflowSources";
+
+const getReferenceNumber = (reference: string) => reference.replace(/^[A-Z]+:\s*/i, "").trim().toUpperCase();
 
 export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -66,6 +70,7 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
       retry: false,
     })),
   });
+  const pettyCashSource = usePettyCashWorkflowSource(values.voucherReferenceNo).data;
   const requestForPayment = useRequestForPaymentVoucherSource({ sourceModule: values.sourceModule, voucherReferenceNo: values.voucherReferenceNo }).data;
 
   const currentVoucherNo = values.voucherNo.trim().toUpperCase();
@@ -80,7 +85,6 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
     const paidRequest =
       requestForPayment && row.moduleRefNo.trim().toUpperCase() === requestForPayment.transactionNo.trim().toUpperCase() ? requestForPayment : undefined;
     if (paidRequest) {
-      // Process order, as in the Cash Advance flow: the request, its sources, then the other vouchers paying it.
       return [
         {
           ...row,
@@ -114,8 +118,25 @@ export function useCashVoucherReferenceRows(values: CashVoucherFormValues) {
         : replenishment ? getPettyCashReplenishmentViewLink(replenishment.id) : undefined,
     };
   });
-  // A fund establishment/increase: fill its row's date and View, or add the row when only fundId is saved.
-  const fundReference = useFundReferenceRow(values.fundId, linkedRows);
+  const pettyCashRows = pettyCashSource
+    ? [
+        {
+          moduleRefNo: pettyCashSource.pcr.no,
+          sourceModule: "Petty Cash Replenishment",
+          referenceDate: pettyCashSource.pcr.date ? formatTransactionDisplayDate(pettyCashSource.pcr.date) : undefined,
+          href: getPettyCashReplenishmentViewLink(pettyCashSource.pcr.id),
+        },
+        ...pettyCashSource.pcvs.flatMap((voucher) => voucher.no ? [{
+          moduleRefNo: voucher.no,
+          sourceModule: "Petty Cash Voucher",
+          referenceDate: voucher.date ? formatTransactionDisplayDate(voucher.date) : undefined,
+          href: voucher.id ? getPettyCashVoucherViewLink(voucher.id) : undefined,
+        }] : []),
+      ]
+    : [];
+  const pettyCashNumbers = new Set(pettyCashRows.map((row) => getReferenceNumber(row.moduleRefNo)));
+  const referenceRows = [...pettyCashRows, ...linkedRows.filter((row) => !pettyCashNumbers.has(getReferenceNumber(row.moduleRefNo)))];
+  const fundReference = useFundReferenceRow(values.fundId, referenceRows);
   return {
     rows: fundReference.rows,
     fund: fundReference.fund,

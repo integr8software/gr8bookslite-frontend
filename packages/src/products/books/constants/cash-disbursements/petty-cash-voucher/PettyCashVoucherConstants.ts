@@ -186,7 +186,7 @@ export const PettyCashVoucherDefaultColumnVisibility = Object.fromEntries(
 
 // Petty cash detail entry table columns
 export const PettyCashVoucherDetailColumns = [
-  { id: "supplierName", label: "Supplier/Payee Name", width: 160, defaultVisible: true, protected: true },
+  { id: "supplierName", label: "Vendor Name", width: 160, defaultVisible: true, protected: true },
   { id: "disbursementType", label: "Disbursement Type", width: 155, defaultVisible: true, protected: true },
   { id: "amount", label: "Amount", width: 110, defaultVisible: true, protected: true },
   { id: "grossAmount", label: "Gross Amount", width: 110, defaultVisible: true, protected: false },
@@ -229,7 +229,7 @@ export const PettyCashVoucherAccountingColumns = [
   { id: "accountTitle", label: "Account Title", width: 220, defaultVisible: true, protected: true },
   { id: "debit", label: "Debit", width: 105, defaultVisible: true, protected: true },
   { id: "credit", label: "Credit", width: 105, defaultVisible: true, protected: true },
-  { id: "partyName", label: "Supplier/Payee Name", width: 220, defaultVisible: true, protected: false },
+  { id: "partyName", label: "Vendor Name", width: 220, defaultVisible: true, protected: false },
   { id: "particulars", label: "Particulars", width: 260, defaultVisible: true, protected: false },
 ] as const satisfies readonly PettyCashVoucherEntryColumnConfig<PettyCashVoucherAccountingColumnId>[];
 

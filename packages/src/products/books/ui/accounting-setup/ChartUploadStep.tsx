@@ -78,7 +78,7 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
       {/* Module Settings is closed until setup is finished, so its code format is offered here when the uploaded codes do not fit it. */}
       {/* One click keeps the file's codes (QA 2026-12-17: switching the format in the panel below was too hard to find). */}
       {formatIssue && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 border border-amber-300 bg-amber-50 p-3">
+        <div data-spotlight-id="accounting-setup-code-format" className="mt-4 flex flex-wrap items-center gap-3 border border-amber-300 bg-amber-50 p-3">
           <p className="min-w-0 flex-1 text-sm text-amber-900">
             <span className="font-semibold">
               {`${formatIssues === 1 ? "1 account code does" : `${formatIssues} account codes do`} not fit this company's code format.`}
@@ -112,7 +112,7 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
 
       <WorkbookMappingPanel wizard={wizard} />
       {wizard.mappingSuggestions.map((suggestion) => (
-        <div key={suggestion.field} className="mt-3 flex flex-wrap items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <div key={suggestion.field} data-spotlight-id="accounting-setup-column-suggestion" className="mt-3 flex flex-wrap items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <span>{suggestion.message}</span>
           <button
             type="button"

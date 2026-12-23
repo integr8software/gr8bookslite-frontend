@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useAccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import {
   AccountingSetupCardClassName,
@@ -31,6 +30,7 @@ import { ItemCategoryTreeStep } from "@gr8books/frontend/products/books/ui/accou
 import { RecordGroupStep } from "@gr8books/frontend/products/books/ui/accounting-setup/RecordGroupStep";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
 import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
+import { SetupLoadError } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupLoadError";
 import { SetupSectionList } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupSectionList";
 import { SetupReviewStep } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupReviewStep";
 import { StandardChartStep } from "@gr8books/frontend/products/books/ui/accounting-setup/StandardChartStep";
@@ -48,7 +48,6 @@ export function AccountingSetupPage() {
   const mainIndex = mainSetupStepIndex(currentStepId);
   const pendingStartOver = wizard.pendingAction?.kind === "startOver";
   const [bar, setBar] = useState<HTMLElement | null>(null);
-  // A new step opens at the top of the wizard; the page keeps no scroll position from the step before.
   const topRef = useRef<HTMLElement>(null);
   const isFirstStep = useRef(true);
   useEffect(() => {
@@ -59,19 +58,23 @@ export function AccountingSetupPage() {
     topRef.current?.scrollIntoView({ block: "start" });
   }, [currentStepId]);
 
-  if (statusQuery.error) return <div className="p-6">{getApiErrorMessage(statusQuery.error, "Could not load accounting setup.")}</div>;
+  if (statusQuery.error)
+    return (
+      <div className="p-6">
+        <SetupLoadError error={statusQuery.error} fallback="Could not load accounting setup." onRetry={() => void statusQuery.refetch()} />
+      </div>
+    );
   if (!status || !wizard.ready) return <AccountingSetupLoading />;
 
   if (!status.canSetUp) {
     return <div className={`${AccountingSetupCardClassName} m-6`}>Your administrator has not finished accounting setup yet.</div>;
   }
 
-  // A finished setup is closed: AccountingSetupGuard sends this page to the dashboard (decision 2026-12-16).
   if (status.status === "COMPLETE") return <AccountingSetupLoading />;
 
   return (
     <section ref={topRef} className="accounting-setup grid min-w-0 scroll-mt-4 gap-5 text-black">
-      <AccountingSetupSpotlightTutorial tourId={accountingSetupTourId(wizard)} />
+      {wizard.busy !== "workbook" && <AccountingSetupSpotlightTutorial tourId={accountingSetupTourId(wizard)} ownChart={showOwnSteps} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div data-spotlight-id="accounting-setup-header" className="grid gap-1">
           <h1 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
@@ -165,10 +168,8 @@ export function AccountingSetupPage() {
           )}
           <div data-spotlight-id="accounting-setup-step-table" className="min-w-0">
             <AccountDefaultsForm
-              // Not keyed by the suggestions: accounts picked while AI is still running must stay when its answer arrives.
               key={showStandardSteps ? "standard-default-accounts" : "own-default-accounts"}
               suggestionsLoading={showOwnSteps && wizard.recommendationsLoading}
-              // The wizard's Default Accounts step also sets Cash on Hand (edited later in Cash Voucher Settings).
               scope="setup"
               mode="wizard"
               suggestedAccountIds={showOwnSteps && wizard.recommendations ? wizard.suggestedAccountIds : undefined}
@@ -177,7 +178,6 @@ export function AccountingSetupPage() {
               onMissingCountChange={wizard.setDefaultAccountsLiveMissing}
               onSaved={() => void wizard.continueAfterDefaultAccounts()}
               renderActions={(actions) => (
-                // No skip (decision 2026-12-16): Maintenance opens once every required account is saved.
                 <AccountingSetupStepFooter wizard={wizard} onBack={() => wizard.goToStepId("chart")}>
                   {actions}
                 </AccountingSetupStepFooter>
@@ -187,9 +187,14 @@ export function AccountingSetupPage() {
         </>
       )}
 
+      {showSteps && (inMaintenance || currentStepId === "review") && wizard.accountsLoadError && (
+        <SetupLoadError error={wizard.accountsLoadError} fallback="Could not load your accounts." onRetry={wizard.retryAccounts} />
+      )}
       {inMaintenance && (
         <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[14rem_minmax(0,1fr)]">
-          <SetupSectionList label="Maintenance lists" items={maintenanceItems} currentId={currentStepId} onSelect={wizard.goToStepId} />
+          <div data-spotlight-id="accounting-setup-maintenance-lists" className="min-w-0">
+            <SetupSectionList label="Maintenance lists" items={maintenanceItems} currentId={currentStepId} onSelect={wizard.goToStepId} />
+          </div>
           {group && <RecordGroupStep key={group} wizard={wizard} group={group} />}
           {currentStepId === "bankAccounts" && <BankAccountsStep wizard={wizard} />}
           {currentStepId === "parties" && <PartiesStep wizard={wizard} />}

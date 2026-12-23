@@ -101,3 +101,4 @@ function BankReconciliationBalanceEmptyState() {
 function SummaryValue({ label, value, emphasize = false }: { label: string; value: number | null; emphasize?: boolean }) {
   return <div className="grid gap-1 text-xs font-semibold text-darknavy"><span>{label}</span><output className={`flex h-10 items-center justify-end rounded-md border border-darknavy/10 bg-offwhite px-3 text-sm tabular-nums ${emphasize ? "font-bold" : "font-medium"} ${emphasize && value !== null ? (value === 0 ? "text-emerald-700" : "text-coralpink") : ""}`}>{value === null ? "—" : formatBankReconciliationAmount(value)}</output></div>;
 }
+

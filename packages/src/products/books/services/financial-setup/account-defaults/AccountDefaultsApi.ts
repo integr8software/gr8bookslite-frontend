@@ -7,7 +7,6 @@ import type {
 
 const AccountDefaultsPaths: Record<AccountDefaultsScope, string> = {
   general: "/financial-setup/account-defaults",
-  cashVoucher: "/system-administration/module-settings/cash-voucher",
   setup: "/financial-setup/accounting-setup/default-accounts",
 };
 

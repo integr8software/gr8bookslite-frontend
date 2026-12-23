@@ -982,6 +982,12 @@ export function useAccountingSetupWizard() {
     standardRecordGroupsLoading: standardRecordsQuery.isPending,
     standardRecordGroupsError: standardRecordsQuery.error,
     retryStandardRecordGroups: () => void standardRecordsQuery.refetch(),
+    /** Maintenance and Review wait for the accounts and Default Accounts; an error here is one they cannot continue without. */
+    accountsLoadError: (postingAccountsQuery.data ? null : postingAccountsQuery.error) ?? (setupRolesQuery.data ? null : setupRolesQuery.error),
+    retryAccounts: () => {
+      if (!postingAccountsQuery.data) void postingAccountsQuery.refetch();
+      if (!setupRolesQuery.data) void setupRolesQuery.refetch();
+    },
     usesOwnSuggestions,
     usesChartRows,
     recordsOf,

@@ -17,7 +17,7 @@ export function ChartGroupOptionsPanel({ wizard }: { wizard: AccountingSetupWiza
   const update = (change: Partial<ChartGroupOptions>) => setDraft((current) => ({ ...current, ...change }));
 
   return (
-    <div className="mt-4 rounded-lg border border-violet-200 bg-violet-50/60 p-3 sm:p-4">
+    <div data-spotlight-id="accounting-setup-added-groups" className="mt-4 rounded-lg border border-violet-200 bg-violet-50/60 p-3 sm:p-4">
       <p className="flex items-center gap-2 text-sm font-semibold">
         <FolderPlus aria-hidden className="size-4" />
         {count} Sub Account 1 group(s) added

@@ -1,4 +1,6 @@
 "use client";
+import { createPettyCashVoucherStep, type PettyCashReplenishmentSourceVoucher } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentSourceData";
+import type { RevolvingFundReplenishmentSourceFund } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentSourceData";
 import { createRequestForPaymentSourceSteps } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentSourceData";
 import { useRequestForPaymentVoucherSource } from "@gr8books/frontend/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentVoucherSource";
 import { getRequestForPaymentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
@@ -64,7 +66,6 @@ import {
   getPettyCashReplenishmentViewLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentConstants";
 
-import { getPettyCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-voucher/PettyCashVoucherConstants";
 import {
   ModuleTransactionTracker,
   type ModuleTransactionTrackerStep,
@@ -149,7 +150,6 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
   const hasCashAdvanceSummary = cashAdvanceProcess.sources.length > 0;
   const isCashAdvanceFlow = isCashAdvanceRelease || isReimbursement || hasCashAdvanceSummary;
   const saveConfirmation = useWorkflowSaveConfirmation({ moduleCode: "CV", amount: voucherAction.totalDebit, documentLabel: "cash voucher" });
-  // Cash release is recorded on saved Posted or Closed vouchers (view mode), from the header action menu (decision 2026-12-02).
   const savedStatus = voucherAction.existingVoucher?.status;
   const cashRelease = useCashVoucherCashRelease(
     voucherAction.existingVoucher?.id,
@@ -177,8 +177,6 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
       router.push(getCashVoucherViewLink(savedVoucher.id));
       return;
     }
-    // Liquidation needs the release: the cash on this CV must be released first (decision 2026-12-02).
-    // A user who can release the cash is asked to release it here, then continues to JV.
     const settlement = cashAdvanceProcess.source?.id ? (await cashAdvanceProcess.summary.refetch()).data : undefined;
     if (settlement?.awaitingCheckReleaseDocuments?.some((document) => document.type === "CV" && document.documentId === savedVoucher.id)) {
       if (await cashRelease.releaseForJournal(savedVoucher.id)) {
@@ -192,7 +190,6 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
     router.push(nextHref);
   }
 
-  // A reimbursement CV is the last CA step, so its cash is released right after a posted save.
   async function handleConfirmSubmit(approveNow = false) {
     if (!isReimbursement) {
       await voucherAction.confirmCashVoucherSubmit(undefined, true, approveNow);
@@ -240,6 +237,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         <PettyCashWorkflowTracker
           currentStep="CV"
           pcv={pettyCashSource.data?.pcv}
+          pcvList={pettyCashSource.data?.pcvs}
           pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
         />
@@ -247,6 +245,7 @@ function CashVoucherActionContent({ voucherAction }: { voucherAction: CashVouche
         <RevolvingFundWorkflowTracker
           currentStep="CV"
           rf={revolvingFundSource.data?.rf}
+          rfList={revolvingFundSource.data?.rfs}
           rfr={revolvingFundSource.data?.rfr ?? { no: getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
         />
@@ -325,6 +324,7 @@ function CashVoucherDetailsSection({ voucherAction, isCashAdvanceFlow, cashAdvan
       <CashVoucherDetailsFields
         cashAccountCode={voucherAction.cashAccountCode}
         cashAccountOptions={voucherAction.cashAccountOptions}
+        showCashAccount={voucherAction.showCashAccount}
         onCashAccountChange={voucherAction.handleCashAccountChange}
         canAddPartyName={voucherAction.partyStore.permissions.canCreate}
         canAddProjectName={voucherAction.projectStore.permissions.canCreate}
@@ -441,6 +441,7 @@ function CashVoucherActionSkeleton() {
 function PettyCashWorkflowTracker({
   currentStep,
   pcv,
+  pcvList = [],
   pcr,
   canCreateReplenishment = false,
   canCreatePayment = false,
@@ -452,6 +453,7 @@ function PettyCashWorkflowTracker({
 }: {
   currentStep: "PCV" | "PCR" | "DV" | "CV";
   pcv?: CashVoucherWorkflowDocument;
+  pcvList?: PettyCashReplenishmentSourceVoucher[];
   pcr?: CashVoucherWorkflowDocument;
   canCreateReplenishment?: boolean;
   canCreatePayment?: boolean;
@@ -477,6 +479,7 @@ function PettyCashWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Petty cash workflow"
       currentStep={currentStep}
       onStepClick={
@@ -491,12 +494,7 @@ function PettyCashWorkflowTracker({
           : undefined
       }
       steps={[
-        {
-          code: "PCV",
-          label: "Petty Cash Voucher",
-          documentNo: pcv?.no,
-          href: currentStep !== "PCV" && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined,
-        },
+        createPettyCashVoucherStep(currentStep, pcv, pcvList),
         {
           code: "PCR",
           label: "Petty Cash Replenishment",
@@ -537,6 +535,7 @@ function PettyCashWorkflowTracker({
 function RevolvingFundWorkflowTracker({
   currentStep,
   rf,
+  rfList = [],
   rfr,
   payment,
   paymentNo,
@@ -547,6 +546,7 @@ function RevolvingFundWorkflowTracker({
 }: {
   currentStep: "RF" | "RFR" | "DV" | "CV";
   rf?: CashVoucherWorkflowDocument;
+  rfList?: RevolvingFundReplenishmentSourceFund[];
   rfr?: CashVoucherWorkflowDocument;
   payment?: CashVoucherWorkflowDocument & { kind: "CV" | "DV" };
   paymentNo?: string;
@@ -571,6 +571,7 @@ function RevolvingFundWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Revolving fund workflow"
       currentStep={currentStep}
       onStepClick={
@@ -590,6 +591,10 @@ function RevolvingFundWorkflowTracker({
           label: "Revolving Fund",
           documentNo: rf?.no,
           href: currentStep !== "RF" && rf?.id ? getRevolvingFundViewLink(rf.id) : undefined,
+          transactions: rfList.map((fund) => ({
+            documentNo: fund.no ?? "",
+            href: fund.id ? getRevolvingFundViewLink(fund.id) : undefined,
+          })),
         },
         {
           code: "RFR",

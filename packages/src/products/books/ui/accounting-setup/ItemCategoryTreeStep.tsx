@@ -59,7 +59,7 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
       </div>
 
       {!canCreate && (
-        <p className="mt-3 flex items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p data-spotlight-id="accounting-setup-step-problem" className="mt-3 flex items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <Lock aria-hidden className="size-4 shrink-0" /> You do not have permission to add Item Categories. They are not created; ask your administrator.
         </p>
       )}
@@ -127,7 +127,7 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
         </div>
       </div>
       {accounts.error && (
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-red-700">
+        <p data-spotlight-id="accounting-setup-step-problem" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-red-700">
           {getApiErrorMessage(accounts.error, "Could not check the category accounts.")}
           <button type="button" className="underline" onClick={accounts.retry}>
             Try again

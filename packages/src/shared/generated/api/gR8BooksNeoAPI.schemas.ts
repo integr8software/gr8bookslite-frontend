@@ -5389,6 +5389,8 @@ export const SuggestItemCategoriesResponseDtoSource = {
 
 export interface SuggestItemCategoriesResponseDto {
   source: SuggestItemCategoriesResponseDtoSource;
+  /** AI is set up but did not answer after every try; the suggestions come from the fallback. */
+  aiFailed?: boolean;
   categories: ItemCategorySuggestionDto[];
 }
 
@@ -5428,33 +5430,6 @@ export interface ImportChartOfAccountsResponseDto {
   importedCount: number;
 }
 
-export interface SetupMemoNewAccountDto {
-  parentId: string;
-  parentCode: string;
-  parentTitle: string;
-  accountCode: string;
-  accountTitle: string;
-  accountType: string;
-  accountLevel: string;
-  accountNature: string;
-  isPostingAccount: boolean;
-}
-
-export type SetupMemoAccountSuggestionDtoMemoKind = typeof SetupMemoAccountSuggestionDtoMemoKind[keyof typeof SetupMemoAccountSuggestionDtoMemoKind];
-
-
-export const SetupMemoAccountSuggestionDtoMemoKind = {
-  CREDIT: 'CREDIT',
-  DEBIT: 'DEBIT',
-} as const;
-
-export interface SetupMemoAccountSuggestionDto {
-  memoKind: SetupMemoAccountSuggestionDtoMemoKind;
-  name: string;
-  accountId?: string;
-  newAccount?: SetupMemoNewAccountDto;
-}
-
 export type AccountingSetupRecommendationsResponseDtoSource = typeof AccountingSetupRecommendationsResponseDtoSource[keyof typeof AccountingSetupRecommendationsResponseDtoSource];
 
 
@@ -5465,8 +5440,9 @@ export const AccountingSetupRecommendationsResponseDtoSource = {
 
 export interface AccountingSetupRecommendationsResponseDto {
   source: AccountingSetupRecommendationsResponseDtoSource;
+  /** AI is set up but did not answer after every try; the suggestions come from the fallback. */
+  aiFailed?: boolean;
   mappings: AccountDefaultMappingDto[];
-  memoAccounts?: SetupMemoAccountSuggestionDto[];
   records: SetupRecordsDto;
 }
 
@@ -16345,6 +16321,10 @@ export interface ServiceInvoiceResponseDto {
   documentDate: string;
   dueDate: string;
   /** @nullable */
+  dateFrom?: string | null;
+  /** @nullable */
+  dateTo?: string | null;
+  /** @nullable */
   invoiceNo?: string | null;
   /** @nullable */
   referenceNo?: string | null;
@@ -16576,6 +16556,16 @@ export interface CreateServiceInvoiceDto {
   /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
   submitForApproval?: boolean;
   /**
+     * Start of the service period covered by the invoice.
+     * @nullable
+     */
+  dateFrom?: string | null;
+  /**
+     * End of the service period covered by the invoice.
+     * @nullable
+     */
+  dateTo?: string | null;
+  /**
      * The customer's own purchase order number.
      * @maxLength 120
      * @nullable
@@ -16709,6 +16699,16 @@ export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 export interface UpdateServiceInvoiceDto {
   /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
   submitForApproval?: boolean;
+  /**
+     * Start of the service period covered by the invoice.
+     * @nullable
+     */
+  dateFrom?: string | null;
+  /**
+     * End of the service period covered by the invoice.
+     * @nullable
+     */
+  dateTo?: string | null;
   /**
      * The customer's own purchase order number.
      * @maxLength 120

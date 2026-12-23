@@ -33,7 +33,6 @@ export function AccountingSetupPage() {
   const { status, statusQuery, showOwnSteps, showStandardSteps, showSteps, currentStepId } = wizard;
   const group = showSteps ? RecordGroupStepIds.find((id) => id === currentStepId) : undefined;
   const pendingStartOver = wizard.pendingAction?.kind === "startOver";
-  // A new step opens at the top of the wizard; the page keeps no scroll position from the step before.
   const topRef = useRef<HTMLElement>(null);
   const isFirstStep = useRef(true);
   useEffect(() => {
@@ -51,7 +50,6 @@ export function AccountingSetupPage() {
     return <div className={`${AccountingSetupCardClassName} m-6`}>Your administrator has not finished accounting setup yet.</div>;
   }
 
-  // A finished setup is closed: AccountingSetupGuard sends this page to the dashboard (decision 2026-12-16).
   if (status.status === "COMPLETE") return <AccountingSetupLoading />;
 
   return (
@@ -202,7 +200,6 @@ export function AccountingSetupPage() {
           <div data-spotlight-id="accounting-setup-step-table" className="min-w-0">
             <AccountDefaultsForm
               key={showStandardSteps ? "standard-default-accounts" : `own-default-accounts-${wizard.recommendations ? "suggested" : "plain"}`}
-              // The wizard's Default Accounts step also sets Cash on Hand (edited later in Cash Voucher Settings).
               scope="setup"
               mode="wizard"
               suggestedAccountIds={showOwnSteps && wizard.recommendations ? wizard.suggestedAccountIds : undefined}
@@ -211,7 +208,6 @@ export function AccountingSetupPage() {
               onMissingCountChange={wizard.setDefaultAccountsLiveMissing}
               onSaved={() => void wizard.continueAfterDefaultAccounts()}
               renderActions={(actions) => (
-                // No skip (decision 2026-12-16): the steps after this one open once every required account is saved.
                 <AccountingSetupStepFooter bare onBack={() => wizard.goToStepId("chart")}>
                   {actions}
                 </AccountingSetupStepFooter>

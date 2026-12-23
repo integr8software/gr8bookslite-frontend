@@ -121,7 +121,7 @@ function createPdfDefinition(
             [
               "RF Date",
               "RF No.",
-              "Supplier/Payee Name",
+              "Vendor Name",
               "Disbursement Type",
               "Gross Amount",
               "Net of VAT",

@@ -4934,6 +4934,22 @@ export interface AccountDefaultsSaveResponseDto {
   message: string;
 }
 
+/**
+ * single: vouchers credit the Cash on Hand account only. multiple: vouchers pick any posting account under the Cash on Hand Group.
+ */
+export type CashAccountSelectionDtoCashAccountSelection = typeof CashAccountSelectionDtoCashAccountSelection[keyof typeof CashAccountSelectionDtoCashAccountSelection];
+
+
+export const CashAccountSelectionDtoCashAccountSelection = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
+export interface CashAccountSelectionDto {
+  /** single: vouchers credit the Cash on Hand account only. multiple: vouchers pick any posting account under the Cash on Hand Group. */
+  cashAccountSelection: CashAccountSelectionDtoCashAccountSelection;
+}
+
 export type AccountingSetupStatusResponseDtoStatus = typeof AccountingSetupStatusResponseDtoStatus[keyof typeof AccountingSetupStatusResponseDtoStatus];
 
 
@@ -6096,6 +6112,118 @@ export interface UpdateProjectMaintenanceDto {
   /** @maxLength 500 */
   description?: string;
   status?: UpdateProjectMaintenanceDtoStatus;
+}
+
+export type ProjectTemplateResponseDtoStatus = typeof ProjectTemplateResponseDtoStatus[keyof typeof ProjectTemplateResponseDtoStatus];
+
+
+export const ProjectTemplateResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface ProjectTemplateResponseDto {
+  id: string;
+  templateName: string;
+  projectName: string;
+  /** @nullable */
+  projectBudget: number | null;
+  address: string;
+  description: string;
+  status: ProjectTemplateResponseDtoStatus;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface ProjectTemplateListResponseDto {
+  templates: ProjectTemplateResponseDto[];
+  permissions: ProjectMaintenancePermissionsResponseDto;
+}
+
+export type CreateProjectTemplateDtoStatus = typeof CreateProjectTemplateDtoStatus[keyof typeof CreateProjectTemplateDtoStatus];
+
+
+export const CreateProjectTemplateDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface CreateProjectTemplateDto {
+  /** @maxLength 150 */
+  templateName: string;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Null or omitted leaves the project budget blank.
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  projectBudget?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  status?: CreateProjectTemplateDtoStatus;
+}
+
+export interface SaveProjectTemplateResponseDto {
+  message: string;
+  template: ProjectTemplateResponseDto;
+}
+
+export type UpdateProjectTemplateDtoStatus = typeof UpdateProjectTemplateDtoStatus[keyof typeof UpdateProjectTemplateDtoStatus];
+
+
+export const UpdateProjectTemplateDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateProjectTemplateDto {
+  /** @maxLength 150 */
+  templateName?: string;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Null or omitted leaves the project budget blank.
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  projectBudget?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  status?: UpdateProjectTemplateDtoStatus;
+}
+
+export interface DeleteProjectTemplateResponseDto {
+  message: string;
 }
 
 export type ItemVariationValueResponseDtoStatus = typeof ItemVariationValueResponseDtoStatus[keyof typeof ItemVariationValueResponseDtoStatus];
@@ -22019,11 +22147,26 @@ export interface CashVoucherDefaultAccountDto {
   accountTitle: string;
 }
 
+/**
+ * single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts.
+ */
+export type CashVoucherDefaultAccountsResponseDtoCashAccountSelection = typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection[keyof typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection];
+
+
+export const CashVoucherDefaultAccountsResponseDtoCashAccountSelection = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
 export interface CashVoucherDefaultAccountsResponseDto {
   /** Default Cash on Hand Account for Cash Voucher */
   defaultCashAccount: CashVoucherDefaultAccountDto;
   /** Default settlement credit account (synonym for defaultCashAccount in CV) */
   creditAccount?: CashVoucherDefaultAccountDto;
+  /** single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts. */
+  cashAccountSelection: CashVoucherDefaultAccountsResponseDtoCashAccountSelection;
+  /** Active posting accounts under the Cash on Hand Group (multiple mode only). */
+  cashAccounts: CashVoucherDefaultAccountDto[];
 }
 
 export type CashVoucherCashReleaseDtoReleaseStatus = typeof CashVoucherCashReleaseDtoReleaseStatus[keyof typeof CashVoucherCashReleaseDtoReleaseStatus];
@@ -35166,111 +35309,3 @@ branchUnitId?: number;
 search?: string;
 };
 
-export type ProjectTemplateResponseDtoStatus = typeof ProjectTemplateResponseDtoStatus[keyof typeof ProjectTemplateResponseDtoStatus];
-
-export const ProjectTemplateResponseDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface ProjectTemplateResponseDto {
-  id: string;
-  templateName: string;
-  projectName: string;
-  /** @nullable */
-  projectBudget: number | null;
-  address: string;
-  description: string;
-  status: ProjectTemplateResponseDtoStatus;
-  /** @nullable */
-  createdBy: string | null;
-  createdAt: string;
-  /** @nullable */
-  updatedBy: string | null;
-  /** @nullable */
-  updatedAt: string | null;
-}
-
-export interface ProjectTemplateListResponseDto {
-  templates: ProjectTemplateResponseDto[];
-  permissions: ProjectMaintenancePermissionsResponseDto;
-}
-
-export type CreateProjectTemplateDtoStatus = typeof CreateProjectTemplateDtoStatus[keyof typeof CreateProjectTemplateDtoStatus];
-
-export const CreateProjectTemplateDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface CreateProjectTemplateDto {
-  /** @maxLength 150 */
-  templateName: string;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Null or omitted leaves the project budget blank.
-     * @minimum 0
-     * @maximum 999999999999.99
-     * @nullable
-     */
-  projectBudget?: number | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  address?: string | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  description?: string | null;
-  status?: CreateProjectTemplateDtoStatus;
-}
-
-export interface SaveProjectTemplateResponseDto {
-  message: string;
-  template: ProjectTemplateResponseDto;
-}
-
-export type UpdateProjectTemplateDtoStatus = typeof UpdateProjectTemplateDtoStatus[keyof typeof UpdateProjectTemplateDtoStatus];
-
-export const UpdateProjectTemplateDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface UpdateProjectTemplateDto {
-  /** @maxLength 150 */
-  templateName?: string;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Null or omitted leaves the project budget blank.
-     * @minimum 0
-     * @maximum 999999999999.99
-     * @nullable
-     */
-  projectBudget?: number | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  address?: string | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  description?: string | null;
-  status?: UpdateProjectTemplateDtoStatus;
-}
-
-export interface DeleteProjectTemplateResponseDto {
-  message: string;
-}

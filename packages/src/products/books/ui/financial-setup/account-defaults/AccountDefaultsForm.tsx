@@ -34,37 +34,36 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/account-defaults/AccountDefaultsTypes";
 
 const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-4";
-// Accounting Setup uses square corners (decision 2026-12-15); the Default Accounts page keeps its own look.
 const wizardCard = "min-w-0 rounded-none border border-black/10 bg-white p-3 sm:p-4";
 const dropdownStyle = { height: "2rem", minHeight: "2rem", borderRadius: 0 };
 
 const roleKey = (role: Pick<AccountDefaultRole, "moduleCode" | "accountRole">) => `${role.moduleCode}:${role.accountRole}`;
 
-/** The permission that unlocks editing on each screen (view-only otherwise). The wizard scope is always editable. */
 const UpdatePermissionByScope: Record<Exclude<AccountDefaultsScope, "setup">, { moduleCode: string; action: string }> = {
   general: { moduleCode: "DFA", action: "update" },
-  cashVoucher: { moduleCode: "CV_SETTINGS", action: "update" },
+};
+
+export type AccountDefaultsExtraSettings = {
+  section: string;
+  isDirty: boolean;
+  render: (isReadonly: boolean) => ReactNode;
+  save: () => Promise<void>;
+  reset: () => void;
 };
 
 type AccountDefaultsFormProps = {
   scope: AccountDefaultsScope;
-  /** page: read-only until Edit (needs the screen's update permission); wizard: always editable (Accounting Setup). */
   mode?: "page" | "wizard";
-  /** Prefilled choices (for example AI suggestions in Accounting Setup), keyed by moduleCode:accountRole. */
   suggestedAccountIds?: Record<string, string>;
   saveLabel?: string;
   onSaved?: () => void;
-  /** Reports whether a shown account differs from the saved one (unsaved picks or suggestions). */
   onDirtyChange?: (dirty: boolean) => void;
-  /** Wizard: wraps the save action, for example in the setup's sticky step footer. */
   renderActions?: (actions: ReactNode) => ReactNode;
-  /** Page: renders the screen header with the actions in it, instead of below the form. Actions are null until the accounts load. */
   renderHeader?: (actions: ReactNode) => ReactNode;
-  /** Wizard: how many required roles still have no account, as shown on the step card. */
   onMissingCountChange?: (count: number) => void;
+  extraSettings?: AccountDefaultsExtraSettings;
 };
 
-/** Account picker per system role, grouped by section. Used by Default Accounts (tax roles included), Cash Voucher Settings and Accounting Setup. */
 export function AccountDefaultsForm({
   scope,
   mode = "page",
@@ -75,6 +74,7 @@ export function AccountDefaultsForm({
   renderActions,
   renderHeader,
   onMissingCountChange,
+  extraSettings,
 }: AccountDefaultsFormProps) {
   const queryClient = useQueryClient();
   const accessToken = useAppStore((state) => state.accessToken);
@@ -98,15 +98,13 @@ export function AccountDefaultsForm({
   const [addingName, setAddingName] = useState("");
 
   const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
-  // Decision 2026-12-15: a suggestion fills only an empty field. It never replaces a saved account, even one with an issue:
-  // that replacement is offered beside the field and applied only when the user chooses it.
   const valueFor = (role: AccountDefaultRole) => selected[roleKey(role)] ?? role.account?.id ?? suggestedAccountIds?.[roleKey(role)] ?? "";
   const replacementFor = (role: AccountDefaultRole) => {
     const suggested = suggestedAccountIds?.[roleKey(role)];
     return suggested && role.account && suggested !== role.account.id && selected[roleKey(role)] === undefined ? suggested : null;
   };
   const sections = useMemo(() => [...new Set(roles.map((role) => role.section))], [roles]);
-  const isDirty = roles.some((role) => valueFor(role) !== (role.account?.id ?? ""));
+  const isDirty = roles.some((role) => valueFor(role) !== (role.account?.id ?? "")) || Boolean(extraSettings?.isDirty);
   useEffect(() => {
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
@@ -126,7 +124,6 @@ export function AccountDefaultsForm({
   });
   const addingRole = roles.find((role) => roleKey(role) === addingRoleKey);
 
-  // One-click accounts for empty roles (decision 2026-12-16): asked once, when the AI picks are in; Chart of Accounts create permission.
   const [newSuggestions, setNewSuggestions] = useState<NewAccountSuggestion[] | null>(null);
   const [creatingRoles, setCreatingRoles] = useState<string[]>([]);
   const missingRoleKeys = roles.filter((role) => role.required && !valueFor(role)).map(roleKey);
@@ -134,10 +131,8 @@ export function AccountDefaultsForm({
   useEffect(() => {
     if (missingCount !== null) onMissingCountChange?.(missingCount);
   }, [missingCount, onMissingCountChange]);
-  // A posting account already set for another role is not offered again (QA 2026-12-17: AI gave Creditable Withholding Tax to CWVAT too).
   const usedPostingIds = new Set(roles.filter((role) => role.postingAccount).map(valueFor).filter(Boolean));
   const canSuggestNew = isWizard && quickAdd.canAdd && Boolean(suggestedAccountIds) && accountsQuery.isSuccess && Boolean(rolesQuery.data);
-  // A ref, not the state, marks the request: a re-run before the state lands (React Strict Mode) would ask AI twice.
   const askedNewSuggestions = useRef(false);
   useEffect(() => {
     if (!canSuggestNew || newSuggestions !== null || askedNewSuggestions.current) return;
@@ -150,7 +145,6 @@ export function AccountDefaultsForm({
     fetchNewAccountSuggestions(missingRoleKeys, [...usedPostingIds])
       .then(setNewSuggestions)
       .catch(() => setNewSuggestions([]));
-    // Asked once per form; roles filled later only hide their suggestion.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canSuggestNew, newSuggestions]);
   const openSuggestions = (newSuggestions ?? []).filter(
@@ -191,7 +185,6 @@ export function AccountDefaultsForm({
 
   async function applyAllNewSuggestions() {
     let created = 0;
-    // One at a time, so each new code is checked against the accounts created before it.
     for (const item of openSuggestions) if (await applyNewSuggestion(item)) created += 1;
     if (created > 0) toast.success(`${created} account${created === 1 ? "" : "s"} set. Save this step to keep them.`);
   }
@@ -220,6 +213,7 @@ export function AccountDefaultsForm({
 
   function cancelEdit() {
     setSelected({});
+    extraSettings?.reset();
     setIsEditing(false);
   }
 
@@ -231,7 +225,7 @@ export function AccountDefaultsForm({
         : [];
     });
 
-    if (mappings.length === 0) {
+    if (mappings.length === 0 && !extraSettings?.isDirty) {
       setIsConfirmOpen(false);
       setIsEditing(false);
       onSaved?.();
@@ -240,10 +234,15 @@ export function AccountDefaultsForm({
 
     setSaving(true);
     try {
-      const result = await saveAccountDefaults(scope, mappings);
-      setSelected({});
-      queryClient.setQueryData(AccountDefaultsQueryKeys.scope(scope), result.roles);
-      toast.success(result.message);
+      if (extraSettings?.isDirty) await extraSettings.save();
+      if (mappings.length > 0) {
+        const result = await saveAccountDefaults(scope, mappings);
+        setSelected({});
+        queryClient.setQueryData(AccountDefaultsQueryKeys.scope(scope), result.roles);
+        toast.success(result.message);
+      } else {
+        toast.success("Settings saved.");
+      }
       setIsConfirmOpen(false);
       setIsEditing(false);
       onSaved?.();
@@ -345,7 +344,6 @@ export function AccountDefaultsForm({
                       searchPlaceholder="Search account code or title"
                       emptyMessage="No matching accounts."
                       addAction={
-                        // Group roles too (QA 2026-12-16): their help text points to Add Account Title.
                         quickAdd.canAdd
                           ? {
                               label: "Add Account Title",
@@ -395,7 +393,6 @@ export function AccountDefaultsForm({
                     })()}
                     {!isReadonly && role.required && !value && !openSuggestions.some((item) => item.role === roleKey(role)) && (
                       <p className="text-xs text-black/60">
-                        {/* "No account fits" only when the list is really empty; otherwise the user just has to pick one. */}
                         {accountsQuery.isFetching
                           ? "Loading your accounts..."
                           : optionsFor(role).length > 0
@@ -406,6 +403,7 @@ export function AccountDefaultsForm({
                   </div>
                 );
               })}
+            {extraSettings?.section === section && extraSettings.render(isReadonly)}
           </div>
         </div>
       ))}

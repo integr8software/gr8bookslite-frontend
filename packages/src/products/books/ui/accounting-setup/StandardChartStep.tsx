@@ -25,6 +25,7 @@ import type { ChartAccount, ChartAccountFormValues } from "@gr8books/frontend/pr
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
+import { SetupLoadError } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupLoadError";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 
 const control = "h-9 min-w-0 rounded-none border border-black/15 bg-white px-2 text-sm";
@@ -169,7 +170,10 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
           ))}
         </select>
         {/* Same h-9 box as the search and selects, so the toolbar reads as one aligned line. */}
-        <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-black/15 bg-white px-2">
+        <label
+          data-spotlight-id={issueById.size > 0 ? "accounting-setup-step-problem" : undefined}
+          className="inline-flex h-9 cursor-pointer items-center gap-2 border border-black/15 bg-white px-2"
+        >
           <input type="checkbox" className="size-4 accent-black" checked={filter.issues} onChange={(event) => setFilter({ ...filter, issues: event.target.checked })} />
           Issues only ({issueById.size})
         </label>
@@ -182,7 +186,9 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
       </div>
 
       {treeQuery.error ? (
-        <p className="mt-4 text-sm text-red-700">{getApiErrorMessage(treeQuery.error, "Could not load the Chart of Accounts.")}</p>
+        <div className="mt-4">
+          <SetupLoadError error={treeQuery.error} fallback="Could not load the Chart of Accounts." onRetry={() => void treeQuery.refetch()} />
+        </div>
       ) : treeQuery.isPending ? (
         <p className="mt-4 text-sm text-black/70">Loading accounts...</p>
       ) : (

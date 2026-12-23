@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { useAccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import {
   AccountingSetupCardClassName,
@@ -31,6 +30,7 @@ import { ItemCategoryTreeStep } from "@gr8books/frontend/products/books/ui/accou
 import { RecordGroupStep } from "@gr8books/frontend/products/books/ui/accounting-setup/RecordGroupStep";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
 import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
+import { SetupLoadError } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupLoadError";
 import { SetupSectionList } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupSectionList";
 import { SetupReviewStep } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupReviewStep";
 import { StandardChartStep } from "@gr8books/frontend/products/books/ui/accounting-setup/StandardChartStep";
@@ -59,7 +59,12 @@ export function AccountingSetupPage() {
     topRef.current?.scrollIntoView({ block: "start" });
   }, [currentStepId]);
 
-  if (statusQuery.error) return <div className="p-6">{getApiErrorMessage(statusQuery.error, "Could not load accounting setup.")}</div>;
+  if (statusQuery.error)
+    return (
+      <div className="p-6">
+        <SetupLoadError error={statusQuery.error} fallback="Could not load accounting setup." onRetry={() => void statusQuery.refetch()} />
+      </div>
+    );
   if (!status || !wizard.ready) return <AccountingSetupLoading />;
 
   if (!status.canSetUp) {
@@ -71,7 +76,8 @@ export function AccountingSetupPage() {
 
   return (
     <section ref={topRef} className="accounting-setup grid min-w-0 scroll-mt-4 gap-5 text-black">
-      <AccountingSetupSpotlightTutorial tourId={accountingSetupTourId(wizard)} />
+      {/* Waits while a file is read, so the preview's tour opens on the finished preview. */}
+      {wizard.busy !== "workbook" && <AccountingSetupSpotlightTutorial tourId={accountingSetupTourId(wizard)} ownChart={showOwnSteps} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div data-spotlight-id="accounting-setup-header" className="grid gap-1">
           <h1 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
@@ -187,9 +193,14 @@ export function AccountingSetupPage() {
         </>
       )}
 
+      {showSteps && (inMaintenance || currentStepId === "review") && wizard.accountsLoadError && (
+        <SetupLoadError error={wizard.accountsLoadError} fallback="Could not load your accounts." onRetry={wizard.retryAccounts} />
+      )}
       {inMaintenance && (
         <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[14rem_minmax(0,1fr)]">
-          <SetupSectionList label="Maintenance lists" items={maintenanceItems} currentId={currentStepId} onSelect={wizard.goToStepId} />
+          <div data-spotlight-id="accounting-setup-maintenance-lists" className="min-w-0">
+            <SetupSectionList label="Maintenance lists" items={maintenanceItems} currentId={currentStepId} onSelect={wizard.goToStepId} />
+          </div>
           {group && <RecordGroupStep key={group} wizard={wizard} group={group} />}
           {currentStepId === "bankAccounts" && <BankAccountsStep wizard={wizard} />}
           {currentStepId === "parties" && <PartiesStep wizard={wizard} />}

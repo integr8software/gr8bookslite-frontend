@@ -9,10 +9,10 @@ export const AccountingSetupBarContext = createContext<HTMLElement | null>(null)
 
 /**
  * The bar itself, on the page. The negative margins and -bottom-4 offset the padding of the scrolling <main> (AppShell), so it spans
- * edge to edge with nothing below it. pr-20 keeps the buttons clear of the floating assistant button.
+ * edge to edge with nothing below it.
  */
 export const AccountingSetupBarClassName =
-  "sticky -bottom-4 z-10 -mx-3 border-t border-black/10 bg-white py-3 pl-4 pr-20 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] empty:hidden sm:-mx-5 sm:pl-5 lg:-mx-6 lg:pl-6";
+  "sticky -bottom-4 z-10 -mx-3 border-t border-black/10 bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] empty:hidden sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6";
 
 type AccountingSetupStepFooterProps = {
   wizard: AccountingSetupWizard;

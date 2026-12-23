@@ -94,6 +94,8 @@ export type NewAccountSuggestion = {
 
 export type SetupRecommendations = {
   source: "AI" | "GROUPS";
+  /** AI is set up but did not answer, even after the server's retries; these come from the fallback. */
+  aiFailed?: boolean;
   mappings: AccountDefaultMapping[];
   records: SetupRecords;
 };
@@ -221,7 +223,12 @@ export type ItemCategoryAccountField = "inventoryAccountId" | "salesAccountId" |
 /** Accounts the user picked for a top-level category, by field; a missing field keeps the account found by title, or creates one. */
 export type SetupCategoryAccountPicks = Partial<Record<ItemCategoryAccountField, string>>;
 
-export type ItemCategorySuggestions = { source: "AI" | "TITLES" | "LIST"; categories: Array<{ name: string; basedOn: string[] }> };
+export type ItemCategorySuggestions = {
+  source: "AI" | "TITLES" | "LIST";
+  /** AI is set up but did not answer, even after the server's retries; these come from the fallback. */
+  aiFailed?: boolean;
+  categories: Array<{ name: string; basedOn: string[] }>;
+};
 
 /** A bank account row of the Bank Accounts step. Without an account number it is never created. */
 export type SetupBankRow = {

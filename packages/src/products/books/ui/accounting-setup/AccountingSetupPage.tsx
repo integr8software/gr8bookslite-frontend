@@ -30,6 +30,7 @@ import {
 import { ItemCategoryTreeStep } from "@gr8books/frontend/products/books/ui/accounting-setup/ItemCategoryTreeStep";
 import { RecordGroupStep } from "@gr8books/frontend/products/books/ui/accounting-setup/RecordGroupStep";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
+import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
 import { SetupSectionList } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupSectionList";
 import { SetupReviewStep } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupReviewStep";
 import { StandardChartStep } from "@gr8books/frontend/products/books/ui/accounting-setup/StandardChartStep";
@@ -139,20 +140,34 @@ export function AccountingSetupPage() {
             <p className="order-first text-sm text-black/70">
               {showStandardSteps
                 ? "The standard chart filled these in. Check them and change any you need."
-                : wizard.recommendationsLoading
-                  ? "Getting suggestions from your chart..."
-                  : wizard.recommendationsError
-                    ? "Suggestions are not available right now. Choose each account yourself."
-                    : wizard.recommendations?.source === "AI"
-                      ? "AI suggestions fill the empty fields; check them before saving."
-                      : wizard.recommendations
-                        ? "Suggestions from your account groups fill the empty fields; check them before saving."
-                        : "Choose the account each module uses."}
+                : wizard.recommendationsLoading || wizard.recommendationsError
+                  ? "Choose the account each module uses."
+                  : wizard.recommendations?.source === "AI"
+                    ? "AI suggestions fill the empty fields; check them before saving."
+                    : wizard.recommendations
+                      ? "Suggestions from your account groups fill the empty fields; check them before saving."
+                      : "Choose the account each module uses."}
             </p>
           </div>
+          {showOwnSteps && (
+            <AiSuggestionStatus
+              loading={wizard.recommendationsLoading}
+              loadingText="AI is matching your chart to these accounts. You can already choose accounts yourself."
+              failedText={
+                !wizard.recommendationsFailed
+                  ? null
+                  : wizard.recommendations
+                    ? "AI did not answer, so the suggestions come from your account groups only."
+                    : "Suggestions are not available right now. Choose each account yourself, or try again."
+              }
+              onRetry={wizard.retryRecommendations}
+            />
+          )}
           <div data-spotlight-id="accounting-setup-step-table" className="min-w-0">
             <AccountDefaultsForm
-              key={showStandardSteps ? "standard-default-accounts" : `own-default-accounts-${wizard.recommendations ? "suggested" : "plain"}`}
+              // Not keyed by the suggestions: accounts picked while AI is still running must stay when its answer arrives.
+              key={showStandardSteps ? "standard-default-accounts" : "own-default-accounts"}
+              suggestionsLoading={showOwnSteps && wizard.recommendationsLoading}
               // The wizard's Default Accounts step also sets Cash on Hand (edited later in Cash Voucher Settings).
               scope="setup"
               mode="wizard"

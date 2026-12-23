@@ -16,6 +16,7 @@ import { useItemCategoryAccountsPreview } from "@gr8books/frontend/products/book
 import type { ItemCategoryAccountsPreview, SetupItemCategoryNode } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
+import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
 
 const control = "h-8 w-full min-w-0 rounded-none border border-black/15 bg-white px-2 text-sm disabled:bg-black/5";
 // Inline styles override the dropdown's own h-11 and border, so it fills its grid cell.
@@ -63,20 +64,27 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
         </p>
       )}
       {wizard.showOwnSteps && (
-        <p className="mt-3 text-sm text-black/70">
-          {suggestions.loading
-            ? "Suggesting categories from your chart's account titles..."
-            : suggestions.error
-              ? "Suggestions are not available right now. Add categories by hand or upload your list."
-              : tree.length === 0
+        <div className="mt-3 grid gap-2 text-sm text-black/70">
+          <AiSuggestionStatus
+            loading={suggestions.loading}
+            loadingText="AI is suggesting categories from your chart's account titles."
+            failedText={
+              !suggestions.failed
+                ? null
+                : suggestions.error
+                  ? "Suggestions are not available right now. Add categories by hand, upload your list, or try again."
+                  : "AI did not answer, so only your account titles were checked for categories."
+            }
+            onRetry={suggestions.canReplace ? wizard.retryCategorySuggestions : undefined}
+          />
+          {!suggestions.loading && !suggestions.error && (
+            <p>
+              {tree.length === 0
                 ? "Your chart's accounts do not name product lines, so no categories were suggested. Add them by hand or upload your list."
                 : "Suggested from your chart's account titles; each one shows the titles it comes from. Check them before Finish."}
-          {suggestions.error && (
-            <button type="button" className="ml-2 underline" onClick={wizard.retryCategorySuggestions}>
-              Try again
-            </button>
+            </p>
           )}
-        </p>
+        </div>
       )}
 
       <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
@@ -128,7 +136,7 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
       )}
 
       <ul data-spotlight-id="accounting-setup-step-table" className="mt-2 divide-y divide-black/10 border-y border-black/10" aria-label="Item category tree">
-        {visibleRoots.length === 0 && <li className="px-2 py-6 text-center text-sm text-black/60">{tree.length === 0 ? "No categories yet." : "No categories match the search."}</li>}
+        {visibleRoots.length === 0 && <li className="px-2 py-6 text-center text-sm text-black/60">{suggestions.loading ? "Waiting for suggestions..." : tree.length === 0 ? "No categories yet." : "No categories match the search."}</li>}
         {visibleRoots.map((node) => (
           <RootRow
             key={node.key}

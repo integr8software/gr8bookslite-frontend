@@ -19,6 +19,7 @@ import { useItemCategoryAccountsPreview } from "@gr8books/frontend/products/book
 import type { SetupStepId, StandardRecordGroup } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
+import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
 
 type SummaryRow = { label: string; stepId: SetupStepId; value: string; state: "done" | "attention" | "none"; detail?: string };
 
@@ -157,6 +158,12 @@ export function SetupReviewStep({ wizard }: { wizard: AccountingSetupWizard }) {
           its module. If some rows fail, the saved ones stay saved, setup stays open, and you can fix and retry only the failed rows or skip them.
         </SetupHelp>
       </div>
+
+      {suggestionsLoading && (
+        <div className="mt-3">
+          <AiSuggestionStatus loading loadingText="AI is still suggesting rows from your chart. Finish opens when it is done." failedText={null} />
+        </div>
+      )}
 
       {wizard.standardRecordGroupsError && (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-red-700">

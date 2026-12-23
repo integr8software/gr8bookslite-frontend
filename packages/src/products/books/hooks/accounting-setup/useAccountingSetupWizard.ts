@@ -307,10 +307,17 @@ export function useAccountingSetupWizard() {
   const recommendations = recommendationsQuery.data;
   // The first suggested rows are frozen in the draft, so a reload or a new AI answer never swaps rows the user already edited.
   // Only after the draft was applied (a later render), so the save never uses the state from before the draft was restored.
-  if (draftApplied && showOwnSteps && recommendations && suggestedRecords === null) {
+  if (draftApplied && showOwnSteps && recommendations && !recommendationsQuery.isFetching && suggestedRecords === null) {
     const frozen = toRecordItems(recommendations.records, "ai", "suggested");
     setSuggestedRecords(frozen);
     void saveDraft({ suggestedRecords: frozen });
+  }
+  /** Asking again may replace the suggested rows only while the user has not edited, unticked or saved any of them. */
+  const canReplaceSuggestedRecords = !(suggestedRecords ?? []).some((item) => recordOverrides[item.key] || results[item.key]);
+  function retryRecommendations() {
+    void recommendationsQuery.refetch();
+    // Cleared rows are frozen again from the new answer, or from the last one when this try fails too.
+    if (canReplaceSuggestedRecords) setSuggestedRecords(null);
   }
   const postingAccountsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.postingAccounts(companyId),
@@ -409,10 +416,11 @@ export function useAccountingSetupWizard() {
   });
   const suggestedCategoryTree = useMemo(
     () =>
-      (categorySuggestionsQuery.data?.categories ?? []).map(
+      // The last answer is hidden while a new one is on its way, so no edit lands on a row that is about to be replaced.
+      (categorySuggestionsQuery.isFetching ? [] : (categorySuggestionsQuery.data?.categories ?? [])).map(
         (category, index): SetupItemCategoryNode => ({ key: `ai-cat:${index}`, name: category.name, basedOn: category.basedOn, source: "suggested", children: [] }),
       ),
-    [categorySuggestionsQuery.data],
+    [categorySuggestionsQuery.data, categorySuggestionsQuery.isFetching],
   );
   // An old draft's item category edits are applied once, then saved with the draft. Standard path: renames and unticks of the
   // default list plus added names. Own path: added names on top of its suggestions; the standard list is never copied.
@@ -431,6 +439,19 @@ export function useAccountingSetupWizard() {
   }
   // Frozen like suggestedRecords: account picks and unticks are kept by row key, so a new AI answer must not swap the rows. Autosave keeps it.
   if (draftApplied && showOwnSteps && !legacyCategories && categoryTree === null && suggestedCategoryTree.length > 0) setCategoryTree(suggestedCategoryTree);
+  /** Same rule as canReplaceSuggestedRecords: only a tree still equal to the last suggestions is replaced. */
+  const canReplaceSuggestedCategories =
+    categoryTree === null ||
+    (categoryTree.length === suggestedCategoryTree.length &&
+      categoryTree.every(
+        (node, index) =>
+          node.key === suggestedCategoryTree[index].key &&
+          node.name === suggestedCategoryTree[index].name &&
+          node.children.length === 0 &&
+          !excludedCategoryKeys.includes(node.key) &&
+          !categoryAccounts[node.key] &&
+          !results[node.key],
+      ));
   const effectiveCategoryTree = categoryTree ?? (showOwnSteps ? suggestedCategoryTree : standardCategoryTree);
   const selectedCategoryRoots = effectiveCategoryTree.filter((node) => !excludedCategoryKeys.includes(node.key) && canCreate("itemCategories"));
   const categoryErrors = validateCategoryTree(selectedCategoryRoots);
@@ -1004,7 +1025,11 @@ export function useAccountingSetupWizard() {
     // Defaults
     recommendations,
     recommendationsLoading: recommendationsQuery.isFetching,
+    /** The request failed, or AI did not answer and the rows come from the account groups. */
+    recommendationsFailed: Boolean(recommendationsQuery.error) || Boolean(recommendations?.aiFailed),
     recommendationsError: recommendationsQuery.error,
+    canReplaceSuggestedRecords,
+    retryRecommendations,
     suggestedAccountIds,
     refreshStatus,
     /** Refreshes the Default Accounts checks and the account lists after the chart changed. */
@@ -1031,6 +1056,8 @@ export function useAccountingSetupWizard() {
     categorySuggestions: {
       loading: categorySuggestionsQuery.isFetching,
       error: categorySuggestionsQuery.error,
+      failed: Boolean(categorySuggestionsQuery.error) || Boolean(categorySuggestionsQuery.data?.aiFailed),
+      canReplace: canReplaceSuggestedCategories,
       source: categorySuggestionsQuery.data?.source ?? null,
     },
     selectedCategoryRoots,
@@ -1070,7 +1097,10 @@ export function useAccountingSetupWizard() {
         },
         "Could not read the category list.",
       ),
-    retryCategorySuggestions: () => void categorySuggestionsQuery.refetch(),
+    retryCategorySuggestions: () => {
+      void categorySuggestionsQuery.refetch();
+      if (canReplaceSuggestedCategories) setCategoryTree(null);
+    },
     // Banks and parties
     cashInBankGroupId,
     bankRows,

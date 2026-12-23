@@ -17,6 +17,7 @@ import type { AccountType } from "@gr8books/frontend/products/books/types/financ
 import { AccountDefaultRoleGroups } from "@gr8books/frontend/products/books/constants/financial-setup/account-defaults/AccountDefaultsConstants";
 import { SetupSectionList } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupSectionList";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
+import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 import { createSuggestedAccountFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsFormHelpers";
 import { SaveChartAccount } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
@@ -55,6 +56,8 @@ type AccountDefaultsFormProps = {
   mode?: "page" | "wizard";
   /** Prefilled choices (for example AI suggestions in Accounting Setup), keyed by moduleCode:accountRole. */
   suggestedAccountIds?: Record<string, string>;
+  /** The prefilled choices are still being worked out; empty fields say so instead of "no suggestion". */
+  suggestionsLoading?: boolean;
   saveLabel?: string;
   onSaved?: () => void;
   /** Reports whether a shown account differs from the saved one (unsaved picks or suggestions). */
@@ -72,6 +75,7 @@ export function AccountDefaultsForm({
   scope,
   mode = "page",
   suggestedAccountIds,
+  suggestionsLoading = false,
   saveLabel = "Save",
   onSaved,
   onDirtyChange,
@@ -149,6 +153,7 @@ export function AccountDefaultsForm({
 
   // One-click accounts for empty roles (decision 2026-12-16): asked once, when the AI picks are in; Chart of Accounts create permission.
   const [newSuggestions, setNewSuggestions] = useState<NewAccountSuggestion[] | null>(null);
+  const [newSuggestionsState, setNewSuggestionsState] = useState<"idle" | "loading" | "failed">("idle");
   const [creatingRoles, setCreatingRoles] = useState<string[]>([]);
   const missingRoleKeys = roles.filter((role) => role.required && !valueFor(role)).map(roleKey);
   const missingCount = rolesQuery.data ? missingRoleKeys.length : null;
@@ -165,20 +170,26 @@ export function AccountDefaultsForm({
   const canSuggestNew = isWizard && quickAdd.canAdd && Boolean(suggestedAccountIds) && accountsQuery.isSuccess && Boolean(rolesQuery.data);
   // A ref, not the state, marks the request: a re-run before the state lands (React Strict Mode) would ask AI twice.
   const askedNewSuggestions = useRef(false);
+  function askNewSuggestions() {
+    setNewSuggestionsState("loading");
+    fetchNewAccountSuggestions(missingRoleKeys, [...usedPostingIds])
+      .then((items) => {
+        setNewSuggestions(items);
+        setNewSuggestionsState("idle");
+      })
+      .catch(() => setNewSuggestionsState("failed"));
+  }
   useEffect(() => {
-    if (!canSuggestNew || newSuggestions !== null || askedNewSuggestions.current) return;
+    if (!canSuggestNew || suggestionsLoading || newSuggestions !== null || askedNewSuggestions.current) return;
     askedNewSuggestions.current = true;
     if (missingRoleKeys.length === 0) {
       setNewSuggestions([]);
       return;
     }
-    setNewSuggestions([]);
-    fetchNewAccountSuggestions(missingRoleKeys, [...usedPostingIds])
-      .then(setNewSuggestions)
-      .catch(() => setNewSuggestions([]));
+    askNewSuggestions();
     // Asked once per form; roles filled later only hide their suggestion.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canSuggestNew, newSuggestions]);
+  }, [canSuggestNew, suggestionsLoading, newSuggestions]);
   const openSuggestions = (newSuggestions ?? []).filter(
     (item) =>
       missingRoleKeys.includes(item.role) &&
@@ -325,6 +336,16 @@ export function AccountDefaultsForm({
   return (
     <div className="account-defaults-form grid gap-3" data-tour="account-defaults-form">
       {renderHeader?.(actions)}
+      <AiSuggestionStatus
+        loading={newSuggestionsState === "loading" && missingRoleKeys.length > 0}
+        loadingText="AI is looking for accounts for the fields that are still empty."
+        failedText={
+          newSuggestionsState === "failed" && missingRoleKeys.length > 0
+            ? "AI did not answer for the fields that are still empty. Choose their accounts yourself, or try again."
+            : null
+        }
+        onRetry={askNewSuggestions}
+      />
       {openSuggestions.length > 0 && !isReadonly && (
         <div className="flex flex-wrap items-center gap-2 border border-violet-200 bg-violet-50 px-3 py-2 text-sm text-violet-900">
           <span>
@@ -470,6 +491,10 @@ export function AccountDefaultsForm({
                             {/* "No account fits" only when the list is really empty; otherwise the user just has to pick one. */}
                             {accountsQuery.isFetching ? (
                               "Loading your accounts..."
+                            ) : suggestionsLoading || newSuggestionsState === "loading" ? (
+                              "Waiting for an AI suggestion. You can also choose an account now."
+                            ) : newSuggestionsState === "failed" ? (
+                              "Choose an account from the list, or use Add Account Title to create one."
                             ) : optionsFor(role).length > 0 ? (
                               "No suggestion fits this role. Choose an account from the list, or use Add Account Title to create one."
                             ) : (

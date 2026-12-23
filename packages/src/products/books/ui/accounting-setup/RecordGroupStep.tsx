@@ -29,6 +29,7 @@ import { validateSetupRecord } from "@gr8books/frontend/products/books/validatio
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 import { SetupHelp, SetupRecordUploadDialog } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
+import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
 import { SetupCellIssue } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupCellIssue";
 
 /** Spreadsheet-like grid (decision 2026-12-16): borderless controls fill bordered cells, one compact height per row. */
@@ -157,10 +158,21 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
           You do not have permission to add {StandardRecordGroupLabels[group]}. These rows are not created; ask your administrator for access.
         </p>
       )}
-      {ownSuggestions && wizard.recommendationsError && (
-        <p className="mt-3 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Suggestions are not available right now. Add rows by hand or upload your own list.
-        </p>
+      {ownSuggestions && (
+        <div className="mt-3">
+          <AiSuggestionStatus
+            loading={wizard.recommendationsLoading}
+            loadingText="AI is suggesting rows from your chart."
+            failedText={
+              !wizard.recommendationsFailed
+                ? null
+                : wizard.recommendations
+                  ? "AI did not answer, so these rows come from your account groups only."
+                  : "Suggestions are not available right now. Add rows by hand, upload your own list, or try again."
+            }
+            onRetry={wizard.canReplaceSuggestedRecords ? wizard.retryRecommendations : undefined}
+          />
+        </div>
       )}
 
       {loadError ? (
@@ -224,7 +236,8 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
           </div>
 
           {loading && rows.length === 0 ? (
-            <p className="mt-4 text-sm text-black/70">{ownSuggestions || chartRows ? "Getting suggestions from your chart..." : "Loading default records..."}</p>
+            // Own suggestions already show their running notice above.
+            !ownSuggestions && <p className="mt-4 text-sm text-black/70">{chartRows ? "Getting suggestions from your chart..." : "Loading default records..."}</p>
           ) : (
             <div data-spotlight-id="accounting-setup-step-table" className="mt-2 overflow-x-auto">
               <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-sm">

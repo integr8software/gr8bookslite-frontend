@@ -53,9 +53,11 @@ export function BankReconciliationBalanceSummary({ bankId, endingDate, bankBalan
   });
 
   const clearedDepositIds = useMemo(() => new Set(details.flatMap((query) => (query.data?.lines ?? []).flatMap((line) => line.bankDepositId ? [line.bankDepositId] : []))), [details]);
-  const outstandingCheck = (checks.data ?? []).reduce((sum, check) => sum + check.amount, 0);
-  const depositInTransit = (deposits.data ?? [])
-    .filter((deposit) => deposit.status === "POSTED" && deposit.bankAccountId === bankId && deposit.depositDate <= endingDate && !clearedDepositIds.has(deposit.id))
+  const postedDeposits = (deposits.data ?? []).filter((deposit) => deposit.status === "POSTED" && deposit.bankAccountId === bankId && deposit.depositDate <= endingDate);
+  const releasedChecks = checks.data ?? [];
+  const outstandingCheck = releasedChecks.reduce((sum, check) => sum + check.amount, 0);
+  const depositInTransit = postedDeposits
+    .filter((deposit) => !clearedDepositIds.has(deposit.id))
     .reduce((sum, deposit) => sum + deposit.totalAmount, 0);
   const liveBookBalance = bookBalance.data?.bookBalance ?? null;
   const adjustedBankBalance = bankBalance - outstandingCheck + depositInTransit;
@@ -63,13 +65,13 @@ export function BankReconciliationBalanceSummary({ bankId, endingDate, bankBalan
 
   const loading = enabled && (bookBalance.isPending || deposits.isPending || checks.isPending || saved.isPending || details.some((query) => query.isPending));
   const error = bookBalance.isError || deposits.isError || checks.isError || saved.isError || details.some((query) => query.isError);
-  const hasLiveTransactions = (deposits.data?.some((deposit) => deposit.status === "POSTED" && deposit.bankAccountId === bankId && deposit.depositDate <= endingDate) ?? false) || (checks.data?.length ?? 0) > 0;
+  const isEmptyState = enabled && !loading && !error && postedDeposits.length === 0 && releasedChecks.length === 0;
 
   return (
     <TransactionSection number={2} title="Balance Summary">
       <p className="mb-3 text-xs text-darknavy/60">Book balance, uncleared deposits, and released checks come from live Books records. Enter the ending balance shown on the bank statement.</p>
       {!bankId || !branchId ? <p className="text-sm text-darknavy/60">Select a bank and branch to load live reconciliation balances.</p> : error ? <p role="alert" className="mb-3 text-xs font-semibold text-coralpink">Some live balance data could not be loaded. Refresh the page and try again.</p> : loading ? <p className="mb-3 text-xs text-darknavy/60">Loading live reconciliation balances…</p> : null}
-      {enabled && !loading && !error && !hasLiveTransactions ? <BankReconciliationBalanceEmptyState /> : null}
+      {isEmptyState ? <BankReconciliationBalanceEmptyState /> : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-xs font-semibold text-darknavy">Bank Balance from Statement
           <input type="number" min="0" step="0.01" value={bankBalance || ""} onChange={(event) => onBankBalanceChange(Number(event.target.value || 0))} disabled={!bankId || !branchId} placeholder="Enter statement ending balance" className="h-10 rounded-md border border-darknavy/15 bg-white px-3 text-right text-sm tabular-nums outline-none focus:border-skyblue/50 disabled:bg-offwhite" />

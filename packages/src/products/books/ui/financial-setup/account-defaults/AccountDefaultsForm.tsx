@@ -15,6 +15,7 @@ import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks
 import { useAllAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartOfAccountsLookup";
 import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import { AccountDefaultRoleGroups } from "@gr8books/frontend/products/books/constants/financial-setup/account-defaults/AccountDefaultsConstants";
+import { SetupLoadError } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupLoadError";
 import { SetupSectionList } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupSectionList";
 import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
 import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
@@ -242,7 +243,11 @@ export function AccountDefaultsForm({
       <>
         {renderHeader?.(null)}
         <div className="p-6">
-          {rolesQuery.error ? getApiErrorMessage(rolesQuery.error, "Could not load the default accounts.") : "Loading accounts..."}
+          {rolesQuery.error ? (
+            <SetupLoadError error={rolesQuery.error} fallback="Could not load the default accounts." onRetry={() => void rolesQuery.refetch()} />
+          ) : (
+            "Loading accounts..."
+          )}
         </div>
       </>
     );

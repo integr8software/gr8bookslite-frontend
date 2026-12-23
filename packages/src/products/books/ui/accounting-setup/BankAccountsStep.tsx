@@ -195,7 +195,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
         Only complete rows are saved, with the status your file gives them (<span className="font-semibold">Active</span> when it gives none). An incomplete row is
         not saved: complete it, or remove it (untick a suggested row). Point at an icon in a row to see what it needs. You can add banks later in Bank Accounts.
       </p>
-      {!canCreate && <p className="mt-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">You do not have permission to add Bank Accounts. Ask your administrator, or skip this step.</p>}
+      {!canCreate && <p data-spotlight-id="accounting-setup-step-problem" className="mt-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">You do not have permission to add Bank Accounts. Ask your administrator, or skip this step.</p>}
       {!wizard.cashInBankGroupId && (
         <p className="mt-2 text-sm text-black/70">No Cash in Bank Group is set in Default Accounts, so no accounts are suggested. Add rows by hand.</p>
       )}

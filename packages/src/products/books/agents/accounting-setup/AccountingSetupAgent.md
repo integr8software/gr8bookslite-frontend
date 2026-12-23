@@ -197,10 +197,15 @@ The Tax Account Defaults module (`TAD`) was removed. Its `TXM` roles are the Tax
 
 ## Spotlight tutorials (user decision 2026-12-16)
 
-- Each screen has its own tour, shown once the first time it opens: `AccountingSetupSpotlightTours` in `data/accounting-setup/AccountingSetupSpotlightData.ts`. `accountingSetupTourId` picks the tour from the wizard state.
-- Tour ids: `start` (chart choice), `chartUpload`, `chart`, `defaultAccounts`, `records`, `bankAccounts`, `parties`, `itemCategories`, `review`. The six record group steps share `records` (same grid, shown once).
-- Storage: `gr8booksneo.spotlightTutorial./books/accounting-setup` for `start` (the key of the first tour), and the same key plus `:<tourId>` for the others. No version in the keys.
-- Anchors on each step: `accounting-setup-step-intro`, `accounting-setup-step-actions`, `accounting-setup-step-table`, and `accounting-setup-step-footer` (on `AccountingSetupStepFooter`). Only one step renders at a time, so the ids are shared. A card whose anchor is not on the page is left out when the tour opens.
+- Each screen has its own tour, shown once the first time it opens: `accountingSetupSpotlightTours(ownChart)` in `data/accounting-setup/AccountingSetupSpotlightData.ts`. `accountingSetupTourId` picks the tour from the wizard state.
+- Text follows the chosen chart (user decision 2026-12-23): a card describes only what the standard or the own chart shows on that screen. Update both texts when a screen changes for one chart only.
+- Tour ids: `start` (chart choice), `chartUpload`, `chartPreview` (after a file is read), `chart`, `defaultAccounts`, `records`, `bankAccounts`, `parties`, `itemCategories`, `review`. The six record group steps share `records` (same grid, shown once).
+- Storage: `gr8booksneo.spotlightTutorial./books/accounting-setup` for `start` (the key of the first tour), and the same key plus `:<tourId>` for the others. With an own chart, every tour from `chart` on also ends in `:own`, so starting over with the other chart shows its tour. No version in the keys.
+- Anchors on each step: `accounting-setup-step-intro`, `accounting-setup-step-actions`, `accounting-setup-step-table`, and `accounting-setup-step-footer` (on `AccountingSetupStepFooter`). The Maintenance side list has `accounting-setup-maintenance-lists`, shown in the `records` tour. Only one step renders at a time, so the ids are shared. A card whose anchor is not on the page is left out when the tour opens.
+- `chartPreview` (user decision 2026-12-23) opens when a file has been read. Its cards follow the order of work (code format, sheets and columns, added groups, suggested fixes, rows, Save chart), and a card shows only when its notice is on the page.
+- Every screen's tour after the chart choice, except `chartPreview`, has an "If something goes wrong" card (user decision 2026-12-23), before the button bar card. It points at the control its text is about, never at the button bar. A notice that something failed or is blocked has `data-spotlight-id="accounting-setup-step-problem"`; when one is on the page, the tour opens on it. Give new problem notices the same id.
+- A list that cannot load always offers Try again (`SetupLoadError`).
+- The AI assistant chat is hidden on Accounting Setup for now (`AppShell`, user decision 2026-12-23).
 - The topbar Sparkles button replays the current screen's tour (`SpotlightTutorialRegistry`).
 
 ## Excel uploads accept .xlsm (user decision 2026-12-17)

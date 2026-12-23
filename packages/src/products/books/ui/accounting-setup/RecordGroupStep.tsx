@@ -26,6 +26,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import { validateSetupRecord } from "@gr8books/frontend/products/books/validations/accounting-setup/AccountingSetupValidation";
+import { SetupLoadError } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupLoadError";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 import { SetupHelp, SetupRecordUploadDialog } from "@gr8books/frontend/products/books/ui/accounting-setup/SetupHelp";
@@ -153,7 +154,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       </div>
 
       {!canCreate && (
-        <p className="mt-3 flex items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p data-spotlight-id="accounting-setup-step-problem" className="mt-3 flex items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <Lock aria-hidden className="size-4 shrink-0" />
           You do not have permission to add {StandardRecordGroupLabels[group]}. These rows are not created; ask your administrator for access.
         </p>
@@ -176,11 +177,8 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       )}
 
       {loadError ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-red-700">
-          {getApiErrorMessage(loadError, "Could not load the default records.")}
-          <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={wizard.retryStandardRecordGroups}>
-            Try again
-          </button>
+        <div className="mt-4">
+          <SetupLoadError error={loadError} fallback="Could not load the default records." onRetry={wizard.retryStandardRecordGroups} />
         </div>
       ) : (
         <>

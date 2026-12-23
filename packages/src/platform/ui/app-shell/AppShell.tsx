@@ -27,7 +27,7 @@ import {
   getPayrollPreviewSearchResults,
 } from "@gr8books/frontend/products/payroll/data/PayrollPreviewNavigationData";
 import { PayrollDashboardHref, PayrollSetupHref, getPayrollSetupTab, getPayrollSetupTabHref } from "@gr8books/frontend/products/payroll/constants/PayrollRoutes";
-import { useAccountingSetupPending } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupStatus";
+import { isAccountingSetupHref, useAccountingSetupPending } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupStatus";
 
 const HelpDialog = dynamic(() => import("@gr8books/frontend/platform/ui/app-shell/help/HelpDialog").then((mod) => mod.HelpDialog), {
   loading: () => <HelpDialogLoading />,
@@ -325,7 +325,8 @@ function AppShellContent({ children, className }: AppShellProps) {
           onSelectArticle={setSelectedHelpArticleKey}
         />
       ) : null}
-      {isApprovalTransactions ? null : <AiAssistantChat />}
+      {/* No assistant during Accounting Setup for now (user decision 2026-12-23). */}
+      {isApprovalTransactions || isAccountingSetupHref(activeHref) ? null : <AiAssistantChat />}
       <MaintenanceSpotlightTutorial />
       <AnnouncementCriticalModal
         key={announcementState.criticalAnnouncement?.id}

@@ -7,6 +7,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { formatBankReconciliationAmount } from "@gr8books/frontend/products/books/data/cash-receipts/bank-reconciliation/BankReconciliationData";
 import { BankReconciliationPersistenceApi } from "@gr8books/frontend/products/books/services/cash-receipts/bank-reconciliation/BankReconciliationPersistenceApi";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { BankReconciliationQueryKeys } from "@gr8books/frontend/products/books/constants/cash-receipts/bank-reconciliation/BankReconciliationQueryKeys";
 
 type Props = {
   bankId: string;
@@ -22,12 +23,12 @@ export function BankReconciliationLedgerSources({ bankId, endingDate, currentBoo
   const branchUnitId = Number(branchId);
   const enabled = Boolean(companyId && branchId && bankId && endingDate);
   const balance = useQuery({
-    queryKey: ["bank-reconciliation", "book-balance", companyId, branchUnitId, bankId, endingDate],
+    queryKey: BankReconciliationQueryKeys.bookBalance(companyId, branchUnitId, bankId, endingDate),
     queryFn: () => BankReconciliationPersistenceApi.bookBalance(branchUnitId, bankId, endingDate),
     enabled,
   });
   const checks = useQuery({
-    queryKey: ["bank-reconciliation", "released-checks", companyId, branchUnitId, bankId, endingDate],
+    queryKey: BankReconciliationQueryKeys.releasedChecks(companyId, branchUnitId, bankId, endingDate),
     queryFn: () => BankReconciliationPersistenceApi.releasedChecks(branchUnitId, bankId, endingDate),
     enabled,
   });

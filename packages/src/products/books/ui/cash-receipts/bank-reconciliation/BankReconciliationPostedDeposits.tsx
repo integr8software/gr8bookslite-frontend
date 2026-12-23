@@ -6,6 +6,7 @@ import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/use
 import { BankDepositApi } from "@gr8books/frontend/products/books/services/cash-receipts/bank-deposit/BankDepositApi";
 import { formatBankReconciliationAmount } from "@gr8books/frontend/products/books/data/cash-receipts/bank-reconciliation/BankReconciliationData";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { BankReconciliationQueryKeys } from "@gr8books/frontend/products/books/constants/cash-receipts/bank-reconciliation/BankReconciliationQueryKeys";
 
 type Props = {
   bankId: string;
@@ -18,7 +19,7 @@ export function BankReconciliationPostedDeposits({ bankId, endingDate, number }:
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const branchUnitId = Number(activeBranchId);
   const depositsQuery = useQuery({
-    queryKey: ["bank-reconciliation", "posted-deposits", activeCompanyId, branchUnitId],
+    queryKey: BankReconciliationQueryKeys.postedDeposits(activeCompanyId, branchUnitId),
     queryFn: () => BankDepositApi.list(branchUnitId),
     enabled: Boolean(activeCompanyId && activeBranchId && bankId),
   });

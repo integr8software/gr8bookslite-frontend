@@ -13,13 +13,14 @@ import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/s
 import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleStatisticCards";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import { ModuleTableColumnVisibilityButton, ModuleTableResetButton, ModuleTableSearch, ModuleTableToolbar } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
+import { BankReconciliationQueryKeys } from "@gr8books/frontend/products/books/constants/cash-receipts/bank-reconciliation/BankReconciliationQueryKeys";
 
 export function BankReconciliationListPage() {
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const branchUnitId = Number(activeBranchId);
   const query = useQuery({
-    queryKey: ["bank-reconciliation", "saved-statements", activeCompanyId, activeBranchId],
+    queryKey: BankReconciliationQueryKeys.savedStatements(activeCompanyId, branchUnitId),
     queryFn: () => BankReconciliationPersistenceApi.list(branchUnitId),
     enabled: activeCompanyId !== null && activeBranchId !== null && Number.isFinite(branchUnitId),
   });
@@ -78,8 +79,8 @@ export function BankReconciliationListPage() {
           isLoading={activeBranchId !== null && query.isPending}
           isSyncing={query.isFetching}
           lastSyncedAt={query.dataUpdatedAt ? new Date(query.dataUpdatedAt) : undefined}
-          emptyTitle={activeBranchId === null ? "Select a Branch" : query.isError ? "Statements Unavailable" : "No Saved Bank Statements"}
-          emptyDescription={activeBranchId === null ? "Select a branch to view its saved statements." : query.isError ? "Retry loading the saved statements." : "Import a bank statement to create the first reconciliation record."}
+          emptyTitle={activeBranchId === null ? "Select a Branch" : query.isError ? "Statements Unavailable" : query.data?.length && filtered.length === 0 ? "No Matching Statements" : "No Saved Bank Statements"}
+          emptyDescription={activeBranchId === null ? "Select a branch to view its saved statements." : query.isError ? "Retry loading the saved statements." : query.data?.length && filtered.length === 0 ? "No saved statements match the current search or date range. Clear the filters to see all statements." : "Import a bank statement to create the first reconciliation record."}
           emptyIcon={<Search className="h-5 w-5" aria-hidden="true" />}
           toolbar={<ModuleTableToolbar className="!grid-cols-1 !gap-2 rounded-none border-x-0 border-t-0 !p-3 shadow-none sm:!p-3 sm:!gap-2 xl:!grid-cols-[minmax(0,1fr)_auto]"><div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(16rem,1fr)_minmax(14rem,0.7fr)_auto]"><ModuleTableSearch label="Search saved statements" placeholder="Search file, bank, account..." value={search} onChange={setSearch} /><DateRangePicker label="Statement Ending Date" value={dateRange} onChange={setDateRange} /><div className="grid grid-cols-2 gap-2"><ModuleTableColumnVisibilityButton table={table} /><ModuleTableResetButton className="px-2" isRefreshing={query.isFetching} onClick={() => { setSearch(""); setDateRange({ from: "", to: "" }); setSorting([{ id: "endingDate", desc: true }]); void query.refetch(); }}><span className="sr-only">Refresh</span></ModuleTableResetButton></div></div></ModuleTableToolbar>}
           renderRow={(row) => <tr key={row.id} className="module-table-row border-b border-darknavy/8 last:border-b-0">{row.getVisibleCells().map((cell) => <td key={cell.id}>{cell.column.id === "statementFileName" ? <span className="font-semibold text-darknavy">{row.original.statementFileName}</span> : cell.column.id === "bankName" ? row.original.bankName : cell.column.id === "accountNumber" ? row.original.accountNumber : cell.column.id === "endingDate" ? row.original.endingDate : cell.column.id === "lineCount" ? <span className="font-medium tabular-nums">{row.original.lineCount}</span> : cell.column.id === "createdAt" ? new Date(row.original.createdAt).toLocaleString() : cell.column.id === "actions" ? <Link href={`${BankReconciliationHref}/view/${row.original.id}`} aria-label={`View ${row.original.statementFileName}`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-darknavy/15 px-2.5 text-xs font-semibold text-darknavy transition hover:border-skyblue/50 hover:text-skyblue"><Eye className="h-3.5 w-3.5" aria-hidden="true" />View</Link> : null}</td>)}</tr>}

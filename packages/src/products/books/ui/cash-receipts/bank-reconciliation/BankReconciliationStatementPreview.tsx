@@ -12,6 +12,7 @@ import { BankReconciliationPersistenceApi, type ReleasedCheckCandidate, type Sav
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { BankReconciliationQueryKeys } from "@gr8books/frontend/products/books/constants/cash-receipts/bank-reconciliation/BankReconciliationQueryKeys";
 
 type Props = { bankId: string; endingDate: string; bankBalance: number; isBankBalanceEntered: boolean; isReadonly: boolean; number: number; onSaveStateChange?: (canSave: boolean, isSaving: boolean, requestSave: () => void) => void };
 
@@ -36,16 +37,16 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, bankBal
   const previewKey = `${activeCompanyId}:${activeBranchId}:${bankId}:${endingDate}`;
   const currentPreview = preview?.key === previewKey ? preview : null;
   const depositsQuery = useQuery({
-    queryKey: ["bank-reconciliation", "posted-deposits", activeCompanyId, branchUnitId],
+    queryKey: BankReconciliationQueryKeys.postedDeposits(activeCompanyId, branchUnitId),
     queryFn: () => BankDepositApi.list(branchUnitId),
     enabled: Boolean(activeCompanyId && activeBranchId && bankId),
   });
   const checksQuery = useQuery({
-    queryKey: ["bank-reconciliation", "released-checks", activeCompanyId, branchUnitId, bankId, endingDate],
+    queryKey: BankReconciliationQueryKeys.releasedChecks(activeCompanyId, branchUnitId, bankId, endingDate),
     queryFn: () => BankReconciliationPersistenceApi.releasedChecks(branchUnitId, bankId, endingDate),
     enabled: Boolean(activeCompanyId && activeBranchId && bankId && endingDate),
   });
-  const savedQueryKey = ["bank-reconciliation", "saved-statements", activeCompanyId, branchUnitId];
+  const savedQueryKey = BankReconciliationQueryKeys.savedStatements(activeCompanyId, branchUnitId);
   const savedQuery = useQuery({
     queryKey: savedQueryKey,
     queryFn: () => BankReconciliationPersistenceApi.list(branchUnitId),
@@ -69,7 +70,7 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, bankBal
   const currentSavedRecord = savedRecord?.bankAccountId === bankId && savedRecord.branchUnitId === branchUnitId
     ? savedRecord : null;
   const savedChecksQuery = useQuery({
-    queryKey: ["bank-reconciliation", "released-checks", activeCompanyId, branchUnitId, bankId, currentSavedRecord?.endingDate],
+    queryKey: BankReconciliationQueryKeys.releasedChecks(activeCompanyId, branchUnitId, bankId, currentSavedRecord?.endingDate),
     queryFn: () => BankReconciliationPersistenceApi.releasedChecks(branchUnitId, bankId, currentSavedRecord!.endingDate),
     enabled: Boolean(activeCompanyId && activeBranchId && bankId && currentSavedRecord),
   });
@@ -113,7 +114,7 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, bankBal
       });
       setSavedRecord(saved);
       setPreview(null);
-      await queryClient.invalidateQueries({ queryKey: ["bank-reconciliation"] });
+      await queryClient.invalidateQueries({ queryKey: BankReconciliationQueryKeys.all });
     } catch (caught) {
       setError(getApiErrorMessage(caught, "Could not save the statement."));
     } finally {
@@ -138,7 +139,7 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, bankBal
         ? await BankReconciliationPersistenceApi.clear(currentSavedRecord.id, lineId, depositId)
         : await BankReconciliationPersistenceApi.unclear(currentSavedRecord.id, lineId);
       setSavedRecord(updated);
-      await queryClient.invalidateQueries({ queryKey: ["bank-reconciliation"] });
+      await queryClient.invalidateQueries({ queryKey: BankReconciliationQueryKeys.all });
     } catch (caught) {
       setError(getApiErrorMessage(caught, "Could not update clearance."));
     }
@@ -152,7 +153,7 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, bankBal
       const updated = await BankReconciliationPersistenceApi.confirmCheck(currentSavedRecord.id, pendingCheck.line.id, pendingCheck.check.voucherId, pendingCheck.check.checkNo);
       setSavedRecord(updated);
       setPendingCheck(null);
-      await queryClient.invalidateQueries({ queryKey: ["bank-reconciliation"] });
+      await queryClient.invalidateQueries({ queryKey: BankReconciliationQueryKeys.all });
     } catch (caught) {
       setError(getApiErrorMessage(caught, "Could not confirm check clearance."));
     } finally {

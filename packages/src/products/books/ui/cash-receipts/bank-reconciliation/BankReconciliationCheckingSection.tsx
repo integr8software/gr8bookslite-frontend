@@ -8,6 +8,7 @@ import { BankDepositApi } from "@gr8books/frontend/products/books/services/cash-
 import { BankReconciliationPersistenceApi } from "@gr8books/frontend/products/books/services/cash-receipts/bank-reconciliation/BankReconciliationPersistenceApi";
 import { formatBankReconciliationAmount } from "@gr8books/frontend/products/books/data/cash-receipts/bank-reconciliation/BankReconciliationData";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
+import { BankReconciliationQueryKeys } from "@gr8books/frontend/products/books/constants/cash-receipts/bank-reconciliation/BankReconciliationQueryKeys";
 
 type Tab = "deposit-in-transit" | "outstanding-checks" | "cleared";
 type Row = { id: string; date: string; party: string; refType: string; transNo: string; checkNo?: string; remarks: string; amount: number; status: string };
@@ -25,11 +26,11 @@ export function BankReconciliationCheckingSection({ bankId, endingDate }: { bank
   const enabled = Boolean(companyId && branchId && bankId && endingDate);
   const [tab, setTab] = useState<Tab>("deposit-in-transit");
   const [search, setSearch] = useState("");
-  const depositsQuery = useQuery({ queryKey: ["bank-reconciliation", "checking-deposits", companyId, branchUnitId], queryFn: () => BankDepositApi.list(branchUnitId), enabled });
-  const checksQuery = useQuery({ queryKey: ["bank-reconciliation", "checking-checks", companyId, branchUnitId, bankId, endingDate], queryFn: () => BankReconciliationPersistenceApi.releasedChecks(branchUnitId, bankId, endingDate), enabled });
-  const savedQuery = useQuery({ queryKey: ["bank-reconciliation", "checking-statements", companyId, branchUnitId], queryFn: () => BankReconciliationPersistenceApi.list(branchUnitId), enabled: Boolean(companyId && branchId) });
+  const depositsQuery = useQuery({ queryKey: BankReconciliationQueryKeys.checkingDeposits(companyId, branchUnitId), queryFn: () => BankDepositApi.list(branchUnitId), enabled });
+  const checksQuery = useQuery({ queryKey: BankReconciliationQueryKeys.checkingChecks(companyId, branchUnitId, bankId, endingDate), queryFn: () => BankReconciliationPersistenceApi.releasedChecks(branchUnitId, bankId, endingDate), enabled });
+  const savedQuery = useQuery({ queryKey: BankReconciliationQueryKeys.checkingStatements(companyId, branchUnitId), queryFn: () => BankReconciliationPersistenceApi.list(branchUnitId), enabled: Boolean(companyId && branchId) });
   const relevantSaved = (savedQuery.data ?? []).filter((record) => record.bankAccountId === bankId && record.endingDate <= endingDate);
-  const details = useQueries({ queries: relevantSaved.map((record) => ({ queryKey: ["bank-reconciliation", "checking-statement", companyId, branchUnitId, record.id], queryFn: () => BankReconciliationPersistenceApi.one(record.id), enabled })) });
+  const details = useQueries({ queries: relevantSaved.map((record) => ({ queryKey: BankReconciliationQueryKeys.checkingStatement(companyId, branchUnitId, record.id), queryFn: () => BankReconciliationPersistenceApi.one(record.id), enabled })) });
 
   const clearedDepositIds = new Set(details.flatMap((query) => (query.data?.lines ?? []).flatMap((line) => line.bankDepositId ? [line.bankDepositId] : [])));
   const depositRows: Row[] = (depositsQuery.data ?? []).filter((record) => record.status === "POSTED" && record.bankAccountId === bankId && record.depositDate <= endingDate && !clearedDepositIds.has(record.id)).map((record) => ({ id: record.id, date: record.depositDate, party: record.items.find((item) => item.partyName)?.partyName ?? record.bankName, refType: "BD", transNo: record.depositNo, remarks: record.depositSlipNo || record.remarks || "", amount: record.totalAmount, status: "Posted" }));
@@ -58,7 +59,7 @@ export function BankReconciliationCheckingSection({ bankId, endingDate }: { bank
           <button type="button" onClick={() => document.getElementById("bank-recon-soa")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex h-9 items-center rounded-md bg-skyblue px-3 text-sm font-semibold text-white transition hover:bg-skyblue/90">Review in Bank Statement Match</button>
           <button
             type="button"
-            onClick={() => void queryClient.invalidateQueries({ queryKey: ["bank-reconciliation"] })}
+            onClick={() => void queryClient.invalidateQueries({ queryKey: BankReconciliationQueryKeys.all })}
             disabled={!enabled || loading}
             className="inline-flex h-9 items-center gap-2 rounded-md border border-darknavy/15 bg-white px-3 text-sm font-semibold text-darknavy transition hover:border-skyblue/40 hover:bg-offwhite disabled:cursor-not-allowed disabled:opacity-50"
             title="Refresh live reconciliation data"

@@ -7,6 +7,8 @@ export type ModuleTableExportFormat = "csv" | "excel" | "pdf";
 export type ModuleTableExportColumn<TData> = {
 	header: string;
 	id?: string;
+	/** Writes real numbers in Excel, so the column can be summed. */
+	isNumeric?: boolean;
 	value: keyof TData | ((row: TData) => unknown);
 };
 

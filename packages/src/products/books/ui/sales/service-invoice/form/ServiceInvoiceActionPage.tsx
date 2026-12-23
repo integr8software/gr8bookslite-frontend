@@ -182,8 +182,9 @@ function ServiceInvoiceActionContent() {
       netBeforeVat: totals.netBeforeVat + Math.max(0, parseMoneyNumberInput(row.netAmount) - parseMoneyNumberInput(row.discountAmount) - (row.vatInclusive.toLowerCase() === "true" ? parseMoneyNumberInput(row.vatAmount) : 0)),
       vat: totals.vat + parseMoneyNumberInput(row.vatAmount),
       total: totals.total + parseMoneyNumberInput(row.grossAmount),
+      ewt: totals.ewt + parseMoneyNumberInput(row.ewtAmount),
     }),
-    { gross: 0, discount: 0, netBeforeVat: 0, vat: 0, total: 0 },
+    { gross: 0, discount: 0, netBeforeVat: 0, vat: 0, total: 0, ewt: 0 },
   );
 
   if (invoiceForm.isRecordMissing) {
@@ -294,9 +295,11 @@ function ServiceInvoiceActionContent() {
             { label: "Discount", value: invoiceTotals.discount > 0 ? `− ${formatCurrency(invoiceTotals.discount, invoiceForm.values.currency)}` : formatCurrency(0, invoiceForm.values.currency) },
             { label: "Net before VAT", value: formatCurrency(invoiceTotals.netBeforeVat, invoiceForm.values.currency) },
             { label: "VAT", value: formatCurrency(invoiceTotals.vat, invoiceForm.values.currency) },
+            { label: "Total Amount", value: formatCurrency(invoiceTotals.total, invoiceForm.values.currency) },
+            { label: "Less: EWT", value: invoiceTotals.ewt > 0 ? `− ${formatCurrency(invoiceTotals.ewt, invoiceForm.values.currency)}` : formatCurrency(0, invoiceForm.values.currency) },
           ]}
-          totalLabel="Total Amount"
-          totalValue={formatCurrency(invoiceTotals.total, invoiceForm.values.currency)}
+          totalLabel="Total Amount Due"
+          totalValue={formatCurrency(Math.max(invoiceTotals.total - invoiceTotals.ewt, 0), invoiceForm.values.currency)}
         />
         <SalesDocumentSupportSections
           number={7}
@@ -319,6 +322,7 @@ function ServiceInvoiceActionContent() {
       <ServiceInvoiceReportPreview
         isOpen={isReportPreviewOpen}
         values={invoiceForm.values}
+        customerTin={partyStore.records.find((record) => record.partyCodeNo === invoiceForm.values.code)?.tin ?? ""}
         onClose={() => setIsReportPreviewOpen(false)}
       />
       <PartiesDrawer

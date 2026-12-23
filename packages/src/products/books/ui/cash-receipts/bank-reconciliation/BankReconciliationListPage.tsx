@@ -69,6 +69,10 @@ export function BankReconciliationListPage() {
         }
       />
 
+      <p className="rounded-lg border border-skyblue/20 bg-skyblue/5 px-4 py-3 text-xs text-darknavy">
+        Reconciliation records in this table are sample data stored in the browser session. Saved SOA imports and deposit clearance are available in the statement section of the reconciliation form.
+      </p>
+
       <BankReconciliationStatisticCards
         isLoading={isLoading}
         statistics={statistics}

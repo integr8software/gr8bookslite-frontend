@@ -6,6 +6,7 @@ import { BankReconciliationTabs } from "@gr8books/frontend/products/books/consta
 import { formatBankReconciliationAmount } from "@gr8books/frontend/products/books/data/cash-receipts/bank-reconciliation/BankReconciliationData";
 import type { useBankReconciliationFormPage } from "@gr8books/frontend/products/books/hooks/cash-receipts/bank-reconciliation/useBankReconciliationFormPage";
 import { BankReconciliationImportPanel } from "@gr8books/frontend/products/books/ui/cash-receipts/bank-reconciliation/BankReconciliationImportPanel";
+import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
 type BankReconciliationCheckingTableProps = {
   page: ReturnType<typeof useBankReconciliationFormPage>;
@@ -73,10 +74,10 @@ export function BankReconciliationCheckingTable({
   }, [page.values.checkingItems]);
 
   return (
-    <section className="rounded-lg border border-darknavy/10 bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="mb-3 text-sm font-bold text-darknavy">
-        Reconcile Checking
-      </h2>
+    <TransactionSection number={6} title="Optional: Legacy Checking Tabs">
+      <p className="mb-3 text-sm text-darknavy/60">
+        Sample and manually imported rows for the older workflow. These totals do not feed the live SOA match or posted ledger balance above.
+      </p>
 
       {/* Tabs */}
       <div
@@ -101,7 +102,7 @@ export function BankReconciliationCheckingTable({
               onClick={() => {
                 page.setActiveTab(tab.key);
               }}
-              className={`rounded-t-md px-4 py-2 text-xs font-bold transition ${
+              className={`rounded-t-md px-4 py-2 text-sm font-bold transition ${
                 isActive
                   ? "border-b-2 border-skyblue bg-offwhite/50 text-skyblue"
                   : "text-darknavy/70 hover:bg-offwhite hover:text-darknavy"
@@ -121,7 +122,7 @@ export function BankReconciliationCheckingTable({
               type="button"
               onClick={page.handleUnclearSelected}
               disabled={page.isReadonly || page.selectedItemIds.size === 0}
-              className="inline-flex h-9 items-center justify-center rounded-md bg-skyblue px-4 text-xs font-semibold text-white transition hover:bg-skyblue/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center rounded-md bg-skyblue px-4 text-sm font-semibold text-white transition hover:bg-skyblue/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Unclear
             </button>
@@ -130,7 +131,7 @@ export function BankReconciliationCheckingTable({
               type="button"
               onClick={page.handleClearSelected}
               disabled={page.isReadonly || page.selectedItemIds.size === 0}
-              className="inline-flex h-9 items-center justify-center rounded-md bg-skyblue px-4 text-xs font-semibold text-white transition hover:bg-skyblue/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center rounded-md bg-skyblue px-4 text-sm font-semibold text-white transition hover:bg-skyblue/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Clear
             </button>
@@ -151,13 +152,13 @@ export function BankReconciliationCheckingTable({
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="Search VCEName/TransNo/Amount"
-              className="h-9 w-full rounded-md border border-darknavy/15 bg-white px-3 pr-8 text-xs font-medium text-darknavy outline-none placeholder:text-darknavy/35 focus:border-skyblue/50 focus:ring-2 focus:ring-skyblue/15"
+              className="h-9 w-full rounded-md border border-darknavy/15 bg-white px-3 pr-8 text-sm font-medium text-darknavy outline-none placeholder:text-darknavy/35 focus:border-skyblue/50 focus:ring-2 focus:ring-skyblue/15"
             />
             <Search className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-darknavy/40" />
           </div>
           <button
             type="button"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-skyblue px-3 text-xs font-semibold text-white transition hover:bg-skyblue/90"
+              className="inline-flex h-9 items-center justify-center rounded-md bg-skyblue px-3 text-sm font-semibold text-white transition hover:bg-skyblue/90"
           >
             Search
           </button>
@@ -166,8 +167,8 @@ export function BankReconciliationCheckingTable({
 
       {/* Checking Table */}
       <div className="overflow-x-auto rounded-md border border-darknavy/10">
-        <table className="w-full text-left text-xs text-darknavy">
-          <thead className="bg-skyblue text-white font-semibold">
+        <table className="w-full text-left text-sm text-darknavy">
+          <thead className="bg-offwhite text-darknavy font-semibold">
             <tr>
               <th className="w-10 px-3 py-2.5 text-center">
                 <input
@@ -195,7 +196,7 @@ export function BankReconciliationCheckingTable({
               <tr>
                 <td
                   colSpan={showCheckNo ? 9 : 8}
-                  className="py-8 text-center text-xs font-medium text-darknavy/50"
+                  className="py-8 text-center text-sm font-medium text-darknavy/50"
                 >
                   No Records Found
                 </td>
@@ -259,6 +260,6 @@ export function BankReconciliationCheckingTable({
           </span>
         </div>
       )}
-    </section>
+    </TransactionSection>
   );
 }

@@ -11816,6 +11816,14 @@ export interface AnalyzeApproverSetupImportResponseDto {
   mapping: AnalyzeApproverSetupImportResponseDtoMappingItem[] | null;
 }
 
+export interface ReturnApprovalTransactionDto {
+  /**
+     * Required reason explaining what the requester must revise.
+     * @maxLength 500
+     */
+  remarks: string;
+}
+
 export interface ApproverSetupModuleResponseDto {
   id: number;
   code: string;
@@ -28886,7 +28894,6 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
-
 export type FormSignatoriesControllerResolveV1Params = {
 unitId: number;
 moduleCodes: string;

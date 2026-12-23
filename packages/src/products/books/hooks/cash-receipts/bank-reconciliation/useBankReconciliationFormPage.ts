@@ -19,9 +19,6 @@ import {
   useSaveBankReconciliationMutation,
   useUpdateBankReconciliationStatusMutation,
 } from "@gr8books/frontend/products/books/hooks/cash-receipts/bank-reconciliation/useBankReconciliation";
-import {
-  parseAndAutoMatchBankStatement,
-} from "@gr8books/frontend/products/books/services/cash-receipts/bank-reconciliation/BankReconciliationApi";
 import type {
   BankAccounts,
 } from "@gr8books/frontend/products/books/types/financial-setup/bank-accounts/BankAccountsTypes";
@@ -33,7 +30,6 @@ import type {
   BankReconciliationTabKey,
 } from "@gr8books/frontend/products/books/types/cash-receipts/bank-reconciliation/BankReconciliationTypes";
 import { validateBankReconciliationForm } from "@gr8books/frontend/products/books/validations/cash-receipts/bank-reconciliation/BankReconciliationValidation";
-import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 export function useBankReconciliationFormPage() {
   const router = useRouter();
@@ -62,10 +58,6 @@ export function useBankReconciliationFormPage() {
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(
     new Set(),
   );
-
-  // File Upload State for Smart Recon
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
 
   // Confirmation Dialogs
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
@@ -207,42 +199,6 @@ export function useBankReconciliationFormPage() {
     toast.success(`${items.length} checking item${items.length === 1 ? "" : "s"} imported.`);
   }
 
-  // Smart Recon Upload Handler
-  async function handleUploadStatement() {
-    if (!selectedFile) {
-      toast.error("Please choose a statement file to upload.");
-      return;
-    }
-
-    if (!values.bankTemplate) {
-      toast.error("Please select a Bank Template.");
-      return;
-    }
-
-    setIsUploading(true);
-    try {
-      const result = await parseAndAutoMatchBankStatement(
-        selectedFile,
-        values.bankTemplate,
-        values.checkingItems,
-      );
-
-      setValues((current) => ({
-        ...current,
-        statementFileName: selectedFile.name,
-        checkingItems: result.updatedItems,
-      }));
-
-      toast.success(
-        `Smart Recon: Automatically cleared ${result.clearedCount} matched transaction(s).`,
-      );
-    } catch (caughtError) {
-      toast.error(getApiErrorMessage(caughtError, "Failed to parse statement file."));
-    } finally {
-      setIsUploading(false);
-    }
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isReadonly) return;
@@ -306,22 +262,18 @@ export function useBankReconciliationFormPage() {
     handleImportCheckingItems,
     handleSubmit,
     handleUnclearSelected,
-    handleUploadStatement,
     isCancelDialogOpen,
     isMutating: saveMutation.isPending || updateStatusMutation.isPending,
     isReadonly,
     isRecordLoading,
     isSaveDialogOpen,
-    isUploading,
     mode,
     needsRecord,
-    selectedFile,
     selectedItemIds,
     selectBankAccount,
     setActiveTab,
     setIsCancelDialogOpen,
     setIsSaveDialogOpen,
-    setSelectedFile,
     setTabSearchQuery,
     tabSearchQuery,
     toggleSelectAll,

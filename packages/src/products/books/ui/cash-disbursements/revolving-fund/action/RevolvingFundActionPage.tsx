@@ -479,6 +479,7 @@ function RevolvingFundWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Revolving fund workflow"
       currentStep={currentStep}
       onStepClick={

@@ -14,7 +14,7 @@ const SelectFields = Object.keys(ChartPreviewOptions) as Array<keyof typeof Char
 /** The chart as it will be saved, indented by its parents. Every cell can be fixed before saving. */
 export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard }) {
   const { chartRows, chartFailures, chartSuggestions, editedRows, addedRowNumbers } = wizard;
-  // "issues" = the Issues only checkbox; "fix" and "suggestions" come from the stat cards.
+  // "issues" = rows to fix and suggestions together; "fix" also comes from its stat card, "suggestions" only from its card.
   const [issueFilter, setIssueFilter] = useState<"" | "issues" | "fix" | "suggestions">("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -144,6 +144,10 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
         <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-black/15 bg-white px-2">
           <input type="checkbox" className="size-4 accent-black" checked={issueFilter === "issues"} onChange={() => toggleIssueFilter("issues")} />
           Issues only
+        </label>
+        <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-black/15 bg-white px-2">
+          <input type="checkbox" className="size-4 accent-black" checked={issueFilter === "fix"} onChange={() => toggleIssueFilter("fix")} />
+          Rows to fix only ({rowsWithProblems})
         </label>
         <button type="button" className="ml-auto inline-flex h-9 items-center gap-1 border border-black/15 bg-white px-3" onClick={wizard.addChartRow}>
           <Plus aria-hidden className="size-4" /> Add account

@@ -104,6 +104,7 @@ export async function createDisbursementVoucherApi(payload: {
   partyCode: string;
   partyName: string;
   creditAccountId?: string;
+  creditAccountCode?: string;
   voucherNo?: string;
   voucherDate: string;
   paymentDueDate?: string;
@@ -189,6 +190,7 @@ export async function updateDisbursementVoucherApi(
     partyCode: string;
     partyName: string;
     creditAccountId?: string;
+    creditAccountCode?: string;
     voucherDate: string;
     paymentDueDate?: string;
     referenceNo?: string;

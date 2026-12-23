@@ -1515,6 +1515,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         paymentDueDate: valuesToSubmit.paymentDueDate,
         partyCode: valuesToSubmit.partyCode,
         partyName: valuesToSubmit.partyName,
+        creditAccountCode: valuesToSubmit.paymentDetails.bankAccountCode.trim() || undefined,
         cashAdvanceReimbursementId: valuesToSubmit.cashAdvanceReimbursementId,
         fundId: valuesToSubmit.fundId,
         fundSourcePurpose: valuesToSubmit.fundSourcePurpose,

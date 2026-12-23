@@ -110,10 +110,12 @@ export function useBankReconciliationFormPage() {
         ? Number(rawVal || 0)
         : rawVal;
 
+    if (field === "endingDate") updateHeaderField("bankBalance", 0);
     updateHeaderField(field, value as BankReconciliationFormValues[typeof field]);
   }
 
   function selectBankAccount(bank: BankAccounts | null) {
+    updateHeaderField("bankBalance", 0);
     if (!bank) {
       updateHeaderField("bankId", "");
       updateHeaderField("bankName", "");

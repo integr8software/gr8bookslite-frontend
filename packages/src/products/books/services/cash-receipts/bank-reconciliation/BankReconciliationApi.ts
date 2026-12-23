@@ -1,70 +1,34 @@
-import {
-  createInitialBankReconciliationRecords,
-} from "@gr8books/frontend/products/books/data/cash-receipts/bank-reconciliation/BankReconciliationData";
 import type {
   BankReconciliationFormValues,
   BankReconciliationRecord,
 } from "@gr8books/frontend/products/books/types/cash-receipts/bank-reconciliation/BankReconciliationTypes";
 
-let inMemoryRecords: BankReconciliationRecord[] =
-  createInitialBankReconciliationRecords();
-
-export async function fetchBankReconciliationRecords(): Promise<
-  BankReconciliationRecord[]
-> {
-  return [...inMemoryRecords];
+/**
+ * Legacy header CRUD is not backed by the Bank Reconciliation API. Live saved
+ * statements are read and changed through BankReconciliationPersistenceApi.
+ */
+export async function fetchBankReconciliationRecords(): Promise<BankReconciliationRecord[]> {
+  return [];
 }
 
-export async function fetchBankReconciliationById(
-  id: string,
-): Promise<BankReconciliationRecord | null> {
-  return inMemoryRecords.find((record) => record.id === id) ?? null;
+export async function fetchBankReconciliationById(_id: string): Promise<BankReconciliationRecord | null> {
+  return null;
 }
 
-export async function createBankReconciliationRecord(
-  values: BankReconciliationFormValues,
-): Promise<BankReconciliationRecord> {
-  const newRecord: BankReconciliationRecord = {
-    ...values,
-    id: `br-${Date.now()}`,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-
-  inMemoryRecords = [newRecord, ...inMemoryRecords];
-  return newRecord;
+export async function createBankReconciliationRecord(_values: BankReconciliationFormValues): Promise<BankReconciliationRecord> {
+  throw new Error("Use the saved bank statement import to create a reconciliation.");
 }
 
 export async function updateBankReconciliationRecord(
-  id: string,
-  values: BankReconciliationFormValues,
+  _id: string,
+  _values: BankReconciliationFormValues,
 ): Promise<BankReconciliationRecord> {
-  const index = inMemoryRecords.findIndex((record) => record.id === id);
-  if (index === -1) {
-    throw new Error("Bank Reconciliation record not found.");
-  }
-
-  const updatedRecord: BankReconciliationRecord = {
-    ...values,
-    id,
-    createdAt: inMemoryRecords[index].createdAt,
-    updatedAt: new Date().toISOString(),
-  };
-
-  inMemoryRecords[index] = updatedRecord;
-  return updatedRecord;
+  throw new Error("Bank reconciliation headers are not editable. Update saved SOA lines instead.");
 }
 
 export async function updateBankReconciliationStatus(
-  id: string,
-  status: BankReconciliationRecord["status"],
+  _id: string,
+  _status: BankReconciliationRecord["status"],
 ): Promise<BankReconciliationRecord> {
-  const record = inMemoryRecords.find((r) => r.id === id);
-  if (!record) {
-    throw new Error("Bank Reconciliation record not found.");
-  }
-
-  record.status = status;
-  record.updatedAt = new Date().toISOString();
-  return record;
+  throw new Error("Saved statement records do not have a header status workflow.");
 }

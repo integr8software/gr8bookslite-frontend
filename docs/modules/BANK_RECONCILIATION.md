@@ -1,6 +1,6 @@
 # Bank Reconciliation Module Architecture & Implementation Specification
 
-> **Implementation status:** The current form shows live posted Bank Deposits, released DV checks, a posted-ledger book balance, and a CSV/XLSX statement match preview. Saving sends parsed rows to the Books backend, where unique exact deposit matches are rechecked, cleared, and audited. Debit SOA lines can suggest checks for review but do not clear them. The older reconciliation header/list/checking tabs still use frontend in-memory sample data. The broader auto-clearing rules below are a target specification; bank-specific parsers, check clearance, live variance, and integration of those older tabs remain to be implemented.
+> **Implementation status:** The reconciliation list reads saved statement imports from the Books backend and provides a view action for each SOA. The import form shows live posted Bank Deposits, released DV checks, a posted-ledger book balance, and a CSV/XLSX statement match preview. Saving persists the parsed rows and statement ending balance; unique exact deposit matches are rechecked, cleared, and audited by the backend. Debit SOA lines can suggest checks for review but do not clear them. The three checking tabs show live posted deposits, released checks, and cleared SOA lines; the old fabricated checking rows and in-memory header workflow have been removed. Bank-specific parsers remain future work.
 
 > **Module**: Bank Reconciliation (`BR`)  
 > **Domain**: Cash Receipt (`cash-receipts`)  

@@ -9,6 +9,7 @@ export type SavedReconciliationSummary = {
   bankName: string;
   accountNumber: string;
   endingDate: string;
+  statementEndingBalance: number;
   statementFileName: string;
   lineCount: number;
   createdAt: string;
@@ -84,6 +85,7 @@ export const BankReconciliationPersistenceApi = {
     branchUnitId: number;
     bankAccountId: string;
     endingDate: string;
+    statementEndingBalance: number;
     statementFileName: string;
     lines: BankStatementLine[];
   }) {

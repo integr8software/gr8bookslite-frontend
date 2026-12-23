@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -13,9 +13,9 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
-type Props = { bankId: string; endingDate: string; isReadonly: boolean; number: number };
+type Props = { bankId: string; endingDate: string; bankBalance: number; isBankBalanceEntered: boolean; isReadonly: boolean; number: number; onSaveStateChange?: (canSave: boolean, isSaving: boolean, requestSave: () => void) => void };
 
-export function BankReconciliationStatementPreview({ bankId, endingDate, isReadonly, number }: Props) {
+export function BankReconciliationStatementPreview({ bankId, endingDate, bankBalance, isBankBalanceEntered, isReadonly, number, onSaveStateChange }: Props) {
   const queryClient = useQueryClient();
   const activeCompanyId = useAppStore((state) => state.activeCompanyId);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -61,8 +61,11 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, isReado
   const checkSuggestionByRow = new Map(checkSuggestions.map((suggestion) => [suggestion.row, suggestion]));
   const exactCount = matches.filter((match) => match.status === "exact").length;
   const reviewCount = matches.filter((match) => match.status !== "exact").length;
-  const canSave = Boolean(currentPreview && !isReadonly && bankId && activeBranchId && !depositsQuery.isPending && !depositsQuery.isError &&
+  const canSave = Boolean(currentPreview && !isReadonly && bankId && activeBranchId && isBankBalanceEntered && !depositsQuery.isPending && !depositsQuery.isError &&
     currentPreview.lines.length > 0 && matches.every((match) => match.status !== "invalid" && match.status !== "after-cutoff"));
+  useEffect(() => {
+    onSaveStateChange?.(canSave && !isSaving, isSaving, () => setIsSaveDialogOpen(true));
+  }, [canSave, isSaving, onSaveStateChange]);
   const currentSavedRecord = savedRecord?.bankAccountId === bankId && savedRecord.branchUnitId === branchUnitId
     ? savedRecord : null;
   const savedChecksQuery = useQuery({
@@ -104,12 +107,13 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, isReado
         branchUnitId,
         bankAccountId: bankId,
         endingDate,
+        statementEndingBalance: Number(bankBalance),
         statementFileName: currentPreview.fileName,
         lines: currentPreview.lines,
       });
       setSavedRecord(saved);
       setPreview(null);
-      await queryClient.invalidateQueries({ queryKey: savedQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["bank-reconciliation"] });
     } catch (caught) {
       setError(getApiErrorMessage(caught, "Could not save the statement."));
     } finally {
@@ -134,7 +138,7 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, isReado
         ? await BankReconciliationPersistenceApi.clear(currentSavedRecord.id, lineId, depositId)
         : await BankReconciliationPersistenceApi.unclear(currentSavedRecord.id, lineId);
       setSavedRecord(updated);
-      await queryClient.invalidateQueries({ queryKey: savedQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["bank-reconciliation"] });
     } catch (caught) {
       setError(getApiErrorMessage(caught, "Could not update clearance."));
     }
@@ -148,10 +152,7 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, isReado
       const updated = await BankReconciliationPersistenceApi.confirmCheck(currentSavedRecord.id, pendingCheck.line.id, pendingCheck.check.voucherId, pendingCheck.check.checkNo);
       setSavedRecord(updated);
       setPendingCheck(null);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: savedQueryKey }),
-        queryClient.invalidateQueries({ queryKey: ["bank-reconciliation", "released-checks", activeCompanyId, branchUnitId, bankId] }),
-      ]);
+      await queryClient.invalidateQueries({ queryKey: ["bank-reconciliation"] });
     } catch (caught) {
       setError(getApiErrorMessage(caught, "Could not confirm check clearance."));
     } finally {
@@ -186,14 +187,7 @@ export function BankReconciliationStatementPreview({ bankId, endingDate, isReado
           <p className="mt-4 text-xs font-semibold text-darknavy">
             {currentPreview.fileName}: {exactCount} exact candidate{exactCount === 1 ? "" : "s"}, {reviewCount} for review
           </p>
-          <button
-            type="button"
-            disabled={!canSave || isSaving}
-            onClick={() => setIsSaveDialogOpen(true)}
-            className="mt-3 inline-flex h-9 items-center rounded-md bg-skyblue px-4 text-xs font-semibold text-white transition hover:bg-skyblue/90 disabled:opacity-50"
-          >
-            {isSaving ? "Saving..." : "Save SOA and Clear Exact Matches"}
-          </button>
+          <p className="mt-3 text-xs font-medium text-darknavy/65">Review the matches below, then use Save SOA at the top of the page to persist this statement and clear unique exact deposit matches.</p>
           {!canSave && <p className="mt-2 text-xs text-coralpink">Resolve invalid or after-cutoff rows and load posted deposits before saving.</p>}
           {depositsQuery.isPending ? (
             <p className="mt-2 text-xs text-darknavy/60">Loading posted deposits for comparison...</p>

@@ -45,20 +45,14 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "header",
       title: "Set up your accounting first",
-      description: "Books needs a Chart of Accounts before you record transactions. This page walks you through it once.",
+      description: "Books needs a Chart of Accounts before you record transactions. Four short steps: choose a chart, check the default accounts, review the maintenance lists, then finish.",
       selectors: ["[data-spotlight-id='accounting-setup-header']"],
-    },
-    {
-      key: "steps",
-      title: "Follow the steps",
-      description: "The steps show where you are. Both charts follow the same steps: check the chart, choose default accounts, pick records, then add bank accounts and parties.",
-      selectors: ["[data-spotlight-id='accounting-setup-steps']"],
     },
     {
       key: "standard",
       title: "Use the standard chart",
       description:
-        "Start from a ready-made chart of accounts with its default and tax accounts filled in. You review them, pick which common records to add, and can edit everything later.",
+        "Start from a ready-made chart of accounts with its default and tax accounts filled in. You check them on the next step and can edit everything later.",
       selectors: ["[data-spotlight-id='accounting-setup-standard']"],
     },
     {
@@ -121,19 +115,19 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
       key: "intro",
       title: "Choose your Default Accounts",
       description:
-        "Each module posts to these accounts: cash, discounts, item categories, parties and taxes. This step cannot be skipped. The next steps open when every account marked * is saved.",
+        "Each module posts to these accounts: cash, discounts, item categories, parties and taxes. This step cannot be skipped. Maintenance opens when every account marked * is saved.",
       selectors: intro,
     },
     {
       key: "form",
-      title: "Check each account",
-      description: "Suggestions only fill empty fields. A suggestion that would replace an account you chose waits for you to apply it.",
+      title: "Check each section",
+      description: "Pick a section on the left. Suggestions only fill empty fields. A suggestion that would replace an account you chose waits for you to apply it.",
       selectors: table,
     },
     {
       key: "footer",
       title: "Save and continue",
-      description: "Saving stores the Default Accounts now and opens the next step.",
+      description: "Saving stores the Default Accounts now and opens Maintenance.",
       selectors: footer,
     },
   ],
@@ -141,7 +135,7 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "intro",
       title: "Pick the records to create",
-      description: "These steps list common types the modules use. Keep the rows you want. Nothing is saved until Finish, and the same grid is used for each type.",
+      description: "These lists hold common types the modules use. Keep the rows you want. Nothing is saved until Finish, and the same grid is used for each type.",
       selectors: intro,
     },
     {
@@ -159,7 +153,7 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "footer",
       title: "Continue or skip",
-      description: "Continue keeps your choice. Skip, add none creates no rows of this type.",
+      description: "Pick another list on the left, or continue to Review and Finish. Skip, add none creates no rows of this type.",
       selectors: footer,
     },
   ],
@@ -167,7 +161,7 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "intro",
       title: "Add your bank accounts",
-      description: "Accounts of your Cash in Bank Group are listed first. Only complete rows are saved. You can skip this step and add banks later.",
+      description: "Accounts of your Cash in Bank Group are listed first. Only complete rows are saved. This is optional: you can add banks later.",
       selectors: intro,
     },
     {
@@ -185,7 +179,7 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "footer",
       title: "Save, then continue",
-      description: "Review and save stores the complete rows. Continue moves on, and Skip for now leaves banks for later.",
+      description: "Review and save stores the complete rows. Continue opens Review and Finish.",
       selectors: footer,
     },
   ],
@@ -193,7 +187,7 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "intro",
       title: "Import your parties",
-      description: "Suppliers, customers, employees and members. Their receivable and payable accounts come from your Default Accounts. You can skip this step.",
+      description: "Suppliers, customers, employees and members. Their receivable and payable accounts come from your Default Accounts. This is optional.",
       selectors: intro,
     },
     {
@@ -219,7 +213,7 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "toolbar",
       title: "Select, add or upload",
-      description: "Search, select or clear categories, and add your own. New accounts are created at Finish only when you approve them.",
+      description: "Search, select or clear categories, and add your own. Finish creates the new accounts of every ticked category.",
       selectors: actions,
     },
     {
@@ -231,7 +225,7 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "footer",
       title: "Continue",
-      description: "Continue keeps your choice, or skip to create no categories.",
+      description: "Continue keeps your choice. Skip, add none creates no categories.",
       selectors: footer,
     },
   ],
@@ -239,13 +233,13 @@ export const AccountingSetupSpotlightTours: Record<AccountingSetupTourId, Spotli
     {
       key: "intro",
       title: "Review and finish",
-      description: "The chart, Default Accounts, bank accounts and parties are already saved. Finish creates the rows you kept in the other steps.",
+      description: "The chart, Default Accounts, bank accounts and parties are already saved. Finish creates the transaction types, item categories and discounts listed here.",
       selectors: intro,
     },
     {
       key: "summary",
       title: "Check the summary",
-      description: "Each line shows what will be created. Use its link to go back to that step and change it.",
+      description: "Each line shows what is saved or will be added. Everything is optional to change: use Review to open an area.",
       selectors: table,
     },
     {

@@ -2,7 +2,7 @@ import { ExcelWorkbookAcceptedFileExtensions } from "@gr8books/frontend/shared/c
 import { useState } from "react";
 import { Upload } from "lucide-react";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
-import { AccountingSetupCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { AccountingSetupStepCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { downloadChartAccountImportTemplate } from "@gr8books/frontend/products/books/data/accounting-setup/ChartAccountImportData";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
@@ -23,7 +23,7 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
   };
 
   return (
-    <div className={AccountingSetupCardClassName}>
+    <div className={AccountingSetupStepCardClassName}>
       <h2 data-spotlight-id="accounting-setup-step-intro" className="text-lg font-semibold">Upload and review your Chart of Accounts</h2>
       <p className="mt-1 text-sm text-darknavy/70">
         Upload any Excel workbook, such as an export from your old system. AI finds your chart, bank accounts and parties and maps the columns. Review
@@ -127,10 +127,7 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
       <ChartGroupOptionsPanel wizard={wizard} />
       <ChartPreviewTable wizard={wizard} />
 
-      <AccountingSetupStepFooter onBack={wizard.backToChartChoice}>
-        <button type="button" className={moduleHeaderActionClassNames.secondary} disabled={Boolean(wizard.busy)} onClick={wizard.requestStartOver}>
-          Start over
-        </button>
+      <AccountingSetupStepFooter wizard={wizard} onBack={wizard.backToChartChoice}>
         <button type="button" className={moduleHeaderActionClassNames.primary} disabled={Boolean(wizard.busy) || wizard.chartRows.length === 0} onClick={() => void wizard.saveChart()}>
           {wizard.busy === "chart" ? "Saving..." : `Save chart (${wizard.chartRows.length} accounts)`}
         </button>

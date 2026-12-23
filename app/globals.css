@@ -55,10 +55,21 @@
   :root .books-ui .accounting-setup :is(input, textarea)::placeholder,
   :root .books-ui .accounting-setup .app-advanced-dropdown-placeholder,
   :root .books-ui .accounting-setup table td .app-advanced-dropdown-placeholder,
-  :root .books-ui .accounting-setup select:has(option[value=""]:checked) {
+  :root .books-ui .accounting-setup select:not([aria-label^="Filter"]):has(option[value=""]:checked) {
     color: var(--input-placeholder) !important;
     -webkit-text-fill-color: var(--input-placeholder) !important;
     opacity: 1;
+  }
+
+  /* Options in the open list inherit that gray; they are choices, so they stay black. "All types" in a filter is a choice too. */
+  :root .books-ui .accounting-setup select option {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+  }
+
+  :root[data-app-theme="midnight-dark"] .books-ui .accounting-setup select option {
+    color: var(--foreground) !important;
+    -webkit-text-fill-color: var(--foreground) !important;
   }
 
   /* Accounting Setup and Default Accounts use square corners; the menu is portaled to body, hence :has. */

@@ -14,28 +14,35 @@ Accounting Setup is its own Books area, not part of Financial Setup (decision 20
 - `AccountingSetupGuard` sends every other `/books` page to the setup page. Sidebar links are never shown locked.
 - Once the status is COMPLETE, the setup page is closed: `AccountingSetupGuard` sends `/books/accounting-setup` to `/books/dashboard` (user decision 2026-12-16).
 
-## The 12 steps (decision 2026-12-15)
+## The 4 steps (user decision 2026-12-22)
 
-Both paths share the same 12 steps: `SetupSteps` in `constants/accounting-setup/AccountingSetupConstants.ts`. Each step has a string id (`SetupStepId`), and navigation uses that id, never step arithmetic (`setupStepIndex`, `adjacentSetupStep`, `goToStepId`, `moveBy`).
+Both paths share four steps (`MainSetupSteps` in `constants/accounting-setup/AccountingSetupConstants.ts`). The stepper shows on every screen, the chart choice included. Screen ids (`SetupStepId`, `SetupSteps`) did not change, so older drafts still open. Navigation uses the id, never step arithmetic (`adjacentSetupStep`, `goToStepId`, `moveBy`).
 
-| # | Step | Id | UI |
-|---|---|---|---|
-| 1 | Chart of Accounts | `chart` | Choice cards, then `StandardChartStep` (saved chart, both paths) or `ChartUploadStep` (own chart, before it is saved) |
-| 2 | Default Accounts | `defaultAccounts` | `AccountDefaultsForm` with `scope="setup"`, `mode="wizard"` |
-| 3 | Disbursement Types | `DISBURSEMENT_TYPES` | `RecordGroupStep` |
-| 4 | Collection Types | `COLLECTION_TYPES` | `RecordGroupStep` |
-| 5 | Service Types | `SERVICES` | `RecordGroupStep` |
-| 6 | Credit and Debit Types | `CREDIT_DEBIT_TYPES` | `RecordGroupStep` |
-| 7 | Cash Advance Types | `CASH_ADVANCE_TYPES` | `RecordGroupStep` |
-| 8 | Bank Accounts | `bankAccounts` | `BankAccountsStep` |
-| 9 | Parties | `parties` | `PartiesStep` |
-| 10 | Item Categories | `ITEM_CATEGORIES` | `ItemCategoryTreeStep` |
-| 11 | Discounts | `DISCOUNTS` | `RecordGroupStep` |
-| 12 | Review and Finish | `review` | `SetupReviewStep` |
+| Step | Id | UI |
+|---|---|---|
+| 1. Chart of Accounts | `chart` | `ChartChoiceStep` (two cards, each with its own Choose button), then `ChartUploadStep` (own chart, before it is saved). `StandardChartStep` edits a saved chart |
+| 2. Default Accounts | `defaultAccounts` | `AccountDefaultsForm` with `scope="setup"`, `mode="wizard"`: `SetupSectionList` on the left, one section at a time |
+| 3. Maintenance | `MaintenanceStepIds` | `SetupSectionList` on the left, one list at a time (below) |
+| 4. Review and Finish | `review` | `SetupReviewStep` |
 
-- Step 1 holds both the chart choice and the chart review. The separate "Choose a chart" stepper entry is gone.
-- Start over is a button on Step 1 and always asks first. It calls `POST accounting-setup/reset`, which deletes the chart, its Default Accounts and the Finish results. The backend refuses when other records, such as banks or parties, use the chart.
-- Stepper: the own chart's later steps open only after its chart is saved. Default Accounts cannot be skipped (user decision 2026-12-16): it has no Skip button, "Save and continue" moves on only when every required account is set (`continueAfterDefaultAccounts`), and the steps after it open only then (`canOpenStep`). A restored draft on a later step goes back to Default Accounts while required accounts are missing.
+| Maintenance list | Id | UI |
+|---|---|---|
+| Disbursement, Collection, Service, Credit and Debit, Cash Advance Types | `DISBURSEMENT_TYPES`, `COLLECTION_TYPES`, `SERVICES`, `CREDIT_DEBIT_TYPES`, `CASH_ADVANCE_TYPES` (`TransactionTypeStepIds`) | `RecordGroupStep` |
+| Bank Accounts | `bankAccounts` | `BankAccountsStep` |
+| Parties | `parties` | `PartiesStep` |
+| Item Categories | `ITEM_CATEGORIES` | `ItemCategoryTreeStep` |
+| Discounts | `DISCOUNTS` | `RecordGroupStep` |
+
+- The standard chart is created on Choose and goes straight to Default Accounts. The full chart opens from step 1 or from Review.
+- Maintenance is optional: Continue opens Review from any list. "Skip, add none" opens the next list.
+- Default Accounts fields sit under sub-headings (`AccountDefaultRoleGroups`), four to a row on wide screens (three below 1536px) with the label on top. A role missing from that list still shows, last.
+- Saving Default Accounts with a required account missing opens the first section that needs one.
+- Review shows one row per area. Amber means the user must act; default rows read "N will be added". "Leave out N incomplete rows" unticks default and suggested rows without an account; added and file rows are completed or deleted on their screen.
+- Own chart: Review loads the item category suggestions, freezes them in the draft, and holds Finish until all suggestions are in. It also counts workbook banks and parties that are not saved yet.
+- Step 1 holds both the chart choice and the chart review.
+- Every step has one button bar (`AccountingSetupStepFooter`), full width and always at the bottom of the screen: Back, Start over, Save draft, then the step's own buttons (user decision 2026-12-22). The bar element is on the page and each step portals its buttons into it (`AccountingSetupBarContext`). Step cards fill the screen height (`AccountingSetupStepCardClassName`), so the bar does not move on short steps.
+- Start over is on every step once a chart path is chosen, and always asks first. It calls `POST accounting-setup/reset`, which deletes the chart, its Default Accounts and the Finish results. The backend refuses when other records, such as banks or parties, use the chart.
+- Stepper: the own chart's later steps open only after its chart is saved. Default Accounts cannot be skipped (user decision 2026-12-16): it has no Skip button, "Save and continue" moves on only when every required account is set (`continueAfterDefaultAccounts`), and Maintenance and Review open only then (`canOpenStep`). A restored draft on a later step goes back to Default Accounts while required accounts are missing.
 - Step issues count missing Default Accounts only while a chart's steps show (`showSteps && hasChart`); Start over also removes the cached setup roles. A disabled query keeps its old data, which showed "23 required account(s) missing" on the chart choice screen (fixed 2026-12-16).
 - Loading (2026-12-16, updated 2026-12-17): `AccountingSetupGuard` shows the full-screen `MainLoadingScreen` while the status loads or the redirect runs, never the other Books page or a blank screen. An inline placeholder let the Books chrome (topbar, "Dashboard" breadcrumb) flash after onboarding before the redirect to setup. The setup page itself still uses `AccountingSetupLoading`, and the wizard waits for the status and the restored draft (`wizard.ready`), so it opens on its saved step without a jump.
 - Step issues (`stepIssues`) show, for example, "2 required account(s) missing", "3 row(s) to complete" or "1 row(s) failed".
@@ -47,7 +54,7 @@ The wizard shows these states:
 
 - **Saved at once:** the standard chart is saved when chosen. The own chart is saved by "Save chart". After that, Step 1 edits it through the Chart of Accounts module.
 - **Saved on its own step:** Default Accounts ("Save and continue"), Bank Accounts (Bank Accounts import) and Parties (Parties import).
-- **Saved at Finish:** the record steps (3–7, 10, 11).
+- **Saved at Finish:** transaction types, item categories and discounts.
 
 Removing a draft row never deletes saved data. Start over is the only path that deletes, and it always asks first.
 
@@ -58,7 +65,7 @@ Removing a draft row never deletes saved data. Start over is the only path that 
   - path and `stepId`;
   - workbook sheets, mappings and chart preview rows;
   - record rows and edits;
-  - the item category tree with its approved and unticked keys, and the accounts picked per top-level category (`categoryAccounts`);
+  - the item category tree with its unticked keys, and the accounts picked per top-level category (`categoryAccounts`);
   - bank rows;
   - skip keys.
 - `GET accounting-setup/draft` also returns the Finish `results`, so a reload shows which rows are saved.
@@ -95,7 +102,7 @@ Removing a draft row never deletes saved data. Start over is the only path that 
 - Collection Types without AI: suggested from configuration only. The mapped Default Receivable comes first, then posting Revenue accounts tagged Revenue that are not sales accounts (services, item sales, discounts).
 - Own chart: the first suggested rows are frozen in the draft (`suggestedRecords`), so a reload or a new AI answer never swaps rows the user already edited (draft edits are keyed by row). Uploads, Add and Remove save the draft at once.
 - Own chart, Step 1: Module Settings stays closed until Finish, so when the uploaded codes break the structured code format, the upload step shows `ChartOfAccountsSettingsPanel` in place. The user switches to typed codes and chooses Save chart again; the preview edits are kept.
-- Own-chart uploads in Steps 3–5:
+- Own-chart uploads of Disbursement, Collection and Service Types:
   - The upload is sent with the step's `kind`.
   - Rows without a fitting account stay listed with an empty account.
   - Only the first sheet is read, in parts of 100 rows. A dialog (`SetupRecordUploadDialog`) says this before reading. If a part fails, the user is told how many rows were read.
@@ -112,10 +119,10 @@ Removing a draft row never deletes saved data. Start over is the only path that 
 ## Default Accounts (Step 2)
 
 - The wizard scope hides `CD:ACCOUNTS_PAYABLE_PARENT`. Its saved mapping and `PM:ACCOUNTS_PAYABLE_GROUP` stay.
-- It shows Cash on Hand Group, Cash in Bank Group (`BM:CASH_IN_BANK_PARENT`, used for Step 8 suggestions), Petty Cash Fund and Revolving Fund (`CD:REVOLVING_FUND`), Tax and Discounts. Decision 2026-12-18: every field is required (VAT Payable, Deferred Output VAT and Withholding VAT Payable too). The Default Accounts page disables Save until all are set. Suggested-account Create sends the suggested code, which CUSTOM code mode needs.
+- It shows Cash on Hand Group, Cash in Bank Group (`BM:CASH_IN_BANK_PARENT`, used for Bank Accounts suggestions), Petty Cash Fund and Revolving Fund (`CD:REVOLVING_FUND`), Tax and Discounts. Decision 2026-12-18: every field is required (VAT Payable, Deferred Output VAT and Withholding VAT Payable too). The Default Accounts page disables Save until all are set. Suggested-account Create sends the suggested code, which CUSTOM code mode needs.
 - Suggestions fill empty fields only and are marked "Suggested". A suggestion that would replace a saved account (for example one in the wrong group) shows the current account, the suggestion and the reason, and applies only with "Use suggestion".
 
-## Bank Accounts (Step 8)
+## Bank Accounts
 
 - Lists the posting accounts of the Cash in Bank Group first. The bank name is suggested from the title: the text after the first " - ".
 - Any active posting account can be picked, and several banks can share one account.
@@ -129,7 +136,7 @@ Removing a draft row never deletes saved data. Start over is the only path that 
 - Workbook rows keep the file's Status (decision 2026-12-14) and the file's account code; a code not in the chart is named under the account field.
 - Digits is how many digits a check number has. When start and end share a length that differs from Digits (old files often hold the checks per booklet there, for example 100), "Use N" offers that length.
 
-## Parties (Step 9, decision 2026-12-15)
+## Parties (decision 2026-12-15)
 
 - Before the preview opens, one-line addresses are split by `POST /accounting-setup/parties/addresses` into Billing Barangay, City/Municipality and Province (address list lookup on the last parts of the line). The user checks them in the preview.
 - The setup passes `allowBlankAddress` to `PartiesImportDialog`: a party with no address at all imports with a warning. The normal Parties import still requires the address.
@@ -140,22 +147,22 @@ Removing a draft row never deletes saved data. Start over is the only path that 
 - Decision 2026-12-16: the preview shows on the step page, not in a dialog (`PartiesImportDialog inline`). Each invalid row also lists its cell errors as text under the row (`showErrorText`). The Parties list page keeps the dialog and the tooltips.
 - Decision 2026-12-16 (every Parties import): a blank receivable, payable, advance or employee payable cell shows the Default Account ("code - title") from `GET parties/accounting-options` and saves it. A value that matches no account option is a cell error: "Account not found. Choose one from the list, or leave blank to use the Default Account." Before this, an unknown value went to the backend as text and failed the batch.
 
-## Item Categories (Step 10)
+## Item Categories
 
 - Standard path: the tree starts from the default list, with the full tree from `GET standard/records`. Electronics shows 13 categories: itself, 3 sub-categories and 9 below them.
 - Own path: suggestions come from `POST accounting-setup/item-categories/suggest`, which sends account titles and types only. Each suggestion shows the titles it is based on. A generic chart gets none. Manual entry and upload stay available. The standard list is never copied.
 - Each top-level category shows its Inventory, Sales, Cost of Sales and Expense accounts (`POST accounting-setup/item-categories/accounts`) as four `AppAdvancedDropdown`s (user decision 2026-12-16). An account found by title starts selected; any active posting account of the role's type can be picked (`ItemCategoryAccountRoles`). Empty shows, in gray, "New: <Prefix> - <name>". Picks are kept in the draft and sent as `inventoryAccountId`, `salesAccountId`, `costOfSalesAccountId`, `expenseAccountId`. Sub-categories inherit those accounts. A failed preview shows its error with Try again.
 - An account titled `<Prefix> - <name>` is reused when exactly one active posting account of the role's type has that title, wherever it is in the chart. The preview names its group ("uses Inventory - Cameras (under Item Inventories)"), and no second account is created.
-- New accounts are created only for a category whose creation the user approved; a picked account needs no approval. Review blocks Finish while a ticked category would create accounts that are not approved. It says how many new accounts Finish would create, with examples, and offers "Approve all new accounts" in place, plus a link to choose accounts on this step (2026-12-16). Counts use `formatCount` ("19 item categories").
+- Ticking a category approves its new accounts (user decision 2026-12-22): Finish sends `approveNewAccounts: true` for every ticked top-level category, and there is no separate approval on this list or on Review. Both say how many accounts Finish creates. An untick, or an account picked for a role, creates none. Counts use `formatCount` ("19 item categories").
 - Finish sends the exact tree. A renamed default keeps its `seedPath` (its seed code). A removed sub-category never comes back.
 
 ## Finish (decision 2026-12-15)
 
 - Every row carries its stable key. The backend keeps `results[key]` (`SAVED`, `FAILED`, `SKIPPED` or `PENDING`) and never creates a saved key again, so a retry, a reload or a lost response creates no duplicate.
 - A row is `PENDING` while Finish creates it. If Finish stops before recording the result, the next Finish looks the record up by name, marks it saved ("Found already saved.") and does not create it again.
-- A partial failure keeps the saved rows, the draft and IN_PROGRESS. Each failed row shows its reason with Fix and Skip. The button becomes "Retry failed rows and finish".
+- A partial failure keeps the saved rows, the draft and IN_PROGRESS. Each failed row shows its reason with Fix and Skip. The button becomes "Retry failed rows and finish" until every failed row is skipped.
 - Only the chart and the required Default Accounts block COMPLETE. Every record row is optional and can be skipped explicitly (`skipKeys`).
-- Review blockers (rows to complete, unapproved item-category accounts, failed rows) sit above the step table (user decision 2026-12-18). Finish is disabled only while data loads or a save runs; for a blocker the user can fix, a Finish click shows the reason as an error toast and scrolls to the blockers. "Approve all new accounts" confirms with a toast.
+- Review blockers (rows to complete, failed rows) sit above the step table (user decision 2026-12-18). Finish is disabled only while data loads or a save runs; for a blocker the user can fix, a Finish click shows the reason as an error toast and scrolls to the blockers.
 - Success shows only when the backend returns `complete: true`. Finish then stores the result under `AccountingSetupWelcomeStorageKey` (sessionStorage) and the guard opens the dashboard, where `AccountingSetupWelcomeDialog` shows it once as a welcome dialog (user decision 2026-12-16). There is no completed view inside the wizard.
 
 ## Tax accounts in Default Accounts (decision 2026-12-14)
@@ -168,14 +175,14 @@ The Tax Account Defaults module (`TAD`) was removed. Its `TXM` roles are the Tax
 - Chart: Report Alias is a mapped column (`reportAlias`, header aliases `alias`, `reportalias`) and is saved with each account.
 - Default Accounts: group roles also offer Add Account Title. The drawer opens as a group of the role's type (no level chosen) with the typed search text as its name (`ChartOfAccountsDrawer` `prefill`). The AI prompt prefers the most specific group (Accounts Receivable, not Current Assets) and matches posting roles by meaning.
 - Cash Advance Types: the default list is read again after Default Accounts is saved, so the rows get the saved Employee Advances account.
-- Credit and Debit Types: on an own chart, each default row without a standard account takes AI's account (`recommendations.memoAccounts`, matched by memo kind and name). The first answer is frozen in the draft (`memoSuggestions`; renamed from `memoAccounts` on 2026-12-18 so old answers are asked again), like `suggestedRecords`, so a reload keeps it. Decision 2026-12-18: AI gets each type's standard account (title, type, nature); the backend keeps only an account of that type, and for revenue of that nature (returns, discounts and allowances are contra, DEBIT). When none fits, AI suggests a new posting account under a fitting group, shown as "Suggested new (AI): … Create"; types with the same title share it, and one Create fills them all.
+- Own chart (user decision 2026-12-22): no Maintenance list uses our default rows. Credit and Debit Types, Cash Advance Types and Discounts are read from the company's own posting accounts by account type and title (`toChartRecordItems`, `ChartRecordGroups`), with no AI. A list with no fitting account starts empty. Discounts start unticked at 0, because a chart has no rate. The standard chart keeps the default lists.
 - Discounts: on an own chart, the default discounts start unticked. A row is preselected to an active "Sales Discount..." (Revenue) or "Purchase Discount..." (Expense) posting account when there is one; otherwise the generated account is used.
 - Bank Accounts: Series Digits must be from the Series Start length to 20 (Bank Accounts rule). A row's account list offers Add Account Title, prefilled with the Cash in Bank Group, the file's account code and "Cash in Bank - <bank>". The new account is linked to the row. The banner says rows keep the file's status.
 - Parties: the import button names its mode ("Import Parties (903 valid)"). The all-rows error points to "Import all valid rows". "Show invalid rows only" filters the preview. A cell's reason shows in a tooltip. A name repeated in the file stays invalid on every row and names the other codes ("also V00110. Keep one row, or rename it."). After an import, the step shows how many workbook rows were not imported.
 
 ## Round 3 (user decisions 2026-12-16)
 
-- Stepper: a step card shows what it still needs only after the user opened it (`visitedStepIds` in the draft; old drafts count every step up to their own step). The open Default Accounts card uses the form's live count (`onMissingCountChange`).
+- Stepper: a step shows what it still needs only after the user opened it (`visitedStepIds` in the draft; old drafts count every step up to their own step). The open Default Accounts card uses the form's live count (`onMissingCountChange`).
 - Default Accounts: for each empty required role, `POST accounting-setup/default-accounts/new-account-suggestions` returns a one-click account. AI picks the parent group and title; the server (`buildNewAccountSuggestions`) checks the parent (active group of the role's type that can hold the level), gives the code (`nextSiblingCode`: last sibling plus its precision, inside the parent's block, else `<parent>-001`), and never reuses a title: an existing account with that title is offered instead when it fits. The form shows "Suggested new (AI): ... [Create]" and "Create all suggested (N)" (Chart of Accounts create permission). Without AI there is no suggestion.
 - Every account list in the setup (Default Accounts, record rows, banks, item categories) has Add Account Title (Chart of Accounts create permission), prefilled with the typed text. From the setup the drawer requires a title new in the whole chart (`requireUniqueTitle`).
 - Record names: a suggested name equal to its account title keeps the part after the last " - " (`recordNameFromTitle`, "Service Revenues - Subscription" becomes "Subscription").
@@ -185,7 +192,6 @@ The Tax Account Defaults module (`TAD`) was removed. Its `TXM` roles are the Tax
 - Bank suggestions skip the Cash on Hand, Petty Cash Fund and Revolving Fund accounts.
 - Credit and Debit Types left empty by AI get EWT Adjustment = Creditable Withholding Income Tax, Tax Adjustment = Output VAT and Bank Charge = the only "bank charge" expense, from the saved Default Accounts.
 - The new-account endpoint also returns existing accounts AI matched to an empty role (`existingAccountId`), so it covers the roles when the main recommendations fell back to account group tags. It is asked only once the recommendations are in. The form's bulk button reads "Use all suggestions (N)".
-- The memo accounts come from their own AI request (`MemoAccountsAiPrompt`), in parallel with the recommendations; an empty answer is not frozen in the draft, so it is asked again next time.
 - `nextSiblingCode`: when nothing is free after the last sibling, the first free number at that precision or a finer one (5000000 -> 5100000) before the `-001` suffix.
 - Known limit: when Gemini is rate limited the recommendations fall back to group tags (none for an uploaded chart); the one-click endpoint then fills only the required roles.
 
@@ -203,7 +209,7 @@ Every Accounting Setup upload (chart, item category tree, record groups) accepts
 
 ## Own chart upload: Start over (user decision 2026-12-17)
 
-The own-chart upload step has a Start over button next to Save chart. Before a chart is saved it clears the workbook, mapping, edits and draft through the same reset as the saved-chart Start over, then returns to the chart choice. The confirm dialog and toast say nothing was saved.
+The own-chart upload step has the same Start over button. Before a chart is saved it clears the workbook, mapping, edits and draft through the same reset as the saved-chart Start over, then returns to the chart choice. The confirm dialog and toast say nothing was saved.
 
 ## QA 2026-12-17: own chart upload and AI suggestions
 

@@ -11,7 +11,7 @@ import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
 import { HasAuthProfileModulePermission } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
-import { AccountingSetupCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { AccountingSetupStepCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { accountToFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsMappers";
 import { ChartOfAccountsModuleCode } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import {
@@ -138,7 +138,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
   }
 
   return (
-    <div className={AccountingSetupCardClassName}>
+    <div className={AccountingSetupStepCardClassName}>
       <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">{wizard.showStandardSteps ? "Standard Chart of Accounts" : "Your Chart of Accounts"}</h2>
         <SetupHelp title="Chart of Accounts">
@@ -321,11 +321,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
         onConfirm={() => void confirmPending()}
       />
 
-      <AccountingSetupStepFooter>
-        {/* Start over deletes the saved chart, so it always asks first. */}
-        <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={wizard.requestStartOver}>
-          Start over
-        </button>
+      <AccountingSetupStepFooter wizard={wizard}>
         <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => wizard.moveToStep("defaultAccounts")}>
           Continue
         </button>

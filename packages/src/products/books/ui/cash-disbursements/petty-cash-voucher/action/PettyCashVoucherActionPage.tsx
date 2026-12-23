@@ -386,6 +386,7 @@ function PettyCashWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Petty cash workflow"
       currentStep={currentStep}
       onStepClick={

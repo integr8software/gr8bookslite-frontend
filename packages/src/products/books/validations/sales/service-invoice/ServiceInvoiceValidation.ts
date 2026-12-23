@@ -35,6 +35,10 @@ export function validateServiceInvoiceForm(
 		return { isValid: false, message: "Enter the document date." };
 	}
 
+	if (values.dateFrom && values.dateTo && values.dateTo < values.dateFrom) {
+		return { isValid: false, message: "Date To cannot be earlier than Date From." };
+	}
+
 	if (!values.lineEntries.some(serviceInvoiceEntryHasPostableAmount)) {
 		return {
 			isValid: false,

@@ -35,7 +35,7 @@ try {
     var preferences = storedPreferences ? JSON.parse(storedPreferences) : null;
     var preferenceTheme = preferences && preferences.state && preferences.state.theme
       ? preferences.state.theme
-      : "system";
+      : "classic-light";
     var preferenceFontSize = preferences && preferences.state && preferences.state.fontSize
       ? preferences.state.fontSize
       : "comfortable";

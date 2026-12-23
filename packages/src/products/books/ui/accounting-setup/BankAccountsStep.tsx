@@ -8,7 +8,7 @@ import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modul
 import { useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 import { useBankAccountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
-import { AccountingSetupCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { AccountingSetupStepCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { BankAccountsAccountTypeOptions, BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { isSetupBankRowIncluded, suggestBankName, suggestSeriesDigits, toBankImportRowsFromSetup } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import { toBankImportRows } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
@@ -181,7 +181,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
   }
 
   return (
-    <div className={AccountingSetupCardClassName}>
+    <div className={AccountingSetupStepCardClassName}>
       <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Bank Accounts</h2>
         <SetupHelp title="Bank Accounts">
@@ -195,7 +195,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
         Only complete rows are saved, with the status your file gives them (<span className="font-semibold">Active</span> when it gives none). An incomplete row is
         not saved: complete it, or remove it (untick a suggested row). Point at an icon in a row to see what it needs. You can add banks later in Bank Accounts.
       </p>
-      {!canCreate && <p className="mt-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">You do not have permission to add Bank Accounts. Ask your administrator, or skip this step.</p>}
+      {!canCreate && <p data-spotlight-id="accounting-setup-step-problem" className="mt-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">You do not have permission to add Bank Accounts. Ask your administrator, or skip this step.</p>}
       {!wizard.cashInBankGroupId && (
         <p className="mt-2 text-sm text-black/70">No Cash in Bank Group is set in Default Accounts, so no accounts are suggested. Add rows by hand.</p>
       )}
@@ -479,7 +479,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
         />
       )}
 
-      <AccountingSetupStepFooter onBack={() => wizard.moveBy(-1)} onSkip={() => wizard.moveBy(1)} skipLabel="Skip for now">
+      <AccountingSetupStepFooter wizard={wizard} onBack={() => wizard.moveBy(-1)}>
         <button
           type="button"
           className={moduleHeaderActionClassNames.secondary}

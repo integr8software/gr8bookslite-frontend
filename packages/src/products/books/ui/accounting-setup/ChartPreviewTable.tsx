@@ -14,7 +14,7 @@ const SelectFields = Object.keys(ChartPreviewOptions) as Array<keyof typeof Char
 /** The chart as it will be saved, indented by its parents. Every cell can be fixed before saving. */
 export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard }) {
   const { chartRows, chartFailures, chartSuggestions, editedRows, addedRowNumbers } = wizard;
-  // "issues" = the Issues only checkbox; "fix" and "suggestions" come from the stat cards.
+  // "issues" = rows to fix and suggestions together; "fix" also comes from its stat card, "suggestions" only from its card.
   const [issueFilter, setIssueFilter] = useState<"" | "issues" | "fix" | "suggestions">("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -105,7 +105,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
       />
 
       {applicableSuggestions > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border border-amber-300 bg-amber-50 px-2 py-1.5 text-sm text-amber-900">
+        <div data-spotlight-id="accounting-setup-suggested-fixes" className="flex flex-wrap items-center gap-2 border border-amber-300 bg-amber-50 px-2 py-1.5 text-sm text-amber-900">
           <span>{applicableSuggestions} suggested fix{applicableSuggestions === 1 ? "" : "es"} change nothing until you apply them. Each row is checked again on Save chart.</span>
           <button type="button" className="rounded border border-amber-700/40 bg-white px-2 py-0.5 font-semibold" onClick={wizard.applyAllChartSuggestions}>
             Apply all ({applicableSuggestions})
@@ -113,7 +113,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
+      <div data-spotlight-id="accounting-setup-preview-toolbar" className="flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
         <input
           type="search"
           aria-label="Search the chart preview"
@@ -145,13 +145,17 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
           <input type="checkbox" className="size-4 accent-black" checked={issueFilter === "issues"} onChange={() => toggleIssueFilter("issues")} />
           Issues only
         </label>
+        <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-black/15 bg-white px-2">
+          <input type="checkbox" className="size-4 accent-black" checked={issueFilter === "fix"} onChange={() => toggleIssueFilter("fix")} />
+          Rows to fix only ({rowsWithProblems})
+        </label>
         <button type="button" className="ml-auto inline-flex h-9 items-center gap-1 border border-black/15 bg-white px-3" onClick={wizard.addChartRow}>
           <Plus aria-hidden className="size-4" /> Add account
         </button>
         {editedRows.size > 0 && <span className="text-xs text-darknavy/60">{editedRows.size} edited row(s) are checked again when you save.</span>}
       </div>
 
-      <div className="max-h-[60vh] overflow-auto border border-black/10">
+      <div data-spotlight-id="accounting-setup-step-table" className="max-h-[60vh] overflow-auto border border-black/10">
         <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-[1] bg-offwhite text-xs uppercase text-darknavy/70">
             <tr>

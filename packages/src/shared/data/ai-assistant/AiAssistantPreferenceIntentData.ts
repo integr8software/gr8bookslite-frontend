@@ -41,7 +41,8 @@ export function parseAiAssistantPreferenceIntent(message: string): AiAssistantPr
   const intent: AiAssistantPreferenceIntent = {};
   const mentionsDark = /\b(dark|night)\s*(mode|theme)?\b/.test(text);
   const mentionsLight = /\b(light|day)\s*(mode|theme)\b/.test(text) || /\b(classic)\s*(light|theme)\b/.test(text);
-  const mentionsSystem = /\b(system|default|automatic|auto)\s*(mode|theme)\b/.test(text);
+  const mentionsSystem = /\b(system|automatic|auto)\s*(mode|theme)\b/.test(text);
+  const mentionsDefault = /\bdefault\s*(mode|theme)\b/.test(text);
   const turnsOff = /\b(turn|switch)\s*(it\s*)?off\b|\bdisable\b|\bdeactivate\b|\bno more\b|\bstop\b/.test(text);
   const toggles = /\btoggle\b/.test(text);
 
@@ -51,6 +52,8 @@ export function parseAiAssistantPreferenceIntent(message: string): AiAssistantPr
     intent.theme = toggles ? "toggle" : turnsOff ? "classic-light" : "midnight-dark";
   } else if (mentionsLight) {
     intent.theme = toggles ? "toggle" : turnsOff ? "midnight-dark" : "classic-light";
+  } else if (mentionsDefault) {
+    intent.theme = "classic-light";
   }
 
   if (ColorWords.test(text)) {

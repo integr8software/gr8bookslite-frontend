@@ -7,8 +7,8 @@ import { ServicesQueryKeys } from "@gr8books/frontend/products/books/services/fi
 import { ServiceMaintenanceOptionResponseDtoStatus } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { AppAdvancedDropdownOption } from "@gr8books/frontend/shared/types/advanced-dropdown/AppAdvancedDropdownTypes";
 
-/** Active "Sale of Service" records from Services, including each service's revenue account. */
-export function useServiceInvoiceServices() {
+/** Active "Sale of Service" records with their loading state, for imports that must not check against an empty list. */
+export function useServiceInvoiceServicesState() {
 	const accessToken = useAppStore((state) => state.accessToken);
 	const { data: profile } = useAuthProfileQuery({ accessToken });
 	const companyId = profile?.activeCompanyId ?? null;
@@ -18,10 +18,16 @@ export function useServiceInvoiceServices() {
 		enabled: Boolean(companyId),
 		retry: false,
 	});
-	return useMemo(
+	const services = useMemo(
 		() => (query.data ?? []).filter((service) => service.status === ServiceMaintenanceOptionResponseDtoStatus.ACTIVE),
 		[query.data],
 	);
+	return { isError: query.isError && !query.data, isReady: query.data !== undefined, services };
+}
+
+/** Active "Sale of Service" records from Services, including each service's revenue account. */
+export function useServiceInvoiceServices() {
+	return useServiceInvoiceServicesState().services;
 }
 
 /** Service line dropdown options (value = service name). */

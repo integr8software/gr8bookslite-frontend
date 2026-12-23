@@ -1,7 +1,6 @@
 import { ExcelWorkbookAcceptedFileExtensions } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { useMemo, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
-import { useQueryClient } from "@tanstack/react-query";
 import { Lock, Plus, Sparkles, Trash2, Upload } from "lucide-react";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleTooltip";
@@ -9,7 +8,7 @@ import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modul
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 import {
-  AccountingSetupCardClassName,
+  AccountingSetupStepCardClassName,
   RecordAccountTypes,
   RecordKindByGroup,
   StandardRecordGroupHints,
@@ -21,15 +20,11 @@ import {
 import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountQuickAdd";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import type {
-  SetupMemoNewAccount,
   SetupRecordItem,
   SetupRecordKind,
   StandardRecordGroup,
 } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
-import type { AccountLevel, AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
-import { createSuggestedAccountFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsFormHelpers";
-import { SaveChartAccount } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
-import { ChartOfAccountsScope } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
+import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import { validateSetupRecord } from "@gr8books/frontend/products/books/validations/accounting-setup/AccountingSetupValidation";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
@@ -87,6 +82,7 @@ const KindColumns: Record<SetupRecordKind, Array<{ label: string; width: string 
 export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWizard; group: StandardRecordGroup }) {
   const kind = RecordKindByGroup[group];
   const ownSuggestions = wizard.usesOwnSuggestions(group);
+  const chartRows = wizard.usesChartRows(group);
   const rows = wizard.recordsOf(group);
   const { count, incomplete } = wizard.groupSummary(group);
   const canCreate = wizard.canCreate(kind);
@@ -100,8 +96,8 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
     () => (hasAccount ? wizard.postingAccounts.filter((account) => !accountType || account.accountType === accountType) : []),
     [hasAccount, accountType, wizard.postingAccounts],
   );
-  const loading = ownSuggestions ? wizard.recommendationsLoading : wizard.standardRecordGroupsLoading;
-  const loadError = ownSuggestions ? null : wizard.standardRecordGroupsError;
+  const loading = ownSuggestions ? wizard.recommendationsLoading : chartRows ? !wizard.postingAccountsLoaded : wizard.standardRecordGroupsLoading;
+  const loadError = ownSuggestions || chartRows ? null : wizard.standardRecordGroupsError;
   const errorsOf = (item: SetupRecordItem) => (wizard.postingAccountsLoaded ? validateSetupRecord(item, wizard.postingAccounts) : validateSetupRecord(item));
 
   const columns = KindColumns[kind];
@@ -140,39 +136,15 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
     },
   });
 
-  const queryClient = useQueryClient();
-  const [creatingCode, setCreatingCode] = useState<string | null>(null);
-  async function createSuggestedAccount(newAccount: SetupMemoNewAccount) {
-    setCreatingCode(newAccount.accountCode);
-    try {
-      const saved = await SaveChartAccount(
-        createSuggestedAccountFormValues({
-          ...newAccount,
-          accountType: newAccount.accountType as AccountType,
-          accountLevel: newAccount.accountLevel as AccountLevel,
-        }),
-      );
-      await queryClient.invalidateQueries({ queryKey: ChartOfAccountsScope });
-      await wizard.refetchPostingAccounts();
-      rows
-        .filter((row) => !row.accountId && row.newAccount?.accountCode === newAccount.accountCode)
-        .forEach((row) => wizard.updateRecord(row.key, { accountId: saved.id }));
-    } catch (cause) {
-      toast.error(getApiErrorMessage(cause, `Could not create ${newAccount.accountTitle}.`));
-    } finally {
-      setCreatingCode(null);
-    }
-  }
-
   const accountOptions = accounts.map((account) => ({ value: account.accountId, name: account.accountTitle, label: account.accountCode }));
   const accountTypeById = useMemo(() => new Map(accounts.map((account) => [account.accountId, account.accountType])), [accounts]);
 
   return (
-    <div className={AccountingSetupCardClassName}>
+    <div className={AccountingSetupStepCardClassName}>
       <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">{StandardRecordGroupLabels[group]}</h2>
         <SetupHelp title={StandardRecordGroupLabels[group]}>
-          {StandardRecordGroupHints[group]} {ownSuggestions ? "Rows are suggested from your chart; check each one." : ""} Nothing is saved until Finish.
+          {StandardRecordGroupHints[group]} {ownSuggestions || chartRows ? "Rows are suggested from your chart; check each one." : ""} Nothing is saved until Finish.
         </SetupHelp>
         <span className="ml-auto rounded-none bg-black/5 px-3 py-1 text-xs font-semibold text-black/70">
           {count} of {rows.length} will be created{incomplete > 0 ? ` · ${incomplete} to complete` : ""}
@@ -252,7 +224,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
           </div>
 
           {loading && rows.length === 0 ? (
-            <p className="mt-4 text-sm text-black/70">{ownSuggestions ? "Getting suggestions from your chart..." : "Loading default records..."}</p>
+            <p className="mt-4 text-sm text-black/70">{ownSuggestions || chartRows ? "Getting suggestions from your chart..." : "Loading default records..."}</p>
           ) : (
             <div data-spotlight-id="accounting-setup-step-table" className="mt-2 overflow-x-auto">
               <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-sm">
@@ -293,7 +265,11 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
                   {visibleRows.length === 0 ? (
                     <tr>
                       <td colSpan={columnCount} className="border border-black/10 px-2 py-6 text-center text-black/60">
-                        {rows.length === 0 ? "No rows yet. Add one, upload your own list, or skip this step." : "No rows match the search or filter."}
+                        {rows.length > 0
+                          ? "No rows match the search or filter."
+                          : chartRows
+                            ? "No account in your chart fits this list. Add a row, or continue without any."
+                            : "No rows yet. Add one, upload your own list, or skip this step."}
                       </td>
                     </tr>
                   ) : (
@@ -308,8 +284,6 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
                         errors={errorsOf(item)}
                         accountOptions={accountOptions}
                         accountTypeById={accountTypeById}
-                        creatingCode={creatingCode}
-                        onCreateSuggestedAccount={quickAdd.canAdd ? (newAccount) => void createSuggestedAccount(newAccount) : undefined}
                         onAddAccount={
                           quickAdd.canAdd
                             ? (searchText: string) => {
@@ -345,7 +319,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       )}
       <SetupRecordUploadDialog wizard={wizard} />
 
-      <AccountingSetupStepFooter onBack={() => wizard.moveBy(-1)} onSkip={() => wizard.skipGroup(group)} skipLabel="Skip, add none">
+      <AccountingSetupStepFooter wizard={wizard} onBack={() => wizard.moveBy(-1)} onSkip={() => wizard.skipGroup(group)} skipLabel="Skip, add none">
         <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => wizard.moveBy(1)}>
           Continue
         </button>
@@ -364,8 +338,6 @@ type RecordRowProps = {
   accountOptions: Array<{ value: string; name: string; label: string }>;
   accountTypeById: ReadonlyMap<string, string | undefined>;
   onAddAccount?: (searchText: string) => void;
-  creatingCode: string | null;
-  onCreateSuggestedAccount?: (newAccount: SetupMemoNewAccount) => void;
 };
 
 /**
@@ -391,8 +363,6 @@ function RecordRow({
   accountOptions,
   accountTypeById,
   onAddAccount,
-  creatingCode,
-  onCreateSuggestedAccount,
 }: RecordRowProps) {
   const update = (change: Parameters<AccountingSetupWizard["updateRecord"]>[1]) => wizard.updateRecord(item.key, change);
   const result = wizard.results[item.key];
@@ -426,21 +396,6 @@ function RecordRow({
         addAction={onAddAccount && !locked ? { label: "Add Account Title", onClick: onAddAccount } : undefined}
         onChange={(next) => update({ accountId: typeof next === "string" ? next : "" })}
       />
-      {item.newAccount && !item.accountId && !locked && onCreateSuggestedAccount && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-violet-200 bg-violet-50 px-2 py-1 text-xs text-violet-900">
-          <span>
-            Suggested new (AI): {item.newAccount.accountCode} {item.newAccount.accountTitle} under {item.newAccount.parentCode} {item.newAccount.parentTitle}.
-          </span>
-          <button
-            type="button"
-            className="font-semibold underline"
-            disabled={creatingCode !== null}
-            onClick={() => onCreateSuggestedAccount(item.newAccount!)}
-          >
-            {creatingCode === item.newAccount.accountCode ? "Creating..." : "Create"}
-          </button>
-        </div>
-      )}
     </Field>
   );
 

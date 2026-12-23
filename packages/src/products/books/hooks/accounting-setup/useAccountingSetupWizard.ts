@@ -32,6 +32,8 @@ import {
   AccountingSetupWelcomeStorageKey,
   adjacentSetupStep,
   DefaultChartGroupOptions,
+  MaintenanceStepIds,
+  ChartRecordGroups,
   OwnSuggestionGroups,
   RecordKindByGroup,
   RecordModuleCodes,
@@ -45,6 +47,7 @@ import { isCodeFormatFailure } from "@gr8books/frontend/products/books/data/acco
 import { fetchModuleSettings, saveChartOfAccountsSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { isSetupBankRowIncluded } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
+import { toChartRecordItems } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupChartRecordsData";
 import { fromAccountingSetupDraft, toAccountingSetupDraft } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupDraftData";
 import {
   removeCategoryNode,
@@ -137,7 +140,6 @@ export function useAccountingSetupWizard() {
   // Records: AI suggestions and default lists, plus rows from the user's own lists or added by hand, with the user's edits on top.
   const [uploadedRecords, setUploadedRecords] = useState<SetupRecordItem[]>([]);
   const [suggestedRecords, setSuggestedRecords] = useState<SetupRecordItem[] | null>(null);
-  const [memoSuggestions, setMemoSuggestions] = useState<AccountingSetupDraft["memoSuggestions"]>(null);
   const [recordOverrides, setRecordOverrides] = useState<Record<string, SetupRecordOverride>>({});
   const [importedCounts, setImportedCounts] = useState({ banks: 0, parties: 0 });
   // Import batches report counts before a re-render, so the latest counts also live in a ref.
@@ -148,7 +150,6 @@ export function useAccountingSetupWizard() {
   };
   const [pendingRecordUpload, setPendingRecordUpload] = useState<PendingRecordUpload | null>(null);
   const [categoryTree, setCategoryTree] = useState<SetupItemCategoryNode[] | null>(null);
-  const [approvedCategoryKeys, setApprovedCategoryKeys] = useState<string[]>([]);
   const [excludedCategoryKeys, setExcludedCategoryKeys] = useState<string[]>([]);
   const [categoryAccounts, setCategoryAccounts] = useState<Record<string, SetupCategoryAccountPicks>>({});
   const [bankRows, setBankRows] = useState<SetupBankRow[]>([]);
@@ -203,11 +204,9 @@ export function useAccountingSetupWizard() {
       if (draft.groupOptions) setGroupOptions(draft.groupOptions);
       setUploadedRecords(draft.uploadedRecords);
       setSuggestedRecords(draft.suggestedRecords);
-      setMemoSuggestions(draft.memoSuggestions);
       setRecordOverrides(draft.recordOverrides);
       setCounts(draft.importedCounts);
       setCategoryTree(draft.categoryTree);
-      setApprovedCategoryKeys(draft.approvedCategoryKeys);
       setExcludedCategoryKeys(draft.excludedCategoryKeys);
       setCategoryAccounts(draft.categoryAccounts);
       setBankRows(draft.bankRows);
@@ -234,11 +233,9 @@ export function useAccountingSetupWizard() {
       groupOptions,
       uploadedRecords,
       suggestedRecords,
-      memoSuggestions,
       recordOverrides,
       importedCounts,
       categoryTree,
-      approvedCategoryKeys,
       excludedCategoryKeys,
       categoryAccounts,
       bankRows,
@@ -304,7 +301,7 @@ export function useAccountingSetupWizard() {
     queryKey: AccountingSetupQueryKeys.recommendations(companyId),
     queryFn: fetchAccountingSetupRecommendations,
     // Default Accounts reads the mapping suggestions; the record rows are asked for only once, then kept in the draft.
-    enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "defaultAccounts" || suggestedRecords === null || memoSuggestions === null) && currentStepId !== "chart",
+    enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "defaultAccounts" || suggestedRecords === null) && currentStepId !== "chart",
     staleTime: Infinity,
   });
   const recommendations = recommendationsQuery.data;
@@ -314,13 +311,6 @@ export function useAccountingSetupWizard() {
     const frozen = toRecordItems(recommendations.records, "ai", "suggested");
     setSuggestedRecords(frozen);
     void saveDraft({ suggestedRecords: frozen });
-  }
-  // Frozen apart from the rows, so a draft saved before memo suggestions existed still gets them the next time they are read.
-  // An empty answer (AI failed) is not kept, so the next time the suggestions are read they are asked for again.
-  if (draftApplied && showOwnSteps && recommendations?.memoAccounts?.length && memoSuggestions === null) {
-    const frozenMemo = recommendations.memoAccounts;
-    setMemoSuggestions(frozenMemo);
-    void saveDraft({ memoSuggestions: frozenMemo });
   }
   const postingAccountsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.postingAccounts(companyId),
@@ -337,65 +327,35 @@ export function useAccountingSetupWizard() {
   const standardRecordGroups = useMemo(() => standardRecordsQuery.data ?? [], [standardRecordsQuery.data]);
   /** Own chart: these groups list its own suggested or uploaded rows instead of the default list. */
   const usesOwnSuggestions = (group: StandardRecordGroup) => showOwnSteps && OwnSuggestionGroups.includes(group);
+  /** Own chart: these groups list rows read from its own accounts (user decision 2026-12-22). */
+  const usesChartRows = (group: StandardRecordGroup) => showOwnSteps && ChartRecordGroups.includes(group);
 
   /** The target module's create permission; Admin and Super Admin always have it, as in the backend (each module checks again). */
   const canCreateModule = (moduleCode: string) => HasAuthProfileModulePermission(authProfileQuery.data, moduleCode, "create");
   const canCreate = (kind: SetupRecordKind) => canCreateModule(RecordModuleCodes[kind]);
 
-  // Default list rows; their account codes become this company's account ids once the posting accounts load. Item categories have their own tree.
+  // Starting rows. Own chart: read from its own accounts, never from the default lists. Standard chart: the default lists, whose account
+  // codes become this company's account ids once the posting accounts load. Item categories have their own tree.
   const setupRoles = setupRolesQuery.data;
-  const standardItems = useMemo(() => {
+  const startingItems = useMemo(() => {
+    if (showOwnSteps) {
+      const advanceId = setupRoles?.find((role) => role.moduleCode === "PM" && role.accountRole === "EMPLOYEE_ADVANCE_ACCOUNT" && !role.issue)?.account?.id;
+      return toChartRecordItems(postingAccounts, advanceId);
+    }
     const accountIdByCode = new Map(postingAccounts.map((account) => [account.accountCode, account.accountId]));
-    const postingIds = new Set(postingAccounts.map((account) => account.accountId));
-    // Own chart: the standard codes are not in it, so Credit and Debit Types take AI's account (QA 2026-12-16).
-    const memos = showOwnSteps ? (memoSuggestions ?? []) : [];
-    const memoAccountIds = new Map(
-      memos.flatMap((memo) => (memo.accountId && postingIds.has(memo.accountId) ? [[`${memo.memoKind}:${memo.name}`, memo.accountId] as const] : [])),
-    );
-    const memoNewAccounts = new Map(memos.flatMap((memo) => (memo.newAccount ? [[`${memo.memoKind}:${memo.name}`, memo.newAccount] as const] : [])));
-    // When AI left a memo empty, three have one clear account from the saved Default Accounts (QA 2026-12-16: AI answers vary).
-    const savedRoleAccount = (key: string) => {
-      const id = setupRoles?.find((role) => `${role.moduleCode}:${role.accountRole}` === key && !role.issue)?.account?.id;
-      return id && postingIds.has(id) ? id : "";
-    };
-    const bankCharges = postingAccounts.filter((account) => account.accountType === "EXPENSE" && /bank charge/i.test(account.accountTitle));
-    const memoRulePick = (name: string) =>
-      name === "EWT Adjustment"
-        ? savedRoleAccount("TXM:CREDITABLE_WITHHOLDING_TAX_ACCOUNT")
-        : name === "Tax Adjustment"
-          ? savedRoleAccount("TXM:OUTPUT_VAT_ACCOUNT")
-          : name === "Bank Charge" && bankCharges.length === 1
-            ? bankCharges[0].accountId
-            : "";
-    // Own chart: discounts reuse an active discount account of the group's type (Sales: Revenue, Purchases: Expense) when there is one.
-    const discountAccountId = (discountType?: string) => {
-      const isPurchase = discountType === "PURCHASES";
-      const type = isPurchase ? "EXPENSE" : "REVENUE";
-      const title = isPurchase ? /purchase discount/i : /sales discount/i;
-      return postingAccounts.find((account) => account.accountType === type && title.test(account.accountTitle))?.accountId ?? "";
-    };
     return standardRecordGroups
-      .filter(({ group }) => group !== "ITEM_CATEGORIES" && !(showOwnSteps && OwnSuggestionGroups.includes(group)))
+      .filter(({ group }) => group !== "ITEM_CATEGORIES")
       .flatMap(({ group, records: defaults }) =>
         defaults.map((record, index): SetupRecordItem => {
-          const defaultId = (record.accountCode && accountIdByCode.get(record.accountCode)) || "";
-          const suggestedId = defaultId
-            ? ""
-            : group === "CREDIT_DEBIT_TYPES"
-              ? memoAccountIds.get(`${record.memoKind}:${record.name}`) || (showOwnSteps ? memoRulePick(record.name) : "")
-              : group === "DISCOUNTS" && showOwnSteps
-                ? discountAccountId(record.discountType)
-                : "";
-          const accountId = defaultId || suggestedId;
+          const accountId = (record.accountCode && accountIdByCode.get(record.accountCode)) || "";
           return {
             key: `std:${group}:${index}`,
             kind: RecordKindByGroup[group],
             name: record.name,
             accountId,
-            // An uploaded chart gets no default discounts ticked; the user picks the ones the company gives (QA 2026-12-16).
-            selected: !(group === "DISCOUNTS" && showOwnSteps),
+            selected: true,
             source: "standard",
-            accountSource: defaultId ? "default" : suggestedId ? "suggested" : undefined,
+            accountSource: accountId ? "default" : undefined,
             description: record.description,
             details: record.details,
             accountTitle: record.accountTitle,
@@ -403,16 +363,15 @@ export function useAccountingSetupWizard() {
             valueType: record.valueType,
             value: record.value,
             memoKind: record.memoKind,
-            newAccount: group === "CREDIT_DEBIT_TYPES" && !accountId ? memoNewAccounts.get(`${record.memoKind}:${record.name}`) : undefined,
           };
         }),
       );
-  }, [standardRecordGroups, postingAccounts, showOwnSteps, memoSuggestions, setupRoles]);
+  }, [standardRecordGroups, postingAccounts, showOwnSteps, setupRoles]);
 
   const records = useMemo(
     () =>
-      [...(showOwnSteps ? (suggestedRecords ?? []) : []), ...standardItems, ...uploadedRecords].map((item) => ({ ...item, ...recordOverrides[item.key] })),
-    [suggestedRecords, showOwnSteps, standardItems, uploadedRecords, recordOverrides],
+      [...(showOwnSteps ? (suggestedRecords ?? []) : []), ...startingItems, ...uploadedRecords].map((item) => ({ ...item, ...recordOverrides[item.key] })),
+    [suggestedRecords, showOwnSteps, startingItems, uploadedRecords, recordOverrides],
   );
   const accountsLoaded = postingAccountsQuery.isSuccess;
   const readyAccounts = accountsLoaded ? postingAccounts : undefined;
@@ -444,7 +403,8 @@ export function useAccountingSetupWizard() {
   const categorySuggestionsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.itemCategorySuggestions(companyId),
     queryFn: () => suggestItemCategories(),
-    enabled: showOwnSteps && hasChart && currentStepId === "ITEM_CATEGORIES" && categoryTree === null,
+    // Review needs them too: the Item Categories list may never be opened (decision 2026-12-22).
+    enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "ITEM_CATEGORIES" || currentStepId === "review") && categoryTree === null,
     staleTime: Infinity,
   });
   const suggestedCategoryTree = useMemo(
@@ -469,6 +429,8 @@ export function useAccountingSetupWizard() {
     setExcludedCategoryKeys(nextExcluded);
     void saveDraft({ categoryTree: migrated, excludedCategoryKeys: nextExcluded });
   }
+  // Frozen like suggestedRecords: account picks and unticks are kept by row key, so a new AI answer must not swap the rows. Autosave keeps it.
+  if (draftApplied && showOwnSteps && !legacyCategories && categoryTree === null && suggestedCategoryTree.length > 0) setCategoryTree(suggestedCategoryTree);
   const effectiveCategoryTree = categoryTree ?? (showOwnSteps ? suggestedCategoryTree : standardCategoryTree);
   const selectedCategoryRoots = effectiveCategoryTree.filter((node) => !excludedCategoryKeys.includes(node.key) && canCreate("itemCategories"));
   const categoryErrors = validateCategoryTree(selectedCategoryRoots);
@@ -541,7 +503,7 @@ export function useAccountingSetupWizard() {
     }
     moveBy(1);
   }
-  /** Back or forward one step from the current one. */
+  /** Back or forward one of the four steps. */
   const moveBy = (offset: 1 | -1) => {
     const next = adjacentSetupStep(currentStepId, offset);
     if (next) moveToStep(next);
@@ -577,17 +539,19 @@ export function useAccountingSetupWizard() {
         setAddedRowNumbers([]);
         setUploadedRecords([]);
         setSuggestedRecords(null);
-        setMemoSuggestions(null);
         setRecordOverrides({});
         setCounts({ banks: 0, parties: 0 });
         setCategoryTree(null);
-        setApprovedCategoryKeys([]);
         setExcludedCategoryKeys([]);
         setCategoryAccounts({});
         setBankRows([]);
         setSkipKeys([]);
         setResults({});
+        // Start over is on every step, so it can run with unsaved Default Accounts edits.
+        setStepDirty(false);
+        setDefaultAccountsLiveMissing(null);
         queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.recommendations(companyId) });
+        queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.itemCategorySuggestions(companyId) });
         // The backend cleared the draft and the Finish results with the chart.
         queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.draft(companyId) });
         // The old chart's Default Accounts checks would otherwise stay cached and warn on the chart choice screen.
@@ -609,10 +573,10 @@ export function useAccountingSetupWizard() {
       async () => {
         await applyStandardChartOfAccounts();
         await Promise.all([refreshStatus(), queryClient.invalidateQueries({ queryKey: AccountDefaultsQueryKeys.all })]);
-        toast.success("Standard Chart of Accounts created and saved. Review it, then its default accounts.");
+        toast.success("Standard Chart of Accounts created. Check its default accounts.");
         setChosenPath("STANDARD");
-        setStepId("chart");
-        void saveDraft({ path: "STANDARD", stepId: "chart" });
+        setStepId("defaultAccounts");
+        void saveDraft({ path: "STANDARD", stepId: "defaultAccounts" });
       },
       "Could not create the standard Chart of Accounts.",
     );
@@ -844,13 +808,13 @@ export function useAccountingSetupWizard() {
   const selectRecords = (keys: readonly string[], selected: boolean) =>
     setRecordOverrides((current) => ({ ...current, ...Object.fromEntries(keys.map((key) => [key, { ...current[key], selected }])) }));
 
-  /** Skip on a record group step: add none of the group, then go on. */
+  /** Skip on a record group screen: add none of the group, then open the next Maintenance list, or Review after the last. */
   function skipGroup(group: StandardRecordGroup) {
     selectRecords(
       recordsOf(group).map((item) => item.key),
       false,
     );
-    moveBy(1);
+    moveToStep(MaintenanceStepIds[MaintenanceStepIds.indexOf(group) + 1] ?? "review");
   }
 
   /** Adds an empty row to the group, ticked; it is created at Finish once it has what its kind needs. */
@@ -905,7 +869,8 @@ export function useAccountingSetupWizard() {
               key: node.key,
               ...toCategoryPayload(node),
               ...categoryAccounts[node.key],
-              approveNewAccounts: approvedCategoryKeys.includes(node.key),
+              // Ticking a category approves its new accounts (user decision 2026-12-22).
+              approveNewAccounts: true,
             })),
           },
           skipKeys,
@@ -997,6 +962,7 @@ export function useAccountingSetupWizard() {
     standardRecordGroupsError: standardRecordsQuery.error,
     retryStandardRecordGroups: () => void standardRecordsQuery.refetch(),
     usesOwnSuggestions,
+    usesChartRows,
     recordsOf,
     groupSummary,
     selectRecords,
@@ -1069,7 +1035,6 @@ export function useAccountingSetupWizard() {
     },
     selectedCategoryRoots,
     excludedCategoryKeys,
-    approvedCategoryKeys,
     categoryAccounts,
     /** Picks an account for one role of a top-level category; an empty id goes back to the account found by title, or a new one. */
     pickCategoryAccount: (key: string, field: ItemCategoryAccountField, accountId: string) =>
@@ -1087,8 +1052,6 @@ export function useAccountingSetupWizard() {
     removeCategory: (key: string) => editCategories((tree) => removeCategoryNode(tree, key)),
     toggleCategoryRoot: (key: string, selected: boolean) =>
       setExcludedCategoryKeys((current) => (selected ? current.filter((item) => item !== key) : [...new Set([...current, key])])),
-    approveCategoryAccounts: (keys: readonly string[], approved: boolean) =>
-      setApprovedCategoryKeys((current) => (approved ? [...new Set([...current, ...keys])] : current.filter((key) => !keys.includes(key)))),
     uploadCategoryList: (file: File) =>
       run(
         "categories",

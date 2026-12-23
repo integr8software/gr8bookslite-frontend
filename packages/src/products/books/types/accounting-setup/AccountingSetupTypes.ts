@@ -92,26 +92,10 @@ export type NewAccountSuggestion = {
   isPostingAccount?: boolean;
 };
 
-export type SetupMemoNewAccount = {
-  parentId: string;
-  parentCode: string;
-  parentTitle: string;
-  accountCode: string;
-  accountTitle: string;
-  accountType: string;
-  accountLevel: string;
-  accountNature: "DEBIT" | "CREDIT";
-  isPostingAccount: boolean;
-};
-
-export type SetupMemoSuggestion = { memoKind: string; name: string; accountId?: string; newAccount?: SetupMemoNewAccount };
-
 export type SetupRecommendations = {
   source: "AI" | "GROUPS";
   mappings: AccountDefaultMapping[];
   records: SetupRecords;
-  /** AI's account for each default Credit and Debit Type, by memo kind and name. */
-  memoAccounts?: SetupMemoSuggestion[];
 };
 
 /** PENDING: Finish started the row and has not recorded it yet; the next Finish adopts it when its record exists. */
@@ -206,7 +190,6 @@ export type SetupRecordItem = {
   memoKind?: "CREDIT" | "DEBIT";
   /** Whether the account came from the default list, a suggestion or the user. */
   accountSource?: SetupRecordAccountSource;
-  newAccount?: SetupMemoNewAccount;
 };
 
 /** Where an account choice came from, so the grid can say it was suggested and the user can review it. */
@@ -302,15 +285,11 @@ export type AccountingSetupDraft = {
   uploadedRecords: SetupRecordItem[];
   /** Own chart: the suggested rows as first received, kept so a reload never swaps them for a new AI answer; null until received. */
   suggestedRecords: SetupRecordItem[] | null;
-  /** Own chart: AI's Credit and Debit Type accounts as first received, kept like suggestedRecords; null until received. */
-  memoSuggestions: SetupMemoSuggestion[] | null;
   /** Edits on top of suggested and default records, by record key. */
   recordOverrides: Record<string, SetupRecordOverride>;
   importedCounts: { banks: number; parties: number };
   /** The edited category tree; null until the user changes the starting tree. */
   categoryTree: SetupItemCategoryNode[] | null;
-  /** Top-level category keys whose new accounts the user approved. */
-  approvedCategoryKeys: string[];
   /** Unticked top-level categories (kept in the tree, not created). */
   excludedCategoryKeys: string[];
   /** Accounts picked for top-level categories, by category key (decision 2026-12-16). */

@@ -8,7 +8,7 @@ import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modul
 import { useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 import { useBankAccountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
-import { AccountingSetupCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { AccountingSetupStepCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { BankAccountsAccountTypeOptions, BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { isSetupBankRowIncluded, suggestBankName, suggestSeriesDigits, toBankImportRowsFromSetup } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import { toBankImportRows } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
@@ -181,7 +181,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
   }
 
   return (
-    <div className={AccountingSetupCardClassName}>
+    <div className={AccountingSetupStepCardClassName}>
       <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Bank Accounts</h2>
         <SetupHelp title="Bank Accounts">
@@ -479,7 +479,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
         />
       )}
 
-      <AccountingSetupStepFooter onBack={() => wizard.moveBy(-1)} onSkip={() => wizard.moveBy(1)} skipLabel="Skip for now">
+      <AccountingSetupStepFooter wizard={wizard} onBack={() => wizard.moveBy(-1)}>
         <button
           type="button"
           className={moduleHeaderActionClassNames.secondary}

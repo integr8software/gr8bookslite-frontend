@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 import { useChartAccountQuickAdd } from "@gr8books/frontend/products/books/hooks/financial-setup/chart-of-accounts/useChartAccountQuickAdd";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
-import { AccountingSetupCardClassName, ItemCategoryAccountRoles, StandardRecordGroupHints, SetupRowStatus } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { AccountingSetupStepCardClassName, ItemCategoryAccountRoles, StandardRecordGroupHints, SetupRowStatus } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import { categoryNewAccounts, countCategoryNodes } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
@@ -35,8 +35,6 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
   const term = search.trim().toLowerCase();
   const matches = (node: SetupItemCategoryNode): boolean => !term || node.name.toLowerCase().includes(term) || node.children.some(matches);
   const visibleRoots = tree.filter(matches);
-  const needsApproval = selectedRoots.filter((node) => categoryNewAccounts(accounts.previewOf(node.name), wizard.categoryAccounts[node.key]).length > 0);
-  const unapproved = needsApproval.filter((node) => !wizard.approvedCategoryKeys.includes(node.key));
   const total = selectedRoots.reduce((sum, node) => sum + countCategoryNodes(node), 0);
   const toggle = (key: string) =>
     setExpanded((current) => {
@@ -48,11 +46,11 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
   const suggestions = wizard.categorySuggestions;
 
   return (
-    <div className={AccountingSetupCardClassName}>
+    <div className={AccountingSetupStepCardClassName}>
       <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Item Categories</h2>
         <SetupHelp title="Item Categories">
-          {StandardRecordGroupHints.ITEM_CATEGORIES} New accounts are created at Finish only when you approve them. Nothing is saved until Finish.
+          {StandardRecordGroupHints.ITEM_CATEGORIES} Finish creates the new accounts of every ticked category. Nothing is saved until Finish.
         </SetupHelp>
         <span className="ml-auto bg-black/5 px-3 py-1 text-xs font-semibold text-black/70">
           {selectedRoots.length} of {tree.length} top-level · {total} categor{total === 1 ? "y" : "ies"} in all
@@ -96,11 +94,6 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
           Collapse all
         </button>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {unapproved.length > 0 && (
-            <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => wizard.approveCategoryAccounts(unapproved.map((node) => node.key), true)}>
-              Approve new accounts for {formatCount(unapproved.length, "category")}
-            </button>
-          )}
           {canCreate && wizard.showOwnSteps && (
             <label className={`${moduleHeaderActionClassNames.secondary} cursor-pointer`}>
               <Upload aria-hidden className="size-4" />
@@ -150,11 +143,11 @@ export function ItemCategoryTreeStep({ wizard }: { wizard: AccountingSetupWizard
         ))}
       </ul>
 
-      <AccountingSetupStepFooter
+      <AccountingSetupStepFooter wizard={wizard}
         onBack={() => wizard.moveBy(-1)}
         onSkip={() => {
           tree.forEach((node) => wizard.toggleCategoryRoot(node.key, false));
-          wizard.moveBy(1);
+          wizard.goToStepId("DISCOUNTS");
         }}
         skipLabel="Skip, add none"
       >
@@ -183,7 +176,6 @@ function RootRow({ wizard, node, canCreate, open, onToggle, preview, previewLoad
   const locked = saved || !canCreate;
   const picks = wizard.categoryAccounts[node.key];
   const newAccounts = categoryNewAccounts(preview, picks);
-  const approved = wizard.approvedCategoryKeys.includes(node.key);
   const count = countCategoryNodes(node);
   const label = node.name.trim() || "this category";
 
@@ -223,10 +215,9 @@ function RootRow({ wizard, node, canCreate, open, onToggle, preview, previewLoad
                 <CategoryAccountsGrid wizard={wizard} node={node} preview={preview} locked={locked} />
               )}
               {newAccounts.length > 0 && (
-                <label className="flex items-center gap-2 font-medium">
-                  <input type="checkbox" className="size-4 accent-black" checked={approved} onChange={(event) => wizard.approveCategoryAccounts([node.key], event.target.checked)} />
-                  Create {formatCount(newAccounts.length, "new account")} at Finish: {newAccounts.join(", ")}
-                </label>
+                <p>
+                  Finish creates {formatCount(newAccounts.length, "new account")}: {newAccounts.join(", ")}
+                </p>
               )}
             </div>
           )}

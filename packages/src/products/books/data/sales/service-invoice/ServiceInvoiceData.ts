@@ -153,8 +153,8 @@ export function createBlankServiceInvoiceLineEntry(
 		vatInclusive: "False",
 		withWvat: "False",
 		wvatType: "0.00",
-		withEwt: "True",
-		ewtType: "2.00",
+		withEwt: "False",
+		ewtType: "0.00",
 		responsibilityCenter: "",
 		...overrides,
 	};
@@ -182,6 +182,9 @@ export function createServiceInvoiceFormValues(): ServiceInvoiceFormValues {
 		teamAssigned: "",
 		startDate: today,
 		expirationDate: today,
+		dateFrom: "",
+		dateTo: "",
+		createdBy: "",
 		netAmount: "0.00",
 		vatAmount: "0.00",
 		wvatAmount: "0.00",
@@ -309,6 +312,28 @@ export function calculateServiceInvoiceTotals(
 			wvatAmount: 0,
 		},
 	);
+}
+
+/**
+ * Applies the withholding tax to every line. The customer's Default Sales CWT rate wins; without one, a line
+ * copied from a Service Quotation keeps its quoted rate, and any other line has no withholding.
+ * The base is the line total net of VAT, as in Sales Invoice.
+ */
+export function applyServiceInvoiceEwt(values: ServiceInvoiceFormValues, partyRate?: number): ServiceInvoiceFormValues {
+	const isFromQuotation = Boolean(values.referenceNo.trim());
+	const lineEntries = values.lineEntries.map((line) => {
+		const quotedRate = isFromQuotation && line.withEwt.toLowerCase() === "true" ? parseMoneyNumberInput(line.ewtType) : 0;
+		const rate = Math.max(partyRate ?? quotedRate, 0);
+		const netOfVat = Math.max(parseMoneyNumberInput(line.grossAmount) - parseMoneyNumberInput(line.vatAmount), 0);
+		return {
+			...line,
+			ewtAmount: roundServiceInvoiceMoney(netOfVat * (rate / 100)).toFixed(2),
+			ewtType: rate.toFixed(2),
+			withEwt: rate > 0 ? "True" : "False",
+		};
+	});
+
+	return { ...values, ewtAmount: calculateServiceInvoiceTotals(lineEntries).ewtAmount.toFixed(2), lineEntries };
 }
 
 export type ServiceInvoiceAccount = { accountCode: string; accountTitle: string };

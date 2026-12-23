@@ -1,5 +1,9 @@
 import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useCallback, useMemo } from "react";
+import toast from "react-hot-toast";
+import { mergeServiceInvoiceImportedLines } from "@gr8books/frontend/products/books/data/sales/service-invoice/ServiceInvoiceImportData";
+import { createServiceInvoiceDetailExportRows, downloadServiceInvoiceDetails } from "@gr8books/frontend/products/books/services/sales/service-invoice/ServiceInvoiceDetailExport";
+import { ServiceInvoiceImportPanel } from "@gr8books/frontend/products/books/ui/sales/service-invoice/entries/ServiceInvoiceImportPanel";
 import {
   calculateServiceInvoiceTotals,
   createBlankServiceInvoiceLineEntry,
@@ -114,6 +118,20 @@ export function ServiceInvoiceEntrySection({
     );
   }
 
+  const visibleColumns = serviceColumns.filter((column) => visibleDetailColumnIds.has(column.id));
+  const exportOptions = (["csv", "excel", "pdf"] as const).map((format) => ({
+    id: format,
+    label: format === "excel" ? "Excel" : format.toUpperCase(),
+    onSelect: () => {
+      const exportRows = createServiceInvoiceDetailExportRows(serviceRows, visibleColumns);
+      if (exportRows.length === 0) {
+        toast.error("There are no service details to export.");
+        return;
+      }
+      void downloadServiceInvoiceDetails(format, exportRows, values.transactionNo).catch(() => toast.error("Unable to export the service details."));
+    },
+  })) satisfies ModuleDataEntryExportOption[];
+
   function addRows(count: number) {
     onRowsChange([...serviceRows, ...createServiceInvoiceLineEntries(count)]);
   }
@@ -130,13 +148,19 @@ export function ServiceInvoiceEntrySection({
 
   return (
     <ModuleDataEntry
-      columns={serviceColumns.filter((column) => visibleDetailColumnIds.has(column.id))}
+      columns={visibleColumns}
       columnOptions={createColumnOptions(serviceColumns, visibleDetailColumnIds)}
       canConfigureColumnsWhenReadonly
       description=""
       emptyRowLabel="entry"
       error={errors?.serviceLines}
-      exportOptions={EntryExportOptions}
+      exportOptions={exportOptions}
+      headerActions={isReadonly ? undefined : (
+        <ServiceInvoiceImportPanel
+          responsibilityCenterOptions={responsibilityCenterOptions}
+          onImport={(lines) => onRowsChange(mergeServiceInvoiceImportedLines(serviceRows, lines))}
+        />
+      )}
       isDraggable
       isReadonly={isReadonly}
       rows={serviceRows}
@@ -149,7 +173,6 @@ export function ServiceInvoiceEntrySection({
       onClearRows={clearRows}
       onDuplicateRow={(rowId) => onRowsChange(duplicateEntryRow(serviceRows, rowId, () => createBlankServiceInvoiceLineEntry().id))}
       onFitColumnWidth={() => undefined}
-      onImport={() => undefined}
       onInsertRow={(rowId, position) => onRowsChange(insertEntryRow(serviceRows, rowId, position, createBlankServiceInvoiceLineEntry))}
       onMoveRow={(fromRowId, toRowId) => onRowsChange(moveEntryRow(serviceRows, fromRowId, toRowId))}
       onRemoveRow={(rowId) => onRowsChange(removeEntryRow(serviceRows, rowId, createBlankServiceInvoiceLineEntry))}
@@ -184,6 +207,7 @@ function createServiceSummaryCells(rows: ServiceInvoiceLineEntry[]) {
 
   return {
     discountAmount: formatServiceInvoiceAmount(totals.discountAmount),
+    ewtAmount: formatServiceInvoiceAmount(totals.ewtAmount),
     grossAmount: formatServiceInvoiceAmount(totals.grossAmount),
     netAmount: formatServiceInvoiceAmount(totals.netAmount),
     vatAmount: formatServiceInvoiceAmount(totals.vatAmount),
@@ -191,11 +215,5 @@ function createServiceSummaryCells(rows: ServiceInvoiceLineEntry[]) {
   };
 }
 
-const EntryExportOptions = [
-  { id: "csv", label: "CSV", onSelect: () => undefined },
-  { id: "excel", label: "Excel", onSelect: () => undefined },
-  { id: "pdf", label: "PDF", onSelect: () => undefined },
-] satisfies ModuleDataEntryExportOption[];
-
 const InvoiceAccountingColumnIds = ["accountCode", "accountTitle", "debit", "credit", "partyName", "particulars"] as const;
-const InvoiceDefaultDetailColumnIds = ["description", "amount", "quantity", "netAmount", "discountAmount", "vatAmount", "grossAmount"];
+const InvoiceDefaultDetailColumnIds = ["description", "amount", "quantity", "netAmount", "discountAmount", "vatAmount", "grossAmount", "ewtAmount"];

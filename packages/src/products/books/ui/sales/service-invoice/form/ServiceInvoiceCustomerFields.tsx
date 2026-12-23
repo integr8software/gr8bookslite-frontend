@@ -181,6 +181,28 @@ export function ServiceInvoiceCustomerFields({ isReadonly, isTransactionNoEditab
               className={FieldClassName}
             />
           </FieldShell>
+          <FieldShell controlId="service-invoice-date-from" isRequired={isFieldRequired("Date From")} label="Date From">
+            <input
+              id="service-invoice-date-from"
+              type="date"
+              value={values.dateFrom}
+              max={values.dateTo || undefined}
+              readOnly={isReadonly}
+              onChange={(event) => onUpdateField("dateFrom", event.target.value)}
+              className={FieldClassName}
+            />
+          </FieldShell>
+          <FieldShell controlId="service-invoice-date-to" isRequired={isFieldRequired("Date To")} label="Date To">
+            <input
+              id="service-invoice-date-to"
+              type="date"
+              value={values.dateTo}
+              min={values.dateFrom || undefined}
+              readOnly={isReadonly}
+              onChange={(event) => onUpdateField("dateTo", event.target.value)}
+              className={FieldClassName}
+            />
+          </FieldShell>
           <FieldShell controlId="service-invoice-currency" isRequired={isFieldRequired("Currency")} label="Currency">
             <AppAdvancedDropdown
               id="service-invoice-currency"

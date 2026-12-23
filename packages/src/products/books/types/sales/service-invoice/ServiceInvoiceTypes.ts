@@ -99,6 +99,11 @@ export type ServiceInvoiceFormValues = {
 	teamAssigned: string;
 	startDate: string;
 	expirationDate: string;
+	/** Service period covered by the invoice; blank when not given. */
+	dateFrom: string;
+	dateTo: string;
+	/** Name of the user who created the saved invoice; blank before the first save. */
+	createdBy: string;
 	netAmount: string;
 	vatAmount: string;
 	wvatAmount: string;

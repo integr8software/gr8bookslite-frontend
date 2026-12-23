@@ -1,4 +1,6 @@
 "use client";
+import { createPettyCashVoucherStep, type PettyCashReplenishmentSourceVoucher } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentSourceData";
+import type { RevolvingFundReplenishmentSourceFund } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentSourceData";
 import { createRequestForPaymentSourceSteps } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentSourceData";
 import { useRequestForPaymentVoucherSource } from "@gr8books/frontend/products/books/hooks/cash-disbursements/request-for-payment/useRequestForPaymentVoucherSource";
 import { getRequestForPaymentViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/request-for-payment/RequestForPaymentConstants";
@@ -98,7 +100,6 @@ import {
   getCashVoucherViewLink,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherConstants";
 
-import { getPettyCashVoucherViewLink } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-voucher/PettyCashVoucherConstants";
 
 import {
   RevolvingFundReplenishmentAddLink,
@@ -151,7 +152,6 @@ function DisbursementVoucherActionShell({
 }
 function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: DisbursementVoucherActionPageState }) {
   const { approvalHistory, auditTrail } = useDisbursementVoucherApprovalAudit(voucherAction.existingVoucher);
-  // Check release is recorded on saved vouchers only (view mode), from the header action menu.
   const checkRelease = useDisbursementVoucherCheckRelease(
     voucherAction.isReadonly ? voucherAction.existingVoucher?.id : undefined,
     voucherAction.values.partyName,
@@ -190,7 +190,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     .split(/[;,]/)
     .map((reference) => reference.trim())
     .filter(Boolean);
-  // The copied APV is the line link (one source module per voucher).
   const persistedApvId = voucherAction.existingVoucher?.lineEntries.find((entry) => entry.source?.accountsPayableVoucherId)?.source?.accountsPayableVoucherId;
   const linkedApvId = voucherAction.sourceApvId || persistedApvId;
   const sourceApvRecord = linkedApvId
@@ -284,7 +283,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       referenceRows.push(row);
       return;
     }
-    // The row built from the reference text has no link; give it the resolved document's link and date.
     if (!existing.onView) existing.href ??= row.href;
     if (!existing.referenceDate || existing.referenceDate === "-") existing.referenceDate = row.referenceDate;
   };
@@ -312,8 +310,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       href: `${PurchaseRequestHref}/view/${linkedPurchaseRequest.id}`,
     });
   }
-  // A fund establishment/increase links by fundId only (no reference text): add its row with the
-  // fund's creation date and a View that opens the fund.
   const fundReference = useFundReferenceRow(voucherAction.values.fundId, referenceRows);
   const linkedReferences = useDisbursementVoucherLinkedReferences({
     sourceDocument: { type: "DV", id: voucherAction.existingVoucher?.id },
@@ -344,8 +340,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
       router.push(getDisbursementVoucherViewLink(savedVoucher.id));
       return;
     }
-    // Liquidation needs the release: every check on this DV must be released first.
-    // A user who can release checks is asked to release them here, then continues to JV.
     const settlement = cashAdvanceProcess.source?.id ? (await cashAdvanceProcess.summary.refetch()).data : undefined;
     if (settlement?.awaitingCheckReleaseDocuments?.some((document) => document.type === "DV" && document.documentId === savedVoucher.id)) {
       if (await checkRelease.releaseAllForJournal(savedVoucher.id)) {
@@ -359,7 +353,6 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
     router.push(nextHref);
   }
 
-  // A reimbursement DV is the last CA step, so its checks are released right after a posted save.
   async function handleConfirmSubmit(approveNow = false) {
     if (!isReimbursement) {
       await voucherAction.confirmDisbursementVoucherSubmit(undefined, true, approveNow);
@@ -426,6 +419,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         <RevolvingFundWorkflowTracker
           currentStep="DV"
           rf={revolvingFundSource.data?.rf}
+          rfList={revolvingFundSource.data?.rfs}
           rfr={revolvingFundSource.data?.rfr ?? { no: getRevolvingFundReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
         />
@@ -433,6 +427,7 @@ function DisbursementVoucherActionContent({ voucherAction }: { voucherAction: Di
         <PettyCashWorkflowTracker
           currentStep="DV"
           pcv={pettyCashSource.data?.pcv}
+          pcvList={pettyCashSource.data?.pcvs}
           pcr={pettyCashSource.data?.pcr ?? { no: getPettyCashReplenishmentReference(voucherAction.values.voucherReferenceNo) }}
           paymentNo={voucherAction.values.voucherNo}
         />
@@ -745,6 +740,7 @@ function DisbursementVoucherLinkedReferenceTable({
 function PettyCashWorkflowTracker({
   currentStep,
   pcv,
+  pcvList = [],
   pcr,
   canCreateReplenishment = false,
   canCreatePayment = false,
@@ -756,6 +752,7 @@ function PettyCashWorkflowTracker({
 }: {
   currentStep: "PCV" | typeof ModuleScopePcr | "DV" | "CV";
   pcv?: DisbursementVoucherWorkflowDocument;
+  pcvList?: PettyCashReplenishmentSourceVoucher[];
   pcr?: DisbursementVoucherWorkflowDocument;
   canCreateReplenishment?: boolean;
   canCreatePayment?: boolean;
@@ -781,6 +778,7 @@ function PettyCashWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Petty cash workflow"
       currentStep={currentStep}
       onStepClick={
@@ -795,12 +793,7 @@ function PettyCashWorkflowTracker({
           : undefined
       }
       steps={[
-        {
-          code: "PCV",
-          label: "Petty Cash Voucher",
-          documentNo: pcv?.no,
-          href: currentStep !== "PCV" && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined,
-        },
+        createPettyCashVoucherStep(currentStep, pcv, pcvList),
         {
           code: ModuleScopePcr,
           label: "Petty Cash Replenishment",
@@ -841,6 +834,7 @@ function PettyCashWorkflowTracker({
 function RevolvingFundWorkflowTracker({
   currentStep,
   rf,
+  rfList = [],
   rfr,
   payment,
   paymentNo,
@@ -851,6 +845,7 @@ function RevolvingFundWorkflowTracker({
 }: {
   currentStep: "RF" | "RFR" | "DV" | "CV";
   rf?: DisbursementVoucherWorkflowDocument;
+  rfList?: RevolvingFundReplenishmentSourceFund[];
   rfr?: DisbursementVoucherWorkflowDocument;
   payment?: DisbursementVoucherWorkflowDocument & { kind: "CV" | "DV" };
   paymentNo?: string;
@@ -875,6 +870,7 @@ function RevolvingFundWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Revolving fund workflow"
       currentStep={currentStep}
       onStepClick={
@@ -894,6 +890,10 @@ function RevolvingFundWorkflowTracker({
           label: "Revolving Fund",
           documentNo: rf?.no,
           href: currentStep !== "RF" && rf?.id ? getRevolvingFundViewLink(rf.id) : undefined,
+          transactions: rfList.map((fund) => ({
+            documentNo: fund.no ?? "",
+            href: fund.id ? getRevolvingFundViewLink(fund.id) : undefined,
+          })),
         },
         {
           code: "RFR",

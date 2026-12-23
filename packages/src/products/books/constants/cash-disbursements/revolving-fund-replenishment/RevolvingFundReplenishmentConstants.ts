@@ -382,8 +382,8 @@ export const RevolvingFundReplenishmentDefaultVisibleAccountingColumnIds: Revolv
 export const RevolvingFundReplenishmentAccountingColumnLabels: Record<RevolvingFundReplenishmentAccountingColumnId, string> = {
   revolvingFundNo: "Reference No",
   date: "RF Date",
-  supplierCode: "Supplier/Payee Code",
-  supplierName: "Supplier/Payee Name",
+  supplierCode: "Vendor Code",
+  supplierName: "Vendor Name",
   particulars: "Particulars",
   accountCode: "Account Code",
   accountTitle: "Account Title",

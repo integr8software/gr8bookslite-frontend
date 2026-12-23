@@ -32,7 +32,7 @@ export const useAccountPreferences = create<AccountPreferencesState>()(
   persist(
     (set) => ({
       hasHydrated: false,
-      theme: "system",
+      theme: "classic-light",
       fontSize: DefaultAccountFontSize,
       accentColor: DefaultAccountAccentColor,
       notificationPreference: "all",

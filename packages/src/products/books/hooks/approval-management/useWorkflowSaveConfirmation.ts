@@ -4,15 +4,8 @@ import { useCallback, useRef, useState } from "react";
 import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import type { WorkflowSaveConfirmationDialogState } from "@gr8books/frontend/products/books/types/approval-management/ApprovalSubmissionTypes";
 
-/** What the user picked in the workflow save dialog; null means Cancel. */
 export type WorkflowSaveChoice = "save" | "release" | null;
 
-/**
- * Asks before a workflow step (tracker click, "create next document") saves the current document
- * (decision 2026-11-30). `confirm()` resolves true on Save, false on Cancel. Draft saves skip the approval preview.
- * `confirmChoice({ allowRelease: true })` also offers "Save and Release Cash" for fund vouchers whose next step
- * (replenishment) needs released cash; it resolves "save", "release" or null.
- */
 export function useWorkflowSaveConfirmation({ moduleCode, amount, documentLabel, completedVerb = "post" }: {
   moduleCode: string;
   amount: number;
@@ -44,11 +37,14 @@ export function useWorkflowSaveConfirmation({ moduleCode, amount, documentLabel,
     [confirmChoice],
   );
 
-  const baseMessage = request?.asDraft ? `Save this ${documentLabel} as Draft?` : (approvalMessage ?? `Save this ${documentLabel}?`);
+  const plainMessage = `Save this ${documentLabel}?`;
+  const baseMessage = request?.asDraft ? `Save this ${documentLabel} as Draft?` : (approvalMessage ?? plainMessage);
+  const approvalNote = approvalMessage && approvalMessage !== plainMessage ? ` ${approvalMessage}` : "";
   const dialog: WorkflowSaveConfirmationDialogState = {
     isOpen: Boolean(request),
+    title: request?.allowRelease ? `Save ${documentLabel.replace(/\b\w/g, (letter) => letter.toUpperCase())}?` : "Save and continue?",
     message: request?.allowRelease
-      ? `${baseMessage} Choose Save and Release Cash to also hand out its cash now, so the replenishment can continue.`
+      ? `Would you like to release cash now or save the voucher for later?${approvalNote}`
       : baseMessage,
     onConfirm: () => settle("save"),
     onCancel: () => settle(null),

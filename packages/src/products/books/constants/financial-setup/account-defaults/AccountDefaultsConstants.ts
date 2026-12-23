@@ -1,7 +1,7 @@
-/**
- * Sub-headings inside a Default Accounts section in Accounting Setup, with their roles (moduleCode:accountRole) in display order
- * (user request 2026-12-22). A section without an entry, or a role not listed here, shows without a sub-heading.
- */
+export const CashAccountSelectionOptions = [
+  { value: "single", name: "Single account (Cash on Hand only)" },
+  { value: "multiple", name: "Multiple accounts (Cash on Hand Group)" },
+];
 export const AccountDefaultRoleGroups: Record<string, ReadonlyArray<{ title: string; roles: readonly string[] }>> = {
   "Cash and Bank": [
     { title: "Cash on Hand and Bank", roles: ["BM:CASH_ON_HAND_PARENT", "CV:CASH_ON_HAND", "BM:CASH_IN_BANK_PARENT"] },

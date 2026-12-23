@@ -41,7 +41,7 @@ export function ModuleDataEntryRemarksCell({
           placeholder={isReadonly ? "" : placeholder}
           title={value || (isReadonly ? "" : placeholder)}
           onChange={(event) => onChange(event.target.value)}
-          className="h-8 w-full min-w-0 truncate border-0 bg-white px-1.5 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:ring-2 focus:ring-inset focus:ring-skyblue/35 read-only:cursor-default read-only:bg-white read-only:text-darknavy read-only:focus:ring-0"
+          className="h-8 w-full min-w-0 truncate border-0 bg-white px-1.5 text-sm font-medium text-black outline-none transition placeholder:text-darknavy/35 focus:ring-2 focus:ring-inset focus:ring-skyblue/35 read-only:cursor-default read-only:bg-white read-only:text-black read-only:focus:ring-0"
         />
         <button
           type="button"

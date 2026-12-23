@@ -90,7 +90,7 @@ export function ModuleTextareaDialog({
               value={draft}
             readOnly={isReadonly}
             onChange={(event) => setDraft(event.target.value)}
-            className={`${detailLabel ? "mt-2 " : ""}min-h-48 w-full rounded-lg border border-darknavy/12 bg-white px-3 py-3 text-sm text-darknavy outline-none transition focus:border-skyblue/45 focus:ring-2 focus:ring-skyblue/20`}
+            className={`${detailLabel ? "mt-2 " : ""}min-h-48 w-full rounded-lg border border-darknavy/12 bg-white px-3 py-3 text-sm text-black outline-none transition focus:border-skyblue/45 focus:ring-2 focus:ring-skyblue/20`}
           />
         </div>
         <div className="shrink-0 border-t border-darknavy/10 px-5 py-4">

@@ -124,6 +124,8 @@ import {
   SaveCustomizedReportLayout,
 } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportApi";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { createServiceInvoiceSampleReportData } from "@gr8books/frontend/products/books/data/sales/service-invoice/ServiceInvoiceCustomizedReportData";
+import { ServiceInvoiceDetailsColumnKey } from "@gr8books/frontend/products/books/data/sales/shared/InvoiceStandardDocumentPreset";
 import { InventoryStandardDocumentPresets } from "@gr8books/frontend/products/books/data/inventory/shared/InventoryStandardDocumentPresets";
 
 const CustomizeReportElementTypes = {
@@ -931,6 +933,9 @@ export function useCustomizeReportDesigner() {
         ),
       };
     }
+    if (selectedReport?.id === "sales-service-invoice" && tableSetup.columns.some((column) => column.key === ServiceInvoiceDetailsColumnKey)) {
+      return { ...data, ...createServiceInvoiceSampleReportData(workspaceCompany), logoImageUrl: workspaceCompany?.logoUrl || companyLogoUrl };
+    }
     if (
       selectedReport?.id === "cash-disbursements-advances-to-suppliers" ||
       selectedReport?.id === "sales-sales-invoice" ||
@@ -947,7 +952,7 @@ export function useCustomizeReportDesigner() {
     }
 
     return data;
-  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, fields, replenishmentQuery.data, salesQuotationListQuery.data, selectedReport, selectedReportId, tableSetup.previewRows, workspaceCompany]);
+  }, [activeBranchName, activeCompany?.companyName, companyLogoUrl, fields, replenishmentQuery.data, salesQuotationListQuery.data, selectedReport, selectedReportId, tableSetup.columns, tableSetup.previewRows, workspaceCompany]);
   const templatePreview = useMemo(
     () =>
       buildReportTemplate(

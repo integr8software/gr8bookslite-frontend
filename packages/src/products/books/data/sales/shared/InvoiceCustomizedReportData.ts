@@ -42,6 +42,15 @@ export type InvoiceCustomizedReportValues = {
   totalAmount: number;
 };
 
+/** Bindings that only one invoice module prints, added to the shared invoice data. */
+export type InvoiceReportAdditions = {
+  fields: Record<string, string>;
+  /** Extra item columns, in the same order as the invoice lines. */
+  items: Array<Record<string, string>>;
+  /** Table rows the on-screen preview should make room for when item text wraps. */
+  previewRowCount: number;
+};
+
 /** Parses a form money string such as "1,234.50" (blank or invalid values become 0). */
 export function parseInvoiceReportAmount(value: string | number | undefined) {
   const amount = Number.parseFloat(String(value ?? "").replace(/[^0-9.-]/g, ""));
@@ -57,7 +66,7 @@ function reportDate(value: string) {
 }
 
 /** Maps invoice values to the bindings used by the shared invoice Customized Reports layout. */
-export function createInvoiceCustomizedReportData(values: InvoiceCustomizedReportValues, reportTitle: string, company?: WorkspaceCompanyRecord) {
+export function createInvoiceCustomizedReportData(values: InvoiceCustomizedReportValues, reportTitle: string, company?: WorkspaceCompanyRecord, additions?: InvoiceReportAdditions) {
   const items = values.lines.map((line, index) => ({
     lineNo: String(index + 1),
     itemCode: line.itemCode,
@@ -75,6 +84,7 @@ export function createInvoiceCustomizedReportData(values: InvoiceCustomizedRepor
   }
 
   return {
+    ...additions?.fields,
     companyName: company?.name || "",
     companyAddress: company?.address || "",
     companyTinLine: company?.tin ? `VAT REG TIN: ${company.tin}` : "",
@@ -103,6 +113,6 @@ export function createInvoiceCustomizedReportData(values: InvoiceCustomizedRepor
     totalAmount: money(values.totalAmount),
     amountInWords: values.totalAmount > 0 ? formatAccountsPayableVoucherAmountInWords(values.totalAmount, values.currency || "PHP") : "",
     footerText: "",
-    items,
+    items: additions ? items.map((item, index) => ({ ...item, ...additions.items[index] })) : items,
   };
 }

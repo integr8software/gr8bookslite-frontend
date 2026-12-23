@@ -2,10 +2,12 @@
 
 import toast from "react-hot-toast";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import type { WorkspaceCompanyRecord } from "@gr8books/frontend/platform/types/workspace/WorkspaceCompanyTypes";
 import { useWorkspaceCompanyRecord } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyRecord";
 import {
 	createInvoiceCustomizedReportData,
 	type InvoiceCustomizedReportValues,
+	type InvoiceReportAdditions,
 } from "@gr8books/frontend/products/books/data/sales/shared/InvoiceCustomizedReportData";
 import { useCurrentCustomizedReportLayout } from "@gr8books/frontend/products/books/hooks/system-administration/customized-reports/useCurrentCustomizedReportLayout";
 import { createCustomizedReportPreviewHtml, getCustomizedReportPreviewHeight, openCustomizedReportPdf } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportRuntime";
@@ -23,6 +25,8 @@ type InvoiceCustomizedReportPreviewProps = {
 	/** Display name, e.g. "Sales Invoice". */
 	label: string;
 	className?: string;
+	/** Bindings that only this module prints. */
+	getAdditions?: (company?: WorkspaceCompanyRecord) => InvoiceReportAdditions;
 };
 
 /** Print Preview for Sales Invoice, Billing Invoice, and Service Invoice, rendered from the module's Customized Reports layout. */
@@ -34,12 +38,14 @@ export function InvoiceCustomizedReportPreview({
 	reportId,
 	label,
 	className,
+	getAdditions,
 }: InvoiceCustomizedReportPreviewProps) {
 	const branchUnitId = useAppStore((state) => state.activeBranchId);
 	const companyId = useAppStore((state) => state.activeCompanyId);
 	const company = useWorkspaceCompanyRecord(companyId ? String(companyId) : undefined).data;
 	const currentLayout = useCurrentCustomizedReportLayout(moduleCode, reportId, isOpen, branchUnitId, companyId);
-	const data = createInvoiceCustomizedReportData(values, label.toUpperCase(), company);
+	const additions = getAdditions?.(company);
+	const data = createInvoiceCustomizedReportData(values, label.toUpperCase(), company, additions);
 	const isSaved = currentLayout.status === "saved";
 
 	return (
@@ -59,7 +65,7 @@ export function InvoiceCustomizedReportPreview({
 				<iframe
 					title={`Customized ${label.toLowerCase()} preview for ${values.documentNo || "draft"}`}
 					srcDoc={createCustomizedReportPreviewHtml(currentLayout.layout, data)}
-					height={getCustomizedReportPreviewHeight(currentLayout.layout, data.items.length)}
+					height={getCustomizedReportPreviewHeight(currentLayout.layout, Math.max(data.items.length, additions?.previewRowCount ?? 0))}
 					scrolling="no"
 					className="w-full rounded-lg border border-darknavy/10 bg-slate-100"
 				/>

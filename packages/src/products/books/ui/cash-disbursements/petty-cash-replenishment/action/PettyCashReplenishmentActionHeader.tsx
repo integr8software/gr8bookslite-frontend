@@ -5,7 +5,8 @@ import {
   PettyCashReplenishmentConfirmationDialogConfirmLabels,
   PettyCashReplenishmentConfirmationDialogTitles,
   PettyCashReplenishmentLink,
-  PettyCashReplenishmentStatuses,  canEditPettyCashReplenishment,
+  PettyCashReplenishmentStatuses,
+  canEditPettyCashReplenishment,
   getPettyCashReplenishmentEditLink,
   getPettyCashReplenishmentStatusDialogCopy,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentConstants";
@@ -130,6 +131,8 @@ export function PettyCashReplenishmentActionHeader({
                 lockedPartyName={page.values.partyName}
                 records={page.pettyCashVoucherCopyFromRecords}
                 restrictToSameParty={false}
+                restrictToSameFund
+                lockedFundId={page.values.fundId || undefined}
                 selectionMode="multiple"
                 showClearSelection
                 sources={["Petty Cash Voucher"]}

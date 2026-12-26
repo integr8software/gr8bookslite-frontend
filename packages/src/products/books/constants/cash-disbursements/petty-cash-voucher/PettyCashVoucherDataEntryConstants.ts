@@ -48,7 +48,7 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   disbursementType: "Disbursement Type",
   particulars: "Particulars",
   amount: "Gross Amount",
-  supplierName: "Supplier Name",
+  supplierName: "Vendor Name",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of Value Added Tax",
@@ -105,7 +105,7 @@ export const PettyCashVoucherAccountingColumnLabels: Record<PettyCashVoucherAcco
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  partyName: "Supplier Name",
+  partyName: "Vendor Name",
   particulars: "Particulars",
 };
 

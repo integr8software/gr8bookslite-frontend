@@ -340,8 +340,8 @@ export const RevolvingFundItemColumnLabels: Record<RevolvingFundItemColumnId, st
   particulars: "Particulars",
   amount: "Amount",
   grossAmount: "Gross Amount",
-  supplierCode: "Supplier/Payee Code",
-  supplierName: "Supplier/Payee Name",
+  supplierCode: "Vendor Code",
+  supplierName: "Vendor Name",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of Value Added Tax",
@@ -400,8 +400,8 @@ export const RevolvingFundAccountingColumnLabels: Record<RevolvingFundAccounting
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  partyCode: "Supplier/Payee Code",
-  partyName: "Supplier/Payee Name",
+  partyCode: "Vendor Code",
+  partyName: "Vendor Name",
   particulars: "Particulars",
 };
 export const RevolvingFundAccountingColumnWidths: Record<RevolvingFundAccountingColumnId, number> = {

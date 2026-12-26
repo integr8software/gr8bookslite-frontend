@@ -59,7 +59,7 @@ function createRevolvingFundPdfDefinition(values: RevolvingFundFormValues): TDoc
           body: [
             [
               "Date",
-              "Supplier Name",
+              "Vendor Name",
               "Gross Amount",
               "VAT Type",
               "VAT Rate",

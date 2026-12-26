@@ -48,7 +48,6 @@ export function AccountingSetupPage() {
   const mainIndex = mainSetupStepIndex(currentStepId);
   const pendingStartOver = wizard.pendingAction?.kind === "startOver";
   const [bar, setBar] = useState<HTMLElement | null>(null);
-  // A new step opens at the top of the wizard; the page keeps no scroll position from the step before.
   const topRef = useRef<HTMLElement>(null);
   const isFirstStep = useRef(true);
   useEffect(() => {
@@ -71,12 +70,10 @@ export function AccountingSetupPage() {
     return <div className={`${AccountingSetupCardClassName} m-6`}>Your administrator has not finished accounting setup yet.</div>;
   }
 
-  // A finished setup is closed: AccountingSetupGuard sends this page to the dashboard (decision 2026-12-16).
   if (status.status === "COMPLETE") return <AccountingSetupLoading />;
 
   return (
     <section ref={topRef} className="accounting-setup grid min-w-0 scroll-mt-4 gap-5 text-black">
-      {/* Waits while a file is read, so the preview's tour opens on the finished preview. */}
       {wizard.busy !== "workbook" && <AccountingSetupSpotlightTutorial tourId={accountingSetupTourId(wizard)} ownChart={showOwnSteps} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div data-spotlight-id="accounting-setup-header" className="grid gap-1">
@@ -171,10 +168,8 @@ export function AccountingSetupPage() {
           )}
           <div data-spotlight-id="accounting-setup-step-table" className="min-w-0">
             <AccountDefaultsForm
-              // Not keyed by the suggestions: accounts picked while AI is still running must stay when its answer arrives.
               key={showStandardSteps ? "standard-default-accounts" : "own-default-accounts"}
               suggestionsLoading={showOwnSteps && wizard.recommendationsLoading}
-              // The wizard's Default Accounts step also sets Cash on Hand (edited later in Cash Voucher Settings).
               scope="setup"
               mode="wizard"
               suggestedAccountIds={showOwnSteps && wizard.recommendations ? wizard.suggestedAccountIds : undefined}
@@ -183,7 +178,6 @@ export function AccountingSetupPage() {
               onMissingCountChange={wizard.setDefaultAccountsLiveMissing}
               onSaved={() => void wizard.continueAfterDefaultAccounts()}
               renderActions={(actions) => (
-                // No skip (decision 2026-12-16): Maintenance opens once every required account is saved.
                 <AccountingSetupStepFooter wizard={wizard} onBack={() => wizard.goToStepId("chart")}>
                   {actions}
                 </AccountingSetupStepFooter>

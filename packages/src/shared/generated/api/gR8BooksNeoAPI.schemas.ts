@@ -4934,6 +4934,22 @@ export interface AccountDefaultsSaveResponseDto {
   message: string;
 }
 
+/**
+ * single: vouchers credit the Cash on Hand account only. multiple: vouchers pick any posting account under the Cash on Hand Group.
+ */
+export type CashAccountSelectionDtoCashAccountSelection = typeof CashAccountSelectionDtoCashAccountSelection[keyof typeof CashAccountSelectionDtoCashAccountSelection];
+
+
+export const CashAccountSelectionDtoCashAccountSelection = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
+export interface CashAccountSelectionDto {
+  /** single: vouchers credit the Cash on Hand account only. multiple: vouchers pick any posting account under the Cash on Hand Group. */
+  cashAccountSelection: CashAccountSelectionDtoCashAccountSelection;
+}
+
 export type AccountingSetupStatusResponseDtoStatus = typeof AccountingSetupStatusResponseDtoStatus[keyof typeof AccountingSetupStatusResponseDtoStatus];
 
 
@@ -22357,11 +22373,26 @@ export interface CashVoucherDefaultAccountDto {
   accountTitle: string;
 }
 
+/**
+ * single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts.
+ */
+export type CashVoucherDefaultAccountsResponseDtoCashAccountSelection = typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection[keyof typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection];
+
+
+export const CashVoucherDefaultAccountsResponseDtoCashAccountSelection = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
 export interface CashVoucherDefaultAccountsResponseDto {
   /** Default Cash on Hand Account for Cash Voucher */
   defaultCashAccount: CashVoucherDefaultAccountDto;
   /** Default settlement credit account (synonym for defaultCashAccount in CV) */
   creditAccount?: CashVoucherDefaultAccountDto;
+  /** single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts. */
+  cashAccountSelection: CashVoucherDefaultAccountsResponseDtoCashAccountSelection;
+  /** Active posting accounts under the Cash on Hand Group (multiple mode only). */
+  cashAccounts: CashVoucherDefaultAccountDto[];
 }
 
 export type CashVoucherCashReleaseDtoReleaseStatus = typeof CashVoucherCashReleaseDtoReleaseStatus[keyof typeof CashVoucherCashReleaseDtoReleaseStatus];

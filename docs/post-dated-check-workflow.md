@@ -78,6 +78,8 @@ The confirmation says whether approval is needed. If you are the only remaining 
 
 Check details cannot be changed, and a check cannot be partly released. A check stays on hand while its release is a draft or waiting for approval. After the release is posted, the same check can be lodged again in a new registry.
 
+**Reference Information** on a release lists the lodgments its checks came from. On a posted lodgment it lists the posted releases that returned its checks. Each row opens the related registry in a new tab.
+
 ## 5. Registry tab
 
 - **Cards:** Total, Posted, For Approval, Draft, Disapproved, and Cancelled. Selecting a card filters the table.

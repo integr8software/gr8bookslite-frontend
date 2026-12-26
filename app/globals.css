@@ -1401,6 +1401,10 @@ textarea[readonly]::placeholder {
   -webkit-text-fill-color: transparent !important;
 }
 
+:is(input, textarea):is([readonly], :disabled) {
+  caret-color: transparent !important;
+}
+
 :root[data-app-theme="midnight-dark"] .app-data-entry-field {
   background-color: var(--surface-primary) !important;
   border-color: var(--input-border) !important;

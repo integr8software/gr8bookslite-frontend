@@ -326,6 +326,7 @@ export function PurchaseOrderSupplierFields({
 
       <PurchaseOrderPaymentScheduleModal
         availableTerms={terms}
+        currencyCode={values.currency}
         isOpen={showPaymentScheduleModal}
         isReadonly={isReadonly}
         poDate={values.documentDate}

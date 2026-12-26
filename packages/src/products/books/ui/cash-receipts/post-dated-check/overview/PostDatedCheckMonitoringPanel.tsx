@@ -146,12 +146,7 @@ export function PostDatedCheckMonitoringPanel({
             daysToMaturity: <span className="tabular-nums">{formatDaysToMaturity(check)}</span>,
             pdcNo: <span className="font-semibold text-darknavy">{check.pdcNo}</span>,
             pdcBank: check.pdcBank,
-            partyName: (
-              <>
-                {check.partyName}
-                <span className="block text-xs text-darknavy/55">{check.partyCode}</span>
-              </>
-            ),
+            partyName: check.partyName,
             referenceNo: check.referenceNo || "—",
             amount: <span className="font-semibold tabular-nums text-darknavy">{formatCurrency(check.amount)}</span>,
             status: <ModuleStatusBadge status={check.status} className={PostDatedCheckMonitorStatusClassNames[check.status]} />,

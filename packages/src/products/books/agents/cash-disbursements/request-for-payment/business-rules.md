@@ -43,3 +43,12 @@
 - **Expected Behavior.** On a DV hand-off the request's Payment Method (when it is an active payment type) also drives the generated payment entries and resets the payment details, as picking it on the form does.
 - **Confirmed Correct.** CV/DV Copy From lists approved requests: opening the picker refetches every source query, including the RFP one that is disabled until then.
 - **Expected Behavior (fixed 1 December 2026).** A CV/DV paying a Request for Payment shows the tracker Request for Payment -> voucher, and its Reference Information row shows the request's date and a View link. The request is found from the hand-off id or the Voucher Reference No. (`useRequestForPaymentVoucherSource`), because a paid (Closed) request is no longer a Copy From candidate.
+
+## Payment Schedule for checks (confirmed by the user, 26 December 2026)
+
+- **Expected Behavior.** Any Payment Method classified **Check** can carry a schedule of checks. No separate PDC payment method is needed: a later due date makes the check post-dated. Changing to another Payment Method clears the schedule, on the screen and on the server.
+- **Expected Behavior.** The first rows come from Terms, RFP Date and Net Amount Payable, with the Purchase Order rules. Saved rows are never regenerated; Reset to Terms does it on request.
+- **Expected Behavior.** The schedule is optional. On submission, rows must total the Net Amount Payable exactly, have amounts above zero and be due on the RFP Date or later. Drafts are not checked.
+- **Expected Behavior.** Each Disbursement Voucher pays the earliest unpaid row. Its amount and Check Date are filled in and stay editable. An underpaid row's remainder is offered next, and an overpayment is taken from the earliest open rows.
+- **Expected Behavior.** Cancelling a Disbursement Voucher makes its own row available again (`requestForPaymentScheduleId` on the voucher line).
+- **Expected Behavior.** The schedule shows on the RFP screen only. It is not printed.

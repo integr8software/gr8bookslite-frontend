@@ -47,7 +47,7 @@ export function PostDatedCheckReleaseSection({
 
   return (
     <TransactionSection
-      number={3}
+      number={4}
       title={
         <>
           Checks to Release

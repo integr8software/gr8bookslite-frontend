@@ -75,6 +75,7 @@ export function PostDatedCheckMonitoringPanel({
   return (
     <>
       <ModuleStatisticCards
+        data-spotlight-id="post-dated-check-cards"
         compact
         columns="six"
         isLoading={isLoading}

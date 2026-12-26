@@ -15,6 +15,7 @@ import {
   getPostDatedCheckSourceId,
   renumberPostDatedCheckDetails,
 } from "@gr8books/frontend/products/books/data/cash-receipts/post-dated-check/PostDatedCheckData";
+import { createPostDatedCheckReferenceRows } from "@gr8books/frontend/products/books/data/cash-receipts/post-dated-check/PostDatedCheckReferenceData";
 import { applyPostDatedCheckOcr } from "@gr8books/frontend/products/books/services/ocr/mappers/PostDatedCheckOcrMapper";
 import { ApproveOwnApprovalStep } from "@gr8books/frontend/products/books/services/approval-management/ApprovalManagementApi";
 import {
@@ -22,6 +23,7 @@ import {
   getAvailablePostDatedChecks,
   getPostDatedCheck,
   getPostDatedCheckParties,
+  listPostDatedChecks,
   submitPostDatedCheck,
   updatePostDatedCheck,
 } from "@gr8books/frontend/products/books/services/cash-receipts/post-dated-check/PostDatedCheckService";
@@ -96,6 +98,25 @@ export function usePostDatedCheckForm({ scope, record, latestRecord, permissions
     enabled: !isReadonly && isRelease && Boolean(values.partyId),
     staleTime: 0,
   });
+
+  // Only a release or a posted lodgment can have references. A record of another branch is matched against its own branch.
+  const referenceBranchId = current?.branchUnitId ?? Number(branchId);
+  const hasReferences = isRelease ? values.details.length > 0 : current?.status === "Posted";
+  const registriesQuery = useQuery({
+    queryKey: PostDatedCheckQueryKeys.list(companyId, referenceBranchId),
+    queryFn: () => listPostDatedChecks(referenceBranchId),
+    enabled: hasReferences,
+    refetchOnWindowFocus: false,
+    staleTime: 0,
+  });
+  const referenceRows = useMemo(
+    () => (hasReferences ? createPostDatedCheckReferenceRows(values, registriesQuery.data?.registries ?? []) : []),
+    [hasReferences, registriesQuery.data, values],
+  );
+  let referencesMessage: string | undefined;
+  if (registriesQuery.isLoading) referencesMessage = "Loading references...";
+  else if (hasReferences && registriesQuery.isError)
+    referencesMessage = getApiErrorMessage(registriesQuery.error, "Could not load references.");
 
   function isScopeActive() {
     const { activeCompanyId, activeBranchId } = useAppStore.getState();
@@ -359,6 +380,8 @@ export function usePostDatedCheckForm({ scope, record, latestRecord, permissions
     partiesError: partiesQuery.isError ? getApiErrorMessage(partiesQuery.error, "Could not load parties.") : "",
     partyOptions,
     registryNo: mode === "add" && numbering?.inputMode === "AUTO" ? numbering.transactionNumber : values.registryNo,
+    referenceRows,
+    referencesMessage,
     releaseChecks,
     removeRow,
     requestSubmit: () => {

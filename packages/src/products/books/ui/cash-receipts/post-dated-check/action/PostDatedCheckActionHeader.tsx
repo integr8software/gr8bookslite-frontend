@@ -55,16 +55,18 @@ export function PostDatedCheckActionHeader({
               mode={mode === "edit" ? "edit" : "add"}
               onDiscard={onDiscard}
             />
-            {canSubmit ? (
-              <ModuleActionButton
-                disabled={isSaving}
-                label={isSaving ? "Saving..." : saveLabel}
-                menuItems={[{ label: draftLabel, onSelect: onSaveDraft }]}
-                onAction={onSubmit}
-              />
-            ) : (
-              <ModuleActionButton disabled={isSaving} label={isSaving ? "Saving..." : draftLabel} onAction={onSaveDraft} />
-            )}
+            <div data-spotlight-id="post-dated-check-save">
+              {canSubmit ? (
+                <ModuleActionButton
+                  disabled={isSaving}
+                  label={isSaving ? "Saving..." : saveLabel}
+                  menuItems={[{ label: draftLabel, onSelect: onSaveDraft }]}
+                  onAction={onSubmit}
+                />
+              ) : (
+                <ModuleActionButton disabled={isSaving} label={isSaving ? "Saving..." : draftLabel} onAction={onSaveDraft} />
+              )}
+            </div>
           </>
         )
       }

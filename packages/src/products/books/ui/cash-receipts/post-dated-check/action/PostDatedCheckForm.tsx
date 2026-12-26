@@ -1,6 +1,9 @@
 "use client";
 
-import { PostDatedCheckApiPath } from "@gr8books/frontend/products/books/constants/cash-receipts/post-dated-check/PostDatedCheckConstants";
+import {
+  PostDatedCheckApiPath,
+  PostDatedCheckRowNumberColumnWidth,
+} from "@gr8books/frontend/products/books/constants/cash-receipts/post-dated-check/PostDatedCheckConstants";
 import {
   TransactionAttachmentMaxFileSizeBytes,
   TransactionAttachmentMaxTotalSizeBytes,
@@ -16,7 +19,9 @@ import { PostDatedCheckActionHeader } from "@gr8books/frontend/products/books/ui
 import { PostDatedCheckDetailsFields } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/action/PostDatedCheckDetailsFields";
 import { PostDatedCheckEntrySection } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/entries/PostDatedCheckEntrySection";
 import { PostDatedCheckReleaseSection } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/entries/PostDatedCheckReleaseSection";
+import { PostDatedCheckSpotlightTutorial } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/PostDatedCheckSpotlightTutorial";
 import { PartiesDrawer } from "@gr8books/frontend/products/books/ui/parties/dialogs/PartiesDrawer";
+import { ModuleReferenceTable } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleReferenceTable";
 import { TransactionFileAttachmentFields } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFileAttachmentFields";
 import { SalesDocumentSupportSections } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesDocumentSupportSections";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
@@ -35,6 +40,7 @@ export function PostDatedCheckForm(props: UsePostDatedCheckFormOptions) {
 
   return (
     <section className="grid gap-5">
+      {props.scope.mode === "view" ? null : <PostDatedCheckSpotlightTutorial tourId="form" />}
       <PostDatedCheckActionHeader
         title={form.title}
         mode={props.scope.mode}
@@ -74,61 +80,75 @@ export function PostDatedCheckForm(props: UsePostDatedCheckFormOptions) {
           onSelectParty={form.selectParty}
           onUpdateField={form.updateField}
         />
-        {form.values.type === "Release" && !form.isReadonly ? (
-          <PostDatedCheckReleaseSection
-            checks={form.releaseChecks}
-            error={form.errors.details}
-            hasParty={Boolean(form.values.partyId)}
-            isLoading={form.isLoadingAvailableChecks}
-            loadError={form.availableChecksError}
-            selectedChecks={form.values.details}
-            selectedSourceIds={form.selectedSourceIds}
-            unavailableSourceIds={form.unavailableSourceIds}
-            onRetry={form.retryAvailableChecks}
-            onToggle={form.toggleReleaseCheck}
+        <div className="min-w-0" data-spotlight-id="post-dated-check-references">
+          <ModuleReferenceTable
+            collapsible
+            matchDataEntrySizing
+            number={3}
+            rowNumberColumnWidth={PostDatedCheckRowNumberColumnWidth}
+            rows={form.referenceRows}
+            emptyMessage={form.referencesMessage}
           />
-        ) : (
-          <PostDatedCheckEntrySection
-            rows={form.values.details}
-            isReadonly={form.isReadonly}
-            error={form.errors.details}
-            detailErrors={form.errors.detailErrors}
-            onCheckNumberBlur={form.checkDuplicateCheckNumber}
-            onAddRows={form.addRows}
-            onClearRow={form.clearRow}
-            onRemoveRow={form.removeRow}
-            onDuplicateRow={form.duplicateRow}
-            onInsertRow={form.insertRow}
-            onMoveRow={form.moveRow}
-            onUpdateRow={form.updateRow}
-          />
-        )}
+        </div>
+        <div className="min-w-0" data-spotlight-id="post-dated-check-checks">
+          {form.values.type === "Release" && !form.isReadonly ? (
+            <PostDatedCheckReleaseSection
+              checks={form.releaseChecks}
+              error={form.errors.details}
+              hasParty={Boolean(form.values.partyId)}
+              isLoading={form.isLoadingAvailableChecks}
+              loadError={form.availableChecksError}
+              selectedChecks={form.values.details}
+              selectedSourceIds={form.selectedSourceIds}
+              unavailableSourceIds={form.unavailableSourceIds}
+              onRetry={form.retryAvailableChecks}
+              onToggle={form.toggleReleaseCheck}
+            />
+          ) : (
+            <PostDatedCheckEntrySection
+              rows={form.values.details}
+              isReadonly={form.isReadonly}
+              error={form.errors.details}
+              detailErrors={form.errors.detailErrors}
+              onCheckNumberBlur={form.checkDuplicateCheckNumber}
+              onAddRows={form.addRows}
+              onClearRow={form.clearRow}
+              onRemoveRow={form.removeRow}
+              onDuplicateRow={form.duplicateRow}
+              onInsertRow={form.insertRow}
+              onMoveRow={form.moveRow}
+              onUpdateRow={form.updateRow}
+            />
+          )}
+        </div>
       </form>
-      <SalesDocumentSupportSections
-        moduleCode="PDCW"
-        moduleName="Post Dated Check"
-        apiPath={PostDatedCheckApiPath}
-        recordId={form.savedRecordId}
-        status={form.status}
-        number={4}
-        attachments={
-          <TransactionFileAttachmentFields
-            attachments={form.attachments}
-            compact
-            enableOcr={form.values.type === "Lodgment"}
-            inputId="post-dated-check-file-attachments"
-            inputName="postDatedCheckAttachments"
-            isReadonly={form.isReadonly}
-            maxFileSizeBytes={TransactionAttachmentMaxFileSizeBytes}
-            maxTotalFileSizeBytes={TransactionAttachmentMaxTotalSizeBytes}
-            moduleCode="PDCW"
-            preserveDataUrl
-            uploadTitle="Attach Post Dated Check Files"
-            onAttachmentsChange={form.setAttachments}
-            onOcrApply={form.applyOcr}
-          />
-        }
-      />
+      <div className="min-w-0" data-spotlight-id="post-dated-check-support">
+        <SalesDocumentSupportSections
+          moduleCode="PDCW"
+          moduleName="Post Dated Check"
+          apiPath={PostDatedCheckApiPath}
+          recordId={form.savedRecordId}
+          status={form.status}
+          number={5}
+          attachments={
+            <TransactionFileAttachmentFields
+              attachments={form.attachments}
+              compact
+              enableOcr={form.values.type === "Lodgment"}
+              inputId="post-dated-check-file-attachments"
+              inputName="postDatedCheckAttachments"
+              isReadonly={form.isReadonly}
+              maxFileSizeBytes={TransactionAttachmentMaxFileSizeBytes}
+              maxTotalFileSizeBytes={TransactionAttachmentMaxTotalSizeBytes}
+              moduleCode="PDCW"
+              preserveDataUrl
+              uploadTitle="Attach Post Dated Check Files"
+              onAttachmentsChange={form.setAttachments}
+              onOcrApply={form.applyOcr}
+            />
+          }
+        />
+      </div>
       <AppDialog
         isOpen={form.isConfirmingSubmit}
         isPending={form.isSaving}

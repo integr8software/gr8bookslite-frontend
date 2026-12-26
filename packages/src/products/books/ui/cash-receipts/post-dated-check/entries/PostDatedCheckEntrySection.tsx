@@ -77,6 +77,7 @@ export function PostDatedCheckEntrySection({
   const total = getPostDatedCheckTotal(rows);
   return (
     <ModuleDataEntry
+      addButtonLabel="Add Check"
       autoGrow
       bordered
       canConfigureColumnsWhenReadonly
@@ -92,7 +93,7 @@ export function PostDatedCheckEntrySection({
       isReadonly={isReadonly}
       rowNumberColumnWidth={PostDatedCheckRowNumberColumnWidth}
       rows={rows}
-      sectionNumber={3}
+      sectionNumber={4}
       title="Post Dated Checks"
       summaryCells={{ amount: formatAmount(total) }}
       summaryRowHeader="Total"

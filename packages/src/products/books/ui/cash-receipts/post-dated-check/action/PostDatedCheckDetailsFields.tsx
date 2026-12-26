@@ -49,7 +49,13 @@ export function PostDatedCheckDetailsFields({
 }) {
   return (
     <div className="grid min-w-0 gap-2.5 xl:grid-cols-2">
-      <TransactionSection number={1} title="Customer Information" collapsible className={panelClassName}>
+      <TransactionSection
+        data-spotlight-id="post-dated-check-customer"
+        number={1}
+        title="Customer Information"
+        collapsible
+        className={panelClassName}
+      >
         <div className="grid min-w-0 content-start gap-2.5" style={{ "--transaction-form-label-width": "6.5rem" } as CSSProperties}>
           <TransactionField compact controlId="pdc-party" label="Party Name" isRequired error={errors.partyId || partiesError}>
             <AppLookupDropdown
@@ -76,7 +82,13 @@ export function PostDatedCheckDetailsFields({
           </TransactionField>
         </div>
       </TransactionSection>
-      <TransactionSection number={2} title="Registry Information" collapsible className={panelClassName}>
+      <TransactionSection
+        data-spotlight-id="post-dated-check-registry"
+        number={2}
+        title="Registry Information"
+        collapsible
+        className={panelClassName}
+      >
         <div
           className="transaction-form-columns grid min-w-0 content-start gap-x-5 gap-y-2.5"
           style={{ "--transaction-form-label-width": "5.5rem" } as CSSProperties}

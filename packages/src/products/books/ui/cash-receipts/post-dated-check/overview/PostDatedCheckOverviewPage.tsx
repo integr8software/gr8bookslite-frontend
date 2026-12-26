@@ -22,6 +22,7 @@ import type {
   PostDatedCheckType,
 } from "@gr8books/frontend/products/books/types/cash-receipts/post-dated-check/PostDatedCheckTypes";
 import { PostDatedCheckMonitoringPanel } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/overview/PostDatedCheckMonitoringPanel";
+import { PostDatedCheckSpotlightTutorial } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/PostDatedCheckSpotlightTutorial";
 import { AmountRangePicker } from "@gr8books/frontend/shared/ui/amount-range-picker/AmountRangePicker";
 import { DateRangePicker } from "@gr8books/frontend/shared/ui/date-range-picker/DateRangePicker";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
@@ -121,13 +122,16 @@ function PostDatedCheckOverviewContent() {
         </p>
       ) : page.isLoading || page.hasData ? (
         <>
-          <ModuleTabs
-            activeTab={page.tab}
-            ariaLabel="Post Dated Check views"
-            tabClassName="w-40 justify-center"
-            tabs={PostDatedCheckOverviewTabs}
-            onTabChange={page.setTab}
-          />
+          {page.isLoading ? null : <PostDatedCheckSpotlightTutorial key={page.tab} tourId={page.tab} />}
+          <div data-spotlight-id="post-dated-check-tabs">
+            <ModuleTabs
+              activeTab={page.tab}
+              ariaLabel="Post Dated Check views"
+              tabClassName="w-40 justify-center"
+              tabs={PostDatedCheckOverviewTabs}
+              onTabChange={page.setTab}
+            />
+          </div>
           {page.tab === "monitoring" ? (
             <PostDatedCheckMonitoringPanel
               dateRange={page.checkDateRange}
@@ -146,6 +150,7 @@ function PostDatedCheckOverviewContent() {
           ) : (
             <>
               <ModuleStatisticCards
+                data-spotlight-id="post-dated-check-cards"
                 compact
                 columns="six"
                 isLoading={page.isLoading}

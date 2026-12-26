@@ -40,6 +40,14 @@ The registry records custody of customer checks for one branch. Posted means cus
 
 On Hand covers all three. Total is On Hand plus Released. Dates use the Manila business date and are rechecked on refocus and every minute.
 
+## Reference Information
+
+Section 3 of the form. A release lists the lodgments its selected checks came from. A posted lodgment lists the posted releases that returned its checks. Other registries show "No linked references". The rows come from the branch list response by `sourceDetailId` (`PostDatedCheckReferenceData.ts`); nothing extra is saved. The manual `referenceNo` text is not a link and is not listed.
+
+## Spotlight tutorial
+
+There are three tours in `PostDatedCheckSpotlightTutorialData.ts`: `registry`, `monitoring`, and `form` (add and edit). Each opens once per browser and replays from the topbar Sparkles button. Steps whose target is not on the page are left out.
+
 ## Limitations
 
 - The API returns full lists. Both tables paginate in the browser.

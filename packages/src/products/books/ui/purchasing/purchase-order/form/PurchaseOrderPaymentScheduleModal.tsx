@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Plus, RotateCcw, X } from "lucide-react";
 import {
@@ -11,13 +11,14 @@ import {
   type PurchaseOrderTermScheduleContext,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-order/PurchaseOrderData";
 import type { PaymentScheduleItem } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
-import { PaymentScheduleTable } from "@gr8books/frontend/products/books/ui/purchasing/purchase-order/form/PaymentScheduleTable";
+import { getPaymentScheduleProgress, PaymentScheduleTable } from "@gr8books/frontend/products/books/ui/purchasing/purchase-order/form/PaymentScheduleTable";
 
 type PurchaseOrderPaymentScheduleModalProps = {
   availableTerms?: PurchaseOrderTermScheduleContext[];
   currencyCode?: string;
   isOpen: boolean;
   isReadonly: boolean;
+  keepSavedRows?: boolean;
   poDate: string;
   schedules: PaymentScheduleItem[];
   termId?: string;
@@ -36,6 +37,7 @@ function PurchaseOrderPaymentScheduleModalInner({
   availableTerms = [],
   currencyCode = "PHP",
   isReadonly,
+  keepSavedRows = false,
   onClose,
   onSave,
   poDate,
@@ -46,21 +48,20 @@ function PurchaseOrderPaymentScheduleModalInner({
   totalAmountLabel = "Total PO Amount",
 }: PurchaseOrderPaymentScheduleModalProps) {
   const [items, setItems] = useState<PaymentScheduleItem[]>(() => {
+    if (keepSavedRows && schedules.length > 0) return schedules;
     const defaults = generateDefaultPaymentSchedule(poDate, termId || termsOfPayment, totalAmount, availableTerms);
     return schedules.length > 1 || (schedules.length === 1 && defaults.length === 1) ? schedules : defaults;
   });
 
-  const totalPercentage = useMemo(() => items.reduce((sum, item) => sum + Number(item.percentage || 0), 0), [items]);
-  const totalScheduled = useMemo(() => items.reduce((sum, item) => sum + Number(item.amount || 0), 0), [items]);
+  const { amount: totalScheduled, percentage: totalPercentage, isBalanced } = getPaymentScheduleProgress(items, totalAmount);
   const remaining = roundPurchaseOrderMoney(totalAmount - totalScheduled);
-  const isBalanced = Math.abs(totalPercentage - 100) < 0.01;
 
   const portalElement = typeof document === "undefined" ? null : document.body;
   if (!portalElement) return null;
 
   const addRow = () =>
     setItems((current) => {
-      const percentage = Math.max(0, 100 - totalPercentage);
+      const percentage = Number(Math.max(0, 100 - totalPercentage).toFixed(2));
       const no = current.length + 1;
       return [
         ...current,
@@ -69,7 +70,7 @@ function PurchaseOrderPaymentScheduleModalInner({
           installmentNo: no,
           dueDate: poDate || new Date().toISOString().slice(0, 10),
           percentage,
-          amount: roundPurchaseOrderMoney((totalAmount * percentage) / 100),
+          amount: Math.max(0, remaining),
           remarks: `Installment #${no}`,
         },
       ];
@@ -159,14 +160,14 @@ function PurchaseOrderPaymentScheduleModalInner({
               <span className="inline-flex items-center gap-1.5 rounded-md border border-darknavy/10 bg-slate-50 px-2.5 py-1 text-xs font-medium text-darknavy/70">
                 <span>Balance:</span>
                 <strong className={`font-mono font-bold ${Math.abs(remaining) < 0.01 ? "text-darknavy" : "text-coralpink"}`}>
-                  PHP {formatPurchaseOrderAmount(remaining)}
+                  {currencyCode} {formatPurchaseOrderAmount(remaining)}
                 </strong>
               </span>
             </div>
           </div>
 
           {/* Payment Schedule Table */}
-          <PaymentScheduleTable items={items} isReadonly={isReadonly} onChange={setItems} onRemove={removeRow} totalAmount={totalAmount} />
+          <PaymentScheduleTable currencyCode={currencyCode} items={items} isReadonly={isReadonly} onChange={setItems} onRemove={removeRow} totalAmount={totalAmount} />
         </div>
 
         {/* Modal Footer */}

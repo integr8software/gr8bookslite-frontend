@@ -58,7 +58,7 @@ export function createRequestForPaymentTrackerSteps(input: {
   documentNo: string;
   recordHref?: string;
   allowedVoucherTypes: RequestForPaymentVoucherType[];
-  record?: Pick<RequestForPaymentRecord, "id" | "transactionNo" | "status" | "balanceAmount" | "amount" | "currency" | "vouchers"> | null;
+  record?: Pick<RequestForPaymentRecord, "id" | "transactionNo" | "status" | "balanceAmount" | "amount" | "currency" | "nextPaymentSchedule" | "vouchers"> | null;
   addLinks: Record<RequestForPaymentVoucherType, string>;
 }): ModuleTransactionTrackerStep[] {
   const isFullyPaid =
@@ -81,7 +81,7 @@ export function createRequestForPaymentTrackerSteps(input: {
     const balance = record.balanceAmount ?? 0;
     const additionalPayments = record.status === "Approved" && !isFullyPaid && balance > 0
       ? input.allowedVoucherTypes.map((type) => ({
-          label: `Create ${getRequestForPaymentVoucherLabel(type)} · ${record.currency} ${formatRequestForPaymentAmount(balance)}`,
+          label: `Create ${getRequestForPaymentVoucherLabel(type)} · ${record.currency} ${formatRequestForPaymentAmount(record.nextPaymentSchedule?.amount ?? balance)}`,
           href: `${input.addLinks[type]}?${createRequestForPaymentVoucherQuery(record)}`,
         }))
       : [];

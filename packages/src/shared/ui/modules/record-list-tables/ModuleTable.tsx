@@ -27,7 +27,7 @@ export function ModuleTable<TData>({
   lastSyncedAt,
   showSyncDate = false,
   syncTimestampLabel,
-  maxHeightClassName = "max-h-[58vh]",
+  maxHeightClassName = "max-h-[75vh]",
   minWidthClassName = "min-w-[78rem]",
   paginationLabel = "records",
   paginationDensity = "default",

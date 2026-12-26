@@ -23467,6 +23467,11 @@ export interface DisbursementVoucherDetailResponseDto {
      * @nullable
      */
   checkStatus?: string | null;
+  /**
+     * Payment Schedule row of the copied Request for Payment this line pays
+     * @nullable
+     */
+  requestForPaymentScheduleId?: string | null;
 }
 
 /**
@@ -24003,6 +24008,12 @@ export interface DisbursementVoucherDetailDto {
      * @nullable
      */
   checkStatus?: string | null;
+  /**
+     * Payment Schedule row of the copied Request for Payment this line pays
+     * @maxLength 100
+     * @nullable
+     */
+  requestForPaymentScheduleId?: string | null;
 }
 
 /**
@@ -27835,6 +27846,36 @@ export interface UpdateRevolvingFundReplenishmentStatusDto {
   reason?: string;
 }
 
+export interface RequestForPaymentScheduleDto {
+  /**
+     * @maxLength 100
+     * @pattern \S
+     */
+  id: string;
+  /** @minimum 1 */
+  installmentNo: number;
+  /**
+     * Check due date (YYYY-MM-DD)
+     * @pattern ^(\d{4}-\d{2}-\d{2})?$
+     */
+  dueDate: string;
+  /** @minimum 0 */
+  percentage: number;
+  /** @minimum 0 */
+  amount: number;
+  /** @maxLength 250 */
+  remarks: string;
+}
+
+export interface RequestForPaymentNextScheduleDto {
+  /** Payment Schedule row ID */
+  id: string;
+  /** Check due date (YYYY-MM-DD) */
+  dueDate: string;
+  /** Amount of the row not yet taken by vouchers */
+  amount: number;
+}
+
 /**
  * Voucher type
  */
@@ -28086,6 +28127,13 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   paymentTypeClassification?: RequestForPaymentResponseDtoPaymentTypeClassification;
+  /** Scheduled checks */
+  paymentSchedules: RequestForPaymentScheduleDto[];
+  /**
+     * Scheduled check the next Disbursement Voucher pays
+     * @nullable
+     */
+  nextPaymentSchedule?: RequestForPaymentNextScheduleDto | null;
   /** Vouchers that may pay the request */
   allowedVoucherTypes: RequestForPaymentResponseDtoAllowedVoucherTypesItem[];
   /** Amount taken by vouchers that are not cancelled (Draft and For Approval included) */
@@ -28307,6 +28355,11 @@ export interface RequestForPaymentVoucherCandidateDto {
   paidAmount: number;
   /** Still available to pay */
   availableAmount: number;
+  /**
+     * Scheduled check the next Disbursement Voucher pays
+     * @nullable
+     */
+  nextPaymentSchedule?: RequestForPaymentNextScheduleDto | null;
   details: RequestForPaymentVoucherCandidateLineDto[];
 }
 
@@ -28427,6 +28480,8 @@ export interface CreateRequestForPaymentDto {
   paymentTypeId?: string;
   /** @maxLength 255 */
   paymentTypeName?: string;
+  /** Scheduled checks. Kept only for a Payment Method of type Check. */
+  paymentSchedules?: RequestForPaymentScheduleDto[];
   bankId?: string;
   /** @maxLength 80 */
   bankAccountNo?: string;
@@ -28487,6 +28542,8 @@ export interface UpdateRequestForPaymentDto {
   paymentTypeId?: string;
   /** @maxLength 255 */
   paymentTypeName?: string;
+  /** Scheduled checks. Kept only for a Payment Method of type Check. */
+  paymentSchedules?: RequestForPaymentScheduleDto[];
   bankId?: string;
   /** @maxLength 80 */
   bankAccountNo?: string;

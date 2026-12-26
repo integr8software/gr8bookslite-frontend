@@ -3,6 +3,7 @@ import type {
   RequestForPaymentFormErrors,
   RequestForPaymentFormValues,
 } from "@gr8books/frontend/products/books/types/cash-disbursements/request-for-payment/RequestForPaymentTypes";
+import { calculateRequestForPaymentTotals, formatRequestForPaymentAmount } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentData";
 import { toManilaDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { parseAmount } from "@gr8books/frontend/shared/utils/number.util";
 import type { PaymentTypeClassification } from "@gr8books/frontend/products/books/types/financial-setup/payment-methods/PaymentTypeTypes";
@@ -21,6 +22,19 @@ const schema = z.object({
   remarks: z.string().max(RequestForPaymentTextMaxLength, `Remarks cannot exceed ${RequestForPaymentTextMaxLength} characters.`).optional(),
 });
 
+function getPaymentScheduleError(values: RequestForPaymentFormValues) {
+  const rows = values.paymentSchedules ?? [];
+  if (rows.length === 0) return undefined;
+  for (const [index, row] of rows.entries()) {
+    if (!(row.amount > 0)) return `Payment Schedule row ${index + 1} needs an amount greater than zero.`;
+    if (!row.dueDate) return `Payment Schedule row ${index + 1} needs a due date.`;
+    if (row.dueDate < values.documentDate) return `Payment Schedule row ${index + 1} cannot be due earlier than the RFP Date.`;
+  }
+  const total = formatRequestForPaymentAmount(rows.reduce((sum, row) => sum + row.amount, 0));
+  const netPayable = formatRequestForPaymentAmount(calculateRequestForPaymentTotals(values.items).totalAmount);
+  return total === netPayable ? undefined : `Payment Schedule total (${total}) must equal the net payable amount (${netPayable}).`;
+}
+
 export function validateRequestForPaymentForm(
   values: RequestForPaymentFormValues,
   paymentClassification?: PaymentTypeClassification,
@@ -37,6 +51,11 @@ export function validateRequestForPaymentForm(
   // Date Needed is a date-time: any time on or after the RFP Date (compared as Manila calendar dates).
   if (values.documentDate && values.dateNeeded && toManilaDateValue(values.dateNeeded) < values.documentDate) {
     errors.dateNeeded = "Date Needed cannot be earlier than Document Date.";
+  }
+
+  if (paymentClassification === "Check") {
+    const scheduleError = getPaymentScheduleError(values);
+    if (scheduleError) errors.paymentSchedules = scheduleError;
   }
 
   const isBankTransfer = paymentClassification === "Bank Transfer";

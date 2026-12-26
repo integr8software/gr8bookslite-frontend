@@ -139,12 +139,12 @@ export function useRequestForPaymentOverviewPage() {
       }),
       columnHelper.accessor("dateNeeded", {
         header: RequestForPaymentColumnLabels.dateNeeded,
-        size: 130,
+        size: 190,
         meta: { label: RequestForPaymentColumnLabels.dateNeeded },
       }),
       columnHelper.accessor("partyName", {
         header: RequestForPaymentColumnLabels.partyName,
-        size: 220,
+        size: 200,
         meta: { label: RequestForPaymentColumnLabels.partyName },
       }),
       columnHelper.accessor("paymentTypeName", {

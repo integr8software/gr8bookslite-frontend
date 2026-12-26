@@ -74,7 +74,7 @@ export function ModuleReferenceTable({
       : columns;
   const rowNumberStyle = { width: rowNumberColumnWidth, minWidth: rowNumberColumnWidth, maxWidth: rowNumberColumnWidth };
   return (
-    <TransactionSection number={number} title={title} flush collapsible={collapsible} defaultCollapsed={defaultCollapsed}>
+    <TransactionSection number={number} title={title} flush className="overflow-hidden" collapsible={collapsible} defaultCollapsed={defaultCollapsed}>
       <div>
         <div className={maxVisibleRows && rows.length > maxVisibleRows ? "max-h-48 overflow-auto" : "overflow-x-auto"}>
           <table className={`${matchDataEntrySizing || isReferenceTypeLayout ? "w-full" : "w-max min-w-full"} table-fixed border-separate border-spacing-0 text-left text-sm text-darknavy`}>

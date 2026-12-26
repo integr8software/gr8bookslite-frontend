@@ -22,6 +22,7 @@
 | Petty Cash Vouchers count against the request balance | 2026-11-25 | User |
 | Requests for Payment and Petty Cash Vouchers count against the APV balance they copy | 2026-11-25 | User ("fix bugs") |
 | Tax columns hidden by default (actual taxes apply only in the CV/DV); Net Amount Payable can be hidden and is hidden by default; Request for Payment Totals section removed | 2026-12-14 | User |
+| Check requests can carry a Payment Schedule; each Disbursement Voucher pays one row (see business-rules.md) | 2026-12-26 | User |
 | No legacy-line handling (no fallback EWT %, no migration backfill) | 2026-11-25 | User: RFP has no data yet and is still in development |
 
 ## Invariants

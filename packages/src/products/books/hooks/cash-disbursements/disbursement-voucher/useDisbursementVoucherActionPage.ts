@@ -665,6 +665,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         responsibilityCenterId: d.responsibilityCenterId as string | undefined,
         refId,
         source: d.source as PaymentVoucherLineSource | undefined,
+        requestForPaymentScheduleId: d.requestForPaymentScheduleId as string | undefined,
         copiedFrom: (d.source as PaymentVoucherLineSource | undefined)?.cashAdvanceId
           ? "Cash Advance"
           : existingVoucher.cashAdvanceReimbursementId && Number(d.debit || 0) > 0
@@ -2066,7 +2067,9 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     toast.success(`Copied ${selectedRecords.length} Journal Voucher line${selectedRecords.length > 1 ? "s" : ""}.`);
   }
 
-  function copyFromRequestForPayment(request: RequestForPaymentVoucherCandidate, paymentAmount?: number) {
+  function copyFromRequestForPayment(request: RequestForPaymentVoucherCandidate, requestedAmount?: number) {
+    const schedule = request.nextPaymentSchedule;
+    const paymentAmount = requestedAmount ?? schedule?.amount;
     if (request.details.some((line) => copiedApvReferences.has(`requestForPaymentDetailId:${line.id}`))) {
       toast.error("The selected Request for Payment has already been added.");
       return;
@@ -2074,6 +2077,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
     const copiedEntries: DisbursementLineEntry[] = getRequestForPaymentVoucherCopyLines(request, paymentAmount).map((line) =>
       createBlankDisbursementLineEntry({
         source: { requestForPaymentDetailId: line.requestForPaymentDetailId },
+        requestForPaymentScheduleId: schedule?.id,
         accountCode: line.accountCode,
         accountName: line.accountName,
         disbursementType: line.disbursementType,
@@ -2117,7 +2121,16 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
       toast.error(`Request for Payment ${request.transactionNo} belongs to another payee ("${request.partyName}"). Pay it in a separate voucher.`);
       return;
     }
+    if (
+      schedule &&
+      schedule.dueDate !== (values.paymentDetails.checkDate || values.voucherDate) &&
+      getEditablePaymentVoucherCopyEntries(values.lineEntries, isGeneratedAccountingEntry).length > 0
+    ) {
+      toast.error(`The next check of Request for Payment ${request.transactionNo} has a different Check Date. Pay it in a separate voucher.`);
+      return;
+    }
 
+    const scheduledCheckDate = schedule ? { checkDate: schedule.dueDate } : {};
     const requestPaymentMethod = paymentTypeRecords.some((record) => record.paymentType === request.paymentTypeName) ? request.paymentTypeName ?? "" : "";
     setValues((current) => {
       const existingEditableEntries = getEditablePaymentVoucherCopyEntries(current.lineEntries, isGeneratedAccountingEntry);
@@ -2141,6 +2154,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
         paymentDetails: isPaymentMethodChanged
           ? {
               ...current.paymentDetails,
+              ...scheduledCheckDate,
               checkStatus: "",
               checkNo:
                 isCheck && selectedBankAccount
@@ -2154,7 +2168,7 @@ export function useDisbursementVoucherActionPage(mode: DisbursementVoucherAction
               transferTo: "",
               transferToBank: "",
             }
-          : { ...current.paymentDetails, payee },
+          : { ...current.paymentDetails, ...scheduledCheckDate, payee },
         projectCode: request.projectCode || current.projectCode || "",
         projectName: request.projectName || current.projectName || "",
         costCenter: request.projectCode || current.projectCode || current.costCenter,

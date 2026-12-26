@@ -1,64 +1,53 @@
 "use client";
 
-import { usePostDatedCheckActionPage } from "@gr8books/frontend/products/books/hooks/cash-receipts/post-dated-check/usePostDatedCheckActionPage";
-import { ModuleNotFound } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleNotFound";
-import { PostDatedCheckActionHeader } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/action/PostDatedCheckActionHeader";
-import { PostDatedCheckDetailsFields } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/action/PostDatedCheckDetailsFields";
-import { PostDatedCheckEntrySection } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/entries/PostDatedCheckEntrySection";
+import Link from "next/link";
+import { ArrowLeft, RefreshCw } from "lucide-react";
+import { PostDatedCheckHref } from "@gr8books/frontend/products/books/constants/cash-receipts/post-dated-check/PostDatedCheckConstants";
+import {
+  usePostDatedCheckActionPage,
+  usePostDatedCheckActionScope,
+} from "@gr8books/frontend/products/books/hooks/cash-receipts/post-dated-check/usePostDatedCheckActionPage";
+import type { PostDatedCheckActionScope } from "@gr8books/frontend/products/books/types/cash-receipts/post-dated-check/PostDatedCheckTypes";
+import { PostDatedCheckForm } from "@gr8books/frontend/products/books/ui/cash-receipts/post-dated-check/action/PostDatedCheckForm";
+import { TransactionActionPageSkeleton } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionActionPageSkeleton";
+import { ModuleActionButton } from "@gr8books/frontend/shared/ui/modules/action-controls/ModuleActionButton";
+import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 export function PostDatedCheckActionPage() {
-  const page = usePostDatedCheckActionPage();
+  const scope = usePostDatedCheckActionScope();
+  return <PostDatedCheckActionContent key={scope.key} scope={scope} />;
+}
 
-  if (page.loadError) {
+function PostDatedCheckActionContent({ scope }: { scope: PostDatedCheckActionScope }) {
+  const page = usePostDatedCheckActionPage(scope);
+  const message = page.blockedMessage || page.errorMessage;
+
+  if (message) {
     return (
-      <ModuleNotFound
-        title="Post Dated Check not found"
-        description={page.loadError instanceof Error ? page.loadError.message : "The requested registry could not be loaded."}
-      />
+      <section className="grid gap-4 rounded-lg border border-darknavy/10 bg-white p-5 shadow-sm">
+        <p role="alert" className="text-sm font-semibold text-coralpink">
+          {message}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link href={PostDatedCheckHref} className={moduleHeaderActionClassNames.secondary}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to Registry
+          </Link>
+          {!page.blockedMessage ? <ModuleActionButton icon={RefreshCw} label="Try Again" onAction={page.retry} /> : null}
+        </div>
+      </section>
     );
   }
 
+  if (!page.isReady) return <TransactionActionPageSkeleton />;
+
   return (
-    <section className="grid gap-5">
-      <PostDatedCheckActionHeader
-        title={page.title}
-        isReadonly={page.isReadonly}
-        copyFromRecords={page.copyFromRecords}
-        copyFromSources={page.copyFromSources}
-        isSaving={page.isSaving}
-        onCopyFrom={page.copyFrom}
-        onSave={page.submit}
-      />
-      <form
-        className="grid gap-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          page.submit();
-        }}
-      >
-        <PostDatedCheckDetailsFields
-          values={page.values}
-          errors={page.errors}
-          isReadonly={page.isReadonly}
-          numberInputMode={page.numberInputMode}
-          partyOptions={page.partyOptions}
-          onSelectParty={page.selectParty}
-          onUpdateField={page.updateField}
-        />
-        <PostDatedCheckEntrySection
-          rows={page.values.details}
-          isReadonly={page.isReadonly}
-          error={page.errors.details}
-          detailErrors={page.errors.detailErrors}
-          onCheckNumberBlur={page.checkDuplicateCheckNumber}
-          onAddRows={page.addRows}
-          onRemoveRow={page.removeRow}
-          onDuplicateRow={page.duplicateRow}
-          onInsertRow={page.insertRow}
-          onMoveRow={page.moveRow}
-          onUpdateRow={page.updateRow}
-        />
-      </form>
-    </section>
+    <PostDatedCheckForm
+      scope={scope}
+      record={page.record}
+      latestRecord={page.latestRecord}
+      permissions={page.permissions}
+      numbering={page.numbering}
+    />
   );
 }

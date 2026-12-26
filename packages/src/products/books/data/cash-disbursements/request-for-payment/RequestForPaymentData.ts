@@ -173,6 +173,7 @@ export function createRequestForPaymentFormValues(
     partyName: "",
     termId: "",
     termName: "",
+    paymentSchedules: [],
     paymentTypeId: "",
     paymentTypeName: "",
     responsibilityCenter: "",

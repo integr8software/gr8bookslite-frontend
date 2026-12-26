@@ -21435,6 +21435,232 @@ export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
 }
 
+export interface PostDatedCheckDetailResponseDto {
+  id: string;
+  lineNumber: number;
+  pdcDate: string;
+  pdcBank: string;
+  pdcNo: string;
+  referenceNo: string;
+  amount: number;
+  /**
+     * Original lodgment detail ID; null on lodgment lines.
+     * @nullable
+     */
+  sourceDetailId: string | null;
+}
+
+export type PostDatedCheckResponseDtoType = typeof PostDatedCheckResponseDtoType[keyof typeof PostDatedCheckResponseDtoType];
+
+
+export const PostDatedCheckResponseDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type PostDatedCheckResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export type PostDatedCheckResponseDtoStatus = typeof PostDatedCheckResponseDtoStatus[keyof typeof PostDatedCheckResponseDtoStatus];
+
+
+export const PostDatedCheckResponseDtoStatus = {
+  Draft: 'Draft',
+  For_Approval: 'For Approval',
+  Posted: 'Posted',
+  Disapproved: 'Disapproved',
+  Cancelled: 'Cancelled',
+} as const;
+
+export interface PostDatedCheckResponseDto {
+  id: string;
+  branchUnitId: number;
+  /** Temporary number until posting in AUTO mode. */
+  registryNo: string;
+  registryDate: string;
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  type: PostDatedCheckResponseDtoType;
+  remarks: string;
+  /** Left out of the registry list. */
+  attachments?: PostDatedCheckResponseDtoAttachmentsItem[];
+  totalAmount: number;
+  status: PostDatedCheckResponseDtoStatus;
+  details: PostDatedCheckDetailResponseDto[];
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface PostDatedCheckPermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canCancel: boolean;
+  canExport: boolean;
+}
+
+export interface PostDatedCheckListResponseDto {
+  registries: PostDatedCheckResponseDto[];
+  permissions: PostDatedCheckPermissionsResponseDto;
+}
+
+export interface PostDatedCheckMonitoringRowResponseDto {
+  /** Lodgment detail ID. */
+  id: string;
+  pdcDate: string;
+  pdcBank: string;
+  pdcNo: string;
+  referenceNo: string;
+  amount: number;
+  partyCode: string;
+  partyName: string;
+  lodgmentId: string;
+  lodgmentNo: string;
+  /**
+     * Posted release of the check; null while it is on hand.
+     * @nullable
+     */
+  releaseId: string | null;
+  /** @nullable */
+  releaseNo: string | null;
+  /**
+     * Audit fields come from the lodgment registry.
+     * @nullable
+     */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface PostDatedCheckMonitoringResponseDto {
+  checks: PostDatedCheckMonitoringRowResponseDto[];
+  permissions: PostDatedCheckPermissionsResponseDto;
+}
+
+export interface PostDatedCheckPartyResponseDto {
+  id: string;
+  partyCode: string;
+  partyName: string;
+}
+
+export type PostDatedCheckNumberSuggestionResponseDtoInputMode = typeof PostDatedCheckNumberSuggestionResponseDtoInputMode[keyof typeof PostDatedCheckNumberSuggestionResponseDtoInputMode];
+
+
+export const PostDatedCheckNumberSuggestionResponseDtoInputMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
+export interface PostDatedCheckNumberSuggestionResponseDto {
+  inputMode: PostDatedCheckNumberSuggestionResponseDtoInputMode;
+  /** Next temporary PDCW number in AUTO mode; empty in MANUAL mode. Not reserved. */
+  transactionNumber: string;
+}
+
+export interface PostDatedCheckDetailInputDto {
+  /** Lodgment: required check date, YYYY-MM-DD. */
+  pdcDate?: string;
+  /**
+     * Lodgment: required issuing bank.
+     * @maxLength 120
+     */
+  pdcBank?: string;
+  /**
+     * Lodgment: required check number. Leading zeros are preserved.
+     * @maxLength 120
+     */
+  pdcNo?: string;
+  /**
+     * Lodgment: optional manual invoice reference. It is not linked to an invoice.
+     * @maxLength 120
+     */
+  referenceNo?: string;
+  /** Lodgment: required positive amount with at most two decimals. */
+  amount?: number;
+  /**
+     * Release: required original lodgment detail ID. Ignored for a Lodgment.
+     * @nullable
+     */
+  sourceDetailId?: string | null;
+}
+
+export type CreatePostDatedCheckDtoType = typeof CreatePostDatedCheckDtoType[keyof typeof CreatePostDatedCheckDtoType];
+
+
+export const CreatePostDatedCheckDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type CreatePostDatedCheckDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface CreatePostDatedCheckDto {
+  /**
+     * Used only when PDCW numbering is Manual: required on create, and can change while the registry is a draft.
+     * @maxLength 80
+     */
+  registryNo?: string;
+  /** YYYY-MM-DD */
+  registryDate: string;
+  /** Customer party ID. A lodgment needs an active customer. */
+  partyId: string;
+  type: CreatePostDatedCheckDtoType;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** Files with their base64 content. Omit to keep the saved files. */
+  attachments?: CreatePostDatedCheckDtoAttachmentsItem[];
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  details: PostDatedCheckDetailInputDto[];
+  /** @minimum 1 */
+  branchUnitId: number;
+}
+
+export type UpdatePostDatedCheckDtoType = typeof UpdatePostDatedCheckDtoType[keyof typeof UpdatePostDatedCheckDtoType];
+
+
+export const UpdatePostDatedCheckDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type UpdatePostDatedCheckDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface UpdatePostDatedCheckDto {
+  /**
+     * Used only when PDCW numbering is Manual: required on create, and can change while the registry is a draft.
+     * @maxLength 80
+     */
+  registryNo?: string;
+  /** YYYY-MM-DD */
+  registryDate: string;
+  /** Customer party ID. A lodgment needs an active customer. */
+  partyId: string;
+  type: UpdatePostDatedCheckDtoType;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** Files with their base64 content. Omit to keep the saved files. */
+  attachments?: UpdatePostDatedCheckDtoAttachmentsItem[];
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  details: PostDatedCheckDetailInputDto[];
+  /**
+     * When sent, must match the branch of the draft.
+     * @minimum 1
+     */
+  branchUnitId?: number;
+}
+
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
 
 
@@ -23249,6 +23475,11 @@ export interface DisbursementVoucherDetailResponseDto {
      * @nullable
      */
   checkStatus?: string | null;
+  /**
+     * Payment Schedule row of the copied Request for Payment this line pays
+     * @nullable
+     */
+  requestForPaymentScheduleId?: string | null;
 }
 
 /**
@@ -23785,6 +24016,12 @@ export interface DisbursementVoucherDetailDto {
      * @nullable
      */
   checkStatus?: string | null;
+  /**
+     * Payment Schedule row of the copied Request for Payment this line pays
+     * @maxLength 100
+     * @nullable
+     */
+  requestForPaymentScheduleId?: string | null;
 }
 
 /**
@@ -27617,6 +27854,36 @@ export interface UpdateRevolvingFundReplenishmentStatusDto {
   reason?: string;
 }
 
+export interface RequestForPaymentScheduleDto {
+  /**
+     * @maxLength 100
+     * @pattern \S
+     */
+  id: string;
+  /** @minimum 1 */
+  installmentNo: number;
+  /**
+     * Check due date (YYYY-MM-DD)
+     * @pattern ^(\d{4}-\d{2}-\d{2})?$
+     */
+  dueDate: string;
+  /** @minimum 0 */
+  percentage: number;
+  /** @minimum 0 */
+  amount: number;
+  /** @maxLength 250 */
+  remarks: string;
+}
+
+export interface RequestForPaymentNextScheduleDto {
+  /** Payment Schedule row ID */
+  id: string;
+  /** Check due date (YYYY-MM-DD) */
+  dueDate: string;
+  /** Amount of the row not yet taken by vouchers */
+  amount: number;
+}
+
 /**
  * Voucher type
  */
@@ -27868,6 +28135,13 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   paymentTypeClassification?: RequestForPaymentResponseDtoPaymentTypeClassification;
+  /** Scheduled checks */
+  paymentSchedules: RequestForPaymentScheduleDto[];
+  /**
+     * Scheduled check the next Disbursement Voucher pays
+     * @nullable
+     */
+  nextPaymentSchedule?: RequestForPaymentNextScheduleDto | null;
   /** Vouchers that may pay the request */
   allowedVoucherTypes: RequestForPaymentResponseDtoAllowedVoucherTypesItem[];
   /** Amount taken by vouchers that are not cancelled (Draft and For Approval included) */
@@ -28089,6 +28363,11 @@ export interface RequestForPaymentVoucherCandidateDto {
   paidAmount: number;
   /** Still available to pay */
   availableAmount: number;
+  /**
+     * Scheduled check the next Disbursement Voucher pays
+     * @nullable
+     */
+  nextPaymentSchedule?: RequestForPaymentNextScheduleDto | null;
   details: RequestForPaymentVoucherCandidateLineDto[];
 }
 
@@ -28209,6 +28488,8 @@ export interface CreateRequestForPaymentDto {
   paymentTypeId?: string;
   /** @maxLength 255 */
   paymentTypeName?: string;
+  /** Scheduled checks. Kept only for a Payment Method of type Check. */
+  paymentSchedules?: RequestForPaymentScheduleDto[];
   bankId?: string;
   /** @maxLength 80 */
   bankAccountNo?: string;
@@ -28269,6 +28550,8 @@ export interface UpdateRequestForPaymentDto {
   paymentTypeId?: string;
   /** @maxLength 255 */
   paymentTypeName?: string;
+  /** Scheduled checks. Kept only for a Payment Method of type Check. */
+  paymentSchedules?: RequestForPaymentScheduleDto[];
   bankId?: string;
   /** @maxLength 80 */
   bankAccountNo?: string;
@@ -33930,6 +34213,47 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   asc: 'asc',
   desc: 'desc',
 } as const;
+
+export type PostDatedCheckControllerListV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerMonitoringV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerPermissionsV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerPartiesV1Params = {
+branchUnitId: number;
+/**
+ * Release also lists inactive customers with checks on hand.
+ */
+type?: PostDatedCheckControllerPartiesV1Type;
+};
+
+export type PostDatedCheckControllerPartiesV1Type = typeof PostDatedCheckControllerPartiesV1Type[keyof typeof PostDatedCheckControllerPartiesV1Type];
+
+
+export const PostDatedCheckControllerPartiesV1Type = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type PostDatedCheckControllerTransactionNumberV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerAvailableChecksV1Params = {
+branchUnitId: number;
+partyId: string;
+/**
+ * Draft release being edited; its own checks stay listed.
+ */
+excludeRegistryId?: string;
+};
 
 export type AdvancesToSuppliersControllerFindAllV1Params = {
 /**

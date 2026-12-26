@@ -19,6 +19,7 @@ export type MoneyNumberFieldProps = Omit<
 	"onChange" | "type" | "value"
 > & {
 	allowNegative?: boolean;
+	deferFormattingUntilBlur?: boolean;
 	showZero?: boolean;
 	/** Typed values above this are replaced with it, so the field never shows an amount over the limit. */
 	maxValue?: number;
@@ -29,6 +30,7 @@ export type MoneyNumberFieldProps = Omit<
 
 export function MoneyNumberField({
 	allowNegative = false,
+	deferFormattingUntilBlur = false,
 	showZero = false,
 	inputMode = "decimal",
 	maxValue,
@@ -79,8 +81,21 @@ export function MoneyNumberField({
 		);
 
 		nextSelectionRef.current = formattedValue === typedValue ? formattedBeforeCaret.length : formattedValue.length;
-		setDisplayValue(formatMoneyNumberFieldValue(formattedValue, allowNegative, showZero));
+		setDisplayValue(
+			deferFormattingUntilBlur
+				? formattedValue
+				: formatMoneyNumberFieldValue(formattedValue, allowNegative, showZero),
+		);
 		onValueChange(formattedValue);
+	}
+
+	function handleFocus(event: FocusEvent<HTMLInputElement>) {
+		if (deferFormattingUntilBlur && !props.readOnly) {
+			nextSelectionRef.current = null;
+			event.currentTarget.select();
+		}
+
+		props.onFocus?.(event);
 	}
 
 	function clampToMax(formattedValue: string) {
@@ -113,6 +128,7 @@ export function MoneyNumberField({
 			value={displayValue}
 			onBlur={handleBlur}
 			onChange={handleChange}
+			onFocus={handleFocus}
 		/>
 	);
 }

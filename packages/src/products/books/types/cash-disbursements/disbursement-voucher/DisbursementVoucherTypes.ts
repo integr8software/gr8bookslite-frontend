@@ -183,6 +183,7 @@ export type DisbursementLineEntry = {
   refId?: string;
   /** Typed Copy From link of this line (refId is display text only). */
   source?: PaymentVoucherLineSource;
+  requestForPaymentScheduleId?: string;
   vatType?: string;
   vatTypeId?: string;
   atcCode?: string;

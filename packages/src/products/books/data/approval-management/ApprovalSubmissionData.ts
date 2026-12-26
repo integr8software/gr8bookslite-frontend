@@ -4,7 +4,7 @@ import type { ApprovalSubmissionPreview } from "@gr8books/frontend/products/book
  * These documents wait in Approval Management when the saving user is only an intermediate approver (decision 2026-12-21).
  * A sole or last approver may choose Save and Approve instead (decision 2026-12-22).
  */
-const ManualApprovalModuleCodes = ["DV", "CV", "RFP"];
+const ManualApprovalModuleCodes = ["DV", "CV", "RFP", "PDCW"];
 
 /**
  * Save confirmation text from the approval setup. Names the next approver only while one remains after

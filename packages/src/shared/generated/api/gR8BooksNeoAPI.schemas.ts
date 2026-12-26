@@ -5373,6 +5373,8 @@ export const SuggestItemCategoriesResponseDtoSource = {
 
 export interface SuggestItemCategoriesResponseDto {
   source: SuggestItemCategoriesResponseDtoSource;
+  /** AI is set up but did not answer after every try; the suggestions come from the fallback. */
+  aiFailed?: boolean;
   categories: ItemCategorySuggestionDto[];
 }
 
@@ -5412,33 +5414,6 @@ export interface ImportChartOfAccountsResponseDto {
   importedCount: number;
 }
 
-export interface SetupMemoNewAccountDto {
-  parentId: string;
-  parentCode: string;
-  parentTitle: string;
-  accountCode: string;
-  accountTitle: string;
-  accountType: string;
-  accountLevel: string;
-  accountNature: string;
-  isPostingAccount: boolean;
-}
-
-export type SetupMemoAccountSuggestionDtoMemoKind = typeof SetupMemoAccountSuggestionDtoMemoKind[keyof typeof SetupMemoAccountSuggestionDtoMemoKind];
-
-
-export const SetupMemoAccountSuggestionDtoMemoKind = {
-  CREDIT: 'CREDIT',
-  DEBIT: 'DEBIT',
-} as const;
-
-export interface SetupMemoAccountSuggestionDto {
-  memoKind: SetupMemoAccountSuggestionDtoMemoKind;
-  name: string;
-  accountId?: string;
-  newAccount?: SetupMemoNewAccountDto;
-}
-
 export type AccountingSetupRecommendationsResponseDtoSource = typeof AccountingSetupRecommendationsResponseDtoSource[keyof typeof AccountingSetupRecommendationsResponseDtoSource];
 
 
@@ -5449,8 +5424,9 @@ export const AccountingSetupRecommendationsResponseDtoSource = {
 
 export interface AccountingSetupRecommendationsResponseDto {
   source: AccountingSetupRecommendationsResponseDtoSource;
+  /** AI is set up but did not answer after every try; the suggestions come from the fallback. */
+  aiFailed?: boolean;
   mappings: AccountDefaultMappingDto[];
-  memoAccounts?: SetupMemoAccountSuggestionDto[];
   records: SetupRecordsDto;
 }
 
@@ -6096,6 +6072,118 @@ export interface UpdateProjectMaintenanceDto {
   /** @maxLength 500 */
   description?: string;
   status?: UpdateProjectMaintenanceDtoStatus;
+}
+
+export type ProjectTemplateResponseDtoStatus = typeof ProjectTemplateResponseDtoStatus[keyof typeof ProjectTemplateResponseDtoStatus];
+
+
+export const ProjectTemplateResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface ProjectTemplateResponseDto {
+  id: string;
+  templateName: string;
+  projectName: string;
+  /** @nullable */
+  projectBudget: number | null;
+  address: string;
+  description: string;
+  status: ProjectTemplateResponseDtoStatus;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface ProjectTemplateListResponseDto {
+  templates: ProjectTemplateResponseDto[];
+  permissions: ProjectMaintenancePermissionsResponseDto;
+}
+
+export type CreateProjectTemplateDtoStatus = typeof CreateProjectTemplateDtoStatus[keyof typeof CreateProjectTemplateDtoStatus];
+
+
+export const CreateProjectTemplateDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface CreateProjectTemplateDto {
+  /** @maxLength 150 */
+  templateName: string;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Null or omitted leaves the project budget blank.
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  projectBudget?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  status?: CreateProjectTemplateDtoStatus;
+}
+
+export interface SaveProjectTemplateResponseDto {
+  message: string;
+  template: ProjectTemplateResponseDto;
+}
+
+export type UpdateProjectTemplateDtoStatus = typeof UpdateProjectTemplateDtoStatus[keyof typeof UpdateProjectTemplateDtoStatus];
+
+
+export const UpdateProjectTemplateDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateProjectTemplateDto {
+  /** @maxLength 150 */
+  templateName?: string;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Null or omitted leaves the project budget blank.
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  projectBudget?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  status?: UpdateProjectTemplateDtoStatus;
+}
+
+export interface DeleteProjectTemplateResponseDto {
+  message: string;
 }
 
 export type ItemVariationValueResponseDtoStatus = typeof ItemVariationValueResponseDtoStatus[keyof typeof ItemVariationValueResponseDtoStatus];
@@ -16217,6 +16305,10 @@ export interface ServiceInvoiceResponseDto {
   documentDate: string;
   dueDate: string;
   /** @nullable */
+  dateFrom?: string | null;
+  /** @nullable */
+  dateTo?: string | null;
+  /** @nullable */
   invoiceNo?: string | null;
   /** @nullable */
   referenceNo?: string | null;
@@ -16448,6 +16540,16 @@ export interface CreateServiceInvoiceDto {
   /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
   submitForApproval?: boolean;
   /**
+     * Start of the service period covered by the invoice.
+     * @nullable
+     */
+  dateFrom?: string | null;
+  /**
+     * End of the service period covered by the invoice.
+     * @nullable
+     */
+  dateTo?: string | null;
+  /**
      * The customer's own purchase order number.
      * @maxLength 120
      * @nullable
@@ -16581,6 +16683,16 @@ export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 export interface UpdateServiceInvoiceDto {
   /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
   submitForApproval?: boolean;
+  /**
+     * Start of the service period covered by the invoice.
+     * @nullable
+     */
+  dateFrom?: string | null;
+  /**
+     * End of the service period covered by the invoice.
+     * @nullable
+     */
+  dateTo?: string | null;
   /**
      * The customer's own purchase order number.
      * @maxLength 120
@@ -21297,6 +21409,232 @@ export const UpdateProvisionalReceiptStatusDtoStatus = {
 
 export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
+}
+
+export interface PostDatedCheckDetailResponseDto {
+  id: string;
+  lineNumber: number;
+  pdcDate: string;
+  pdcBank: string;
+  pdcNo: string;
+  referenceNo: string;
+  amount: number;
+  /**
+     * Original lodgment detail ID; null on lodgment lines.
+     * @nullable
+     */
+  sourceDetailId: string | null;
+}
+
+export type PostDatedCheckResponseDtoType = typeof PostDatedCheckResponseDtoType[keyof typeof PostDatedCheckResponseDtoType];
+
+
+export const PostDatedCheckResponseDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type PostDatedCheckResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export type PostDatedCheckResponseDtoStatus = typeof PostDatedCheckResponseDtoStatus[keyof typeof PostDatedCheckResponseDtoStatus];
+
+
+export const PostDatedCheckResponseDtoStatus = {
+  Draft: 'Draft',
+  For_Approval: 'For Approval',
+  Posted: 'Posted',
+  Disapproved: 'Disapproved',
+  Cancelled: 'Cancelled',
+} as const;
+
+export interface PostDatedCheckResponseDto {
+  id: string;
+  branchUnitId: number;
+  /** Temporary number until posting in AUTO mode. */
+  registryNo: string;
+  registryDate: string;
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  type: PostDatedCheckResponseDtoType;
+  remarks: string;
+  /** Left out of the registry list. */
+  attachments?: PostDatedCheckResponseDtoAttachmentsItem[];
+  totalAmount: number;
+  status: PostDatedCheckResponseDtoStatus;
+  details: PostDatedCheckDetailResponseDto[];
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface PostDatedCheckPermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canCancel: boolean;
+  canExport: boolean;
+}
+
+export interface PostDatedCheckListResponseDto {
+  registries: PostDatedCheckResponseDto[];
+  permissions: PostDatedCheckPermissionsResponseDto;
+}
+
+export interface PostDatedCheckMonitoringRowResponseDto {
+  /** Lodgment detail ID. */
+  id: string;
+  pdcDate: string;
+  pdcBank: string;
+  pdcNo: string;
+  referenceNo: string;
+  amount: number;
+  partyCode: string;
+  partyName: string;
+  lodgmentId: string;
+  lodgmentNo: string;
+  /**
+     * Posted release of the check; null while it is on hand.
+     * @nullable
+     */
+  releaseId: string | null;
+  /** @nullable */
+  releaseNo: string | null;
+  /**
+     * Audit fields come from the lodgment registry.
+     * @nullable
+     */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface PostDatedCheckMonitoringResponseDto {
+  checks: PostDatedCheckMonitoringRowResponseDto[];
+  permissions: PostDatedCheckPermissionsResponseDto;
+}
+
+export interface PostDatedCheckPartyResponseDto {
+  id: string;
+  partyCode: string;
+  partyName: string;
+}
+
+export type PostDatedCheckNumberSuggestionResponseDtoInputMode = typeof PostDatedCheckNumberSuggestionResponseDtoInputMode[keyof typeof PostDatedCheckNumberSuggestionResponseDtoInputMode];
+
+
+export const PostDatedCheckNumberSuggestionResponseDtoInputMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
+export interface PostDatedCheckNumberSuggestionResponseDto {
+  inputMode: PostDatedCheckNumberSuggestionResponseDtoInputMode;
+  /** Next temporary PDCW number in AUTO mode; empty in MANUAL mode. Not reserved. */
+  transactionNumber: string;
+}
+
+export interface PostDatedCheckDetailInputDto {
+  /** Lodgment: required check date, YYYY-MM-DD. */
+  pdcDate?: string;
+  /**
+     * Lodgment: required issuing bank.
+     * @maxLength 120
+     */
+  pdcBank?: string;
+  /**
+     * Lodgment: required check number. Leading zeros are preserved.
+     * @maxLength 120
+     */
+  pdcNo?: string;
+  /**
+     * Lodgment: optional manual invoice reference. It is not linked to an invoice.
+     * @maxLength 120
+     */
+  referenceNo?: string;
+  /** Lodgment: required positive amount with at most two decimals. */
+  amount?: number;
+  /**
+     * Release: required original lodgment detail ID. Ignored for a Lodgment.
+     * @nullable
+     */
+  sourceDetailId?: string | null;
+}
+
+export type CreatePostDatedCheckDtoType = typeof CreatePostDatedCheckDtoType[keyof typeof CreatePostDatedCheckDtoType];
+
+
+export const CreatePostDatedCheckDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type CreatePostDatedCheckDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface CreatePostDatedCheckDto {
+  /**
+     * Used only when PDCW numbering is Manual: required on create, and can change while the registry is a draft.
+     * @maxLength 80
+     */
+  registryNo?: string;
+  /** YYYY-MM-DD */
+  registryDate: string;
+  /** Customer party ID. A lodgment needs an active customer. */
+  partyId: string;
+  type: CreatePostDatedCheckDtoType;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** Files with their base64 content. Omit to keep the saved files. */
+  attachments?: CreatePostDatedCheckDtoAttachmentsItem[];
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  details: PostDatedCheckDetailInputDto[];
+  /** @minimum 1 */
+  branchUnitId: number;
+}
+
+export type UpdatePostDatedCheckDtoType = typeof UpdatePostDatedCheckDtoType[keyof typeof UpdatePostDatedCheckDtoType];
+
+
+export const UpdatePostDatedCheckDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type UpdatePostDatedCheckDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface UpdatePostDatedCheckDto {
+  /**
+     * Used only when PDCW numbering is Manual: required on create, and can change while the registry is a draft.
+     * @maxLength 80
+     */
+  registryNo?: string;
+  /** YYYY-MM-DD */
+  registryDate: string;
+  /** Customer party ID. A lodgment needs an active customer. */
+  partyId: string;
+  type: UpdatePostDatedCheckDtoType;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** Files with their base64 content. Omit to keep the saved files. */
+  attachments?: UpdatePostDatedCheckDtoAttachmentsItem[];
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  details: PostDatedCheckDetailInputDto[];
+  /**
+     * When sent, must match the branch of the draft.
+     * @minimum 1
+     */
+  branchUnitId?: number;
 }
 
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
@@ -33781,6 +34119,47 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type PostDatedCheckControllerListV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerMonitoringV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerPermissionsV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerPartiesV1Params = {
+branchUnitId: number;
+/**
+ * Release also lists inactive customers with checks on hand.
+ */
+type?: PostDatedCheckControllerPartiesV1Type;
+};
+
+export type PostDatedCheckControllerPartiesV1Type = typeof PostDatedCheckControllerPartiesV1Type[keyof typeof PostDatedCheckControllerPartiesV1Type];
+
+
+export const PostDatedCheckControllerPartiesV1Type = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type PostDatedCheckControllerTransactionNumberV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerAvailableChecksV1Params = {
+branchUnitId: number;
+partyId: string;
+/**
+ * Draft release being edited; its own checks stay listed.
+ */
+excludeRegistryId?: string;
+};
+
 export type AdvancesToSuppliersControllerFindAllV1Params = {
 /**
  * @minimum 1
@@ -35166,111 +35545,3 @@ branchUnitId?: number;
 search?: string;
 };
 
-export type ProjectTemplateResponseDtoStatus = typeof ProjectTemplateResponseDtoStatus[keyof typeof ProjectTemplateResponseDtoStatus];
-
-export const ProjectTemplateResponseDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface ProjectTemplateResponseDto {
-  id: string;
-  templateName: string;
-  projectName: string;
-  /** @nullable */
-  projectBudget: number | null;
-  address: string;
-  description: string;
-  status: ProjectTemplateResponseDtoStatus;
-  /** @nullable */
-  createdBy: string | null;
-  createdAt: string;
-  /** @nullable */
-  updatedBy: string | null;
-  /** @nullable */
-  updatedAt: string | null;
-}
-
-export interface ProjectTemplateListResponseDto {
-  templates: ProjectTemplateResponseDto[];
-  permissions: ProjectMaintenancePermissionsResponseDto;
-}
-
-export type CreateProjectTemplateDtoStatus = typeof CreateProjectTemplateDtoStatus[keyof typeof CreateProjectTemplateDtoStatus];
-
-export const CreateProjectTemplateDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface CreateProjectTemplateDto {
-  /** @maxLength 150 */
-  templateName: string;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Null or omitted leaves the project budget blank.
-     * @minimum 0
-     * @maximum 999999999999.99
-     * @nullable
-     */
-  projectBudget?: number | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  address?: string | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  description?: string | null;
-  status?: CreateProjectTemplateDtoStatus;
-}
-
-export interface SaveProjectTemplateResponseDto {
-  message: string;
-  template: ProjectTemplateResponseDto;
-}
-
-export type UpdateProjectTemplateDtoStatus = typeof UpdateProjectTemplateDtoStatus[keyof typeof UpdateProjectTemplateDtoStatus];
-
-export const UpdateProjectTemplateDtoStatus = {
-  ACTIVE: 'ACTIVE',
-  INACTIVE: 'INACTIVE',
-} as const;
-
-export interface UpdateProjectTemplateDto {
-  /** @maxLength 150 */
-  templateName?: string;
-  /**
-     * @maxLength 150
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Null or omitted leaves the project budget blank.
-     * @minimum 0
-     * @maximum 999999999999.99
-     * @nullable
-     */
-  projectBudget?: number | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  address?: string | null;
-  /**
-     * @maxLength 500
-     * @nullable
-     */
-  description?: string | null;
-  status?: UpdateProjectTemplateDtoStatus;
-}
-
-export interface DeleteProjectTemplateResponseDto {
-  message: string;
-}

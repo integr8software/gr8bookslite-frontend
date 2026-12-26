@@ -248,7 +248,8 @@ export function TransactionFileAttachmentFields<TAttachment extends TransactionA
   async function handleRetryOcr(attachment: TAttachment) {
     if (!moduleCode) return;
 
-    let fileToScan = attachment.file;
+    // Form values drop the File, so read it from the ref.
+    let fileToScan = attachmentsRef.current.find((current) => current.id === attachment.id)?.file;
     if (!fileToScan && attachment.dataUrl) {
       fileToScan = await dataUrlToFile(attachment.dataUrl, attachment.name, attachment.type);
     }

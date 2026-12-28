@@ -1,16 +1,30 @@
 export type CustomizeReportAlign = "left" | "center" | "right";
 
-export type CustomizeReportFieldType = "text" | "currency" | "date" | "number" | "image";
+export type CustomizeReportFieldType = "text" | "currency" | "date" | "number" | "image" | "shape";
+export type CustomizeReportShapeKind =
+  | "rectangle" | "rounded-rectangle" | "ellipse" | "circle" | "triangle" | "right-triangle" | "diamond"
+  | "parallelogram" | "trapezoid" | "pentagon" | "hexagon" | "octagon" | "diagonal-line"
+  | "arrow-right" | "arrow-left" | "arrow-up" | "arrow-down" | "double-arrow" | "chevron"
+  | "star" | "plus" | "heart";
 export type CustomizeReportCodeFormat = "barcode" | "qrcode";
 
 export type CustomizeReportField = {
   id: string;
   label: string;
+  /** Name shown in the designer's item list. Designer-only: never printed (label may be printed as fallback text). */
+  displayName?: string;
+  /** Designer-only names of the groups this item belongs to, keyed by group id (every member carries the same names). */
+  groupLabels?: Record<string, string>;
   binding: string;
   value?: string;
   src?: string;
   type: CustomizeReportFieldType;
   codeFormat?: CustomizeReportCodeFormat;
+  /** Shape items (type "shape") only. */
+  shapeKind?: CustomizeReportShapeKind;
+  shapeFill?: string;
+  shapeStroke?: string;
+  shapeStrokeWidth?: number;
   x: number;
   y: number;
   width: number;
@@ -38,6 +52,10 @@ export type CustomizeReportLineOrientation = "horizontal" | "vertical";
 export type CustomizeReportLine = {
   id: string;
   label: string;
+  /** Name shown in the designer's item list. Designer-only: never printed. */
+  displayName?: string;
+  /** Designer-only names of the groups this item belongs to, keyed by group id. */
+  groupLabels?: Record<string, string>;
   x: number;
   y: number;
   length: number;

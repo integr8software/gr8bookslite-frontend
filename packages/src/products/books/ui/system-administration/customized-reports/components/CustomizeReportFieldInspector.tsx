@@ -1,4 +1,4 @@
-import { Bold, ImagePlus, Italic, Underline } from "lucide-react";
+import { Bold, ImagePlus, Italic, MoveHorizontal, Underline } from "lucide-react";
 import { useId } from "react";
 import {
   AlignButton,
@@ -17,9 +17,16 @@ import {
   MinFieldHeight,
   ToolbarButtonClassName,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
+import {
+  CustomizeReportShapeDefinitions,
+  DefaultShapeFillColor,
+  DefaultShapeStrokeColor,
+  DefaultShapeStrokeWidth,
+} from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportShapeData";
 import type {
   CustomizeReportField,
   CustomizeReportPageSetup,
+  CustomizeReportShapeKind,
 } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 import {
   clamp,
@@ -32,6 +39,7 @@ export function CustomizeReportFieldInspector({
   field,
   onDelete,
   onDuplicate,
+  onFillWidth,
   onLayer,
   onReplaceImage,
   onToggleLock,
@@ -43,6 +51,7 @@ export function CustomizeReportFieldInspector({
   field: CustomizeReportField;
   onDelete: () => void;
   onDuplicate: () => void;
+  onFillWidth: () => void;
   onLayer: (action: "backward" | "forward" | "back" | "front") => void;
   onReplaceImage: (file: File, fieldId: string) => void;
   onToggleLock: () => void;
@@ -54,7 +63,8 @@ export function CustomizeReportFieldInspector({
   const imageInputId = useId();
   const isImageField = field.type === ImageFieldType;
   const isScannableCodeField = field.id === "pr-barcode" || field.binding === "referenceCodeImage";
-  const isVisualOnlyField = isImageField || isScannableCodeField;
+  const isShapeField = field.type === "shape";
+  const isVisualOnlyField = isImageField || isScannableCodeField || isShapeField;
   const editableTextValue = field.value ?? getFieldPreviewValue(field, reportData);
 
   return (
@@ -89,6 +99,81 @@ export function CustomizeReportFieldInspector({
             type="file"
           />
           <p className="text-[11px] text-slate-500">You can also drag an image file onto the logo on the page.</p>
+        </InspectorSection>
+      ) : null}
+
+      {isShapeField ? (
+        <InspectorSection title="Shape">
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase text-slate-500">Shape</span>
+            <select
+              className={InspectorNumberInputClassName}
+              onChange={(event) =>
+                onUpdate((currentField) => ({ ...currentField, shapeKind: event.target.value as CustomizeReportShapeKind }))
+              }
+              value={field.shapeKind || "rectangle"}
+            >
+              {CustomizeReportShapeDefinitions.map((definition) => (
+                <option key={definition.kind} value={definition.kind}>
+                  {definition.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold uppercase text-slate-500" htmlFor={`${imageInputId}-fill`}>
+                Fill
+              </label>
+              <div className="flex items-center gap-1.5">
+                <input
+                  className="block h-9 w-12 cursor-pointer rounded-md border border-slate-200 bg-white px-1 disabled:opacity-40"
+                  disabled={field.shapeFill === "none"}
+                  id={`${imageInputId}-fill`}
+                  onChange={(event) => onUpdate((currentField) => ({ ...currentField, shapeFill: event.target.value }))}
+                  type="color"
+                  value={field.shapeFill && field.shapeFill !== "none" ? field.shapeFill : DefaultShapeFillColor}
+                />
+                <label className="flex items-center gap-1 text-[11px] text-slate-600">
+                  <input
+                    checked={field.shapeFill === "none"}
+                    onChange={(event) =>
+                      onUpdate((currentField) => ({ ...currentField, shapeFill: event.target.checked ? "none" : DefaultShapeFillColor }))
+                    }
+                    type="checkbox"
+                  />
+                  None
+                </label>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold uppercase text-slate-500" htmlFor={`${imageInputId}-stroke`}>
+                Outline
+              </label>
+              <input
+                className="block h-9 w-12 cursor-pointer rounded-md border border-slate-200 bg-white px-1"
+                id={`${imageInputId}-stroke`}
+                onChange={(event) => onUpdate((currentField) => ({ ...currentField, shapeStroke: event.target.value }))}
+                type="color"
+                value={field.shapeStroke && field.shapeStroke !== "none" ? field.shapeStroke : DefaultShapeStrokeColor}
+              />
+            </div>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase text-slate-500">Outline thickness</span>
+            <input
+              className={InspectorNumberInputClassName}
+              max={12}
+              min={0}
+              onChange={(event) =>
+                onUpdate((currentField) => ({ ...currentField, shapeStrokeWidth: clamp(Number(event.target.value) || 0, 0, 12) }))
+              }
+              step={0.5}
+              type="number"
+              value={field.shapeStrokeWidth ?? DefaultShapeStrokeWidth}
+            />
+            <span className="block text-[11px] text-slate-500">Set to 0 for no outline.</span>
+          </label>
         </InspectorSection>
       ) : null}
 
@@ -268,6 +353,20 @@ export function CustomizeReportFieldInspector({
             onUpdate((currentField) => ({ ...currentField, atEndOfReport: checked, repeatOnEveryPage: false }))
           }
         />
+      </InspectorSection>
+
+      <InspectorSection title="Size">
+        <button
+          className={`${ToolbarButtonClassName} w-full`}
+          disabled={Boolean(field.locked)}
+          onClick={onFillWidth}
+          title="Only this item changes; other items stay where they are."
+          type="button"
+        >
+          <MoveHorizontal className="h-4 w-4" />
+          Fill width
+        </button>
+        <p className="mt-1.5 text-[11px] text-slate-500">Stretches only this item to the right, up to the next item or the page margin.</p>
       </InspectorSection>
 
       <InspectorSection defaultOpen={false} hint="or drag on the page" title="Exact Position & Size">

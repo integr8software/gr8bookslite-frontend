@@ -1,4 +1,10 @@
 import {
+  createCustomizeReportShapeSvg,
+  DefaultShapeFillColor,
+  DefaultShapeStrokeColor,
+  DefaultShapeStrokeWidth,
+} from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportShapeData";
+import {
   AlignmentGuideThreshold,
   DefaultFieldColor,
   DefaultFontFamily,
@@ -21,6 +27,9 @@ import {
 } from "@gr8books/frontend/products/books/data/system-administration/customized-reports/PcfRfCountSheetStandardDocumentPreset";
 import type {
   AlignmentGuide,
+  GroupAutoLayoutAlign,
+  GroupAutoLayoutDirection,
+  GroupAutoLayoutSettings,
   ReportElementBounds,
   SelectedElementKey,
   SnapPosition,
@@ -288,6 +297,196 @@ export function getVisibleElementBounds(
   ].filter((element) => element.id !== excludedElementId);
 }
 
+type LayoutAxis = "x" | "y";
+
+const GapEqualityTolerance = 0.5;
+const NeighborEdgeTolerance = 0.5;
+
+function getAxisStart(bounds: ReportElementBounds, axis: LayoutAxis) {
+  return axis === "x" ? bounds.x : bounds.y;
+}
+
+function getAxisSize(bounds: ReportElementBounds, axis: LayoutAxis) {
+  return axis === "x" ? bounds.width : bounds.height;
+}
+
+function getAxisEnd(bounds: ReportElementBounds, axis: LayoutAxis) {
+  return getAxisStart(bounds, axis) + getAxisSize(bounds, axis);
+}
+
+function getCrossAxis(axis: LayoutAxis): LayoutAxis {
+  return axis === "x" ? "y" : "x";
+}
+
+function overlapsOnCrossAxis(first: ReportElementBounds, second: ReportElementBounds, axis: LayoutAxis) {
+  const crossAxis = getCrossAxis(axis);
+  return (
+    getAxisStart(first, crossAxis) < getAxisEnd(second, crossAxis) && getAxisEnd(first, crossAxis) > getAxisStart(second, crossAxis)
+  );
+}
+
+/** Nearest elements strictly before and after `target` along `axis` that share some of its row (x) or column (y). */
+function findAxisNeighbors(target: ReportElementBounds, candidates: ReportElementBounds[], axis: LayoutAxis) {
+  let before: ReportElementBounds | null = null;
+  let after: ReportElementBounds | null = null;
+
+  for (const candidate of candidates) {
+    if (candidate.id === target.id || !overlapsOnCrossAxis(candidate, target, axis)) {
+      continue;
+    }
+
+    if (getAxisEnd(candidate, axis) <= getAxisStart(target, axis) + NeighborEdgeTolerance) {
+      if (!before || getAxisEnd(candidate, axis) > getAxisEnd(before, axis)) {
+        before = candidate;
+      }
+    } else if (getAxisStart(candidate, axis) >= getAxisEnd(target, axis) - NeighborEdgeTolerance) {
+      if (!after || getAxisStart(candidate, axis) < getAxisStart(after, axis)) {
+        after = candidate;
+      }
+    }
+  }
+
+  return { after, before };
+}
+
+function withAxisStart(bounds: ReportElementBounds, axis: LayoutAxis, start: number): ReportElementBounds {
+  return axis === "x" ? { ...bounds, x: start } : { ...bounds, y: start };
+}
+
+/** Best start position along `axis` that makes a gap equal to a neighboring gap (centered or repeating spacing). */
+function getEqualSpacingSnap(active: ReportElementBounds, candidates: ReportElementBounds[], axis: LayoutAxis) {
+  const { after, before } = findAxisNeighbors(active, candidates, axis);
+  const activeStart = getAxisStart(active, axis);
+  const activeSize = getAxisSize(active, axis);
+  const targets: number[] = [];
+
+  if (before && after) {
+    targets.push((getAxisEnd(before, axis) + getAxisStart(after, axis) - activeSize) / 2);
+  }
+
+  if (before) {
+    const beforeBefore = findAxisNeighbors(before, candidates, axis).before;
+
+    if (beforeBefore) {
+      targets.push(getAxisEnd(before, axis) + (getAxisStart(before, axis) - getAxisEnd(beforeBefore, axis)));
+    }
+  }
+
+  if (after) {
+    const afterAfter = findAxisNeighbors(after, candidates, axis).after;
+
+    if (afterAfter) {
+      targets.push(getAxisStart(after, axis) - (getAxisStart(afterAfter, axis) - getAxisEnd(after, axis)) - activeSize);
+    }
+  }
+
+  let best: { distance: number; start: number } | null = null;
+
+  for (const target of targets) {
+    const distance = Math.abs(target - activeStart);
+    const isValidGap =
+      (!before || target >= getAxisEnd(before, axis) - NeighborEdgeTolerance) &&
+      (!after || target + activeSize <= getAxisStart(after, axis) + NeighborEdgeTolerance);
+
+    if (isValidGap && distance <= AlignmentGuideThreshold && (!best || distance < best.distance)) {
+      best = { distance, start: target };
+    }
+  }
+
+  return best;
+}
+
+function createSpacingGuide(
+  first: ReportElementBounds,
+  second: ReportElementBounds,
+  axis: LayoutAxis,
+  isEqualGap: boolean,
+): AlignmentGuide | null {
+  const start = getAxisEnd(first, axis);
+  const end = getAxisStart(second, axis);
+  const distance = Math.round(end - start);
+
+  if (distance <= 0) {
+    return null;
+  }
+
+  const crossAxis = getCrossAxis(axis);
+  const overlapStart = Math.max(getAxisStart(first, crossAxis), getAxisStart(second, crossAxis));
+  const overlapEnd = Math.min(getAxisEnd(first, crossAxis), getAxisEnd(second, crossAxis));
+
+  return {
+    id: `spacing-${axis}-${first.id}-${second.id}`,
+    kind: "spacing",
+    orientation: axis === "x" ? "horizontal" : "vertical",
+    position: Math.round((overlapStart + overlapEnd) / 2),
+    start,
+    end,
+    distance,
+    isEqualGap,
+  };
+}
+
+/** Distance labels to the nearest element on each side; gaps that match each other are flagged as equal. */
+function getSpacingGuides(active: ReportElementBounds, candidates: ReportElementBounds[]) {
+  const guides: AlignmentGuide[] = [];
+  const addGuide = (guide: AlignmentGuide | null) => {
+    if (guide) {
+      guides.push(guide);
+    }
+  };
+
+  for (const axis of ["x", "y"] as const) {
+    const { after, before } = findAxisNeighbors(active, candidates, axis);
+    const beforeGap = before ? getAxisStart(active, axis) - getAxisEnd(before, axis) : null;
+    const afterGap = after ? getAxisStart(after, axis) - getAxisEnd(active, axis) : null;
+    const beforeBefore = before ? findAxisNeighbors(before, candidates, axis).before : null;
+    const afterAfter = after ? findAxisNeighbors(after, candidates, axis).after : null;
+    const beforeChainGap = before && beforeBefore ? getAxisStart(before, axis) - getAxisEnd(beforeBefore, axis) : null;
+    const afterChainGap = after && afterAfter ? getAxisStart(afterAfter, axis) - getAxisEnd(after, axis) : null;
+    const isSameGap = (first: number | null, second: number | null) =>
+      first !== null && second !== null && first > 0 && Math.abs(first - second) <= GapEqualityTolerance;
+    const isCentered = isSameGap(beforeGap, afterGap);
+    const matchesBeforeChain = isSameGap(beforeGap, beforeChainGap);
+    const matchesAfterChain = isSameGap(afterGap, afterChainGap);
+
+    if (before) {
+      addGuide(createSpacingGuide(before, active, axis, isCentered || matchesBeforeChain));
+    }
+
+    if (after) {
+      addGuide(createSpacingGuide(active, after, axis, isCentered || matchesAfterChain));
+    }
+
+    if (before && beforeBefore && matchesBeforeChain) {
+      addGuide(createSpacingGuide(beforeBefore, before, axis, true));
+    }
+
+    if (after && afterAfter && matchesAfterChain) {
+      addGuide(createSpacingGuide(after, afterAfter, axis, true));
+    }
+  }
+
+  return guides;
+}
+
+/** Extends an alignment line so it runs through every element that shares the same edge or center. */
+function extendAlignmentGuide(guide: AlignmentGuide, active: ReportElementBounds, candidates: ReportElementBounds[], pageSetup: CustomizeReportPageSetup) {
+  const axis: LayoutAxis = guide.orientation === "vertical" ? "x" : "y";
+  const crossAxis = getCrossAxis(axis);
+  const aligned = [active, ...candidates].filter((bounds) =>
+    [getAxisStart(bounds, axis), getAxisStart(bounds, axis) + getAxisSize(bounds, axis) / 2, getAxisEnd(bounds, axis)].some(
+      (point) => Math.abs(point - guide.position) <= GapEqualityTolerance,
+    ),
+  );
+  const pageLimit = crossAxis === "x" ? pageSetup.width : pageSetup.height;
+
+  return {
+    ...guide,
+    start: Math.max(0, Math.min(...aligned.map((bounds) => getAxisStart(bounds, crossAxis))) - 14),
+    end: Math.min(pageLimit, Math.max(...aligned.map((bounds) => getAxisEnd(bounds, crossAxis))) + 14),
+  };
+}
+
 export function getSnappedPosition(
   activeElement: ReportElementBounds,
   candidateElements: ReportElementBounds[],
@@ -324,13 +523,11 @@ export function getSnappedPosition(
             offset,
             guide: {
               id: `vertical-${candidateElement.id}-${Math.round(candidatePoint)}`,
+              kind: "align",
               orientation: "vertical",
               position: Math.round(candidatePoint),
-              start: Math.max(0, Math.min(activeElement.y, candidateElement.y) - 14),
-              end: Math.min(
-                pageSetup.height,
-                Math.max(activeElement.y + activeElement.height, candidateElement.y + candidateElement.height) + 14,
-              ),
+              start: 0,
+              end: 0,
             },
           };
         }
@@ -348,13 +545,11 @@ export function getSnappedPosition(
             offset,
             guide: {
               id: `horizontal-${candidateElement.id}-${Math.round(candidatePoint)}`,
+              kind: "align",
               orientation: "horizontal",
               position: Math.round(candidatePoint),
-              start: Math.max(0, Math.min(activeElement.x, candidateElement.x) - 14),
-              end: Math.min(
-                pageSetup.width,
-                Math.max(activeElement.x + activeElement.width, candidateElement.x + candidateElement.width) + 14,
-              ),
+              start: 0,
+              end: 0,
             },
           };
         }
@@ -362,18 +557,35 @@ export function getSnappedPosition(
     }
   }
 
-  if (bestVerticalMatch) {
+  const equalSpacingX = getEqualSpacingSnap(activeElement, candidateElements, "x");
+  const equalSpacingY = getEqualSpacingSnap(activeElement, candidateElements, "y");
+
+  // Even spacing wins over an edge match only when it is the closer snap.
+  if (equalSpacingX && (!bestVerticalMatch || equalSpacingX.distance < bestVerticalMatch.distance)) {
+    nextX = equalSpacingX.start;
+    bestVerticalMatch = null;
+  } else if (bestVerticalMatch) {
     nextX += bestVerticalMatch.offset;
   }
 
-  if (bestHorizontalMatch) {
+  if (equalSpacingY && (!bestHorizontalMatch || equalSpacingY.distance < bestHorizontalMatch.distance)) {
+    nextY = equalSpacingY.start;
+    bestHorizontalMatch = null;
+  } else if (bestHorizontalMatch) {
     nextY += bestHorizontalMatch.offset;
   }
 
+  const finalX = clamp(Math.round(nextX), 0, pageSetup.width - activeElement.width);
+  const finalY = clamp(Math.round(nextY), 0, pageSetup.height - activeElement.height);
+  const finalBounds = withAxisStart(withAxisStart(activeElement, "x", finalX), "y", finalY);
+  const alignGuides = [bestVerticalMatch?.guide, bestHorizontalMatch?.guide]
+    .filter((guide): guide is AlignmentGuide => Boolean(guide))
+    .map((guide) => extendAlignmentGuide(guide, finalBounds, candidateElements, pageSetup));
+
   return {
-    x: clamp(Math.round(nextX), 0, pageSetup.width - activeElement.width),
-    y: clamp(Math.round(nextY), 0, pageSetup.height - activeElement.height),
-    guides: [...(bestVerticalMatch ? [bestVerticalMatch.guide] : []), ...(bestHorizontalMatch ? [bestHorizontalMatch.guide] : [])],
+    x: finalX,
+    y: finalY,
+    guides: [...alignGuides, ...getSpacingGuides(finalBounds, candidateElements)],
   };
 }
 
@@ -384,8 +596,18 @@ export function formatCurrency(value: number) {
   }).format(value);
 }
 
+/** SVG markup for a shape item, used on the designer page and in the printed template. */
+export function createFieldShapeSvg(field: CustomizeReportField) {
+  return createCustomizeReportShapeSvg({
+    kind: field.shapeKind,
+    fill: field.shapeFill ?? DefaultShapeFillColor,
+    stroke: field.shapeStroke ?? DefaultShapeStrokeColor,
+    strokeWidth: field.shapeStrokeWidth ?? DefaultShapeStrokeWidth,
+  });
+}
+
 export function getFieldPreviewValue(field: CustomizeReportField, data: Record<string, unknown>) {
-  if (field.type === "image") {
+  if (field.type === "image" || field.type === "shape") {
     return field.label;
   }
 
@@ -843,6 +1065,11 @@ export function buildReportTemplate(
 				<img class="report-code" src="{{referenceCodeImage}}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y - headerHeight}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />`;
       }
 
+      if (field.type === "shape") {
+        return `
+				<div style="position:absolute;left:${field.x}px;top:${field.y - headerHeight}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};">${createFieldShapeSvg(field)}</div>`;
+      }
+
       if (field.type === "image") {
         return `
 				${field.src || field.binding ? `<img class="report-image" src="${field.src || `{{${field.binding}}}`}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y - headerHeight}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />` : ""}
@@ -896,6 +1123,10 @@ export function buildReportTemplate(
     .join("");
   const pageHeaderFields = repeatedHeaderFields
     .map((field) => {
+      if (field.type === "shape") {
+        return `<div style="position:absolute;left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;">${createFieldShapeSvg(field)}</div>`;
+      }
+
       if (field.type === "image") {
         const src = field.src || (field.binding ? `{{${field.binding}}}` : "");
         return src
@@ -918,6 +1149,10 @@ export function buildReportTemplate(
     .map((field) => {
       if (field.id === "pr-barcode") {
         return `<img class="report-code" src="{{referenceCodeImage}}" alt="${escapeHtml(field.label)}" style="left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};" />`;
+      }
+
+      if (field.type === "shape") {
+        return `<div style="position:absolute;left:${field.x}px;top:${field.y - endTop}px;width:${field.width}px;height:${field.height}px;z-index:${field.zIndex ?? 1};">${createFieldShapeSvg(field)}</div>`;
       }
 
       if (field.type === "image") {
@@ -1064,4 +1299,406 @@ function getTableBorderCss(tableSetup: CustomizeReportTableSetup) {
   }
 
   return borderRules.filter(Boolean).join("\n\t\t");
+}
+
+export type CustomizeReportFieldPageArea = "top" | "bottom";
+
+const PageAreaRowTolerance = 6;
+
+/** Sorts fields in reading order (top to bottom, then left to right) and splits them around the items table. */
+export function groupFieldsByPageArea(fields: CustomizeReportField[], tableY: number) {
+  const sortedFields = [...fields].sort((first, second) => {
+    if (Math.abs(first.y - second.y) > PageAreaRowTolerance) {
+      return first.y - second.y;
+    }
+
+    return first.x - second.x;
+  });
+
+  return {
+    bottom: sortedFields.filter((field) => field.atEndOfReport || field.y >= tableY),
+    top: sortedFields.filter((field) => !field.atEndOfReport && field.y < tableY),
+  };
+}
+
+/**
+ * Guides for an element at an exact position, without snapping it (used for keyboard nudges):
+ * alignment lines where an edge or center exactly matches another item, plus gap distances.
+ */
+export function getLayoutGuides(
+  activeElement: ReportElementBounds,
+  candidateElements: ReportElementBounds[],
+  pageSetup: CustomizeReportPageSetup,
+): AlignmentGuide[] {
+  const alignGuides: AlignmentGuide[] = [];
+
+  for (const axis of ["x", "y"] as const) {
+    const activePoints = [
+      getAxisStart(activeElement, axis),
+      getAxisStart(activeElement, axis) + getAxisSize(activeElement, axis) / 2,
+      getAxisEnd(activeElement, axis),
+    ];
+    const matchedPositions = new Set<number>();
+
+    for (const candidate of candidateElements) {
+      const candidatePoints = [
+        getAxisStart(candidate, axis),
+        getAxisStart(candidate, axis) + getAxisSize(candidate, axis) / 2,
+        getAxisEnd(candidate, axis),
+      ];
+
+      for (const activePoint of activePoints) {
+        if (candidatePoints.some((point) => Math.abs(point - activePoint) <= GapEqualityTolerance)) {
+          matchedPositions.add(Math.round(activePoint));
+        }
+      }
+    }
+
+    for (const position of matchedPositions) {
+      const orientation = axis === "x" ? "vertical" : "horizontal";
+      alignGuides.push(
+        extendAlignmentGuide(
+          { id: `${orientation}-nudge-${position}`, kind: "align", orientation, position, start: 0, end: 0 },
+          activeElement,
+          candidateElements,
+          pageSetup,
+        ),
+      );
+    }
+  }
+
+  return [...alignGuides, ...getSpacingGuides(activeElement, candidateElements)];
+}
+
+const AutoLayoutTolerance = 0.5;
+
+function containsBounds(outer: ReportElementBounds, inner: ReportElementBounds) {
+  return (
+    inner.x >= outer.x - AutoLayoutTolerance &&
+    inner.y >= outer.y - AutoLayoutTolerance &&
+    inner.x + inner.width <= outer.x + outer.width + AutoLayoutTolerance &&
+    inner.y + inner.height <= outer.y + outer.height + AutoLayoutTolerance
+  );
+}
+
+function getUnionBounds(items: ReportElementBounds[]) {
+  const x = Math.min(...items.map((item) => item.x));
+  const y = Math.min(...items.map((item) => item.y));
+
+  return {
+    x,
+    y,
+    width: Math.max(...items.map((item) => item.x + item.width)) - x,
+    height: Math.max(...items.map((item) => item.y + item.height)) - y,
+  };
+}
+
+/** The group's frame: a text/box item that surrounds every other item in the group. */
+export function findGroupAutoLayoutFrame(members: ReportElementBounds[], frameCandidateIds?: Set<string>) {
+  const candidates = members
+    .filter((member) => member.type === "field" && (!frameCandidateIds || frameCandidateIds.has(member.id)))
+    .filter((member) => members.every((other) => other.id === member.id || containsBounds(member, other)))
+    .sort((first, second) => second.width * second.height - first.width * first.height);
+
+  return members.length > 1 ? candidates[0] ?? null : null;
+}
+
+function sortAutoLayoutChildren(children: ReportElementBounds[], axis: LayoutAxis) {
+  const crossAxis = getCrossAxis(axis);
+
+  return [...children].sort(
+    (first, second) =>
+      getAxisStart(first, axis) - getAxisStart(second, axis) || getAxisStart(first, crossAxis) - getAxisStart(second, crossAxis),
+  );
+}
+
+function isStackedAlong(children: ReportElementBounds[], axis: LayoutAxis) {
+  const sorted = sortAutoLayoutChildren(children, axis);
+  return sorted.every(
+    (child, index) => index === 0 || getAxisStart(child, axis) >= getAxisEnd(sorted[index - 1], axis) - AutoLayoutTolerance,
+  );
+}
+
+/** Reads the current arrangement of a group as auto layout settings, so the panel starts from what is on the page. */
+export function inferGroupAutoLayout(members: ReportElementBounds[], frameCandidateIds?: Set<string>) {
+  const frame = findGroupAutoLayoutFrame(members, frameCandidateIds);
+  const children = members.filter((member) => member.id !== frame?.id);
+  const defaults = {
+    direction: "vertical" as const,
+    reverse: false,
+    gap: 0,
+    align: "start" as const,
+    padding: { top: 0, right: 0, bottom: 0, left: 0 },
+  };
+
+  if (children.length === 0) {
+    return { frame, settings: defaults };
+  }
+
+  const direction: GroupAutoLayoutDirection =
+    isStackedAlong(children, "y") || !isStackedAlong(children, "x") ? "vertical" : "horizontal";
+  const axis: LayoutAxis = direction === "vertical" ? "y" : "x";
+  const crossAxis = getCrossAxis(axis);
+  const sorted = sortAutoLayoutChildren(children, axis);
+  const gaps = sorted
+    .slice(1)
+    .map((child, index) => getAxisStart(child, axis) - getAxisEnd(sorted[index], axis))
+    .filter((gap) => gap >= 0);
+  const gap = gaps.length > 0 ? Math.round(gaps.reduce((total, value) => total + value, 0) / gaps.length) : 0;
+  const isSame = (values: number[]) => values.every((value) => Math.abs(value - values[0]) <= AutoLayoutTolerance);
+  const starts = children.map((child) => getAxisStart(child, crossAxis));
+  const centers = children.map((child) => getAxisStart(child, crossAxis) + getAxisSize(child, crossAxis) / 2);
+  const ends = children.map((child) => getAxisEnd(child, crossAxis));
+  const align: GroupAutoLayoutAlign = isSame(starts) ? "start" : isSame(centers) ? "center" : isSame(ends) ? "end" : "start";
+  const content = getUnionBounds(children);
+  const padding = frame
+    ? {
+        top: Math.max(0, Math.round(content.y - frame.y)),
+        right: Math.max(0, Math.round(frame.x + frame.width - (content.x + content.width))),
+        bottom: Math.max(0, Math.round(frame.y + frame.height - (content.y + content.height))),
+        left: Math.max(0, Math.round(content.x - frame.x)),
+      }
+    : defaults.padding;
+
+  return { frame, settings: { direction, reverse: false, gap, align, padding } };
+}
+
+/**
+ * Lays the group's items out in a row or column with the given gap and alignment.
+ * A frame keeps its top-left corner and hugs its items plus padding.
+ * "Fill" (stretch) makes the group reach `fillRightEdge` (the page's right margin): in a column every item gets the full
+ * width; in a row the last item grows to take the remaining space, and items share the tallest height.
+ * Returns the new bounds for every member, keyed by id.
+ */
+export function applyGroupAutoLayout(
+  members: ReportElementBounds[],
+  frameId: string | null,
+  settings: GroupAutoLayoutSettings,
+  fillRightEdge?: number,
+) {
+  const frame = members.find((member) => member.id === frameId) ?? null;
+  const children = members.filter((member) => member.id !== frame?.id);
+  const result = new Map<string, ReportElementBounds>();
+
+  if (children.length === 0) {
+    return result;
+  }
+
+  const axis: LayoutAxis = settings.direction === "vertical" ? "y" : "x";
+  const crossAxis = getCrossAxis(axis);
+  const padding = frame ? settings.padding : { top: 0, right: 0, bottom: 0, left: 0 };
+  const paddingCrossStart = crossAxis === "x" ? padding.left : padding.top;
+  const paddingCrossEnd = crossAxis === "x" ? padding.right : padding.bottom;
+  const paddingMainStart = axis === "x" ? padding.left : padding.top;
+  const paddingMainEnd = axis === "x" ? padding.right : padding.bottom;
+  const content = getUnionBounds(children);
+  const originX = frame ? frame.x + padding.left : content.x;
+  const originY = frame ? frame.y + padding.top : content.y;
+  const originMain = axis === "x" ? originX : originY;
+  const originCross = crossAxis === "x" ? originX : originY;
+  const largestChildCross = Math.max(...children.map((child) => getAxisSize(child, crossAxis)));
+  const isFill = settings.align === "stretch";
+  const canFillToEdge = isFill && fillRightEdge !== undefined;
+  const crossSize =
+    canFillToEdge && axis === "y"
+      ? Math.max(1, fillRightEdge - originX - padding.right)
+      : isFill && frame
+        ? Math.max(1, getAxisSize(frame, crossAxis) - paddingCrossStart - paddingCrossEnd)
+        : largestChildCross;
+  let cursor = originMain;
+
+  const orderedChildren = sortAutoLayoutChildren(children, axis);
+
+  if (settings.reverse) {
+    orderedChildren.reverse();
+  }
+
+  const mainSizes = new Map(orderedChildren.map((child) => [child.id, getAxisSize(child, axis)]));
+
+  if (canFillToEdge && axis === "x") {
+    const contentEnd =
+      originMain + orderedChildren.reduce((total, child) => total + getAxisSize(child, axis), 0) + settings.gap * (orderedChildren.length - 1);
+    const extraSpace = fillRightEdge - padding.right - contentEnd;
+    const lastChild = orderedChildren[orderedChildren.length - 1];
+
+    if (extraSpace > 0) {
+      mainSizes.set(lastChild.id, getAxisSize(lastChild, axis) + extraSpace);
+    }
+  }
+
+  for (const child of orderedChildren) {
+    const childCross = settings.align === "stretch" ? crossSize : getAxisSize(child, crossAxis);
+    const crossStart =
+      settings.align === "center"
+        ? originCross + (crossSize - childCross) / 2
+        : settings.align === "end"
+          ? originCross + crossSize - childCross
+          : originCross;
+    const childMain = mainSizes.get(child.id) ?? getAxisSize(child, axis);
+    const next = withAxisStart(withAxisStart(child, axis, Math.round(cursor)), crossAxis, Math.round(crossStart));
+
+    result.set(
+      child.id,
+      axis === "y"
+        ? { ...next, width: Math.round(childCross), height: Math.round(childMain) }
+        : { ...next, width: Math.round(childMain), height: Math.round(childCross) },
+    );
+    cursor += childMain + settings.gap;
+  }
+
+  if (frame) {
+    const mainSize = cursor - settings.gap - originMain + paddingMainStart + paddingMainEnd;
+    const frameCross = crossSize + paddingCrossStart + paddingCrossEnd;
+
+    result.set(frame.id, {
+      ...frame,
+      width: Math.round(axis === "x" ? mainSize : frameCross),
+      height: Math.round(axis === "y" ? mainSize : frameCross),
+    });
+  }
+
+  return result;
+}
+
+/** Nested groups are stored in `groupId` as a path, outermost first: "group-a/group-b". Single-level ids still work. */
+export const GroupPathSeparator = "/";
+
+export function getGroupPath(groupId?: string | null) {
+  return groupId ? groupId.split(GroupPathSeparator).filter(Boolean) : [];
+}
+
+/** True when an item's group path starts with groupPath (it is in that group, directly or in a child group). */
+export function isInGroupPath(groupId: string | null | undefined, groupPath: string[]) {
+  const itemPath = getGroupPath(groupId);
+  return groupPath.length > 0 && groupPath.every((segment, index) => itemPath[index] === segment);
+}
+
+export function getTopLevelGroupId(groupId?: string | null) {
+  return getGroupPath(groupId)[0] ?? null;
+}
+
+/** Wraps an item's existing group path inside a new outer group. */
+export function addOuterGroup(groupId: string | undefined, outerGroupId: string) {
+  return groupId ? `${outerGroupId}${GroupPathSeparator}${groupId}` : outerGroupId;
+}
+
+/** Removes the outermost group; returns undefined when the item is no longer grouped. */
+export function removeOuterGroup(groupId: string | undefined) {
+  const rest = getGroupPath(groupId).slice(1);
+  return rest.length > 0 ? rest.join(GroupPathSeparator) : undefined;
+}
+
+export type ElementTreeItem = {
+  id: string;
+  type: "field" | "line";
+  label: string;
+  groupPath: string[];
+  /** User-given group names keyed by group id. */
+  groupLabels?: Record<string, string>;
+  x: number;
+  y: number;
+};
+
+export type ElementTreeNode =
+  | { kind: "item"; item: ElementTreeItem }
+  | {
+      kind: "group";
+      key: string;
+      label: string;
+      /** True when the user renamed the group (otherwise the label is generated from its first item). */
+      isNamed: boolean;
+      itemCount: number;
+      firstItem: ElementTreeItem;
+      children: ElementTreeNode[];
+    };
+
+function compareReadingOrder(first: { x: number; y: number }, second: { x: number; y: number }) {
+  return Math.abs(first.y - second.y) > PageAreaRowTolerance ? first.y - second.y : first.x - second.x;
+}
+
+/** Builds the layers tree for the item list: groups become folders (nested groups become sub-folders), in reading order. */
+export function buildElementTree(items: ElementTreeItem[], depth = 0, parentKey = ""): ElementTreeNode[] {
+  const nodes: (ElementTreeNode & { sortPoint: { x: number; y: number } })[] = [];
+  const groups = new Map<string, ElementTreeItem[]>();
+
+  for (const item of items) {
+    const segment = item.groupPath[depth];
+
+    if (!segment) {
+      nodes.push({ kind: "item", item, sortPoint: item });
+      continue;
+    }
+
+    groups.set(segment, [...(groups.get(segment) ?? []), item]);
+  }
+
+  for (const [segment, groupItems] of groups) {
+    const sortedItems = [...groupItems].sort(compareReadingOrder);
+    const firstItem = sortedItems[0];
+    const key = parentKey ? `${parentKey}${GroupPathSeparator}${segment}` : segment;
+    const customName = groupItems.map((item) => item.groupLabels?.[segment]?.trim()).find(Boolean);
+
+    nodes.push({
+      kind: "group",
+      key,
+      label: customName ?? `${firstItem.label}${groupItems.length > 1 ? ` + ${groupItems.length - 1}` : ""}`,
+      isNamed: Boolean(customName),
+      itemCount: groupItems.length,
+      firstItem,
+      children: buildElementTree(groupItems, depth + 1, key),
+      sortPoint: firstItem,
+    });
+  }
+
+  return nodes.sort((first, second) => compareReadingOrder(first.sortPoint, second.sortPoint)).map(({ sortPoint: _sortPoint, ...node }) => node as ElementTreeNode);
+}
+
+/** The name the designer shows for an item: the user's rename if set, otherwise its built-in label. */
+export function getItemDisplayName(item: { label: string; displayName?: string }) {
+  return item.displayName?.trim() || item.label;
+}
+
+/**
+ * Alt-hover measurements (Figma style) from the selection box to another item: the gap on each side where they are
+ * apart, or the inset to each edge when one sits inside the other.
+ */
+export function getMeasurementGuides(
+  selection: { x: number; y: number; width: number; height: number },
+  target: { x: number; y: number; width: number; height: number },
+): AlignmentGuide[] {
+  const guides: AlignmentGuide[] = [];
+  const selectionBounds = { ...selection, id: "selection", label: "Selection", type: "field" as const };
+  const targetBounds = { ...target, id: "target", label: "Target", type: "field" as const };
+
+  for (const axis of ["x", "y"] as const) {
+    const crossAxis = getCrossAxis(axis);
+    const crossCenter = (bounds: ReportElementBounds) => getAxisStart(bounds, crossAxis) + getAxisSize(bounds, crossAxis) / 2;
+    const overlapStart = Math.max(getAxisStart(selectionBounds, crossAxis), getAxisStart(targetBounds, crossAxis));
+    const overlapEnd = Math.min(getAxisEnd(selectionBounds, crossAxis), getAxisEnd(targetBounds, crossAxis));
+    const position = Math.round(overlapEnd > overlapStart ? (overlapStart + overlapEnd) / 2 : crossCenter(selectionBounds));
+    const orientation = axis === "x" ? "horizontal" : "vertical";
+    const addMeasurement = (start: number, end: number, side: string) => {
+      const distance = Math.round(end - start);
+
+      if (distance > 0) {
+        guides.push({ id: `measure-${axis}-${side}`, kind: "spacing", orientation, position, start, end, distance, isMeasurement: true });
+      }
+    };
+    const selectionStart = getAxisStart(selectionBounds, axis);
+    const selectionEnd = getAxisEnd(selectionBounds, axis);
+    const targetStart = getAxisStart(targetBounds, axis);
+    const targetEnd = getAxisEnd(targetBounds, axis);
+
+    if (targetStart >= selectionEnd) {
+      addMeasurement(selectionEnd, targetStart, "after");
+    } else if (targetEnd <= selectionStart) {
+      addMeasurement(targetEnd, selectionStart, "before");
+    } else {
+      // Overlapping on this axis: measure edge to edge (inset when one contains the other).
+      addMeasurement(Math.min(selectionStart, targetStart), Math.max(selectionStart, targetStart), "start");
+      addMeasurement(Math.min(selectionEnd, targetEnd), Math.max(selectionEnd, targetEnd), "end");
+    }
+  }
+
+  return guides;
 }

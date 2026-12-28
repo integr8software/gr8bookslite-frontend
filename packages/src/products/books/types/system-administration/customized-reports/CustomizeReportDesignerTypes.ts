@@ -47,10 +47,18 @@ export type ReportElementBounds = {
 
 export type AlignmentGuide = {
   id: string;
+  /** "align" draws a dashed line on a shared edge/center; "spacing" draws a measured gap with its distance. */
+  kind?: "align" | "spacing";
   orientation: "horizontal" | "vertical";
   position: number;
   start: number;
   end: number;
+  /** Spacing only: the measured gap, in layout points. */
+  distance?: number;
+  /** Spacing only: true when this gap equals a matching gap (even spacing). */
+  isEqualGap?: boolean;
+  /** Spacing only: an Alt-hover measurement between the selection and another item (drawn in red). */
+  isMeasurement?: boolean;
 };
 
 export type SnapPosition = {
@@ -81,3 +89,33 @@ export type CustomizeReportPendingConfirmAction =
   | { kind: "reset" }
   | { kind: "template" }
   | { kind: "switchReport"; reportId: string };
+
+export type GroupAutoLayoutDirection = "vertical" | "horizontal";
+
+export type GroupAutoLayoutAlign = "start" | "center" | "end" | "stretch";
+
+export type GroupAutoLayoutPadding = {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
+
+/** Figma-style auto layout for a group, applied once to item positions (not stored with the layout). */
+export type GroupAutoLayoutSettings = {
+  direction: GroupAutoLayoutDirection;
+  /** Lays items out last-to-first, like flex-direction: row-reverse / column-reverse. */
+  reverse: boolean;
+  gap: number;
+  align: GroupAutoLayoutAlign;
+  padding: GroupAutoLayoutPadding;
+};
+
+export type GroupAutoLayoutState = {
+  groupId: string;
+  /** The group item that surrounds all the others (e.g. a background box); padding is measured from it. */
+  frameId: string | null;
+  frameLabel: string | null;
+  hasLockedItems: boolean;
+  settings: GroupAutoLayoutSettings;
+};

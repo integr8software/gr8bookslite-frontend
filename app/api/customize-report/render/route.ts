@@ -1,5 +1,6 @@
 import { createRequire } from "module";
 import { NextResponse } from "next/server";
+import { inlineCustomizeReportImages } from "@gr8books/frontend/products/books/services/system-administration/customized-reports/CustomizeReportImageInliner";
 import type { CustomizeReportPaperFormat } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +58,9 @@ async function createReporter() {
   const reporter = jsreport({
     reportTimeout: 120000,
     chrome: {
-      strategy: "dedicated-process",
+      // Keeps one Chrome running between renders instead of launching a new one for every preview.
+      strategy: "chrome-pool",
+      numberOfWorkers: 1,
       launchOptions: {
         args: ["--no-sandbox", "--disable-dev-shm-usage"],
         timeout: 120000,
@@ -185,8 +188,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Valid report template content is required." }, { status: 400 });
     }
 
-    const reporter = await getReporter();
-    const repeatedHeader = extractRepeatedHeader(body.template, body.data);
+    const [reporter, inlined] = await Promise.all([getReporter(), inlineCustomizeReportImages(body.template, body.data)]);
+    const repeatedHeader = extractRepeatedHeader(inlined.template, inlined.data);
     const useNamedFormat = body.page?.format && ChromePdfFormats.includes(body.page.format);
     const report = await reporter.render({
       template: {
@@ -209,7 +212,7 @@ export async function POST(request: Request) {
           waitForNetworkIdle: false,
         },
       },
-      data: body.data,
+      data: inlined.data,
     });
 
     const fileName = `${sanitizeFileName(body.fileName)}.pdf`;

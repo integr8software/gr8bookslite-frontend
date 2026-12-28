@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo } from "react";
 import {
   calculateDeliveryReceiptTotalQuantity,
   createBlankDeliveryReceiptAccountingEntry,
@@ -66,7 +67,7 @@ export function DeliveryReceiptEntrySection({
 }: DeliveryReceiptEntrySectionProps) {
   const itemRecords = useItemManagementStore((state) => state.items);
   const itemOptions = useMemo(() => itemRecords.filter((item) => item.status === "Active" && item.sellable), [itemRecords]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(DefaultVisibleColumnIds);
+  const [visibleColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<string>("delivery-receipt:details", DefaultVisibleColumnIds);
   const accountLookupQuery = usePostingAccountLookup({}, { enabled: entryView === "accounting" });
   const accountOptions = useMemo<AppAdvancedDropdownOption[]>(() => {
     const options = new Map<string, AppAdvancedDropdownOption>();
@@ -205,6 +206,7 @@ export function DeliveryReceiptEntrySection({
           </p>
         ) : null}
         <AccountingEntryTable
+          tableKey="delivery-receipt"
           createBlankRow={createBlankDeliveryReceiptAccountingEntry}
           description="Record delivery receipt accounting distributions."
           fieldOptions={{
@@ -273,7 +275,7 @@ export function DeliveryReceiptEntrySection({
         onInsertRow={(rowId, position) => onRowsChange(insertDeliveryReceiptLine(rows, rowId, position))}
         onMoveRow={(fromRowId, toRowId) => onRowsChange(moveDeliveryReceiptLine(rows, fromRowId, toRowId))}
         onRemoveRow={(rowId) => onRowsChange(removeDeliveryReceiptLine(rows, rowId))}
-        onResetColumns={() => setVisibleColumnIds(DefaultVisibleColumnIds)}
+        onResetColumns={() => resetVisibleColumnIds()}
         onToggleColumnVisibility={(columnId, isVisible) => {
           setVisibleColumnIds((current) =>
             isVisible ? [...new Set([...current, columnId])] : current.filter((id) => id !== columnId),

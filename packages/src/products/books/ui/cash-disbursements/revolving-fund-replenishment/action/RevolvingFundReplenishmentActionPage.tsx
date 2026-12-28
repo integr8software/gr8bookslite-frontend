@@ -1,4 +1,5 @@
 "use client";
+import { getRevolvingFundReplenishmentSourceFunds, type RevolvingFundReplenishmentSourceFund } from "@gr8books/frontend/products/books/data/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentSourceData";
 import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
 import { WorkflowSaveConfirmDialog } from "@gr8books/frontend/products/books/ui/transaction-screen/WorkflowSaveConfirmDialog";
 import {
@@ -71,7 +72,6 @@ import {
 } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
 export function RevolvingFundReplenishmentActionPage({ mode }: { mode: RevolvingFundReplenishmentActionMode }) {
-  // Search params are read during render; the boundary shows the page skeleton meanwhile (same as Purchase Request).
   return (
     <Suspense fallback={<TransactionActionPageSkeleton />}>
       <RevolvingFundReplenishmentActionPageContent mode={mode} />
@@ -99,6 +99,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
   const cashVouchers = useCashVoucherStore((state) => state.vouchers);
   const disbursementVouchers = useDisbursementVoucherStore((state) => state.vouchers);
   const firstRevolvingFund = page.values.entries.find((entry) => entry.revolvingFundId || entry.revolvingFundNo);
+  const sourceRevolvingFunds = getRevolvingFundReplenishmentSourceFunds(page.values.entries);
   const sourceRevolvingFundId = firstRevolvingFund?.revolvingFundId || page.sourceRfId;
   const sourceRevolvingFundNo = firstRevolvingFund?.revolvingFundNo || page.sourceRfNo;
   const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
@@ -191,7 +192,6 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
-    // Close on failure too: the error toast says what to fix; approval remarks are kept for a retry.
     if (isSuccessful) if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
@@ -240,6 +240,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
         <RevolvingFundWorkflowTracker
           currentStep={ModuleScopeRfr}
           rf={sourceRevolvingFundId ? { id: sourceRevolvingFundId, no: sourceRevolvingFundNo } : undefined}
+          rfList={sourceRevolvingFunds}
           rfr={{ id: page.record?.id, no: page.values.transactionNo }}
           payment={linkedPayment}
           canCreatePayment={!linkedPayment}
@@ -334,7 +335,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
-        title="Add Supplier"
+        title="Add Vendor"
         onAddRecord={partyStore.addRecord}
         onClose={() => {
           setPendingSupplierEntryId(null);
@@ -388,6 +389,7 @@ function RevolvingFundReplenishmentActionPageContent({ mode }: { mode: Revolving
 function RevolvingFundWorkflowTracker({
   currentStep,
   rf,
+  rfList = [],
   rfr,
   payment,
   paymentNo,
@@ -398,6 +400,7 @@ function RevolvingFundWorkflowTracker({
 }: {
   currentStep: "RF" | "RFR" | "DV" | "CV";
   rf?: RevolvingFundReplenishmentWorkflowDocument;
+  rfList?: RevolvingFundReplenishmentSourceFund[];
   rfr?: RevolvingFundReplenishmentWorkflowDocument;
   payment?: RevolvingFundReplenishmentWorkflowDocument & { kind: "CV" | "DV" };
   paymentNo?: string;
@@ -422,6 +425,7 @@ function RevolvingFundWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Revolving fund workflow"
       currentStep={currentStep}
       onStepClick={
@@ -441,6 +445,10 @@ function RevolvingFundWorkflowTracker({
           label: "Revolving Fund",
           documentNo: rf?.no,
           href: currentStep !== "RF" && rf?.id ? getRevolvingFundViewLink(rf.id) : undefined,
+          transactions: rfList.map((fund) => ({
+            documentNo: fund.no ?? "",
+            href: fund.id ? getRevolvingFundViewLink(fund.id) : undefined,
+          })),
         },
         {
           code: "RFR",

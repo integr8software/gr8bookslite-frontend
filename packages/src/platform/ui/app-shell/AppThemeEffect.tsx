@@ -55,8 +55,8 @@ export function AppThemeEffect() {
   }, [resolvedTheme, systemThemeVersion]);
 
   useLayoutEffect(() => {
-    ApplyAccountAccentColor(resolvedAccentColor);
-  }, [resolvedAccentColor]);
+    ApplyAccountAccentColor(resolvedAccentColor, resolvedTheme);
+  }, [resolvedAccentColor, resolvedTheme, systemThemeVersion]);
 
   useLayoutEffect(() => {
     ApplyAccountFontSize(resolvedFontSize);

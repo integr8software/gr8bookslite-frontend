@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnalyzeApproverSetupImportDto,
+  AnalyzeApproverSetupImportResponseDto,
   ApproverSetupModulesResponseDto,
   ApproverSetupUserResponseDto,
   ApproverSetupsControllerFindAllV1Params,
@@ -59,6 +61,69 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * @summary Suggest approver setup import column mappings
+ */
+export const approverSetupsControllerAnalyzeImportV1 = (
+    analyzeApproverSetupImportDto: AnalyzeApproverSetupImportDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AnalyzeApproverSetupImportResponseDto>(
+      {url: `/api/v1/approver-setups/import/analyze`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: analyzeApproverSetupImportDto, signal
+    },
+      options);
+    }
+
+
+
+export const getApproverSetupsControllerAnalyzeImportV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerAnalyzeImportV1>>, TError,{data: AnalyzeApproverSetupImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerAnalyzeImportV1>>, TError,{data: AnalyzeApproverSetupImportDto}, TContext> => {
+
+const mutationKey = ['approverSetupsControllerAnalyzeImportV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approverSetupsControllerAnalyzeImportV1>>, {data: AnalyzeApproverSetupImportDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  approverSetupsControllerAnalyzeImportV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproverSetupsControllerAnalyzeImportV1MutationResult = NonNullable<Awaited<ReturnType<typeof approverSetupsControllerAnalyzeImportV1>>>
+    export type ApproverSetupsControllerAnalyzeImportV1MutationBody = AnalyzeApproverSetupImportDto
+    export type ApproverSetupsControllerAnalyzeImportV1MutationError = unknown
+
+    /**
+ * @summary Suggest approver setup import column mappings
+ */
+export const useApproverSetupsControllerAnalyzeImportV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approverSetupsControllerAnalyzeImportV1>>, TError,{data: AnalyzeApproverSetupImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approverSetupsControllerAnalyzeImportV1>>,
+        TError,
+        {data: AnalyzeApproverSetupImportDto},
+        TContext
+      > => {
+      return useMutation(getApproverSetupsControllerAnalyzeImportV1MutationOptions(options), queryClient);
+    }
+    /**
  * Returns active transaction modules available for approver assignment scope controls.
  * @summary List modules for approver setup
  */

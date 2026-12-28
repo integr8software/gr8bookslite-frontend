@@ -1,6 +1,6 @@
 import type { BillingMode } from "@gr8books/frontend/platform/types/billing/BillingTypes";
 
-export type WorkspaceBillingCompanyTab = "overview" | "invoices" | "payments" | "subscription";
+export type WorkspaceBillingCompanyTab = "overview" | "invoices" | "payments" | "purchases" | "subscription";
 
 export type WorkspaceBillingRecordStatus = "PAID" | "OPEN" | "PENDING" | "FAILED" | "CANCELED" | "REFUNDED";
 

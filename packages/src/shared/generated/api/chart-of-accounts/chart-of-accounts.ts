@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnalyzeChartAccountImportDto,
+  AnalyzeChartAccountImportResponseDto,
   ChartAccountContainerResponseDto,
   ChartAccountDeleteResponseDto,
   ChartAccountListResponseDto,
@@ -38,6 +40,10 @@ import type {
   ChartOfAccountsControllerFindOptionsV1Params,
   ChartOfAccountsControllerFindPostingAccountsV1Params,
   CreateChartAccountDto,
+  LatestChartReplacementResponseDto,
+  ReplaceChartAccountsDto,
+  ReplaceChartAccountsResponseDto,
+  RestoreChartReplacementResponseDto,
   UpdateChartAccountDto,
   UpdateChartAccountStatusDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -65,6 +71,285 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * @summary Suggest chart account import column mappings for review
+ */
+export const chartOfAccountsControllerAnalyzeImportV1 = (
+    analyzeChartAccountImportDto: AnalyzeChartAccountImportDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AnalyzeChartAccountImportResponseDto>(
+      {url: `/api/v1/financial-setup/chart-of-accounts/import/analyze`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: analyzeChartAccountImportDto, signal
+    },
+      options);
+    }
+
+
+
+export const getChartOfAccountsControllerAnalyzeImportV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerAnalyzeImportV1>>, TError,{data: AnalyzeChartAccountImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerAnalyzeImportV1>>, TError,{data: AnalyzeChartAccountImportDto}, TContext> => {
+
+const mutationKey = ['chartOfAccountsControllerAnalyzeImportV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chartOfAccountsControllerAnalyzeImportV1>>, {data: AnalyzeChartAccountImportDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  chartOfAccountsControllerAnalyzeImportV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChartOfAccountsControllerAnalyzeImportV1MutationResult = NonNullable<Awaited<ReturnType<typeof chartOfAccountsControllerAnalyzeImportV1>>>
+    export type ChartOfAccountsControllerAnalyzeImportV1MutationBody = AnalyzeChartAccountImportDto
+    export type ChartOfAccountsControllerAnalyzeImportV1MutationError = unknown
+
+    /**
+ * @summary Suggest chart account import column mappings for review
+ */
+export const useChartOfAccountsControllerAnalyzeImportV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerAnalyzeImportV1>>, TError,{data: AnalyzeChartAccountImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chartOfAccountsControllerAnalyzeImportV1>>,
+        TError,
+        {data: AnalyzeChartAccountImportDto},
+        TContext
+      > => {
+      return useMutation(getChartOfAccountsControllerAnalyzeImportV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get the latest restorable Chart of Accounts replacement
+ */
+export const chartOfAccountsControllerLatestReplacementV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<LatestChartReplacementResponseDto>(
+      {url: `/api/v1/financial-setup/chart-of-accounts/import/replacements/latest`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getChartOfAccountsControllerLatestReplacementV1QueryKey = () => {
+    return [
+    `/api/v1/financial-setup/chart-of-accounts/import/replacements/latest`
+    ] as const;
+    }
+
+
+export const getChartOfAccountsControllerLatestReplacementV1QueryOptions = <TData = Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getChartOfAccountsControllerLatestReplacementV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>> = ({ signal }) => chartOfAccountsControllerLatestReplacementV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ChartOfAccountsControllerLatestReplacementV1QueryResult = NonNullable<Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>>
+export type ChartOfAccountsControllerLatestReplacementV1QueryError = unknown
+
+
+export function useChartOfAccountsControllerLatestReplacementV1<TData = Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>,
+          TError,
+          Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useChartOfAccountsControllerLatestReplacementV1<TData = Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>,
+          TError,
+          Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useChartOfAccountsControllerLatestReplacementV1<TData = Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the latest restorable Chart of Accounts replacement
+ */
+
+export function useChartOfAccountsControllerLatestReplacementV1<TData = Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chartOfAccountsControllerLatestReplacementV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getChartOfAccountsControllerLatestReplacementV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Atomically replace the company Chart of Accounts and back up linked setup records
+ */
+export const chartOfAccountsControllerReplaceImportV1 = (
+    replaceChartAccountsDto: ReplaceChartAccountsDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<ReplaceChartAccountsResponseDto>(
+      {url: `/api/v1/financial-setup/chart-of-accounts/import/replace`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: replaceChartAccountsDto, signal
+    },
+      options);
+    }
+
+
+
+export const getChartOfAccountsControllerReplaceImportV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerReplaceImportV1>>, TError,{data: ReplaceChartAccountsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerReplaceImportV1>>, TError,{data: ReplaceChartAccountsDto}, TContext> => {
+
+const mutationKey = ['chartOfAccountsControllerReplaceImportV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chartOfAccountsControllerReplaceImportV1>>, {data: ReplaceChartAccountsDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  chartOfAccountsControllerReplaceImportV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChartOfAccountsControllerReplaceImportV1MutationResult = NonNullable<Awaited<ReturnType<typeof chartOfAccountsControllerReplaceImportV1>>>
+    export type ChartOfAccountsControllerReplaceImportV1MutationBody = ReplaceChartAccountsDto
+    export type ChartOfAccountsControllerReplaceImportV1MutationError = unknown
+
+    /**
+ * @summary Atomically replace the company Chart of Accounts and back up linked setup records
+ */
+export const useChartOfAccountsControllerReplaceImportV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerReplaceImportV1>>, TError,{data: ReplaceChartAccountsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chartOfAccountsControllerReplaceImportV1>>,
+        TError,
+        {data: ReplaceChartAccountsDto},
+        TContext
+      > => {
+      return useMutation(getChartOfAccountsControllerReplaceImportV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Restore a previous Chart of Accounts and its linked setup records
+ */
+export const chartOfAccountsControllerRestoreReplacementV1 = (
+    id: string,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<RestoreChartReplacementResponseDto>(
+      {url: `/api/v1/financial-setup/chart-of-accounts/import/replacements/${id}/restore`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getChartOfAccountsControllerRestoreReplacementV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerRestoreReplacementV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerRestoreReplacementV1>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['chartOfAccountsControllerRestoreReplacementV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chartOfAccountsControllerRestoreReplacementV1>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  chartOfAccountsControllerRestoreReplacementV1(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChartOfAccountsControllerRestoreReplacementV1MutationResult = NonNullable<Awaited<ReturnType<typeof chartOfAccountsControllerRestoreReplacementV1>>>
+
+    export type ChartOfAccountsControllerRestoreReplacementV1MutationError = unknown
+
+    /**
+ * @summary Restore a previous Chart of Accounts and its linked setup records
+ */
+export const useChartOfAccountsControllerRestoreReplacementV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chartOfAccountsControllerRestoreReplacementV1>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chartOfAccountsControllerRestoreReplacementV1>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getChartOfAccountsControllerRestoreReplacementV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get list of chart of account records
  */
 export const chartOfAccountsControllerFindAllV1 = (

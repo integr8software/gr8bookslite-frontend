@@ -19,6 +19,7 @@ export type FundDraft = {
   responsibilityCenterId: string;
   responsibilityCenterName: string;
   responsibilityCenterOverridden?: boolean;
+  responsibilityCenterReason?: string;
   fundAccountId: string;
   fundAccountCode: string;
   fundAccountTitle: string;
@@ -31,6 +32,7 @@ export type FundDraft = {
   projectId: string;
   projectName: string;
   currencyCode: string;
+  authorizedLimitAmount: string;
   remarks: string;
 };
 

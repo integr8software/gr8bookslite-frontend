@@ -15,6 +15,7 @@ import {
 import toast from "react-hot-toast";
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 import {
+	applyServiceInvoiceEwt,
 	createBlankServiceInvoiceLineEntry,
 	createServiceInvoiceAccountingEntries,
 	createServiceInvoiceFormValues,
@@ -33,6 +34,7 @@ import {
 } from "@gr8books/frontend/products/books/services/sales/service-invoice/ServiceInvoiceApi";
 import { ServiceInvoiceQueryKeys } from "@gr8books/frontend/products/books/services/sales/service-invoice/ServiceInvoiceQueryKeys";
 import { useServiceInvoiceAccountContext } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoiceAccountContext";
+import { useServiceInvoicePartyEwt } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoicePartyEwt";
 import type {
 	ServiceInvoiceActionMode,
 	ServiceInvoiceAccountingEntry,
@@ -59,12 +61,40 @@ type ServiceInvoiceStoreState = {
 	invoices: ServiceInvoiceRecord[];
 	lastSyncedAt: number;
 	isRefreshing: boolean;
+	permissions?: ServiceInvoiceListData["permissions"];
+	/** Records in the branch; the list loads only the latest 500. */
+	total: number;
 	refreshRecords: () => void;
 	updateInvoiceStatus: (
 		invoice: ServiceInvoiceRecord,
 		status: ServiceInvoiceStatus,
 	) => void;
 };
+
+export function mapListInvoice(invoice: ServiceInvoiceListData["invoices"][number]): ServiceInvoiceRecord {
+	return {
+		amount: invoice.grossAmount,
+		customerCode: invoice.customerCode,
+		customerName: invoice.customerName,
+		documentDate: invoice.documentDate,
+		formValues: createServiceInvoiceFormValuesFromRecord({
+			amount: invoice.grossAmount,
+			customerCode: invoice.customerCode,
+			customerName: invoice.customerName,
+			documentDate: invoice.documentDate,
+			id: invoice.id,
+			invoiceNo: invoice.invoiceNo ?? "",
+			referenceNo: invoice.referenceNo ?? "",
+			status: mapApiStatus(invoice.status),
+			transactionNo: invoice.transactionNo,
+		}),
+		id: invoice.id,
+		invoiceNo: invoice.invoiceNo ?? "",
+		referenceNo: invoice.referenceNo ?? "",
+		status: mapApiStatus(invoice.status),
+		transactionNo: invoice.transactionNo,
+	};
+}
 
 export function useServiceInvoiceStore<TSelected = ServiceInvoiceStoreState>(
 	selector?: (state: ServiceInvoiceStoreState) => TSelected,
@@ -126,33 +156,14 @@ export function useServiceInvoiceStore<TSelected = ServiceInvoiceStoreState>(
 		() => ({
 			isLoading: recordsQuery.isLoading,
 			isRefreshing: recordsQuery.isFetching && !recordsQuery.isLoading,
-			invoices: recordsQuery.data?.invoices.map((invoice) => ({
-				amount: invoice.grossAmount,
-				customerCode: invoice.customerCode,
-				customerName: invoice.customerName,
-				documentDate: invoice.documentDate,
-				formValues: createServiceInvoiceFormValuesFromRecord({
-					amount: invoice.grossAmount,
-					customerCode: invoice.customerCode,
-					customerName: invoice.customerName,
-					documentDate: invoice.documentDate,
-					id: invoice.id,
-					invoiceNo: invoice.invoiceNo ?? "",
-					referenceNo: invoice.referenceNo ?? "",
-					status: mapApiStatus(invoice.status),
-					transactionNo: invoice.transactionNo,
-				}),
-				id: invoice.id,
-				invoiceNo: invoice.invoiceNo ?? "",
-				referenceNo: invoice.referenceNo ?? "",
-				status: mapApiStatus(invoice.status),
-				transactionNo: invoice.transactionNo,
-			})) ?? [],
+			invoices: recordsQuery.data?.invoices.map(mapListInvoice) ?? [],
+			total: recordsQuery.data?.pagination.total ?? 0,
+			permissions: recordsQuery.data?.permissions,
 			lastSyncedAt: recordsQuery.dataUpdatedAt,
 			refreshRecords,
 			updateInvoiceStatus,
 		}),
-		[recordsQuery.data?.invoices, recordsQuery.dataUpdatedAt, recordsQuery.isLoading, recordsQuery.isFetching, refreshRecords],
+		[recordsQuery.data, recordsQuery.dataUpdatedAt, recordsQuery.isLoading, recordsQuery.isFetching, refreshRecords],
 	);
 
 	return selector ? selector(state) : (state as TSelected);
@@ -204,10 +215,16 @@ export function useServiceInvoiceActionForm(
 	const [loadedRecord, setLoadedRecord] = useState<ServiceInvoiceRecord | null>(
 		initialRecord,
 	);
-	const [values, setValues] = useState<ServiceInvoiceFormValues>(() =>
+	const [formValues, setValues] = useState<ServiceInvoiceFormValues>(() =>
 		initialRecord
 			? createServiceInvoiceFormValuesFromRecord(initialRecord)
 			: createServiceInvoiceFormValues(),
+	);
+	const partyEwt = useServiceInvoicePartyEwt(formValues.code);
+	// Withholding follows the customer's tax setup; view mode keeps the saved amounts.
+	const values = useMemo(
+		() => (mode === "view" || !partyEwt.isResolved ? formValues : applyServiceInvoiceEwt(formValues, partyEwt.rate)),
+		[formValues, mode, partyEwt],
 	);
 	const [errors, setErrors] = useState<ServiceInvoiceValidationResult>({
 		isValid: true,
@@ -302,7 +319,7 @@ export function useServiceInvoiceActionForm(
 			...current,
 			accountingEntries: createServiceInvoiceAccountingEntries(current, accountContext, current.accountingEntries),
 		}));
-	}, [accountContext, mode, values.code, values.lineEntries, values.name]);
+	}, [accountContext, mode, formValues.code, formValues.lineEntries, formValues.name]);
 
 	function updateField<Key extends keyof ServiceInvoiceFormValues>(
 		key: Key,
@@ -396,6 +413,10 @@ export function useServiceInvoiceActionForm(
 	}
 
 	function saveInvoice(asDraft = false) {
+		if (partyEwt.isUnavailable) {
+			toast.error("The customer's withholding tax rate is unavailable. Wait for it to load, or check Default Sales CWT in the Party tax setup.");
+			return;
+		}
 		if (!asDraft) {
 			const validation = validateServiceInvoiceForm(values);
 			if (!validation.isValid) {
@@ -455,9 +476,9 @@ export function useServiceInvoiceTable(invoices: ServiceInvoiceRecord[]) {
 		(typeof ServiceInvoiceStatusFilters)[number]
 	>("all");
 	const deferredQuery = useDeferredValue(query);
-	const filteredRows = useMemo(
-		() =>
-			invoices.filter((invoice) => {
+	const filterInvoices = useCallback(
+		(records: ServiceInvoiceRecord[]) =>
+			records.filter((invoice) => {
 				const searchable = [
 					invoice.transactionNo,
 					invoice.invoiceNo,
@@ -475,7 +496,11 @@ export function useServiceInvoiceTable(invoices: ServiceInvoiceRecord[]) {
 					isAmountInRange(invoice.amount, amountRange)
 				);
 			}),
-		[amountRange, dateRange, deferredQuery, invoices, statusFilter],
+		[amountRange, dateRange, deferredQuery, statusFilter],
+	);
+	const filteredRows = useMemo(() => filterInvoices(invoices), [filterInvoices, invoices]);
+	const hasActiveFilters = Boolean(
+		deferredQuery || statusFilter !== "all" || dateRange.from || dateRange.to || amountRange.from.trim() || amountRange.to.trim(),
 	);
 	const columns = useMemo<ColumnDef<ServiceInvoiceRecord>[]>(
 		() => [
@@ -589,6 +614,9 @@ export function useServiceInvoiceTable(invoices: ServiceInvoiceRecord[]) {
 	return {
 		amountRange,
 		dateRange,
+		filteredRows,
+		filterInvoices,
+		hasActiveFilters,
 		query,
 		resetFilters,
 		setAmountRange,

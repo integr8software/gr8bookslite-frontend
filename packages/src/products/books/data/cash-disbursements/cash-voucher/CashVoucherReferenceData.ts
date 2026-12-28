@@ -42,6 +42,23 @@ export function getCashVoucherPurchaseRequestReference(values: CashVoucherFormVa
   return purchaseRequestReferences.join(", ") || values.voucherReferenceNo || "-";
 }
 
+const getApvReferenceNumber = (reference: string) => reference.replace(/^APV:/i, "").trim().toUpperCase();
+
+/** Copied APV ids by APV number, read from the lines' typed source link. */
+export function getCashVoucherApvIdsByNumber(entries: CashVoucherFormValues["lineEntries"]) {
+  const idsByNumber = new Map<string, string>();
+  for (const entry of entries) {
+    const apvId = entry.source?.accountsPayableVoucherId;
+    const apvNumber = getApvReferenceNumber(entry.refId ?? "");
+    if (apvId && apvNumber) idsByNumber.set(apvNumber, apvId);
+  }
+  return idsByNumber;
+}
+
+export function findCashVoucherReferenceApvId(idsByNumber: ReadonlyMap<string, string>, moduleRefNo: string) {
+  return idsByNumber.get(getApvReferenceNumber(moduleRefNo));
+}
+
 export function createCashVoucherReferenceRows(values: CashVoucherFormValues) {
   const references = new Set<string>();
   const ownNumbers = [values.voucherNo, values.transactionId].map((value) => value.trim().toUpperCase()).filter(Boolean);

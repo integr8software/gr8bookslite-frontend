@@ -47,8 +47,8 @@ export const FundDetailsEntryColumnLabels: Record<FundDetailsEntryColumnId, stri
   disbursementType: "Disbursement Type",
   particulars: "Particulars",
   amount: "Gross Amount",
-  supplierName: "Supplier Name",
-  supplierCode: "Supplier Code",
+  supplierName: "Vendor Name",
+  supplierCode: "Vendor Code",
   vatType: "VAT Type",
   vatPercent: "VAT %",
   netAmount: "Net of Value Added Tax",
@@ -107,8 +107,8 @@ export const RevolvingFundAccountingColumnLabels: Record<RevolvingFundAccounting
   accountTitle: "Account Title",
   debit: "Debit",
   credit: "Credit",
-  partyCode: "Supplier Code",
-  partyName: "Supplier Name",
+  partyCode: "Vendor Code",
+  partyName: "Vendor Name",
   particulars: "Particulars",
 };
 

@@ -22,6 +22,8 @@ import type {
 } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 const BasePath = "/accounting-setup";
+/** AI requests: the server tries up to 3 times (about 93 s), longer than the client's default 15 s limit. */
+const AiRequestConfig = { timeout: 100_000 };
 
 export const AccountingSetupQueryKeys = {
   all: ["accounting-setup"] as const,
@@ -47,7 +49,7 @@ export async function importChartOfAccounts(rows: ChartAccountImportRow[]) {
 }
 
 export async function analyzeSetupWorkbook(sheets: Array<{ name: string; headers: string[]; sampleRows: string[][]; distinctValues: Record<string, string[]> }>) {
-  return (await ApiClient.post<WorkbookAnalysis>(`${BasePath}/workbook/analyze`, { sheets })).data;
+  return (await ApiClient.post<WorkbookAnalysis>(`${BasePath}/workbook/analyze`, { sheets }, AiRequestConfig)).data;
 }
 
 export async function previewChartWorkbook(
@@ -55,7 +57,7 @@ export async function previewChartWorkbook(
   mapping: WorkbookSheetMapping,
   groups: ChartGroupOptions,
 ) {
-  return (await ApiClient.post<ChartWorkbookPreview>(`${BasePath}/chart/preview`, { rows, mapping, groups })).data;
+  return (await ApiClient.post<ChartWorkbookPreview>(`${BasePath}/chart/preview`, { rows, mapping, groups }, AiRequestConfig)).data;
 }
 
 /** Splits one-line party addresses into barangay, city or municipality and province; null where none matched. */
@@ -65,12 +67,12 @@ export async function resolvePartyAddresses(addresses: string[]) {
 
 /** Reads up to 100 rows of the user's own list as the given kind; rows without a fitting account come back with an empty one. */
 export async function analyzeSetupRecords(headers: string[], rows: string[][], kind: SetupRecordKind) {
-  return (await ApiClient.post<SetupRecords>(`${BasePath}/records/analyze`, { headers, rows, kind })).data;
+  return (await ApiClient.post<SetupRecords>(`${BasePath}/records/analyze`, { headers, rows, kind }, AiRequestConfig)).data;
 }
 
 /** Own chart: categories suggested from its account titles and an optional uploaded list. */
 export async function suggestItemCategories(headers?: string[], rows?: string[][]) {
-  return (await ApiClient.post<ItemCategorySuggestions>(`${BasePath}/item-categories/suggest`, { headers, rows })).data;
+  return (await ApiClient.post<ItemCategorySuggestions>(`${BasePath}/item-categories/suggest`, { headers, rows }, AiRequestConfig)).data;
 }
 
 /** The accounts each top-level category would reuse, and the ones Finish would create. */
@@ -80,11 +82,11 @@ export async function previewItemCategoryAccounts(names: string[]) {
 
 /** AI's new account for each empty role; codes and checks come from the server. */
 export async function fetchNewAccountSuggestions(roles: string[], usedAccountIds: string[] = []) {
-  return (await ApiClient.post<NewAccountSuggestion[]>(`${BasePath}/default-accounts/new-account-suggestions`, { roles, usedAccountIds })).data;
+  return (await ApiClient.post<NewAccountSuggestion[]>(`${BasePath}/default-accounts/new-account-suggestions`, { roles, usedAccountIds }, AiRequestConfig)).data;
 }
 
 export async function fetchAccountingSetupRecommendations() {
-  return (await ApiClient.post<SetupRecommendations>(`${BasePath}/recommendations`)).data;
+  return (await ApiClient.post<SetupRecommendations>(`${BasePath}/recommendations`, undefined, AiRequestConfig)).data;
 }
 
 /** Start over: deletes the unfinished setup's chart and its Default Accounts so a chart can be chosen again. */

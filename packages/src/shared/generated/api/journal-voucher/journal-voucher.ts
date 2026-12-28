@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnalyzeJournalVoucherImportDto,
+  AnalyzeJournalVoucherImportResponseDto,
   CreateJournalVoucherDto,
   JournalVoucherControllerFindAllV1Params,
   JournalVoucherControllerFindCopyFromCandidatesV1Params,
@@ -400,6 +402,69 @@ export function useJournalVoucherControllerFindMaintenanceTypesV1<TData = Awaite
 
 
 /**
+ * @summary Suggest journal voucher detail import column mappings
+ */
+export const journalVoucherControllerAnalyzeImportV1 = (
+    analyzeJournalVoucherImportDto: AnalyzeJournalVoucherImportDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AnalyzeJournalVoucherImportResponseDto>(
+      {url: `/api/v1/general-journal/journal-voucher/import/analyze`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: analyzeJournalVoucherImportDto, signal
+    },
+      options);
+    }
+
+
+
+export const getJournalVoucherControllerAnalyzeImportV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof journalVoucherControllerAnalyzeImportV1>>, TError,{data: AnalyzeJournalVoucherImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof journalVoucherControllerAnalyzeImportV1>>, TError,{data: AnalyzeJournalVoucherImportDto}, TContext> => {
+
+const mutationKey = ['journalVoucherControllerAnalyzeImportV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof journalVoucherControllerAnalyzeImportV1>>, {data: AnalyzeJournalVoucherImportDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  journalVoucherControllerAnalyzeImportV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type JournalVoucherControllerAnalyzeImportV1MutationResult = NonNullable<Awaited<ReturnType<typeof journalVoucherControllerAnalyzeImportV1>>>
+    export type JournalVoucherControllerAnalyzeImportV1MutationBody = AnalyzeJournalVoucherImportDto
+    export type JournalVoucherControllerAnalyzeImportV1MutationError = unknown
+
+    /**
+ * @summary Suggest journal voucher detail import column mappings
+ */
+export const useJournalVoucherControllerAnalyzeImportV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof journalVoucherControllerAnalyzeImportV1>>, TError,{data: AnalyzeJournalVoucherImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof journalVoucherControllerAnalyzeImportV1>>,
+        TError,
+        {data: AnalyzeJournalVoucherImportDto},
+        TContext
+      > => {
+      return useMutation(getJournalVoucherControllerAnalyzeImportV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary List available Journal Voucher lines for Copy From
  */
 export const journalVoucherControllerFindCopyFromCandidatesV1 = (

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { Gift } from "lucide-react";
 import { createReceivingReportLine } from "@gr8books/frontend/products/books/data/inventory/receiving-report/ReceivingReportData";
 import { mergeImportedReceivingReportLines } from "@gr8books/frontend/products/books/data/inventory/InventoryReceiptImportData";
@@ -61,14 +62,9 @@ export function ReceivingReportItemEntries({
     () => createReceivingReportColumns(ReceivingReportItemColumnConfigs, isReadonly, updateEntry),
     [isReadonly, updateEntry],
   );
-  const [visibleColumnIds, setVisibleColumnIds] = useState<Set<string>>(
-    () =>
-      new Set(
-        columns
-          .map((column) => column.id)
-          .filter((columnId) => !DefaultHiddenReceivingReportItemColumns.has(columnId)),
-      ),
-  );
+  const defaultVisibleColumnIds = columns.map((column) => column.id).filter((columnId) => !DefaultHiddenReceivingReportItemColumns.has(columnId));
+  const [visibleColumnIdsList, setVisibleColumnIds] = usePersistedColumnVisibility<string>("receiving-report:details", defaultVisibleColumnIds);
+  const visibleColumnIds = useMemo(() => new Set(visibleColumnIdsList), [visibleColumnIdsList]);
   const visibleColumns = useMemo(
     () => columns.filter((column) => visibleColumnIds.has(column.id)),
     [columns, visibleColumnIds],

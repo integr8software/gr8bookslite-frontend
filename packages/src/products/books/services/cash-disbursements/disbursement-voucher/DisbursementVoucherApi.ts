@@ -104,6 +104,7 @@ export async function createDisbursementVoucherApi(payload: {
   partyCode: string;
   partyName: string;
   creditAccountId?: string;
+  creditAccountCode?: string;
   voucherNo?: string;
   voucherDate: string;
   paymentDueDate?: string;
@@ -168,6 +169,7 @@ export async function createDisbursementVoucherApi(payload: {
       responsibilityCenter: detail.responsibilityCenter || "",
       responsibilityCenterId: detail.responsibilityCenterId,
       ...toPaymentVoucherLineSourcePayload(detail.source),
+      requestForPaymentScheduleId: detail.requestForPaymentScheduleId ?? null,
       checkDate: cleanOptional(detail.checkDate),
       checkNo: detail.checkNo,
       checkStatus: detail.checkStatus,
@@ -189,6 +191,7 @@ export async function updateDisbursementVoucherApi(
     partyCode: string;
     partyName: string;
     creditAccountId?: string;
+    creditAccountCode?: string;
     voucherDate: string;
     paymentDueDate?: string;
     referenceNo?: string;
@@ -255,6 +258,7 @@ export async function updateDisbursementVoucherApi(
             responsibilityCenter: detail.responsibilityCenter || "",
             responsibilityCenterId: detail.responsibilityCenterId,
             ...toPaymentVoucherLineSourcePayload(detail.source),
+            requestForPaymentScheduleId: detail.requestForPaymentScheduleId ?? null,
             checkDate: cleanOptional(detail.checkDate),
             checkNo: detail.checkNo,
             checkStatus: detail.checkStatus,
@@ -326,6 +330,7 @@ function mapDisbursementVoucherRecordFromApi(record: DisbursementVoucherRecordRe
       responsibilityCenterId: detail.responsibilityCenterId ?? undefined,
       refId: detail.sourceReferenceNo ?? undefined,
       source: readPaymentVoucherLineSource(detail),
+      requestForPaymentScheduleId: detail.requestForPaymentScheduleId ?? undefined,
       vatType: detail.vatType ?? undefined,
       vatTypeId: detail.vatTypeId == null ? undefined : String(detail.vatTypeId),
       atcCode: detail.atcCode ?? undefined,

@@ -24,9 +24,15 @@ import type {
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 
 export async function fetchPurchaseRequests(): Promise<PurchaseRequestRecord[]> {
-  const response = await purchaseRequestControllerFindAllV1({ page: 1, limit: 100 });
+  const firstPage = await purchaseRequestControllerFindAllV1({ page: 1, limit: 100 });
+  // Load the remaining pages too, so older requests stay available to Copy From and reference lookups.
+  const otherPages = await Promise.all(
+    Array.from({ length: Math.max(0, firstPage.pagination.totalPages - 1) }, (_, index) =>
+      purchaseRequestControllerFindAllV1({ page: index + 2, limit: 100 }),
+    ),
+  );
 
-  return response.purchaseRequests.map(mapPurchaseRequestResponse);
+  return [firstPage, ...otherPages].flatMap((response) => response.purchaseRequests.map(mapPurchaseRequestResponse));
 }
 
 export async function fetchPurchaseRequestTypes(): Promise<string[]> {

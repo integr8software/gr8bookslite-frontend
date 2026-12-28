@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   readDataEntryPreferences,
   writeDataEntryPreferences,
@@ -154,7 +154,14 @@ export function useDataEntryTablePreferences<TColumnId extends string>({
     storageKey,
   ]);
 
+  // Widths the user changed; the table fits every other column to its data.
+  const manualWidthColumnIds = useMemo(
+    () => columnOrder.filter((columnId) => columnWidths[columnId] !== defaultColumnWidths[columnId]),
+    [columnOrder, columnWidths, defaultColumnWidths],
+  );
+
   return {
+    manualWidthColumnIds,
     columnOrder,
     setColumnOrder,
     visibleColumnIds,

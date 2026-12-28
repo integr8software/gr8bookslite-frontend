@@ -1,12 +1,13 @@
 "use client";
 
 import { getModuleStatusMetricIcon, getModuleStatusMetricIconClassName } from "@gr8books/frontend/shared/ui/modules/feedback/ModuleStatusBadge";
+import { useState } from "react";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import {
   Ban,
   CheckCircle2,
   Clock3,
-  Download,
   FileText,
   Plus,
   Search,
@@ -25,6 +26,7 @@ import {
   ServiceInvoiceTablePaginationStorageKey,
 } from "@gr8books/frontend/products/books/constants/sales/service-invoice/ServiceInvoiceConstants";
 import {
+  mapListInvoice,
   useServiceInvoiceStore,
   useServiceInvoiceTable,
 } from "@gr8books/frontend/products/books/hooks/sales/service-invoice/useServiceInvoice";
@@ -46,17 +48,37 @@ import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/scree
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import {
   ModuleTableColumnVisibilityButton,
+  ModuleTableExportButton,
+  type ModuleTableExportColumn,
   ModuleTableFilterSelect,
   ModuleTableResetButton,
   ModuleTableSearch,
   ModuleTableToolbar,
 } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTableToolbar";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { fetchAllServiceInvoices } from "@gr8books/frontend/products/books/services/sales/service-invoice/ServiceInvoiceApi";
+import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
+import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { ServiceInvoiceUploadDialog } from "@gr8books/frontend/products/books/ui/sales/service-invoice/overview/ServiceInvoiceUploadDialog";
 import { ServiceInvoiceRecordActions } from "@gr8books/frontend/products/books/ui/sales/service-invoice/overview/ServiceInvoiceRecordActions";
 
 export function ServiceInvoiceListPage() {
-  const { invoices, isLoading, isRefreshing, lastSyncedAt, refreshRecords, updateInvoiceStatus } = useServiceInvoiceStore();
+  const { invoices, isLoading, isRefreshing, lastSyncedAt, permissions, refreshRecords, total, updateInvoiceStatus } = useServiceInvoiceStore();
   const tableState = useServiceInvoiceTable(invoices);
+  const activeBranchId = useAppStore((state) => state.activeBranchId);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+
+  // The list holds the latest 500 invoices; an export of a longer list loads the rest first.
+  async function loadExportRows(scope: "all" | "filtered") {
+    if (invoices.length >= total) return scope === "all" ? invoices : tableState.filteredRows;
+    try {
+      const records = (await fetchAllServiceInvoices(activeBranchId)).map(mapListInvoice);
+      return scope === "all" ? records : tableState.filterInvoices(records);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Unable to load all service invoices for the export."));
+      return null;
+    }
+  }
 
   return (
     <section className="grid gap-3">
@@ -71,7 +93,7 @@ export function ServiceInvoiceListPage() {
             Sales
           </>
         }
-        actions={<ServiceInvoiceListHeaderActions />}
+        actions={<ServiceInvoiceListHeaderActions canUpload={permissions?.canCreate ?? false} onUpload={() => setIsUploadOpen(true)} />}
       />
 
       <ServiceInvoiceMetrics records={invoices} onStatusSelect={tableState.setStatusFilter} statusFilter={tableState.statusFilter} />
@@ -120,8 +142,20 @@ export function ServiceInvoiceListPage() {
               }
             />
             </div>
-            <div className="grid grid-cols-2 gap-2 xl:w-[7rem]">
+            <div className={joinClasses("grid gap-2", permissions?.canExport ? "grid-cols-3 xl:w-[10.5rem]" : "grid-cols-2 xl:w-[7rem]")}>
               <ModuleTableColumnVisibilityButton table={tableState.table} />
+              {permissions?.canExport ? (
+                <ModuleTableExportButton
+                  allRows={invoices}
+                  columns={ServiceInvoiceExportColumns}
+                  fileName="service-invoices"
+                  filteredRows={tableState.filteredRows}
+                  isFiltered={tableState.hasActiveFilters}
+                  loadRows={loadExportRows}
+                  table={tableState.table}
+                  title="Service Invoices"
+                />
+              ) : null}
               <ModuleTableResetButton className="px-2" isRefreshing={isRefreshing} onClick={refreshRecords} />
             </div>
           </ModuleTableToolbar>
@@ -153,30 +187,31 @@ export function ServiceInvoiceListPage() {
           );
         }}
       />
+      {isUploadOpen ? <ServiceInvoiceUploadDialog onClose={() => setIsUploadOpen(false)} /> : null}
     </section>
   );
 }
 
-function ServiceInvoiceListHeaderActions() {
+function ServiceInvoiceListHeaderActions({ canUpload, onUpload }: { canUpload: boolean; onUpload: () => void }) {
   return (
     <>
+      {canUpload ? (
+        <>
       <div className="flex lg:hidden">
         <ModuleActionMenu
           className="[&>button]:h-10 [&>button]:w-10"
-          items={ServiceInvoiceListOverflowItems}
+          items={[{ icon: Upload, label: "Upload", onSelect: onUpload, type: "button" }] satisfies ModuleActionMenuItem[]}
           label="Service invoice list actions"
         />
       </div>
       <div className="hidden items-center gap-2 lg:flex">
-        <button type="button" className={moduleHeaderActionClassNames.secondary}>
+        <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onUpload}>
           <Upload className="h-4 w-4" aria-hidden="true" />
           Upload
         </button>
-        <button type="button" className={moduleHeaderActionClassNames.secondary}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Export
-        </button>
       </div>
+        </>
+      ) : null}
       <Link href={`${ServiceInvoiceHref}/add`} className={moduleHeaderActionClassNames.primary}>
         <Plus className="h-4 w-4" aria-hidden="true" />
         Start New Service Invoice
@@ -185,20 +220,15 @@ function ServiceInvoiceListHeaderActions() {
   );
 }
 
-const ServiceInvoiceListOverflowItems = [
-  {
-    icon: Upload,
-    label: "Upload",
-    onSelect: () => undefined,
-    type: "button",
-  },
-  {
-    icon: Download,
-    label: "Export",
-    onSelect: () => undefined,
-    type: "button",
-  },
-] satisfies ModuleActionMenuItem[];
+const ServiceInvoiceExportColumns: ModuleTableExportColumn<ServiceInvoiceRecord>[] = [
+  { id: "transactionNo", header: "Trans No.", value: "transactionNo" },
+  { id: "documentDate", header: "Document Date", value: "documentDate" },
+  { id: "customerName", header: "Customer Name", value: "customerName" },
+  { id: "invoiceNo", header: "Invoice No.", value: "invoiceNo" },
+  { id: "referenceNo", header: "Reference No.", value: "referenceNo" },
+  { id: "amount", header: "Gross Amount", isNumeric: true, value: (record) => record.amount.toFixed(2) },
+  { id: "status", header: "Status", value: "status" },
+];
 
 function ServiceInvoiceMetrics({ records, onStatusSelect, statusFilter }: { records: ServiceInvoiceRecord[]; onStatusSelect: (status: ServiceInvoiceStatus | "all") => void; statusFilter: string }) {
   const draftCount = countServiceInvoicesByStatus(records, "Draft");

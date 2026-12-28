@@ -30,6 +30,7 @@ export function BankDepositAccountingEntryTable({ title, bankAccountCode, bankAc
     columnOrder, visibleColumnIds, columnWidths, columnLabels,
     handleMoveColumn, handleToggleColumnVisibility, handleUpdateColumnHeader,
     handleUpdateColumnWidth, handleFitColumnWidth, handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<BankDepositAccountingColumnId>({
     storageKey: BankDepositAccountingPreferencesKey,
     defaultColumnOrder: columnIds,
@@ -75,6 +76,7 @@ export function BankDepositAccountingEntryTable({ title, bankAccountCode, bankAc
   }));
 
   return <ModuleDataEntry
+    manualWidthColumnIds={manualWidthColumnIds}
     rowNumberColumnWidth={48}
     autoGrow integratedHeader bordered collapsible collapseOnHeaderClick hideAddButton hideRowActionMenu
     sectionNumber={4} title={title} emptyRowLabel="entry"

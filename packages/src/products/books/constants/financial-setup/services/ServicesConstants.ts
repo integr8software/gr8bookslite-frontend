@@ -63,8 +63,14 @@ export const ServicesDefaultColumnVisibility: VisibilityState = {
 };
 export const ServicesDefaultSorting: SortingState = [{ id: "serviceName", desc: false }];
 
+/** Sort and export the displayed account (revenue, or expense for Purchase of Service), not the revenue-only fields. */
+export const ServicesColumnValueKeys: Partial<Record<keyof Services, keyof Services>> = {
+  revenueAccountCode: "accountCode",
+  revenueAccountTitle: "accountTitle",
+};
+
 export const ServicesExportColumns: ModuleTableExportColumn<Services>[] = ServicesTableColumns.flatMap(
-  (column) => ("key" in column ? [{ header: column.label, id: column.key, value: column.key }] : []),
+  (column) => ("key" in column ? [{ header: column.label, id: column.key, value: ServicesColumnValueKeys[column.key] ?? column.key }] : []),
 );
 
 export const ServicesActionCopy = {

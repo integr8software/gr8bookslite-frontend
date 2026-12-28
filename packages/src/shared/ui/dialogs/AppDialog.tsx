@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Ban, FilePenLine, LoaderCircle, Power, PowerOff, RotateCcw, Save, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Ban, FilePenLine, LoaderCircle, Power, PowerOff, RotateCcw, Save, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import type { AppDialogIconTone, AppDialogProps, AppDialogTone } from "@gr8books/frontend/shared/types/app/AppDialogTypes";
 
 const AppDialogActivateTone = "activate";
@@ -40,6 +40,8 @@ function focusDialogStart(dialog: HTMLElement, confirmButton: HTMLButtonElement 
 }
 
 export function AppDialog({
+  actionButtonClassName = "",
+  actionsLayout = "inline",
   animateIcon = true,
   cancelLabel = "Cancel",
   closeOnBackdrop = true,
@@ -59,6 +61,7 @@ export function AppDialog({
   pendingLabel,
   secondaryAction,
   showCancel = true,
+  showCloseButton = false,
   statusIcon,
   title,
   tone = AppDialogDefaultTone,
@@ -76,6 +79,7 @@ export function AppDialog({
   const resolvedPendingLabel = pendingLabel ?? getDefaultPendingLabel(tone);
   const canConfirm = !isConfirmDisabled && (!confirmationPhrase || confirmationValue.trim().toLowerCase() === confirmationPhrase.toLowerCase());
   const resolvedIconTone = iconTone === false ? null : (iconTone ?? getDefaultIconTone(tone));
+  const isStacked = actionsLayout === "stacked";
 
   const handleCancel = useCallback(() => {
     if (isConfirmPending || confirmingRef.current) {
@@ -204,8 +208,19 @@ export function AppDialog({
         aria-describedby={`${id}-description`}
         tabIndex={-1}
         onKeyDown={handleDialogKeyDown}
-        className={`app-dialog-panel w-full ${maxWidthClassName} rounded-lg border border-darknavy/10 bg-white p-5 shadow-[0_28px_90px_rgba(33,39,56,0.24)]`}
+        className={`app-dialog-panel relative w-full ${maxWidthClassName} rounded-lg border border-darknavy/10 bg-white p-5 shadow-[0_28px_90px_rgba(33,39,56,0.24)]`}
       >
+        {showCloseButton ? (
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={handleCancel}
+            disabled={isConfirmPending}
+            className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-md text-darknavy/60 transition hover:bg-darknavy/5 hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
         {resolvedIconTone ? <AppDialogStatusIcon animate={animateIcon} icon={statusIcon} tone={resolvedIconTone} /> : null}
         <h2 id={`${id}-title`} className="text-center text-base font-semibold text-darknavy">
           {title}
@@ -228,18 +243,18 @@ export function AppDialog({
           </label>
         ) : null}
         {content && contentPosition === "afterConfirmation" ? <div className="mt-5">{content}</div> : null}
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <div className={isStacked ? "mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2" : "mt-5 flex flex-wrap justify-center gap-2"}>
           <button
             ref={confirmButtonRef}
             type="button"
             onClick={() => void handleConfirm()}
             disabled={isConfirmPending || !canConfirm}
             aria-busy={isConfirmPending}
-            className={getConfirmButtonClassName({
+            className={`${getConfirmButtonClassName({
               isDisabled: !canConfirm,
               isPending: isConfirmPending,
               tone,
-            })}
+            })} ${isStacked ? "w-full" : ""} ${actionButtonClassName}`}
           >
             {isConfirmPending ? (
               <>
@@ -262,7 +277,7 @@ export function AppDialog({
               type="button"
               onClick={() => void handleSecondary()}
               disabled={isConfirmPending}
-              className={getConfirmButtonClassName({ isDisabled: false, isPending: isConfirmPending, tone })}
+              className={`${getConfirmButtonClassName({ isDisabled: false, isPending: isConfirmPending, tone })} ${isStacked ? "w-full" : ""} ${actionButtonClassName}`}
             >
               {secondaryAction.label}
             </button>
@@ -272,7 +287,9 @@ export function AppDialog({
               type="button"
               onClick={handleCancel}
               disabled={isConfirmPending}
-              className="app-dialog-cancel-button inline-flex h-10 min-w-32 items-center justify-center rounded-md border border-darknavy/10 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-darknavy/5 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+              className={isStacked
+                ? "app-dialog-cancel-button inline-flex h-10 w-full items-center sm:col-span-2 justify-center rounded-md px-4 text-sm font-semibold text-darknavy/70 transition hover:text-darknavy disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"
+                : "app-dialog-cancel-button inline-flex h-10 min-w-32 items-center justify-center rounded-md border border-darknavy/10 bg-white px-4 text-sm font-semibold text-darknavy transition hover:bg-darknavy/5 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/35"}
             >
               {cancelLabel}
             </button>
@@ -282,8 +299,6 @@ export function AppDialog({
     </div>
   );
 
-  // Render at document level so the dialog is not trapped beneath a layout
-  // stacking context (for example, the sticky topbar or sidebar).
   return typeof document === "undefined" ? dialog : createPortal(dialog, document.body);
 }
 

@@ -6,6 +6,11 @@ import {
   UserListHref,
   UserRoleHref,
 } from "@gr8books/frontend/products/books/constants/user-management/UserManagementConstants";
+import { PostDatedCheckHref } from "@gr8books/frontend/products/books/constants/cash-receipts/post-dated-check/PostDatedCheckConstants";
+import {
+  PostDatedCheckSpotlightTutorialFormPrefixes,
+  PostDatedCheckSpotlightTutorialOpenEvent,
+} from "@gr8books/frontend/products/books/data/cash-receipts/post-dated-check/PostDatedCheckSpotlightTutorialData";
 import { BranchDashboardSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/dashboard/BranchDashboardSpotlightTutorialData";
 import { WorkspaceSpotlightTutorialOpenEvent } from "@gr8books/frontend/platform/data/workspace/dashboard/WorkspaceSpotlightTutorialData";
 import { ChartOfAccountsSpotlightTutorialOpenEvent } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsSpotlightTutorialData";
@@ -51,6 +56,7 @@ const SpotlightTutorialEventsByHref: Readonly<Record<string, string>> = {
   [WorkspaceUsersManagementHref]: WorkspaceUsersSpotlightTutorialOpenEvent,
   [BranchManagementHref]: BranchManagementSpotlightTutorialOpenEvent,
   [ChartOfAccountsHref]: ChartOfAccountsSpotlightTutorialOpenEvent,
+  [PostDatedCheckHref]: PostDatedCheckSpotlightTutorialOpenEvent,
   [UserListHref]: UserListSpotlightTutorialOpenEvent,
   [UserRoleHref]: UserRoleSpotlightTutorialOpenEvent,
 };
@@ -68,6 +74,9 @@ export function getSpotlightTutorialOpenEvent(href: string) {
       (pathnamePrefix) => normalizedHref.startsWith(pathnamePrefix),
     )
       ? WorkspaceUserDrawerSpotlightTutorialOpenEvent
+      : null) ??
+    (PostDatedCheckSpotlightTutorialFormPrefixes.some((pathnamePrefix) => normalizedHref.startsWith(pathnamePrefix))
+      ? PostDatedCheckSpotlightTutorialOpenEvent
       : null)
   );
 }

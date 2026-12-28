@@ -104,7 +104,7 @@ const lines: CustomizeReportLine[] = [
   line("received-rule", 426, 262, 300, false, true),
 ];
 
-/** Standard Customized Reports layout shared by Sales Invoice, Billing Invoice, and Service Invoice. */
+/** Standard Customized Reports layout of Sales Invoice and Billing Invoice, and the base of the Service Invoice layout. */
 export function createInvoiceStandardDocumentPreset(documentNoLabel: string): CustomizeReportLayout {
   return {
     fields: [
@@ -147,4 +147,108 @@ export function createInvoiceStandardDocumentPreset(documentNoLabel: string): Cu
 
 export const SalesInvoiceStandardDocumentPreset = createInvoiceStandardDocumentPreset("Sales Invoice No.");
 export const BillingInvoiceStandardDocumentPreset = createInvoiceStandardDocumentPreset("Billing Invoice No.");
-export const ServiceInvoiceStandardDocumentPreset = createInvoiceStandardDocumentPreset("Service Invoice No.");
+/** Service Invoice item column that prints the service name with its particulars below. */
+export const ServiceInvoiceDetailsColumnKey = "serviceDetails";
+
+/** Extra height of the Service Invoice customer and details blocks compared with the shared layout. */
+const serviceInfoHeight = 44;
+/** Extra height of the Service Invoice end section above the signatures: the sales breakdown block. */
+const serviceBreakdownHeight = 98;
+const serviceRowY = [...infoRowY, 284, 306];
+
+const serviceCustomerFields: CustomizeReportField[] = [
+  ...heading("customer-heading", "Bill To", 34, 166, 470, 24),
+  // The address takes two rows, so a long address wraps instead of being cut off.
+  ...([
+    ["customer-name", "Customer", "partyName", 0, 18],
+    ["customer-tin", "TIN", "customerTin", 1, 18],
+    ["customer-address", "Address", "partyAddress", 2, 40],
+    ["customer-contact", "Contact Person", "contactPerson", 4, 18],
+    ["customer-style", "Business Style", "businessStyle", 5, 18],
+  ] as const).flatMap(([id, text, binding, row, height]) => [
+    field(`${id}-label`, `${text} Label`, 42, serviceRowY[row], 110, 18, { value: text, bold: true }),
+    field(id, text, 156, serviceRowY[row], 344, height, { binding, bold: row === 0 }),
+  ]),
+];
+
+const servicePeriodFields: CustomizeReportField[] = ([
+  ["date-from", "Date From", "serviceDateFrom", 4],
+  ["date-to", "Date To", "serviceDateTo", 5],
+] as const).flatMap(([id, text, binding, row]) => [
+  field(`${id}-label`, `${text} Label`, 528, serviceRowY[row], 90, 18, { value: text, bold: true }),
+  field(id, text, 620, serviceRowY[row], 138, 18, { binding, align: "right" }),
+]);
+
+const serviceBreakdownRows = [
+  ["vatable-sales", "VATable Sales", "vatableSales"],
+  ["breakdown-vat", "VAT Amount", "vatAmount"],
+  ["zero-rated-sales", "Zero-Rated Sales", "zeroRatedSales"],
+  ["vat-exempt-sales", "VAT-Exempt Sales", "vatExemptSales"],
+] as const;
+
+const serviceSummaryRows = [
+  ["sales-vat-inclusive", "Sales (VAT Inc.)", "salesVatInclusive"],
+  ["less-vat", "Less: VAT", "vatAmount"],
+  ["sales-net-of-vat", "Total", "salesNetOfVat"],
+  ["discount", "Less: Discount (SC/PWD/NAAC)", "discountAmount"],
+  ["ewt", "Less: EWT", "ewtAmount"],
+  ["add-vat", "Add VAT", "vatAmount"],
+] as const;
+
+/** EIS footnotes. Each company types its own certificate details after the labels in Customize Report. */
+const serviceFootnotes = [
+  ["footnote-certificate", "Acknowledgement Certificate"],
+  ["footnote-date-issued", "Date Issued"],
+  ["footnote-series-range", "Series Range"],
+] as const;
+
+const serviceEndFields: CustomizeReportField[] = [
+  ...endFields.filter((item) => ["invoice-end-spacer", "invoice-words-heading-band", "invoice-words-heading", "invoice-words", "invoice-summary-heading-band", "invoice-summary-heading"].includes(item.id)),
+  ...heading("breakdown-heading", "Sales Breakdown", 34, 86, 352, 22, true),
+  ...serviceBreakdownRows.flatMap(([id, text, binding], index) => [
+    field(`${id}-label`, `${text} Label`, 42, 112 + index * 22, 170, 18, { value: text, atEndOfReport: true }),
+    field(id, text, 230, 112 + index * 22, 148, 18, { binding, align: "right", atEndOfReport: true }),
+  ]),
+  ...heading("remarks-heading", "Remarks", 34, 208, 352, 22, true),
+  field("remarks", "Remarks", 42, 234, 344, 52, { binding: "remarks", atEndOfReport: true, verticalAlign: "top" }),
+  ...serviceSummaryRows.flatMap(([id, text, binding], index) => [
+    field(`${id}-label`, `${text} Label`, 416, 40 + index * 22, 190, 18, { value: text, atEndOfReport: true }),
+    field(id, text, 610, 40 + index * 22, 148, 18, { binding, align: "right", atEndOfReport: true }),
+  ]),
+  ...endFields.filter((item) => item.id.startsWith("invoice-total")).map((item) => ({ ...item, y: item.y + 24 })),
+  ...endFields
+    .filter((item) => item.id.startsWith("invoice-prepared") || item.id.startsWith("invoice-received"))
+    .map((item) => ({ ...item, y: item.y + serviceBreakdownHeight })),
+  ...serviceFootnotes.map(([id, text], index) =>
+    field(id, `${text} Footnote`, 34, 396 + index * 15, 732, 14, { value: `${text}: `, fontSize: 8, atEndOfReport: true })),
+];
+
+/** Service Invoice: the shared invoice layout plus the customer TIN, service period, sales breakdown, and EIS footnotes. */
+function createServiceInvoiceStandardDocumentPreset(): CustomizeReportLayout {
+  const base = createInvoiceStandardDocumentPreset("Service Invoice No.");
+  const sharedFieldIds = new Set([...customerFields, ...invoiceInfoFields, ...endFields].map((item) => item.id));
+
+  return {
+    ...base,
+    fields: [
+      ...base.fields
+        .filter((item) => !sharedFieldIds.has(item.id))
+        .map((item) => (item.id === "invoice-contact" ? { ...item, binding: "companyTelephoneLine" } : item)),
+      ...serviceCustomerFields,
+      ...invoiceInfoFields,
+      ...servicePeriodFields,
+      ...serviceEndFields.map((item) => ({ ...item, y: item.y + serviceInfoHeight })),
+    ],
+    lines: base.lines.map((item) => {
+      if (item.atEndOfReport) return { ...item, y: item.y + serviceInfoHeight + serviceBreakdownHeight };
+      return item.id === "invoice-header-rule" ? item : { ...item, y: item.y + serviceInfoHeight };
+    }),
+    tableSetup: base.tableSetup && {
+      ...base.tableSetup,
+      y: base.tableSetup.y + serviceInfoHeight,
+      columns: base.tableSetup.columns.map((column) => (column.key === "description" ? { ...column, key: ServiceInvoiceDetailsColumnKey } : column)),
+    },
+  };
+}
+
+export const ServiceInvoiceStandardDocumentPreset = createServiceInvoiceStandardDocumentPreset();

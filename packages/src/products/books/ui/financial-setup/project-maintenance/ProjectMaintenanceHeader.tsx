@@ -8,10 +8,14 @@ import type { ProjectMaintenancePermissions } from "@gr8books/frontend/products/
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 export function ProjectMaintenanceHeader({
+  addLabel = "New Project",
+  importLabel = "Import",
   onAdd,
   onImport,
   permissions,
 }: {
+  addLabel?: string;
+  importLabel?: string;
   onAdd: () => void;
   onImport: () => void;
   permissions: ProjectMaintenancePermissions;
@@ -34,7 +38,7 @@ export function ProjectMaintenanceHeader({
           {permissions.canCreate && permissions.canImport ? (
             <button type="button" onClick={onImport} className={moduleHeaderActionClassNames.secondary}>
               <Upload className="h-4 w-4" aria-hidden="true" />
-              Import
+              {importLabel}
             </button>
           ) : null}
           {permissions.canCreate ? (
@@ -45,7 +49,7 @@ export function ProjectMaintenanceHeader({
               className={moduleHeaderActionClassNames.primary}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              New Project
+              {addLabel}
             </button>
           ) : null}
         </>

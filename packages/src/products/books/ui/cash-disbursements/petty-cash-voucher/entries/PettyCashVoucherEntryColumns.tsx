@@ -191,12 +191,12 @@ export function createPettyCashVoucherItemColumns({
           readOnly={isReadonly}
           options={supplierOptions}
           placeholder=""
-          searchPlaceholder="Search Supplier/Payee"
+          searchPlaceholder="Search Vendor"
           isInvalid={hasItemErrors && !row.supplierName.trim()}
-          title={hasItemErrors && !row.supplierName.trim() ? "Supplier/Payee is required." : undefined}
+          title={hasItemErrors && !row.supplierName.trim() ? "Vendor is required." : undefined}
           addAction={
             !isReadonly && canAddSupplier && onOpenSupplierDrawer
-              ? { label: "Add Supplier/Payee", onClick: () => onOpenSupplierDrawer(row.id) }
+              ? { label: "Add Vendor", onClick: () => onOpenSupplierDrawer(row.id) }
               : undefined
           }
           onOpen={onSupplierLookupOpen}

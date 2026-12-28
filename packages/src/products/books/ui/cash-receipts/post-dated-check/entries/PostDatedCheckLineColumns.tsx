@@ -1,6 +1,14 @@
-import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
-import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import type { ReactNode } from "react";
+import { getPostDatedCheckSourceId } from "@gr8books/frontend/products/books/data/cash-receipts/post-dated-check/PostDatedCheckData";
 import type { PostDatedCheckDetail } from "@gr8books/frontend/products/books/types/cash-receipts/post-dated-check/PostDatedCheckTypes";
+import type { ModuleDataEntryColumn } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
+import { ModuleDataEntryCheckboxCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryCheckboxCell";
+import { ModuleDataEntryInputCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryInputCell";
+import { ModuleDataEntryMoneyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryMoneyCell";
+import { ModuleDataEntryReadonlyCell } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntryReadonlyCell";
+import { formatAmount } from "@gr8books/frontend/shared/utils/currency.util";
+import { formatTransactionDisplayDate } from "@gr8books/frontend/shared/utils/date.util";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export function createPostDatedCheckLineColumns({
   detailErrors,
@@ -13,40 +21,125 @@ export function createPostDatedCheckLineColumns({
   onCheckNumberBlur: (id: string, checkNumber: string) => void;
   onUpdateRow: (id: string, field: keyof PostDatedCheckDetail, value: string | number) => void;
 }): ModuleDataEntryColumn<PostDatedCheckDetail>[] {
+  const createTextColumn = (
+    id: "pdcDate" | "pdcBank" | "pdcNo" | "referenceNo",
+    header: string,
+    widthClassName: string,
+  ): ModuleDataEntryColumn<PostDatedCheckDetail> => ({
+    id,
+    header,
+    widthClassName,
+    renderCell: (row, index, { fieldId }) => {
+      const error = detailErrors?.[row.id]?.[id];
+      return (
+        <EntryCell error={error} onBlur={id === "pdcNo" && !isReadonly ? () => onCheckNumberBlur(row.id, row.pdcNo) : undefined}>
+          <ModuleDataEntryInputCell
+            id={fieldId}
+            name={`${header} ${index + 1}`}
+            type={id === "pdcDate" ? "date" : "text"}
+            formattedDate={id === "pdcDate"}
+            isInvalid={Boolean(error)}
+            readOnly={isReadonly}
+            title={error}
+            value={row[id]}
+            onChange={(value) => onUpdateRow(row.id, id, value)}
+          />
+        </EntryCell>
+      );
+    },
+  });
+
+  return [
+    createTextColumn("pdcDate", "Check Date", "w-[12rem]"),
+    createTextColumn("pdcBank", "Bank", "w-[18rem]"),
+    createTextColumn("pdcNo", "Check Number", "w-[14rem]"),
+    {
+      id: "amount",
+      header: "Amount",
+      widthClassName: "w-[14rem]",
+      renderCell: (row, index, { fieldId }) => {
+        const error = detailErrors?.[row.id]?.amount;
+        return (
+          <EntryCell error={error}>
+            <ModuleDataEntryMoneyCell
+              deferFormattingUntilBlur
+              id={fieldId}
+              name={`Amount ${index + 1}`}
+              isInvalid={Boolean(error)}
+              readOnly={isReadonly}
+              title={error}
+              value={row.amount}
+              onChange={(value) => {
+                const amount = parseMoneyNumberInput(value) || 0;
+                if (!isReadonly && amount !== row.amount) onUpdateRow(row.id, "amount", amount);
+              }}
+            />
+          </EntryCell>
+        );
+      },
+    },
+    createTextColumn("referenceNo", "Reference No.", "w-[14rem]"),
+  ];
+}
+
+export function createPostDatedCheckReleaseColumns({
+  selectedSourceIds,
+  unavailableSourceIds,
+  onToggle,
+}: {
+  selectedSourceIds: ReadonlySet<string>;
+  unavailableSourceIds: ReadonlySet<string>;
+  onToggle: (check: PostDatedCheckDetail) => void;
+}): ModuleDataEntryColumn<PostDatedCheckDetail>[] {
   return [
     {
-      id: "lineNumber",
-      header: "No.",
-      widthClassName: "w-[5rem]",
-      renderCell: (row) => <span className="block px-3 text-center text-sm font-semibold text-darknavy/70">{row.lineNumber}</span>,
+      id: "select",
+      header: "Select",
+      widthClassName: "w-[6rem]",
+      renderCell: (check, _index, { fieldId }) => (
+        <ModuleDataEntryCheckboxCell
+          checked={selectedSourceIds.has(getPostDatedCheckSourceId(check))}
+          inputId={fieldId}
+          isReadonly={false}
+          label={`Select check ${check.pdcNo}`}
+          onChange={() => onToggle(check)}
+        />
+      ),
     },
     {
       id: "pdcDate",
       header: "Check Date",
       widthClassName: "w-[12rem]",
-      renderCell: (row) => (
-        <EntryInput type="date" value={row.pdcDate} readOnly={isReadonly} onChange={(value) => onUpdateRow(row.id, "pdcDate", value)} />
-      ),
+      renderCell: (check) => <ModuleDataEntryReadonlyCell value={formatTransactionDisplayDate(check.pdcDate)} />,
     },
     {
       id: "pdcBank",
       header: "Bank",
       widthClassName: "w-[18rem]",
-      renderCell: (row) => (
-        <EntryInput value={row.pdcBank} readOnly={isReadonly} onChange={(value) => onUpdateRow(row.id, "pdcBank", value)} />
+      renderCell: (check) => (
+        <ModuleDataEntryReadonlyCell title={check.pdcBank} value={<span className="truncate">{check.pdcBank}</span>} />
       ),
     },
     {
       id: "pdcNo",
       header: "Check Number",
+      widthClassName: "w-[16rem]",
+      renderCell: (check) => (
+        <EntryCell
+          error={unavailableSourceIds.has(getPostDatedCheckSourceId(check)) ? "No longer available. Clear this check." : undefined}
+        >
+          <ModuleDataEntryReadonlyCell title={check.pdcNo} value={<span className="truncate">{check.pdcNo}</span>} />
+        </EntryCell>
+      ),
+    },
+    {
+      id: "referenceNo",
+      header: "Reference No.",
       widthClassName: "w-[14rem]",
-      renderCell: (row) => (
-        <EntryInput
-          value={row.pdcNo}
-          error={detailErrors?.[row.id]?.pdcNo}
-          readOnly={isReadonly}
-          onChange={(value) => onUpdateRow(row.id, "pdcNo", value)}
-          onBlur={(value) => onCheckNumberBlur(row.id, value)}
+      renderCell: (check) => (
+        <ModuleDataEntryReadonlyCell
+          title={check.referenceNo || undefined}
+          value={<span className="truncate">{check.referenceNo || "—"}</span>}
         />
       ),
     },
@@ -54,61 +147,16 @@ export function createPostDatedCheckLineColumns({
       id: "amount",
       header: "Amount",
       widthClassName: "w-[14rem]",
-      renderCell: (row) => (
-        <EntryInput
-          type="number"
-          alignRight
-          value={String(row.amount || "")}
-          readOnly={isReadonly}
-          onChange={(value) => onUpdateRow(row.id, "amount", Number(value))}
-        />
-      ),
-    },
-    {
-      id: "referenceNo",
-      header: "Reference No.",
-      widthClassName: "w-[14rem]",
-      renderCell: (row) => (
-        <EntryInput value={row.referenceNo} readOnly={isReadonly} onChange={(value) => onUpdateRow(row.id, "referenceNo", value)} />
-      ),
+      renderCell: (check) => <ModuleDataEntryReadonlyCell align="right" value={formatAmount(check.amount)} />,
     },
   ];
 }
 
-function EntryInput({
-  value,
-  error,
-  readOnly,
-  onChange,
-  onBlur,
-  type = "text",
-  alignRight = false,
-}: {
-  value: string;
-  error?: string;
-  readOnly: boolean;
-  onChange: (value: string) => void;
-  onBlur?: (value: string) => void;
-  type?: string;
-  alignRight?: boolean;
-}) {
+function EntryCell({ children, error, onBlur }: { children: ReactNode; error?: string; onBlur?: () => void }) {
   return (
-    <input
-      className={joinClasses(
-        "h-10 w-full border-0 bg-transparent px-3 text-sm text-darknavy outline-none focus:bg-skyblue/10 focus:ring-2 focus:ring-inset focus:ring-skyblue/35",
-        alignRight && "text-right tabular-nums",
-        readOnly && "bg-offwhite",
-        error && "bg-red-50 ring-2 ring-inset ring-red-500",
-      )}
-      type={type}
-      min={type === "number" ? "0.01" : undefined}
-      step={type === "number" ? "0.01" : undefined}
-      readOnly={readOnly}
-      aria-invalid={Boolean(error)}
-      title={error}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      onBlur={(event) => onBlur?.(event.target.value)}
-    />
+    <div className="relative w-full min-w-0" onBlur={onBlur}>
+      {children}
+      {error ? <span className="block whitespace-normal px-1.5 py-1 text-xs font-medium text-coralpink">{error}</span> : null}
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { useMemo, useState } from "react";
 import {
   CreditMemoAccountingColumnIds,
@@ -85,9 +86,7 @@ export function CreditMemoDataEntryTable({ page }: CreditMemoDataEntryTableProps
   const [columnOrder, setColumnOrder] = useState<CreditMemoAccountingColumnId[]>([
     ...CreditMemoAccountingColumnIds,
   ]);
-  const [visibleColumnIds, setVisibleColumnIds] = useState<CreditMemoAccountingColumnId[]>([
-    ...CreditMemoAccountingDefaultVisibleColumnIds,
-  ]);
+  const [visibleColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<CreditMemoAccountingColumnId>("credit-memo:accounting", CreditMemoAccountingDefaultVisibleColumnIds);
   const [columnLabels, setColumnLabels] = useState<
     Record<CreditMemoAccountingColumnId, string>
   >({ ...CreditMemoAccountingColumnLabels });
@@ -356,7 +355,7 @@ export function CreditMemoDataEntryTable({ page }: CreditMemoDataEntryTableProps
 
   function resetColumns() {
     setColumnOrder([...CreditMemoAccountingColumnIds]);
-    setVisibleColumnIds([...CreditMemoAccountingDefaultVisibleColumnIds]);
+    resetVisibleColumnIds();
     setColumnLabels({ ...CreditMemoAccountingColumnLabels });
     setColumnWidths({ ...CreditMemoAccountingColumnWidths });
   }

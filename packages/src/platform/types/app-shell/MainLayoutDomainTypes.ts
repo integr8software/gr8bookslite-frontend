@@ -226,6 +226,8 @@ export type MainNotification = {
   sortAt?: number;
   tag?: "Announcement";
   severity?: ActiveAnnouncementDtoSeverity;
+  /** Set on a company invitation, which is answered in place instead of opened. */
+  invitation?: { companyId: number; companyName: string };
 };
 
 export type MainDashboardWidget = {

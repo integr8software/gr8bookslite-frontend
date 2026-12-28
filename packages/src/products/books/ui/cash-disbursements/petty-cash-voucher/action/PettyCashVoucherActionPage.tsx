@@ -284,7 +284,7 @@ export function PettyCashVoucherActionPage({ mode }: { mode?: PettyCashVoucherFo
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
-        title="Add Supplier/Payee"
+        title="Add Vendor"
         onAddRecord={partyStore.addRecord}
         onClose={actionHandlers.closeSupplierDrawer}
         onCreateParty={actionHandlers.handleCreateSupplier}
@@ -386,6 +386,7 @@ function PettyCashWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Petty cash workflow"
       currentStep={currentStep}
       onStepClick={

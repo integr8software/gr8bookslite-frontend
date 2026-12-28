@@ -1,3 +1,4 @@
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import {
 	useCallback,
 	useMemo,
@@ -58,9 +59,7 @@ export function useMaterialRequestItemsTable({
 	const [columnOrder, setColumnOrder] = useState<MaterialRequestItemColumnId[]>(
 		DefaultItemColumnOrder,
 	);
-	const [visibleColumnIds, setVisibleColumnIds] = useState<
-		MaterialRequestItemColumnId[]
-	>(DefaultVisibleItemColumnOrder);
+	const [visibleColumnIds, setVisibleColumnIds] = usePersistedColumnVisibility<MaterialRequestItemColumnId>("material-request:details", DefaultVisibleItemColumnOrder);
 	const [requiredColumnIds, setRequiredColumnIds] = useState<
 		MaterialRequestItemColumnId[]
 	>(DefaultRequiredItemColumnOrder);

@@ -4,6 +4,7 @@ import { getModuleTableExportThemeColors } from "@gr8books/frontend/shared/servi
 export async function createXlsxWorkbook(
 	rows: ModuleTableExportRows,
 	sheetName: string,
+	numericColumnIndexes: readonly number[] = [],
 ) {
 	const ExcelJS = (await import("exceljs")).default;
 	const workbook = new ExcelJS.Workbook();
@@ -15,7 +16,18 @@ export async function createXlsxWorkbook(
 	workbook.modified = new Date();
 	worksheet.views = [{ state: "frozen", ySplit: 1 }];
 
-	rows.forEach((row) => worksheet.addRow(row));
+	rows.forEach((row, rowIndex) =>
+		worksheet.addRow(
+			row.map((cell, columnIndex) =>
+				rowIndex > 0 && numericColumnIndexes.includes(columnIndex) && cell.trim() !== "" && Number.isFinite(Number(cell))
+					? Number(cell)
+					: cell,
+			),
+		),
+	);
+	numericColumnIndexes.forEach((columnIndex) => {
+		worksheet.getColumn(columnIndex + 1).numFmt = "#,##0.00##";
+	});
 
 	const headerRow = worksheet.getRow(1);
 	const maxColumnCount = rows.reduce(

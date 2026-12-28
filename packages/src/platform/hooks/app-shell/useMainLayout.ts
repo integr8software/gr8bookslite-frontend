@@ -58,6 +58,7 @@ import {
   getAnnouncementNotifications,
   getApprovalNotifications,
   getApprovalOutcomeNotifications,
+  getInvitationNotifications,
   sortNotificationsNewestFirst,
 } from "@gr8books/frontend/platform/data/app-shell/main-layout/NotificationData";
 import { MainModuleCatalogHelperText } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
@@ -68,7 +69,7 @@ import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useA
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
 import { useWorkspaceCompanyMainLayoutBranches } from "@gr8books/frontend/platform/hooks/workspace/companies/useWorkspaceCompanyMainLayoutBranches";
 import { GetAuthProfileAccess, GetAuthProfileCompanyId, ResolveAuthProfileEffectiveRole } from "@gr8books/frontend/platform/services/auth/AuthProfileAccess";
-import { AuthRouteCapabilities, HasAuthRouteCapability, ResolveAuthRouteAccess } from "@gr8books/frontend/platform/services/auth/AuthRouteAccess";
+import { AuthRouteCapabilities, GetOwnWorkspaceCompanyIdToSwitchTo, HasAuthRouteCapability, ResolveAuthRouteAccess } from "@gr8books/frontend/platform/services/auth/AuthRouteAccess";
 import { CreateFrontendAuthSession, SwitchCompanyContext } from "@gr8books/frontend/platform/services/auth/AuthApi";
 import { AuthenticatedSessionMarker } from "@gr8books/frontend/platform/data/auth/AuthSessionStorage";
 import { NotifyAuthSessionExpired } from "@gr8books/frontend/platform/services/auth/AuthSessionExpired";
@@ -78,6 +79,8 @@ import { AuthQueryKeys, CreateAuthAccessTokenQueryScope } from "@gr8books/fronte
 import { IsUnauthorizedApiError } from "@gr8books/frontend/shared/services/api/ApiClient";
 import { AuthEffectiveRoleCodes, AuthMembershipRoleCodes, AuthSystemRoleCodes, type AuthProfile } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 import { CanAccessModuleRoute, MapUserModulesToNavigation } from "@gr8books/frontend/platform/data/app-shell/main-layout/sidebar/UserModuleNavigationAdapter";
+import { GetMyWorkspaceInvitations } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceInvitationApi";
+import { WorkspaceUserQueryKeys } from "@gr8books/frontend/platform/services/workspace/users/WorkspaceUserQueryKeys";
 import type { MainBreadcrumb, MainBreadcrumbDropdownItem, MainNotificationTab } from "@gr8books/frontend/platform/types/app-shell/MainLayoutTypes";
 
 const DefaultExpandedKeys = [
@@ -228,8 +231,17 @@ export function useMainLayout() {
     refetchInterval: RealtimeEnabled ? 300_000 : 60_000,
     retry: false,
   });
+  // Invitations belong to the person, so they load even without an active company.
+  const invitationsQuery = useQuery({
+    queryKey: WorkspaceUserQueryKeys.myInvitations(),
+    queryFn: GetMyWorkspaceInvitations,
+    enabled: Boolean(accessToken) && isAuthSessionReady,
+    refetchInterval: RealtimeEnabled ? 300_000 : 60_000,
+    retry: false,
+  });
   useRealtimeConnection(storedActiveCompanyId, Boolean(accessToken) && isAuthSessionReady);
   useRealtimeInvalidate(RealtimeEvents.notificationsChanged, ApprovalManagementQueryKeys.notifications(storedActiveCompanyId));
+  useRealtimeInvalidate(RealtimeEvents.notificationsChanged, WorkspaceUserQueryKeys.myInvitations());
   useRealtimeInvalidate(RealtimeEvents.approvalsChanged, ApprovalManagementQueryKeys.transactions(storedActiveCompanyId));
   const announcementState = useActiveAnnouncements(
     storedActiveCompanyId,
@@ -303,9 +315,10 @@ export function useMainLayout() {
     setNotifications((current) => sortNotificationsNewestFirst([
       ...getAnnouncementNotifications(announcementRecords),
       ...outcomeNotifications,
+      ...getInvitationNotifications(invitationsQuery.data ?? [], current),
       ...getApprovalNotifications(transactions, current),
     ]));
-  }, [announcementRecords, approvalOutcomeNotificationsQuery.data, approvalTransactionsQuery.data, setApprovalTransactions]);
+  }, [announcementRecords, approvalOutcomeNotificationsQuery.data, approvalTransactionsQuery.data, invitationsQuery.data, setApprovalTransactions]);
   const query = queryState.pathname === pathname ? queryState.value : "";
   const isSearchOpen = searchOpenPath === pathname;
   const isNotificationsOpen = notificationsOpenPath === pathname;
@@ -318,7 +331,7 @@ export function useMainLayout() {
     company: activeNavigationScope === MainNavigationScopes.Company ? currentCompany : undefined,
   });
   const switchCompanyMutation = useMutation({
-    mutationFn: async ({ companyId, requestId }: { companyId: string; requestId: number }) => {
+    mutationFn: async ({ companyId, requestId }: { companyId: string; requestId: number; toWorkspace?: boolean }) => {
       const numericCompanyId = Number(companyId);
 
       if (!Number.isInteger(numericCompanyId) || numericCompanyId <= 0) {
@@ -342,8 +355,15 @@ export function useMainLayout() {
         queryKey: AuthQueryKeys.profiles(),
       });
     },
-    onSuccess: ({ result, profile, requestId }) => {
+    onSuccess: ({ result, profile, requestId }, { toWorkspace }) => {
       if (requestId !== latestCompanySwitchRequestRef.current || !profile) {
+        return;
+      }
+
+      if (toWorkspace) {
+        setStoredAccessToken(AuthenticatedSessionMarker);
+        queryClient.setQueryData(AuthQueryKeys.profile(CreateAuthAccessTokenQueryScope(AuthenticatedSessionMarker)), profile);
+        router.push(WorkspaceHomeHref);
         return;
       }
 
@@ -365,6 +385,7 @@ export function useMainLayout() {
 
       setSwitchingCompanyName(null);
       setSwitchingCompanyId(null);
+      setSwitchingAdministrationScope(null);
       clearShellContextSwitch(false);
     },
   });
@@ -911,6 +932,17 @@ export function useMainLayout() {
     setStoredActiveCompanyName(null);
     setSearchOpenPath(null);
     setNotificationsOpenPath(null);
+
+    // From a company the user was only added to, move the session to their own company first.
+    const ownWorkspaceCompanyId = GetOwnWorkspaceCompanyIdToSwitchTo(authProfile);
+
+    if (ownWorkspaceCompanyId != null) {
+      const requestId = latestCompanySwitchRequestRef.current + 1;
+      latestCompanySwitchRequestRef.current = requestId;
+      switchCompanyMutation.mutate({ companyId: String(ownWorkspaceCompanyId), requestId, toWorkspace: true });
+      return;
+    }
+
     void PrepareQueryCacheForContextSwitch(queryClient);
     router.push(WorkspaceHomeHref);
   }

@@ -108,7 +108,7 @@ export function PettyCashVoucherEntrySection({
           isReadonly={page.isReadonly}
           moduleCode="PCV"
           title="Import Petty Cash Details"
-          partyLabel="Supplier/Payee"
+          partyLabel="Vendor"
           storageKey="gr8books:petty-cash-voucher-import-mappings"
           partyOptions={supplierOptions}
           taxCodes={taxCodes}

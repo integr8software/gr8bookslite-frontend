@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo } from "react";
 import {
   BillingInvoiceTaxTypeOptions,
   BillingInvoiceVatTypeOptions,
@@ -55,7 +56,8 @@ export function BillingInvoiceEntrySection({
   responsibilityCenterOptions,
   rows,
 }: BillingInvoiceEntrySectionProps) {
-  const [visibleItemColumnIds, setVisibleItemColumnIds] = useState(() => new Set(InvoiceDefaultDetailColumnIds));
+  const [visibleItemColumnIdsList, setVisibleItemColumnIds] = usePersistedColumnVisibility<string>("billing-invoice:details", InvoiceDefaultDetailColumnIds);
+  const visibleItemColumnIds = useMemo(() => new Set(visibleItemColumnIdsList), [visibleItemColumnIdsList]);
   const accountingRows = hasAccountingRows(accountRows)
     ? accountRows
     : createBillingInvoiceAccountingEntries({ code: "", lineEntries: rows, name: "", transactionNo: "" });
@@ -80,6 +82,7 @@ export function BillingInvoiceEntrySection({
   if (entryView === "accounts") {
     return (
       <AccountingEntryTable
+        tableKey="billing-invoice"
         createBlankRow={createBlankBillingInvoiceAccountEntry}
         description="Record billing invoice accounting distributions."
         fieldOptions={{

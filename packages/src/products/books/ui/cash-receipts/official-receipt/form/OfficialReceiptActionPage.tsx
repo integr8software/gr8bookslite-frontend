@@ -8,6 +8,7 @@ import { FundReturnCopySource, FundSettlementCopySource } from "@gr8books/fronte
 import type { OfficialReceiptModuleConfig } from "@gr8books/frontend/products/books/types/cash-receipts/official-receipt/OfficialReceiptTypes";
 
 import { showApprovalRequiredToast } from "@gr8books/frontend/products/books/ui/transaction-screen/ApprovalRequiredToast";
+import { useApprovalSubmissionPreview } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -178,6 +179,9 @@ function OfficialReceiptActionInner<TReceipt>({
   }, [mode, sourceCaNo, refundCandidatesQuery.isSuccess, refundCandidatesQuery.isFetchedAfterMount, refundCandidatesQuery.isFetching, refundCopyRecords, receiptForm.applyCopyFrom, receiptForm.values.cashAdvanceRefundNo]);
   const receiptCurrency = useOfficialReceiptCurrency(mode, receiptForm.values.currency, receiptForm.updateField);
   const receiptTotals = useMemo(() => calculateOfficialReceiptTotals(receiptForm.values.lineEntries), [receiptForm.values.lineEntries]);
+  const { message: approvalMessage, completesOnSave } = useApprovalSubmissionPreview({
+    moduleCode: "OR", amount: receiptTotals.grossReceipt, enabled: receiptForm.pendingSaveAsDraft === false, documentLabel: receiptLabel.toLowerCase(), completedVerb: "post",
+  });
   const cashAdvanceReturn = useCashAdvanceReturnSummary({
     sourceCashAdvanceNo: receiptForm.values.cashAdvanceRefundNo || (mode === "add" ? sourceCaNo : ""),
     receiptType: "OR",
@@ -392,13 +396,14 @@ function OfficialReceiptActionInner<TReceipt>({
         isOpen={receiptForm.pendingSaveAsDraft !== null}
         isPending={receiptForm.isSubmitting}
         title={receiptForm.pendingSaveAsDraft ? `Save ${receiptLabel} as Draft?` : mode === "edit" ? "Save changes?" : `Save ${receiptLabel}?`}
-        description={receiptForm.pendingSaveAsDraft ? "Save this receipt in Draft status?" : "It is submitted for approval, or posted when no approval is required."}
+        description={receiptForm.pendingSaveAsDraft ? "Save this receipt in Draft status?" : approvalMessage ?? "It is submitted for approval, or posted when no approval is required."}
         confirmLabel={receiptForm.pendingSaveAsDraft ? "Save as Draft" : mode === "edit" ? "Update" : "Save"}
         pendingLabel="Saving..."
         iconTone="question"
         tone="success"
         onCancel={receiptForm.closeSaveDialog}
-        onConfirm={receiptForm.confirmSubmit}
+        onConfirm={() => receiptForm.confirmSubmit()}
+        secondaryAction={completesOnSave ? { label: "Save and Approve", onClick: () => receiptForm.confirmSubmit(true) } : undefined}
       />
 
       <OfficialReceiptReportPreview

@@ -41,6 +41,7 @@ export function PettyCashVoucherAccountingEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<PettyCashVoucherAccountingColumnId>({
     storageKey: PettyCashVoucherAccountingTablePreferencesStorageKey,
     defaultColumnOrder: PettyCashVoucherDefaultAccountingColumnIds,
@@ -133,7 +134,7 @@ export function PettyCashVoucherAccountingEntryTable({
   }, [rows]);
 
   return (
-    <ModuleDataEntry rowNumberColumnWidth={48}
+    <ModuleDataEntry manualWidthColumnIds={manualWidthColumnIds} rowNumberColumnWidth={48}
       autoGrow
       integratedHeader
       bordered

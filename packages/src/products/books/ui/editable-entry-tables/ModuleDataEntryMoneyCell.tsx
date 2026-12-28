@@ -6,6 +6,7 @@ export const moduleDataEntryMoneyClassName =
 export function ModuleDataEntryMoneyCell({
   allowNegative = false,
   className,
+  deferFormattingUntilBlur,
   id,
   isInvalid = false,
   isWarning = false,
@@ -18,6 +19,7 @@ export function ModuleDataEntryMoneyCell({
 }: {
   allowNegative?: boolean;
   className?: string;
+  deferFormattingUntilBlur?: boolean;
   id: string;
   isInvalid?: boolean;
   isWarning?: boolean;
@@ -46,6 +48,7 @@ export function ModuleDataEntryMoneyCell({
       </label>
       <MoneyNumberField
         allowNegative={allowNegative}
+        deferFormattingUntilBlur={deferFormattingUntilBlur}
         id={id}
         name={name}
         title={title}

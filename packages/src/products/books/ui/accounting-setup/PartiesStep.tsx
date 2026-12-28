@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { usePartiesStore } from "@gr8books/frontend/products/books/hooks/parties/useParties";
-import { AccountingSetupCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { AccountingSetupStepCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import toast from "react-hot-toast";
 import { clearPartyTins, isMalformedTin, isPlaceholderTin, toPartyImportRows, withSplitPartyAddresses } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
 import { resolvePartyAddresses } from "@gr8books/frontend/products/books/services/accounting-setup/AccountingSetupApi";
@@ -34,7 +34,6 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
   const [clearTins, setClearTins] = useState(false);
   const [clearMalformedTins, setClearMalformedTins] = useState(false);
   const [preparing, setPreparing] = useState(false);
-  const next = () => wizard.moveBy(1);
 
   /** Splits one-line addresses by the address list before the preview opens; the user checks every row there before importing. */
   async function openWorkbookRows() {
@@ -60,7 +59,7 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
   const notImported = wizard.showOwnSteps && workbookRows ? Math.max(0, workbookCount - wizard.importedCounts.parties) : 0;
 
   return (
-    <div className={AccountingSetupCardClassName}>
+    <div className={AccountingSetupStepCardClassName}>
       <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Parties</h2>
         <SetupHelp title="Parties">
@@ -138,8 +137,8 @@ export function PartiesStep({ wizard }: { wizard: AccountingSetupWizard }) {
         />
       )}
 
-      <AccountingSetupStepFooter onBack={() => wizard.moveBy(-1)} onSkip={wizard.importedCounts.parties > 0 ? undefined : next}>
-        <button type="button" className={moduleHeaderActionClassNames.primary} onClick={next}>
+      <AccountingSetupStepFooter wizard={wizard} onBack={() => wizard.moveBy(-1)}>
+        <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => wizard.moveBy(1)}>
           Continue
         </button>
       </AccountingSetupStepFooter>

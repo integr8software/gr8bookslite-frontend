@@ -85,6 +85,8 @@ export function ModuleTransactionTracker({
     href: getViewOnlyHref(step.href ?? (step.references?.length === 1 ? step.references[0].href : undefined)),
   }));
 
+  if (viewOnlySteps.length <= 1) return null;
+
   return (
     <nav
       aria-label={label}

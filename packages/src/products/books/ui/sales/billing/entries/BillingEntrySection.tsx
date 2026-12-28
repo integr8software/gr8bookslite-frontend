@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo } from "react";
 import {
   calculateBillingTotals,
   createBlankBillingLineEntry,
@@ -57,9 +58,7 @@ export function BillingEntrySection({
   responsibilityCenterOptions,
   values,
 }: BillingEntrySectionProps) {
-  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<BillingAccountingColumnId[]>([
-    ...BillingAccountingDefaultVisibleColumnIds,
-  ]);
+  const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = usePersistedColumnVisibility<BillingAccountingColumnId>("billing:accounting", BillingAccountingDefaultVisibleColumnIds);
   const serviceRows = values.lineEntries;
   const accountingRows = values.accountingEntries?.length > 0 ? values.accountingEntries : createDefaultBillingAccountingEntries(values);
   const updateServiceEntry = useCallback(

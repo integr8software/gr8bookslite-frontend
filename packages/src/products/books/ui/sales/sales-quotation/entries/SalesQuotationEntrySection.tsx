@@ -1,6 +1,7 @@
+import { usePersistedColumnVisibility, useStickyFlag } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
 import { SalesEntryMaintenanceDrawers, type SalesEntryItemSource } from "@gr8books/frontend/products/books/ui/transactions/sales/SalesEntryMaintenanceDrawers";
 import { useSalesEntryMaintenance } from "@gr8books/frontend/products/books/hooks/sales/useSalesEntryMaintenance";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   createSalesQuotationId,
   emptySalesQuotationItem,
@@ -115,16 +116,13 @@ export function SalesQuotationEntrySection({
   const { canCreateDiscount, setDrawer } = maintenance;
   const isServiceSource = itemSource === "services";
   const canCreateItem = isServiceSource ? maintenance.canCreateService : maintenance.canCreateItem;
-  const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(defaultVisibleColumnIds);
-  useEffect(() => {
-    setVisibleColumnIds((current) => cwtEnabled
-      ? [...new Set([...current, "ewtRate", "ewtAmount"])]
-      : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"));
-  }, [cwtEnabled]);
-  const hasDiscount = rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discountAmount) > 0);
-  useEffect(() => {
-    if (hasDiscount) setVisibleColumnIds((current) => [...new Set([...current, ...SalesQuotationDiscountColumnIds])]);
-  }, [hasDiscount]);
+  const hasDiscount = useStickyFlag(rows.some((row) => Boolean(row.discountMaintenanceId) || Number(row.discountAmount) > 0));
+  const [savedColumnIds, setVisibleColumnIds, resetVisibleColumnIds] = usePersistedColumnVisibility<string>(
+    isServiceSource ? "sales-quotation-services:details" : "sales-quotation:details",
+    hasDiscount ? [...defaultVisibleColumnIds, ...SalesQuotationDiscountColumnIds] : defaultVisibleColumnIds,
+  );
+  // EWT columns follow the document's CWT setting, not the saved column choice.
+  const visibleColumnIds = useMemo(() => (cwtEnabled ? [...savedColumnIds, "ewtRate", "ewtAmount"] : savedColumnIds), [cwtEnabled, savedColumnIds]);
   const updateEntry = useCallback(
     (rowId: string, updates: Partial<SalesQuotationItem>) => {
       onRowsChange(rows.map((row) => {
@@ -259,9 +257,6 @@ export function SalesQuotationEntrySection({
   function toggleColumnVisibility(columnId: string, isVisible: boolean) {
     if (columnId === "ewtRate" || columnId === "ewtAmount") {
       onCwtEnabledChange(isVisible);
-      setVisibleColumnIds((current) => isVisible
-        ? [...new Set([...current, "ewtRate", "ewtAmount"])]
-        : current.filter((id) => id !== "ewtRate" && id !== "ewtAmount"));
       return;
     }
     setVisibleColumnIds((current) => isVisible
@@ -314,7 +309,7 @@ export function SalesQuotationEntrySection({
         onRemoveRow={removeRow}
         onResetColumns={() => {
           onCwtEnabledChange(false);
-          setVisibleColumnIds(hasDiscount ? [...defaultVisibleColumnIds, ...SalesQuotationDiscountColumnIds] : defaultVisibleColumnIds);
+          resetVisibleColumnIds();
         }}
         onToggleColumnVisibility={toggleColumnVisibility}
         onUpdateColumnHeader={() => undefined}

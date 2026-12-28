@@ -4,7 +4,8 @@ import {
   PurchaseRequestFormPageCopy,
   PurchaseRequestHref,
 } from "@gr8books/frontend/products/books/constants/purchasing/purchase-request/PurchaseRequestConstants";
-import { PurchaseRequestMaterialPlanRecords } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
+import { PurchaseRequestCopySource } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestCopyFromData";
+import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import type {
   PurchaseRequestFormMode,
   PurchaseRequestFormValues,
@@ -24,6 +25,9 @@ type PurchaseRequestFormHeaderProps = {
   isSubmitting?: boolean;
   mode: PurchaseRequestFormMode;
   values: PurchaseRequestFormValues;
+  copyFromRecords: AppCopyFromRecord[];
+  isCopyFromLoading?: boolean;
+  onCopyFromOpen: () => void;
   onCopyFromSource: (recordIds: string[]) => void;
   onPreview: () => void;
   onSubmit: () => void;
@@ -33,6 +37,9 @@ type PurchaseRequestFormHeaderProps = {
 
 export function PurchaseRequestFormHeader({
   canEdit = true,
+  copyFromRecords,
+  isCopyFromLoading = false,
+  onCopyFromOpen,
   existingRequestId,
   isSubmitting = false,
   mode,
@@ -84,8 +91,11 @@ export function PurchaseRequestFormHeader({
                 </button>
               ) : null}
               <TransactionCopyFromDropdown
-                records={PurchaseRequestMaterialPlanRecords}
-                sources={["Material Plan", "Sales Order"]}
+                isLoading={isCopyFromLoading}
+                records={copyFromRecords}
+                sources={[PurchaseRequestCopySource, "Material Plan", "Sales Order"]}
+                targetLabel="request"
+                onOpen={onCopyFromOpen}
                 onApply={onCopyFromSource}
               />
               <ModuleActionButton

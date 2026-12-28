@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useWorkflowSaveConfirmation } from "@gr8books/frontend/products/books/hooks/approval-management/useWorkflowSaveConfirmation";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -241,7 +240,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
       ...current,
       items: current.items.map((item) => (item.id === rowId ? { ...item, ...updates } : item)),
     }));
-    setErrors((current) => ({ ...current, items: undefined }));
+    setErrors((current) => ({ ...current, items: undefined, paymentSchedules: undefined }));
   }
 
   const headerPayee = { partyCode: values.partyCode, partyName: values.partyName, remarks: values.remarks };
@@ -329,6 +328,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     if (targetStatus === RequestForPaymentStatuses.draft) {
       delete nextErrors.items;
       delete nextErrors.dateNeeded;
+      delete nextErrors.paymentSchedules;
     }
 
     setErrors(nextErrors);
@@ -354,10 +354,7 @@ export function useRequestForPaymentActionPage(options: { mode: RequestForPaymen
     setIsSubmitting(true);
 
     try {
-      const savedRecord = await recordOwnApprovalAfterSave(
-        record ? await updateRequestForPaymentApi(record.id, values, status) : await createRequestForPaymentApi(values, status),
-        RequestForPaymentModuleCode, fetchRequestForPaymentById, activeBranchId,
-      );
+      const savedRecord = record ? await updateRequestForPaymentApi(record.id, values, status) : await createRequestForPaymentApi(values, status);
       setRecord(savedRecord);
       setValues(savedRecord.formValues ?? values);
       setInitialValues(savedRecord.formValues ?? values);

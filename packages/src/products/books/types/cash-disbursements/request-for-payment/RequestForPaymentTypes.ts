@@ -1,3 +1,4 @@
+import type { PaymentScheduleItem } from "@gr8books/frontend/products/books/types/purchasing/purchase-order/PurchaseOrderTypes";
 import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
 import type { AtcTreatment } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import type { AlphanumericTaxCode } from "@gr8books/frontend/shared/types/tax/AlphanumericTaxCodeTypes";
@@ -167,6 +168,7 @@ export type RequestForPaymentFormValues = {
   partyName: string;
   termId?: string;
   termName?: string;
+  paymentSchedules?: PaymentScheduleItem[];
   paymentTypeId?: string;
   paymentTypeName?: string;
   bankId?: string;
@@ -213,6 +215,7 @@ export type RequestForPaymentRecord = {
   reservedAmount?: number;
   paidAmount?: number;
   balanceAmount?: number;
+  nextPaymentSchedule?: { id: string; dueDate: string; amount: number };
   vouchers?: RequestForPaymentVoucherReference[];
   createdBy: string;
   createdAt: string;

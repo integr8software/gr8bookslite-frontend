@@ -355,7 +355,7 @@ export const PettyCashReplenishmentDefaultVisibleAccountingColumnIds: PettyCashR
 export const PettyCashReplenishmentAccountingColumnLabels: Record<PettyCashReplenishmentAccountingColumnId, string> = {
   pettyCashNo: "Reference No",
   date: "PCV Date",
-  supplierName: "Supplier/Payee Name",
+  supplierName: "Vendor Name",
   particulars: "Particulars",
   accountCode: "Account Code",
   accountTitle: "Account Title",

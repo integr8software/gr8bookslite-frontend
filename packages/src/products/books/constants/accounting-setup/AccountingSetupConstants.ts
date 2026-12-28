@@ -1,18 +1,3 @@
-import {
-  ArrowLeftRight,
-  BriefcaseBusiness,
-  CheckCheck,
-  HandCoins,
-  Landmark,
-  ListTree,
-  Percent,
-  Receipt,
-  Settings2,
-  Shapes,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
 import { StandardRecordGroupDtoGroup as RecordGroup } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
 import type { ChartGroupOptions, ItemCategoryAccountField, SetupRecordKind, SetupRowResultStatus, SetupStepId, StandardRecordGroup, WorkbookSheetKind } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
@@ -35,20 +20,20 @@ export const StandardRecordGroupHints: Record<StandardRecordGroup, string> = {
   DISCOUNTS: "Sales and purchase discounts. The Discounts module creates each discount's account under the Sales or Purchase Discount Group.",
 };
 
-/** The wizard's 12 steps, in order, on both paths (decision 2026-12-15). Step 1 holds the chart choice and the chart review. */
-export const SetupSteps: ReadonlyArray<{ id: SetupStepId; label: string; icon: LucideIcon }> = [
-  { id: "chart", label: "Chart of Accounts", icon: ListTree },
-  { id: "defaultAccounts", label: "Default Accounts", icon: Settings2 },
-  { id: RecordGroup.DISBURSEMENT_TYPES, label: "Disbursement Types", icon: Receipt },
-  { id: RecordGroup.COLLECTION_TYPES, label: "Collection Types", icon: Wallet },
-  { id: RecordGroup.SERVICES, label: "Service Types", icon: BriefcaseBusiness },
-  { id: RecordGroup.CREDIT_DEBIT_TYPES, label: "Credit and Debit Types", icon: ArrowLeftRight },
-  { id: RecordGroup.CASH_ADVANCE_TYPES, label: "Cash Advance Types", icon: HandCoins },
-  { id: "bankAccounts", label: "Bank Accounts", icon: Landmark },
-  { id: "parties", label: "Parties", icon: Users },
-  { id: RecordGroup.ITEM_CATEGORIES, label: "Item Categories", icon: Shapes },
-  { id: RecordGroup.DISCOUNTS, label: "Discounts", icon: Percent },
-  { id: "review", label: "Review and Finish", icon: CheckCheck },
+/** Every setup screen, on both paths. MainSetupSteps groups them into the four steps (decision 2026-12-22). */
+export const SetupSteps: ReadonlyArray<{ id: SetupStepId; label: string }> = [
+  { id: "chart", label: "Chart of Accounts" },
+  { id: "defaultAccounts", label: "Default Accounts" },
+  { id: RecordGroup.DISBURSEMENT_TYPES, label: "Disbursement Types" },
+  { id: RecordGroup.COLLECTION_TYPES, label: "Collection Types" },
+  { id: RecordGroup.SERVICES, label: "Service Types" },
+  { id: RecordGroup.CREDIT_DEBIT_TYPES, label: "Credit and Debit Types" },
+  { id: RecordGroup.CASH_ADVANCE_TYPES, label: "Cash Advance Types" },
+  { id: "bankAccounts", label: "Bank Accounts" },
+  { id: "parties", label: "Parties" },
+  { id: RecordGroup.ITEM_CATEGORIES, label: "Item Categories" },
+  { id: RecordGroup.DISCOUNTS, label: "Discounts" },
+  { id: "review", label: "Review and Finish" },
 ];
 
 export const SetupStepIds = SetupSteps.map((step) => step.id);
@@ -56,14 +41,31 @@ export const SetupStepIds = SetupSteps.map((step) => step.id);
 /** Position of a step in SetupSteps. */
 export const setupStepIndex = (id: SetupStepId) => SetupStepIds.indexOf(id);
 
-/** The step before or after the given one; null at either end. */
-export const adjacentSetupStep = (id: SetupStepId, offset: 1 | -1): SetupStepId | null => SetupStepIds[setupStepIndex(id) + offset] ?? null;
+/** The four steps the customer goes through (decision 2026-12-22), each with the screen it opens on. */
+export const MainSetupSteps: ReadonlyArray<{ id: SetupStepId; label: string }> = [
+  { id: "chart", label: "Chart of Accounts" },
+  { id: "defaultAccounts", label: "Default Accounts" },
+  { id: RecordGroup.DISBURSEMENT_TYPES, label: "Maintenance" },
+  { id: "review", label: "Review and Finish" },
+];
+
+/** The screens of the Maintenance step, in its side list order: every screen that is not a step of its own. */
+export const MaintenanceStepIds: readonly SetupStepId[] = SetupStepIds.filter((id) => id !== "chart" && id !== "defaultAccounts" && id !== "review");
+
+/** Position in MainSetupSteps of the step a screen belongs to. */
+export const mainSetupStepIndex = (id: SetupStepId) => MainSetupSteps.findIndex((step) => step.id === (MaintenanceStepIds.includes(id) ? MaintenanceStepIds[0] : id));
+
+/** The screen the step before or after the given screen's step opens on; null at either end. */
+export const adjacentSetupStep = (id: SetupStepId, offset: 1 | -1): SetupStepId | null => MainSetupSteps[mainSetupStepIndex(id) + offset]?.id ?? null;
 
 /** Finish result of one setup row. */
 export const SetupRowStatus = { Saved: "SAVED", Failed: "FAILED", Skipped: "SKIPPED", Pending: "PENDING" } as const satisfies Record<string, SetupRowResultStatus>;
 
 /** Record group steps shown by RecordGroupStep (Item Categories has its own tree step). */
 export const RecordGroupStepIds: readonly StandardRecordGroup[] = [RecordGroup.DISBURSEMENT_TYPES, RecordGroup.COLLECTION_TYPES, RecordGroup.SERVICES, RecordGroup.CREDIT_DEBIT_TYPES, RecordGroup.CASH_ADVANCE_TYPES, RecordGroup.DISCOUNTS];
+
+/** Record groups shown together as "Transaction types" on Review. */
+export const TransactionTypeStepIds: readonly StandardRecordGroup[] = RecordGroupStepIds.filter((id) => id !== RecordGroup.DISCOUNTS);
 
 /** Labels of the record groups, as their steps name them. */
 export const StandardRecordGroupLabels: Record<StandardRecordGroup, string> = {
@@ -139,6 +141,9 @@ export const UploadedRecordPageSize = 100;
 /** Own chart: groups whose rows are suggested from its chart or read from its own lists instead of the default list. */
 export const OwnSuggestionGroups: readonly StandardRecordGroup[] = [RecordGroup.DISBURSEMENT_TYPES, RecordGroup.COLLECTION_TYPES, RecordGroup.SERVICES];
 
+/** Own chart: groups whose rows are read from its own posting accounts (toChartRecordItems) instead of the default list. */
+export const ChartRecordGroups: readonly StandardRecordGroup[] = [RecordGroup.CREDIT_DEBIT_TYPES, RecordGroup.CASH_ADVANCE_TYPES, RecordGroup.DISCOUNTS];
+
 /**
  * Kinds posting to an account the user picks, with the account type to pick from. null: any active posting account
  * (decision 2026-12-15: disbursement and collection types, Accounts Payable and Receivable included).
@@ -160,7 +165,7 @@ export const AdvancesToEmployeesDisbursementType = "Advances To Employees";
 export const StandardChartIncludes = [
   "A ready-made Chart of Accounts for most businesses",
   "Review the Default Accounts, tax accounts included, it fills in",
-  "Edit the chart, then pick, step by step, which default records to add: disbursement types, services, item categories and more",
+  "Edit the chart, then pick which default records to add: disbursement types, services, item categories and more",
   "Add your bank accounts and parties, or skip them for later",
 ] as const;
 
@@ -168,7 +173,7 @@ export const StandardChartIncludes = [
 export const OwnChartIncludes = [
   "AI maps your columns and suggests default accounts and records",
   "You review every step before anything is saved",
-  "Add the same default lists as the standard chart: cash advance types, discounts, item categories and more",
+  "Get lists based on your own accounts: cash advance types, discounts, item categories and more",
   "Bank accounts and parties in the same file can follow",
 ] as const;
 
@@ -238,6 +243,8 @@ export const WorkbookBlankCellValues = ["null", "n/a", "--select type--"];
 
 /** Wizard cards and controls use square corners (decision 2026-12-15); shared components keep their own styles. */
 export const AccountingSetupCardClassName = "min-w-0 rounded-none border border-black/10 bg-white p-4 text-black shadow-sm sm:p-6";
+/** A step's card fills the screen between the stepper and the button bar (18rem: everything above and below it). */
+export const AccountingSetupStepCardClassName = `${AccountingSetupCardClassName} min-h-[calc(100dvh-18rem)]`;
 
 export const ChartPreviewPageSize = 50;
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CalendarClock } from "lucide-react";
 import { BankAccountsStatuses } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { createProjectCodeLookupOptions } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceLookupData";
 import { useProjectMaintenanceLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenance";
@@ -19,6 +20,7 @@ import {
   TransactionDateTimeField,
   TransactionTextField,
 } from "@gr8books/frontend/products/books/ui/transactions/forms/TransactionFormFields";
+import { PurchaseOrderPaymentScheduleModal } from "@gr8books/frontend/products/books/ui/purchasing/purchase-order/form/PurchaseOrderPaymentScheduleModal";
 import { formatExchangeRateInput } from "@gr8books/frontend/shared/utils/number.util";
 import { TransactionSection } from "@gr8books/frontend/products/books/ui/transaction-screen/TransactionSection";
 
@@ -39,6 +41,7 @@ export function RequestForPaymentDetailsFields({
   onOpenTermsDrawer: () => void;
   page: RequestForPaymentActionPageState;
 }) {
+  const [isPaymentScheduleOpen, setIsPaymentScheduleOpen] = useState(false);
   const [partySearch, setPartySearch] = useState("");
   const [responsibilityCenterSearch, setResponsibilityCenterSearch] = useState("");
   const trimmedPartySearch = partySearch.trim();
@@ -143,6 +146,16 @@ export function RequestForPaymentDetailsFields({
     return options;
   }, [page.values.paymentTypeId, page.values.paymentTypeName, paymentTypeStore.paymentTypes]);
   const selectedPaymentType = paymentTypeStore.paymentTypes.find((type) => type.id === page.values.paymentTypeId);
+  const paymentSchedules = page.values.paymentSchedules ?? [];
+  const showPaymentSchedule = page.isReadonly ? paymentSchedules.length > 0 : selectedPaymentType?.type === "Check";
+  const scheduleTerms = termsQuery.terms.map((term) => ({
+    id: term.id,
+    name: term.name,
+    datemode: term.datemode,
+    period: term.period,
+    downpayment: term.downpayment,
+    downpaymentType: term.downpaymentType,
+  }));
   const isBankTransfer = selectedPaymentType?.type === "Bank Transfer";
   const isDigitalWallet = selectedPaymentType?.type === "Digital Wallet";
   const isSingleBank = selectedPaymentType?.type === "Check" || selectedPaymentType?.type === "Debit Memo";
@@ -242,6 +255,7 @@ export function RequestForPaymentDetailsFields({
                     page.updateField("bankAccountNo", "");
                     page.updateField("bankName", "");
                   }
+                  if (classification !== "Check") page.updateField("paymentSchedules", []);
                   if (classification !== "Bank Transfer") {
                     page.updateField("toBank", "");
                     page.updateField("toAccountNo", "");
@@ -303,6 +317,35 @@ export function RequestForPaymentDetailsFields({
               }}
             />
           </TransactionField>
+          {showPaymentSchedule ? (
+            <TransactionField compact controlId="rfp-payment-schedule" label="Payment Schedule" error={page.errors.paymentSchedules}>
+              <button
+                id="rfp-payment-schedule"
+                type="button"
+                disabled={termsQuery.isLoading}
+                onClick={() => setIsPaymentScheduleOpen(true)}
+                className="inline-flex h-8 w-full min-w-0 items-center justify-start gap-2 rounded-none border border-darknavy/15 bg-white px-3 text-sm font-semibold text-darknavy shadow-sm transition hover:border-skyblue hover:bg-skyblue/10 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <CalendarClock className="h-4 w-4 text-skyblue" aria-hidden="true" />
+                <span>{paymentSchedules.length ? `View Schedule (${paymentSchedules.length})` : "Payment Schedule"}</span>
+              </button>
+              <PurchaseOrderPaymentScheduleModal
+                availableTerms={scheduleTerms}
+                currencyCode={page.values.currency}
+                isOpen={isPaymentScheduleOpen}
+                isReadonly={page.isReadonly}
+                keepSavedRows
+                poDate={page.values.documentDate}
+                schedules={paymentSchedules}
+                termId={page.values.termId}
+                termsOfPayment={page.values.termName ?? ""}
+                totalAmount={page.totals.totalAmount}
+                totalAmountLabel="Net Payable"
+                onClose={() => setIsPaymentScheduleOpen(false)}
+                onSave={(rows) => page.updateField("paymentSchedules", rows)}
+              />
+            </TransactionField>
+          ) : null}
           <TransactionDateTimeField compact
             value={page.values.dateNeeded}
             isReadonly={page.isReadonly}

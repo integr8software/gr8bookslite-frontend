@@ -194,7 +194,7 @@ export const PettyCashReplenishmentStandardDocumentPreset: CustomizeReportLayout
     columns: [
       { key: "pcvDate", label: "PCV Date", width: 88, visible: true, align: "left" },
       { key: "pcvNo", label: "PCV No.", width: 100, visible: true, align: "left" },
-      { key: "supplierName", label: "Supplier/Payee Name", width: 152, visible: true, align: "left" },
+      { key: "supplierName", label: "Vendor Name", width: 152, visible: true, align: "left" },
       { key: "disbursementType", label: "Disbursement Type", width: 146, visible: true, align: "left" },
       { key: "grossAmount", label: "Gross Amount", width: 99, visible: true, align: "right" },
       { key: "netAmount", label: "Net of VAT", width: 96, visible: true, align: "right" },

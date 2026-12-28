@@ -53,8 +53,7 @@ import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/p
 import { useMultiCurrencySetupRates } from "@gr8books/frontend/products/books/hooks/system-administration/multi-currency-setup/useMultiCurrencySetupRates";
 import { useOnboardingReferenceData } from "@gr8books/frontend/platform/hooks/onboarding/useOnboardingReferenceData";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
-import { useTaxDefinitionOptions } from "@gr8books/frontend/shared/hooks/tax/useTaxDefinitionOptions";
-import { useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
+import { useTaxDefaultAccountOptionGroups, useTaxes } from "@gr8books/frontend/shared/hooks/tax/useTaxOptions";
 import { FetchMultiCurrencyRates } from "@gr8books/frontend/products/books/services/system-administration/multi-currency-setup/MultiCurrencySetupService";
 import {
   fetchJournalVoucherCopyFromCandidates,
@@ -74,6 +73,12 @@ import type {
   AccountsPayableVoucherRecord,
 } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
+import {
+  buildLinkedPurchaseRequestCopyRecords,
+  findVoucherSourceDocuments,
+  resolveLinkedPurchaseRequestSelection,
+} from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestCopyFromData";
+import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
 import type { AppCopyFromRecord } from "@gr8books/frontend/products/books/types/transaction-setup/AppCopyFromTypes";
 import { validateAccountsPayableVoucherForm } from "@gr8books/frontend/products/books/validations/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherValidation";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -96,6 +101,7 @@ import {
   createInheritedAccountingEntryDefaults,
   createInheritedExpenseLineDefaults,
   getActionMode,
+  getDefaultTaxAccount,
   getHeaderPartyPurchaseTaxDefaults,
   normalizeAccountingEntryUpdate,
   normalizeExchangeRate,
@@ -144,28 +150,28 @@ export function useAccountsPayableVoucherFormPage() {
   } = useAccountsPayableVoucherStore();
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const transactionNumberSetup = useTransactionNumberSetupStore();
-  const { orders: purchaseOrders, isFetching: isPurchaseOrdersFetching } = usePurchaseOrderStore();
+  const { orders: purchaseOrders, isFetching: isPurchaseOrdersFetching, refreshOrders } = usePurchaseOrderStore();
+  const { requests: purchaseRequests, isLoading: isPurchaseRequestsLoading, isRefreshing: isPurchaseRequestsRefreshing, refreshRecords: refreshPurchaseRequests } = usePurchaseRequestStore();
   const partyOptionsQuery = useAccountsPayableVoucherPartyOptions();
   const termOptionsQuery = useAccountsPayableVoucherTermOptions();
   const payableAccountOptionsQuery = useAccountsPayableVoucherPayableAccountOptions();
   const postingAccountOptionsQuery = useAccountsPayableVoucherPostingAccountOptions();
-  const taxDefinitionOptions = useTaxDefinitionOptions({
-    transactionScope: "PURCHASE",
-  });
+  const inputVatAccountQuery = useTaxDefaultAccountOptionGroups("input-purchases");
+  const ewtAccountQuery = useTaxDefaultAccountOptionGroups("purchase-ewt");
   const taxCodesQuery = useTaxes(PurchaseTaxCodeQuery);
   const partyRecords = useMemo(() => partyOptionsQuery.data ?? [], [partyOptionsQuery.data]);
   const termRecords = useMemo(() => termOptionsQuery.data ?? [], [termOptionsQuery.data]);
   const postingAccounts = useMemo(() => (postingAccountOptionsQuery.data ?? []) as unknown as import("@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData").ModuleChartAccount[], [postingAccountOptionsQuery.data]);
   const taxAccountingContext = useMemo(
     () => ({
-      accountOptions: [
-        ...taxDefinitionOptions.accountOptions,
-        ...postingAccounts,
-      ],
-      defaultAccountIds: taxDefinitionOptions.defaultAccountIds,
+      accountOptions: postingAccounts,
+      defaultTaxAccounts: {
+        ewt: getDefaultTaxAccount(ewtAccountQuery.data),
+        inputVat: getDefaultTaxAccount(inputVatAccountQuery.data),
+      },
       taxCodes: taxCodesQuery.data ?? [],
     }),
-    [postingAccounts, taxCodesQuery.data, taxDefinitionOptions.accountOptions, taxDefinitionOptions.defaultAccountIds],
+    [ewtAccountQuery.data, inputVatAccountQuery.data, postingAccounts, taxCodesQuery.data],
   );
   const mode = getActionMode(pathname);
   const activeCompanyId = authProfileQuery.data?.activeCompanyId ?? null;
@@ -351,10 +357,24 @@ export function useAccountsPayableVoucherFormPage() {
       values.referenceNo,
     ],
   );
-  const copyFromRecords = useMemo(
-    () => [...purchaseOrderCopyRecords, ...journalVoucherCopyRecords],
-    [journalVoucherCopyRecords, purchaseOrderCopyRecords],
+  const purchaseRequestCopyRecords = useMemo(
+    () =>
+      buildLinkedPurchaseRequestCopyRecords({
+        currentPartyName: values.partyName,
+        orderRecords: purchaseOrderCopyRecords,
+        orders: purchaseOrders,
+        requests: purchaseRequests,
+      }),
+    [purchaseOrderCopyRecords, purchaseOrders, purchaseRequests, values.partyName],
   );
+  const copyFromRecords = useMemo(
+    () => [...purchaseRequestCopyRecords, ...purchaseOrderCopyRecords, ...journalVoucherCopyRecords],
+    [journalVoucherCopyRecords, purchaseOrderCopyRecords, purchaseRequestCopyRecords],
+  );
+  function refreshCopyFromRecords() {
+    refreshPurchaseRequests();
+    return refreshOrders();
+  }
 
   useEffect(() => {
     hydratedExistingRecordRef.current = undefined;
@@ -574,7 +594,8 @@ export function useAccountsPayableVoucherFormPage() {
     void updateCurrencyFromExchangeRates(currencyCode);
   }
 
-  async function copyFromPurchaseOrder(recordIds: string[]) {
+  async function copyFromPurchaseOrder(selectedRecordIds: string[]) {
+    const recordIds = resolveLinkedPurchaseRequestSelection(purchaseRequestCopyRecords, selectedRecordIds);
     if (isReadonly) {
       return;
     }
@@ -1394,13 +1415,13 @@ export function useAccountsPayableVoucherFormPage() {
     }));
   }
 
-  const referencedPurchaseOrderNumbers = (existingRecord?.referenceNo ?? values.referenceNo)
-    .split(/[;,]/)
-    .map((referenceNo) => referenceNo.trim().toLowerCase())
-    .filter(Boolean);
-  const workflowPurchaseOrder =
-    purchaseOrders.find((order) => order.id === sourcePurchaseOrderId) ??
-    purchaseOrders.find((order) => referencedPurchaseOrderNumbers.includes(order.transNo.trim().toLowerCase()));
+  const { order: workflowPurchaseOrder, request: workflowPurchaseRequest } = findVoucherSourceDocuments({
+    headerReferenceNo: existingRecord?.referenceNo ?? values.referenceNo,
+    lineReferenceNos: (existingRecord?.expenseLines ?? values.expenseLines).map((line) => line.referenceNo ?? ""),
+    orderIds: [sourcePurchaseOrderId, values.purchaseOrderId, workflowPurchaseOrderId],
+    orders: purchaseOrders,
+    requests: purchaseRequests,
+  });
 
   return {
     accountingTotals,
@@ -1442,16 +1463,22 @@ export function useAccountsPayableVoucherFormPage() {
     needsRecord: mode === AccountsPayableVoucherEditMode || mode === AccountsPayableVoucherViewMode,
     sourcePurchaseOrderId,
     isCopyFromApplied,
+    isCopyFromLoading: isPurchaseOrdersFetching || isPurchaseRequestsLoading || isPurchaseRequestsRefreshing,
+    refreshCopyFromRecords,
     assistantHeaderPrefill,
     clearAssistantHeaderPrefill: () => setAssistantHeaderPrefill(null),
     workflowPurchaseOrderId: workflowPurchaseOrder?.id || sourcePurchaseOrderId || workflowPurchaseOrderId,
     workflowPurchaseOrderNo:
       workflowPurchaseOrder?.transNo ||
       workflowPurchaseOrderNo ||
-      (existingRecord?.referenceNo ?? values.referenceNo).split(/[;,]/).map((reference) => reference.trim()).find(Boolean) ||
+      // The header reference can be the Purchase Request number, which belongs to the PR step.
+      (existingRecord?.referenceNo ?? values.referenceNo)
+        .split(/[;,]/)
+        .map((reference) => reference.trim())
+        .find((reference) => reference && !/^PR/i.test(reference)) ||
       "",
-    workflowPurchaseRequestId: workflowPurchaseOrder?.purchaseRequestId || workflowPurchaseRequestId,
-    workflowPurchaseRequestNo: workflowPurchaseOrder?.prNo || workflowPurchaseRequestNo,
+    workflowPurchaseRequestId: workflowPurchaseRequest?.id || workflowPurchaseOrder?.purchaseRequestId || workflowPurchaseRequestId,
+    workflowPurchaseRequestNo: workflowPurchaseOrder?.prNo || workflowPurchaseRequest?.transNo || workflowPurchaseRequestNo,
     workflowDvId,
     workflowDvNo,
     purchaseOrderCopyRecords: copyFromRecords,

@@ -5,7 +5,8 @@ import {
   RevolvingFundReplenishmentConfirmationDialogConfirmLabels,
   RevolvingFundReplenishmentConfirmationDialogTitles,
   RevolvingFundReplenishmentLink,
-  RevolvingFundReplenishmentStatuses,  canEditRevolvingFundReplenishment,
+  RevolvingFundReplenishmentStatuses,
+  canEditRevolvingFundReplenishment,
   getRevolvingFundReplenishmentEditLink,
   getRevolvingFundReplenishmentStatusDialogCopy,
 } from "@gr8books/frontend/products/books/constants/cash-disbursements/revolving-fund-replenishment/RevolvingFundReplenishmentConstants";
@@ -130,6 +131,8 @@ export function RevolvingFundReplenishmentActionHeader({
                 lockedPartyName={page.values.partyName}
                 records={page.revolvingFundCopyFromRecords}
                 restrictToSameParty={false}
+                restrictToSameFund
+                lockedFundId={page.values.fundId || undefined}
                 selectionMode="multiple"
                 showClearSelection
                 sources={["Revolving Fund"]}

@@ -135,15 +135,17 @@ export function CashAdvanceTypeListPage({ embedded = false }: { embedded?: boole
             className="!gap-3 xl:grid-cols-3"
             isLoading={loading || access.isLoading}
             items={[
-              { icon: List, label: "Total Types", value: types.length, summary: "All Cash Advance Types" },
+              { icon: List, tone: "violet", label: "Total Types", value: types.length, summary: "All Cash Advance Types" },
               {
                 icon: CheckCircle2,
+                tone: "emerald",
                 label: "Active Types",
                 value: types.filter((item) => item.status === "ACTIVE").length,
                 summary: "Available for selection",
               },
               {
                 icon: CirclePause,
+                tone: "slate",
                 label: "Inactive Types",
                 value: types.filter((item) => item.status === "INACTIVE").length,
                 summary: "Unavailable for new advances",

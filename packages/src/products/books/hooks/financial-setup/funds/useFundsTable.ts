@@ -16,8 +16,8 @@ export function useFundsTable(funds: Fund[], filters: { query: string; classific
     defaultColumnOrder: FundsDefaultColumnOrder,
     defaultColumnVisibility: FundsDefaultColumnVisibility,
     defaultSorting: FundsDefaultSorting,
-    moduleKey: "financial-setup:funds:v1",
-    storageKey: "gr8booksneo:funds:table-preferences:v1",
+    moduleKey: "financial-setup:funds",
+    storageKey: "gr8booksneo:funds:table-preferences",
   });
   const filteredFunds = useMemo(() => {
     const query = filters.query.trim().toLowerCase();

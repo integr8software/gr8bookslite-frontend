@@ -5,7 +5,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { AuthActionStatuses, InitialAuthActionState, type AuthActionState } from "@gr8books/frontend/platform/types/auth/AuthTypes";
+import { AuthActionStatuses, InitialAuthActionState, type AuthActionState, type LoginCredentials } from "@gr8books/frontend/platform/types/auth/AuthTypes";
 import { ClearPendingVerificationEmail, SavePendingVerificationEmail } from "@gr8books/frontend/platform/data/auth/AuthVerificationStorage";
 import { AuthenticatedSessionMarker } from "@gr8books/frontend/platform/data/auth/AuthSessionStorage";
 import { LoginWithFrontendAuthSession } from "@gr8books/frontend/platform/services/auth/AuthApi";
@@ -18,6 +18,8 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 type LoginFormValues = {
   email: string;
 };
+
+const SessionActiveElsewhereMessage = "This account is already logged in to other device.";
 
 const InitialLoginFormValues: LoginFormValues = {
   email: "",
@@ -42,6 +44,8 @@ export function useLoginForm() {
   const setAccessToken = useAppStore((state) => state.setAccessToken);
   const [state, setState] = useState<AuthActionState>(InitialAuthActionState);
   const [formValues, setFormValues] = useState<Partial<LoginFormValues>>({});
+  // Credentials held in memory only, so "Logout other devices" can retry the same login.
+  const [sessionConflictCredentials, setSessionConflictCredentials] = useState<LoginCredentials | null>(null);
   const loginMutation = useMutation({
     mutationFn: LoginWithFrontendAuthSession,
   });
@@ -99,12 +103,18 @@ export function useLoginForm() {
       return;
     }
 
+    await submitLogin({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      rememberMe,
+    });
+  }
+
+  async function submitLogin(credentials: LoginCredentials) {
+    const { email, rememberMe = false } = credentials;
+
     try {
-      const payload = await loginMutation.mutateAsync({
-        email: parsed.data.email,
-        password: parsed.data.password,
-        rememberMe,
-      });
+      const payload = await loginMutation.mutateAsync(credentials);
 
       const nextState: AuthActionState = {
         status: AuthActionStatuses.Success,
@@ -115,6 +125,7 @@ export function useLoginForm() {
           : payload?.redirectTo,
       };
 
+      setSessionConflictCredentials(null);
       setState(nextState);
       ClearPendingVerificationEmail();
       queryClient.removeQueries({ queryKey: AuthQueryKeys.all });
@@ -128,6 +139,12 @@ export function useLoginForm() {
       router.push(GetFallbackPostAuthRedirectPath(null));
     } catch (error) {
       const message = getApiErrorMessage(error, "Email or Password is incorrect.");
+
+      if (message === SessionActiveElsewhereMessage && !credentials.forceLogin) {
+        setSessionConflictCredentials(credentials);
+        return;
+      }
+
       const passwordMessage = message.startsWith("This account does not have a password yet.")
         ? message
         : "Email or Password is incorrect.";
@@ -140,14 +157,25 @@ export function useLoginForm() {
         formValues: { email },
       };
 
+      setSessionConflictCredentials(null);
       setState(nextState);
       isResolvingPostAuthRef.current = false;
       toast.error(message);
       if (message.startsWith("Please verify your email before logging in.")) {
-        SavePendingVerificationEmail(parsed.data.email);
+        SavePendingVerificationEmail(email);
         router.push("/auth/verify-email");
       }
     }
+  }
+
+  function handleLogoutOtherDevices() {
+    if (sessionConflictCredentials && !loginMutation.isPending) {
+      void submitLogin({ ...sessionConflictCredentials, forceLogin: true });
+    }
+  }
+
+  function handleCancelSessionConflict() {
+    setSessionConflictCredentials(null);
   }
 
   useEffect(() => {
@@ -164,5 +192,8 @@ export function useLoginForm() {
     values,
     handleEmailChange,
     handleSubmit,
+    hasSessionConflict: sessionConflictCredentials !== null,
+    handleLogoutOtherDevices,
+    handleCancelSessionConflict,
   };
 }

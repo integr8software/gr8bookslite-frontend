@@ -9,6 +9,8 @@ export type AppCopyFromRecord = {
   status?: string;
   id: string;
   partyName?: string;
+  fundId?: string | null;
+  fundName?: string | null;
   remarks?: string;
   source: string;
   sourceNo: string;

@@ -5,6 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { toRequestForPaymentCopyRecord } from "@gr8books/frontend/products/books/data/cash-disbursements/request-for-payment/RequestForPaymentCopyFromData";
 import {
+  buildLinkedPurchaseRequestCopyRecords,
+  resolveLinkedPurchaseRequestSelection,
+} from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestCopyFromData";
+import { usePurchaseRequestStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-request/usePurchaseRequest";
+import { usePurchaseOrderStore } from "@gr8books/frontend/products/books/hooks/purchasing/purchase-order/usePurchaseOrder";
+import {
   fetchRequestForPaymentCopyFromCandidates,
   RequestForPaymentQueryKeys,
 } from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService";
@@ -15,12 +21,14 @@ export function useRequestForPaymentCopyFrom(page: RequestForPaymentActionPageSt
   const companyId = useAppStore((state) => state.activeCompanyId);
   const branchUnitId = useAppStore((state) => state.activeBranchId);
   const [isApplying, setIsApplying] = useState(false);
+  const purchaseOrders = usePurchaseOrderStore();
+  const purchaseRequests = usePurchaseRequestStore();
   const query = useQuery({
     queryKey: [...RequestForPaymentQueryKeys.all, "copy-from", companyId, branchUnitId],
     queryFn: () => fetchRequestForPaymentCopyFromCandidates(branchUnitId),
     enabled: false,
   });
-  const records = useMemo(() => {
+  const documentRecords = useMemo(() => {
     const copiedIds = new Set(page.values.items.filter((item) => item.sourceModule && item.sourceRecordId)
       .map((item) => `${item.sourceModule}:${item.sourceRecordId}`));
     return (query.data ?? []).map((document) => ({
@@ -30,7 +38,25 @@ export function useRequestForPaymentCopyFrom(page: RequestForPaymentActionPageSt
     }));
   }, [page.values.items, query.data]);
 
-  async function apply(recordIds: string[]) {
+  // A Purchase Request copies its approved Purchase Orders; lines keep the Purchase Order as their source.
+  const purchaseRequestRecords = useMemo(
+    () =>
+      query.data
+        ? buildLinkedPurchaseRequestCopyRecords({
+            branchUnitId,
+            currentPartyName: page.values.partyName,
+            getOrderRecordId: (order) => `PO:${order.id}`,
+            orderRecords: documentRecords,
+            orders: purchaseOrders.orders,
+            requests: purchaseRequests.requests,
+          })
+        : [],
+    [branchUnitId, documentRecords, page.values.partyName, purchaseOrders.orders, purchaseRequests.requests, query.data],
+  );
+  const records = useMemo(() => [...purchaseRequestRecords, ...documentRecords], [documentRecords, purchaseRequestRecords]);
+
+  async function apply(selectedRecordIds: string[]) {
+    const recordIds = resolveLinkedPurchaseRequestSelection(purchaseRequestRecords, selectedRecordIds);
     if (isApplying || page.mode !== "add" || recordIds.length === 0) return;
     const selected = (query.data ?? []).filter((document) => recordIds.includes(`${document.sourceModule}:${document.id}`));
     const existing = new Set(page.values.items.filter((item) => item.sourceModule && item.sourceRecordId)
@@ -85,5 +111,17 @@ export function useRequestForPaymentCopyFrom(page: RequestForPaymentActionPageSt
     // eslint-disable-next-line react-hooks/exhaustive-deps -- applied once per hand-off
   }, [isHandoffReady, handoffKey]);
 
-  return { apply, isApplying, isLoading: query.isFetching, records, refresh: () => query.refetch() };
+  function refresh() {
+    purchaseRequests.refreshRecords();
+    void purchaseOrders.refreshOrders().catch(() => undefined);
+    return query.refetch();
+  }
+
+  return {
+    apply,
+    isApplying,
+    isLoading: query.isFetching || purchaseOrders.isFetching || purchaseRequests.isLoading || purchaseRequests.isRefreshing,
+    records,
+    refresh,
+  };
 }

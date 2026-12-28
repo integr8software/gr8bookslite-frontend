@@ -304,7 +304,7 @@ function PurchaseOrderActionPageInner() {
         moduleRefNo: reference,
         sourceModule: isPurchaseRequest ? "Purchase Request" : "Canvass Form",
         referenceDate: sourceRequest ? formatPurchaseOrderDisplayDate(sourceRequest.prDate) : "-",
-        onView: sourceRequest ? () => router.push(`${PurchaseRequestHref}/view/${sourceRequest.id}`) : undefined,
+        href: sourceRequest ? `${PurchaseRequestHref}/view/${sourceRequest.id}` : undefined,
       };
     });
 
@@ -313,7 +313,7 @@ function PurchaseOrderActionPageInner() {
         moduleRefNo: linkedApv.transactionNo,
         sourceModule: "Accounts Payable Voucher",
         referenceDate: formatPurchaseOrderDisplayDate(linkedApv.documentDate),
-        onView: () => router.push(`${AccountsPayableVoucherHref}/view/${linkedApv.id}`),
+        href: `${AccountsPayableVoucherHref}/view/${linkedApv.id}`,
       });
     }
     if (linkedDv && !rows.some((row) => row.sourceModule === "Disbursement Voucher")) {
@@ -321,7 +321,7 @@ function PurchaseOrderActionPageInner() {
         moduleRefNo: linkedDv.voucherNo,
         sourceModule: "Disbursement Voucher",
         referenceDate: formatPurchaseOrderDisplayDate(linkedDv.voucherDate),
-        onView: () => router.push(getDisbursementVoucherViewLink(linkedDv.id)),
+        href: getDisbursementVoucherViewLink(linkedDv.id),
       });
     }
 
@@ -330,7 +330,7 @@ function PurchaseOrderActionPageInner() {
         moduleRefNo: linkedRequestForPayment.transactionNo,
         sourceModule: "Request for Payment",
         referenceDate: formatPurchaseOrderDisplayDate(linkedRequestForPayment.documentDate),
-        onView: () => router.push(getRequestForPaymentViewLink(linkedRequestForPayment.id)),
+        href: getRequestForPaymentViewLink(linkedRequestForPayment.id),
       });
     }
 

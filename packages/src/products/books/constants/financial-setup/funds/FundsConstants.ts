@@ -26,9 +26,12 @@ export const FundAccountingMethodOptions = (Object.keys(FundAccountingMethodLabe
 }));
 
 export const FundAccountingMethodLockedHint = "Locked once the fund is established or opened.";
+export const FundTypeLockedHint = "Fixed after saving: the fund code follows the fund type.";
+export const FundCustodianLockedHint = "Locked once the fund is established or opened. Use Complete Turnover in Fund Details.";
+export const FundCurrencyLockedHint = "Locked once the fund is established or opened.";
 
 export const FundStatusLabels: Record<FundStatus, string> = {
-  PENDING: "Pending",
+  PENDING: "Awaiting Funding",
   ACTIVE: "Active",
   SUSPENDED: "Suspended",
   FOR_CLOSURE: "For Closure",
@@ -65,8 +68,8 @@ export const FundsTableColumns: ColumnDef<Fund>[] = [
   {
     id: "actions",
     header: "Action",
-    size: 168,
-    minSize: 168,
+    size: 216,
+    minSize: 216,
     enableSorting: false,
     enableHiding: false,
     meta: { label: "Action", className: "text-center", preserveWidth: true },
@@ -77,6 +80,8 @@ export const FundsDefaultColumnOrder = FundsTableColumns.map((column) =>
   "accessorKey" in column ? String(column.accessorKey) : column.id!,
 );
 export const FundsDefaultColumnVisibility: VisibilityState = {
+  fundCode: false,
+  responsibilityCenter: false,
   fundAccount: false,
   currencyCode: false,
   createdBy: false,
@@ -91,17 +96,24 @@ export const FundLifecycleTabs = [
   { id: "opening", label: "Fund Setup" },
   { id: "balance", label: "Balance" },
   { id: "history", label: "Transaction History" },
-  { id: "custodians", label: "Custodian History" },
-  { id: "counts", label: "Count Sheets" },
 ] as const;
-export type FundLifecycleAction = "initiateClosure" | "cancelClosure" | "close" | "turnover" | "reassign";
+export type FundLifecycleAction = "suspend" | "reactivate" | "initiateClosure" | "cancelClosure" | "close" | "turnover";
 export const FundLifecycleActionTitles: Record<FundLifecycleAction, string> = {
+  suspend: "Suspend Fund?",
+  reactivate: "Reactivate Fund?",
   initiateClosure: "Initiate Closure?",
   cancelClosure: "Cancel Closure?",
   close: "Close Fund?",
   turnover: "Complete Custodian Turnover?",
-  reassign: "Reassign Responsibility Center?",
 };
+export const FundStatusNotices: Partial<Record<FundStatus, string>> = {
+  PENDING: "Not yet active. Use Give Funds, or record the Opening Position in Fund Setup.",
+  SUSPENDED: "On hold. No new vouchers or cash releases until the fund is reactivated.",
+  FOR_CLOSURE: "Closing. No new vouchers. Replenish, do a Closure count, return the cash, then Close Fund.",
+  CLOSED: "Closed. History only.",
+};
+export const FundTurnoverNoSheetMessage =
+  "No approved Turnover count sheet yet. Create one in PCF/RF Count Sheet with Purpose: Turnover and the incoming custodian, and get it approved first.";
 export const FundMovementLabels: Record<string, string> = {
   FUNDING: "Funding received",
   SPEND: "Cash released",
@@ -109,8 +121,6 @@ export const FundMovementLabels: Record<string, string> = {
   RETURN: "Fund return",
   ADJUSTMENT: "Count settlement",
 };
-export const FundCountPurposeLabels: Record<string, string> = { REGULAR: "Regular", SURPRISE: "Surprise", TURNOVER: "Turnover", CLOSURE: "Closure" };
-
 export const FundOpeningStatusLabels: Record<string, string> = {
   DRAFT: "Draft",
   FOR_APPROVAL: "For Approval",

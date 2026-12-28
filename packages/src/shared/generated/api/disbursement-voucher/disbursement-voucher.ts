@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnalyzeDisbursementImportDto,
+  AnalyzeDisbursementImportResponseDto,
   CreateDisbursementVoucherDto,
   DisbursementVoucherCheckReleaseListDto,
   DisbursementVoucherControllerFindAllV1Params,
@@ -62,6 +64,69 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * @summary Suggest disbursement voucher import column mappings
+ */
+export const disbursementVoucherControllerAnalyzeImportV1 = (
+    analyzeDisbursementImportDto: AnalyzeDisbursementImportDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AnalyzeDisbursementImportResponseDto>(
+      {url: `/api/v1/cash-disbursements/disbursement-voucher/import/analyze`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: analyzeDisbursementImportDto, signal
+    },
+      options);
+    }
+
+
+
+export const getDisbursementVoucherControllerAnalyzeImportV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementVoucherControllerAnalyzeImportV1>>, TError,{data: AnalyzeDisbursementImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof disbursementVoucherControllerAnalyzeImportV1>>, TError,{data: AnalyzeDisbursementImportDto}, TContext> => {
+
+const mutationKey = ['disbursementVoucherControllerAnalyzeImportV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disbursementVoucherControllerAnalyzeImportV1>>, {data: AnalyzeDisbursementImportDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  disbursementVoucherControllerAnalyzeImportV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisbursementVoucherControllerAnalyzeImportV1MutationResult = NonNullable<Awaited<ReturnType<typeof disbursementVoucherControllerAnalyzeImportV1>>>
+    export type DisbursementVoucherControllerAnalyzeImportV1MutationBody = AnalyzeDisbursementImportDto
+    export type DisbursementVoucherControllerAnalyzeImportV1MutationError = unknown
+
+    /**
+ * @summary Suggest disbursement voucher import column mappings
+ */
+export const useDisbursementVoucherControllerAnalyzeImportV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disbursementVoucherControllerAnalyzeImportV1>>, TError,{data: AnalyzeDisbursementImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof disbursementVoucherControllerAnalyzeImportV1>>,
+        TError,
+        {data: AnalyzeDisbursementImportDto},
+        TContext
+      > => {
+      return useMutation(getDisbursementVoucherControllerAnalyzeImportV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Get paginated list of disbursement voucher records
  */
 export const disbursementVoucherControllerFindAllV1 = (

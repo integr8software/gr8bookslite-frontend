@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
+import { useApprovalSubmissionPreview } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import { ArrowLeft } from "lucide-react";
 import {
   DisbursementVoucherLink,
@@ -66,7 +66,7 @@ export function DisbursementVoucherActionHeader({
     mode === "view"
       ? "Review the transaction source and choose whether to create or update a voucher."
       : "Complete the voucher header and accounting entries on one page before saving.";
-  const approvalMessage = useApprovalSubmissionMessage({
+  const { message: approvalMessage, completesOnSave } = useApprovalSubmissionPreview({
     moduleCode: "DV",
     amount: approvalAmount,
     enabled: Boolean(pendingSubmitStatus) && pendingSubmitStatus !== DisbursementVoucherStatuses.Draft,
@@ -164,7 +164,8 @@ export function DisbursementVoucherActionHeader({
           pendingLabel={submitDialogCopy.pendingLabel}
           tone="default"
           onCancel={onCancelSubmit}
-          onConfirm={onConfirmSubmit}
+          onConfirm={() => onConfirmSubmit()}
+          secondaryAction={completesOnSave ? { label: "Save and Approve", onClick: () => onConfirmSubmit(true) } : undefined}
         />
       ) : null}
     </>

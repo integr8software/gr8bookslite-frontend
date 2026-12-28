@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
+import { useApprovalSubmissionPreview } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
@@ -82,7 +82,7 @@ export function CashVoucherActionHeader({
   const submitDialogCopy = pendingSubmitStatus
     ? getCashVoucherSubmitDialogCopy(isDraftEdit ? "add" : mode, pendingSubmitStatus, recordLabel)
     : null;
-  const approvalMessage = useApprovalSubmissionMessage({
+  const { message: approvalMessage, completesOnSave } = useApprovalSubmissionPreview({
     moduleCode: "CV",
     amount: approvalAmount,
     enabled: Boolean(pendingSubmitStatus) && pendingSubmitStatus !== CashVoucherStatuses.Draft,
@@ -186,7 +186,8 @@ export function CashVoucherActionHeader({
           pendingLabel={submitDialogCopy.pendingLabel}
           tone="default"
           onCancel={onCancelSubmit}
-          onConfirm={onConfirmSubmit}
+          onConfirm={() => onConfirmSubmit()}
+          secondaryAction={completesOnSave ? { label: "Save and Approve", onClick: () => onConfirmSubmit(true) } : undefined}
         />
       ) : null}
       {statusDialogCopy ? (

@@ -98,6 +98,7 @@ export function CashAdvanceAccountingEntryGrid({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<CashAdvanceAccountingColumnId>({
     storageKey: CashAdvanceAccountingTablePreferencesStorageKey,
     defaultColumnOrder: CashAdvanceDefaultAccountingColumnIds,
@@ -132,6 +133,7 @@ export function CashAdvanceAccountingEntryGrid({
 
   return (
     <ModuleDataEntry
+      manualWidthColumnIds={manualWidthColumnIds}
       rowNumberColumnWidth={48}
       autoGrow
       integratedHeader={!embedded}

@@ -1,8 +1,10 @@
 "use client";
 
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Files, Plus, ReceiptText, Search } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Files, Plus, ReceiptText, Search, Upload } from "lucide-react";
 import { CreditDebitTypesTitle, CreditDebitTypesStorageKey, CreditDebitTypesExportColumns, CreditDebitMemoKindOptions, CreditDebitTypesStatusOptions } from "@gr8books/frontend/products/books/constants/financial-setup/credit-debit-types/CreditDebitTypesConstants";
 import { useCreditDebitTypesListPage } from "@gr8books/frontend/products/books/hooks/financial-setup/credit-debit-types/useCreditDebitTypesListPage";
+import { CreditDebitTypesImportDialog } from "@gr8books/frontend/products/books/ui/financial-setup/credit-debit-types/CreditDebitTypesImportDialog";
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
 import { CreditDebitTypesDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/credit-debit-types/CreditDebitTypesDrawer";
 import { CreditDebitTypesTableRow } from "@gr8books/frontend/products/books/ui/financial-setup/credit-debit-types/CreditDebitTypesTableRow";
 import { ModuleHeader, moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
@@ -14,7 +16,10 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 export function CreditDebitTypesListPage() {
   const page = useCreditDebitTypesListPage();
   return <section className="grid gap-3">
-    <ModuleHeader variant="panel" titleAs="h1" title={CreditDebitTypesTitle} description="Maintain credit and debit memo types, their purposes, and default accounts." eyebrow={<><ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />Accounting master data</>} actionsClassName="w-full justify-start sm:ml-auto sm:w-auto sm:justify-end sm:self-start" actions={page.permissions.canCreate ? <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => page.setDrawer({ mode: "add" })}><Plus className="h-4 w-4" aria-hidden="true" />Add Memo Type</button> : null} />
+    <ModuleHeader variant="panel" titleAs="h1" title={CreditDebitTypesTitle} description="Maintain credit and debit memo types, their purposes, and default accounts." eyebrow={<><ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />Accounting master data</>} actionsClassName="w-full justify-start sm:ml-auto sm:w-auto sm:justify-end sm:self-start" actions={<>
+      {page.permissions.canImport ? <button type="button" data-spotlight-id="maintenance-import-records" className={moduleHeaderActionClassNames.secondary} onClick={() => page.setIsImportOpen(true)}><Upload className="h-4 w-4" aria-hidden="true" />Import</button> : null}
+      {page.permissions.canCreate ? <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => page.setDrawer({ mode: "add" })}><Plus className="h-4 w-4" aria-hidden="true" />Add Memo Type</button> : null}
+    </>} />
     <ModuleStatisticCards compact className="!gap-3" isLoading={page.isLoading} items={[
       { label: "Total Types", value: page.statistics.total, helper: "Credit and debit memo types", icon: Files, tone: "violet" },
       { label: "Credit Types", value: page.statistics.credit, helper: "Customer credits and adjustments", icon: ArrowDownLeft, tone: "blue" },
@@ -38,6 +43,8 @@ export function CreditDebitTypesListPage() {
         </ModuleTableToolbar>
       } renderRow={row => <CreditDebitTypesTableRow key={row.id} row={row} permissions={page.permissions} onEdit={record => page.setDrawer({ mode: "edit", record })} onView={record => page.setDrawer({ mode: "view", record })} onToggleStatus={page.setPendingStatus} />} />
     </div>
+    <ModuleImportHistory moduleKey="credit-debit-type" />
+    {page.permissions.canImport ? <CreditDebitTypesImportDialog existingRecords={page.records} isOpen={page.isImportOpen} onClose={() => page.setIsImportOpen(false)} onImport={page.importCreditDebitTypes} /> : null}
     {page.drawer && <CreditDebitTypesDrawer key={`${page.drawer.mode}-${page.drawer.record?.id ?? "new"}`} drawer={page.drawer} records={page.records} isSaving={page.saveMutation.isPending} onClose={() => page.setDrawer(null)} onSave={values => page.saveMutation.mutate({ values, id: page.drawer?.record?.id })} />}
     <AppDialog isOpen={Boolean(page.pendingStatus)} isPending={page.statusMutation.isPending} title={page.pendingStatus?.status === "Active" ? "Deactivate memo type?" : "Activate memo type?"} description={`${page.pendingStatus?.name ?? "This memo type"} will ${page.pendingStatus?.status === "Active" ? "be marked inactive. Its details will be preserved." : "be available again."}`} confirmLabel={page.pendingStatus?.status === "Active" ? "Deactivate" : "Activate"} tone={page.pendingStatus?.status === "Active" ? "deactivate" : "activate"} onCancel={() => page.setPendingStatus(null)} onConfirm={() => { if (page.pendingStatus) page.statusMutation.mutate(page.pendingStatus); }} />
   </section>;

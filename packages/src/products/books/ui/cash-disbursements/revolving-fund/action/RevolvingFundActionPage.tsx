@@ -370,7 +370,7 @@ export function RevolvingFundActionPage({ mode }: { mode: RevolvingFundActionMod
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
-        title="Add Supplier/Payee"
+        title="Add Vendor"
         onAddRecord={partyStore.addRecord}
         onClose={() => {
           setPendingSupplierItemId(null);
@@ -479,6 +479,7 @@ function RevolvingFundWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Revolving fund workflow"
       currentStep={currentStep}
       onStepClick={

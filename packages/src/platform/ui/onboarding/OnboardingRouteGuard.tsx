@@ -20,7 +20,7 @@ export function OnboardingRouteGuard({
 	const router = useRouter();
 	const accessToken = useAppStore((state) => state.accessToken);
 	const isAuthSessionReady = useAppStore((state) => state.isAuthSessionReady);
-	const { data: profile, isFetching } = useAuthProfileQuery({
+	const { data: profile, isLoading } = useAuthProfileQuery({
 		accessToken,
 		enabled: isAuthSessionReady,
 	});
@@ -37,7 +37,7 @@ export function OnboardingRouteGuard({
 
 	if (
 		!isAuthSessionReady ||
-		isFetching ||
+		isLoading ||
 		shouldRedirectToApplication
 	) {
 		return <MainLoadingScreen message="Checking onboarding status..." />;

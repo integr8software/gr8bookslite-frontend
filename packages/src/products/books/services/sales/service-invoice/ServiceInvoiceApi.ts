@@ -24,6 +24,7 @@ import type {
 
 // Not in the generated API client yet.
 type WithCustomerPoNo = { customerPoNo?: string | null };
+type WithServicePeriod = { dateFrom?: string | null; dateTo?: string | null };
 
 const ZeroMoneyAmount = "0.00";
 
@@ -89,6 +90,25 @@ export async function fetchServiceInvoices(
 					: undefined,
 		}),
 	);
+}
+
+const ExportPageSize = 500;
+
+/** Every Service Invoice of the branch, for exports. Throws when the pages do not add up to the total. */
+export async function fetchAllServiceInvoices(branchUnitId: number | null): Promise<ServiceInvoiceListData["invoices"]> {
+	const invoices = new Map<string, ServiceInvoiceListData["invoices"][number]>();
+	let page = 1;
+	let total = 0;
+	do {
+		const data = await fetchServiceInvoices({ branchUnitId, limit: ExportPageSize, page });
+		total = data.pagination.total;
+		data.invoices.forEach((invoice) => invoices.set(invoice.id, invoice));
+		if (data.invoices.length === 0) break;
+		page += 1;
+	} while ((page - 1) * ExportPageSize < total);
+
+	if (invoices.size < total) throw new Error("The records changed while exporting. Try again.");
+	return [...invoices.values()];
 }
 
 export async function fetchServiceInvoice(
@@ -187,8 +207,11 @@ function createFormValuesFromApi(
 		code: invoice.customerCode,
 		contactNo: invoice.contactNo ?? "",
 		contactPerson: invoice.contactPerson ?? "",
+		createdBy: invoice.createdBy ?? "",
 		currency: invoice.currency,
 		customerPoNo: (invoice as ServiceInvoiceResponseDto & WithCustomerPoNo).customerPoNo ?? "",
+		dateFrom: (invoice as ServiceInvoiceResponseDto & WithServicePeriod).dateFrom ?? "",
+		dateTo: (invoice as ServiceInvoiceResponseDto & WithServicePeriod).dateTo ?? "",
 		defaultAccount: invoice.receivableAccountTitle,
 		description: lineEntries[0]?.description ?? "",
 		discountAmount: invoice.discountAmount.toFixed(2),
@@ -308,6 +331,8 @@ function toApiServiceInvoicePayload(
 		customerCode: values.code.trim(),
 		customerName: values.name.trim(),
 		customerPoNo: cleanOptional(values.customerPoNo),
+		dateFrom: values.dateFrom || null,
+		dateTo: values.dateTo || null,
 		details: values.lineEntries.map((line, index) => ({
 			amount: toNumber(line.amount),
 			description: line.description.trim(),
@@ -371,7 +396,7 @@ function toApiServiceInvoicePayload(
 		vatAmount: toNumber(values.vatAmount),
 		wvatAmount: toNumber(values.wvatAmount),
 		attachments: values.attachments,
-	} as CreateServiceInvoiceDto & WithCustomerPoNo;
+	} as CreateServiceInvoiceDto & WithCustomerPoNo & WithServicePeriod;
 }
 
 function createFormValuesFromRecord(
@@ -388,8 +413,11 @@ function createFormValuesFromRecord(
 		code: record.customerCode,
 		contactNo: "",
 		contactPerson: "",
+		createdBy: "",
 		currency: "PHP",
 		customerPoNo: "",
+		dateFrom: "",
+		dateTo: "",
 		defaultAccount: "",
 		description: "",
 		discountAmount: ZeroMoneyAmount,

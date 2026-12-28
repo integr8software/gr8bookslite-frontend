@@ -12,6 +12,7 @@ import { MoneyNumberField } from "@gr8books/frontend/shared/ui/form-controls/mon
 import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export type PaymentScheduleTableProps = {
+  currencyCode?: string;
   items: PaymentScheduleItem[];
   isReadonly?: boolean;
   totalAmount?: number;
@@ -22,16 +23,24 @@ export type PaymentScheduleTableProps = {
 const inputControlClassName =
   "h-9 w-full rounded-md border border-darknavy/15 bg-white px-3 text-xs sm:text-sm font-medium text-darknavy shadow-xs placeholder:text-darknavy/35 outline-none transition focus:border-skyblue focus:ring-2 focus:ring-skyblue/20 disabled:cursor-not-allowed disabled:bg-offwhite/70 disabled:text-darknavy/50 disabled:shadow-none";
 
+export function getPaymentScheduleProgress(items: PaymentScheduleItem[], expectedTotal?: number) {
+  const amount = roundPurchaseOrderMoney(items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0));
+  if (!expectedTotal || expectedTotal <= 0) {
+    const percentage = items.reduce((sum, item) => sum + (Number(item.percentage) || 0), 0);
+    return { amount, percentage, isBalanced: Math.abs(percentage - 100) < 0.01 };
+  }
+  return { amount, percentage: (amount / expectedTotal) * 100, isBalanced: Math.abs(expectedTotal - amount) < 0.005 };
+}
+
 export function PaymentScheduleTable({
+  currencyCode = "PHP",
   items,
   isReadonly = false,
   totalAmount: expectedTotalAmount,
   onChange,
   onRemove,
 }: PaymentScheduleTableProps) {
-  const totalPercentage = items.reduce((sum, item) => sum + (Number(item.percentage) || 0), 0);
-  const totalAmount = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const isPercentageBalanced = Math.abs(totalPercentage - 100) < 0.01;
+  const { amount: totalAmount, percentage: totalPercentage, isBalanced } = getPaymentScheduleProgress(items, expectedTotalAmount);
 
   const update = (id: string, changes: Partial<PaymentScheduleItem>) => {
     onChange(items.map((item) => (item.id === id ? { ...item, ...changes } : item)));
@@ -50,6 +59,7 @@ export function PaymentScheduleTable({
 
   const handleAmountChange = (id: string, rawValue: string) => {
     const amount = Math.max(0, parseMoneyNumberInput(rawValue));
+    if (amount === items.find((item) => item.id === id)?.amount) return;
     const changes: Partial<PaymentScheduleItem> = { amount };
 
     if (expectedTotalAmount !== undefined && expectedTotalAmount > 0) {
@@ -75,7 +85,7 @@ export function PaymentScheduleTable({
                 Percentage
               </th>
               <th scope="col" className="w-48 px-3 py-3 text-left">
-                Amount (PHP)
+                Amount ({currencyCode})
               </th>
               <th scope="col" className="min-w-[160px] px-3 py-3 text-left">
                 Remarks
@@ -172,11 +182,11 @@ export function PaymentScheduleTable({
                     <td className="px-3 py-2.5 align-middle">
                       <div className="relative">
                         <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-xs font-semibold text-darknavy/40">
-                          ₱
+                          {currencyCode === "PHP" ? "₱" : null}
                         </span>
                         <MoneyNumberField
                           value={String(item.amount ?? "")}
-                          readOnly={isReadonly}
+                          disabled={isReadonly}
                           placeholder="0.00"
                           onValueChange={(val) => handleAmountChange(item.id, val)}
                           className={`${inputControlClassName} pl-6 text-right font-mono tabular-nums`}
@@ -236,14 +246,14 @@ export function PaymentScheduleTable({
                   <div className="flex flex-col items-start">
                     <span
                       className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
-                        isPercentageBalanced
+                        isBalanced
                           ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
                           : "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20"
                       }`}
                     >
                       {totalPercentage.toFixed(2)}%
                     </span>
-                    {!isPercentageBalanced && (
+                    {!isBalanced && (
                       <span className="mt-0.5 text-[10px] font-semibold text-amber-600">
                         {totalPercentage < 100
                           ? `${(100 - totalPercentage).toFixed(2)}% left`
@@ -257,13 +267,13 @@ export function PaymentScheduleTable({
                 <td className="px-3 py-3 text-left align-middle">
                   <div className="flex flex-col items-start">
                     <span className="font-mono text-sm font-bold tabular-nums text-darknavy">
-                      PHP {totalAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {currencyCode} {totalAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     {expectedTotalAmount !== undefined && (
                       <span className="mt-0.5 text-[10px] font-semibold text-darknavy/50">
                         {Math.abs(expectedTotalAmount - totalAmount) < 0.01
                           ? "Fully balanced"
-                          : `Diff: PHP ${Math.abs(expectedTotalAmount - totalAmount).toLocaleString("en-US", {
+                          : `Diff: ${currencyCode} ${Math.abs(expectedTotalAmount - totalAmount).toLocaleString("en-US", {
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
                             })}`}
@@ -274,7 +284,7 @@ export function PaymentScheduleTable({
 
                 {/* Remarks & Status */}
                 <td colSpan={isReadonly ? 1 : 2} className="px-3 py-3 align-middle">
-                  {isPercentageBalanced ? (
+                  {isBalanced ? (
                     <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-600">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       <span>100% Scheduled</span>
@@ -282,7 +292,7 @@ export function PaymentScheduleTable({
                   ) : (
                     <div className="flex items-center gap-1.5 text-xs font-medium text-amber-600">
                       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Must equal 100%</span>
+                      <span>{expectedTotalAmount ? "Must equal the total amount" : "Must equal 100%"}</span>
                     </div>
                   )}
                 </td>

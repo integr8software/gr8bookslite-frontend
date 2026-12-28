@@ -5,8 +5,8 @@ import toast from "react-hot-toast";
 import { createFundDraft, isFundFundingLocked, restoreFundDraft } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundsData";
 import { saveFund, type Fund } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
 import type { FundDraft } from "@gr8books/frontend/products/books/types/financial-setup/funds/FundsTypes";
+import { FundGiveFundsDialog } from "@gr8books/frontend/products/books/ui/financial-setup/funds/FundGiveFundsDialog";
 import { FundsFields } from "@gr8books/frontend/products/books/ui/financial-setup/funds/FundsFields";
-import { FundLifecyclePanel } from "@gr8books/frontend/products/books/ui/financial-setup/funds/FundLifecyclePanel";
 import { validateFundForm } from "@gr8books/frontend/products/books/validations/financial-setup/funds/FundsValidation";
 import { useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
 import { createModuleDraftKey, useModuleDraft } from "@gr8books/frontend/shared/hooks/module/useModuleDraft";
@@ -14,12 +14,15 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 import { ModuleDrawer } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleDrawer";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { parseMoneyNumberInput } from "@gr8books/frontend/shared/utils/money.util";
 
 export function FundsDrawer({
   mode,
   record,
   branchUnitId,
   canUpdate = false,
+  canCreateCv = false,
+  canCreateDv = false,
   defaultClassification,
   onClose,
   onSaved,
@@ -28,6 +31,8 @@ export function FundsDrawer({
   record?: Fund;
   branchUnitId: number | null;
   canUpdate?: boolean;
+  canCreateCv?: boolean;
+  canCreateDv?: boolean;
   defaultClassification?: FundDraft["classification"];
   onClose: () => void;
   onSaved: (fund: Fund) => void;
@@ -37,6 +42,7 @@ export function FundsDrawer({
   const [draft, setDraft] = useState<FundDraft>(initialDraft);
   const [saving, setSaving] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [fundToGive, setFundToGive] = useState<Fund | null>(null);
   const isReadonly = mode === "view";
   const isEdit = mode === "edit";
   const isFundingLocked = isFundFundingLocked(record);
@@ -54,15 +60,17 @@ export function FundsDrawer({
     values: draft,
   });
 
+  const validationOptions = { savedCenterId: record?.responsibilityCenter.id, isFundingLocked };
+
   function requestSave() {
     if (isReadonly || saving) return;
-    const validation = validateFundForm(draft);
+    const validation = validateFundForm(draft, validationOptions);
     if (!validation.success) return toast.error(validation.error);
     setIsConfirmOpen(true);
   }
 
   async function save() {
-    const validation = validateFundForm(draft);
+    const validation = validateFundForm(draft, validationOptions);
     if (!validation.success) {
       setIsConfirmOpen(false);
       return toast.error(validation.error);
@@ -79,8 +87,11 @@ export function FundsDrawer({
           cashShortAccountId: values.cashShortAccountId || null,
           projectId: values.projectId,
           remarks: values.remarks,
+          ...(record?.pendingLimitRequest ? {} : { authorizedLimitAmount: parseMoneyNumberInput(values.authorizedLimitAmount) }),
           ...(isFundingLocked
-            ? {}
+            ? values.responsibilityCenterId !== record?.responsibilityCenter.id
+              ? { responsibilityCenterId: values.responsibilityCenterId, responsibilityCenterReason: values.responsibilityCenterReason }
+              : {}
             : {
                 accountingMethod: values.accountingMethod,
                 custodianPartyId: values.custodianPartyId,
@@ -93,8 +104,14 @@ export function FundsDrawer({
       );
       localDraft.clearDraft();
       setIsConfirmOpen(false);
-      onSaved(saved);
+      const isLimitApprovedNow = saved.authorizedLimitAmount != null && !saved.pendingLimitRequest && saved.authorizedLimitAmount !== record?.authorizedLimitAmount;
+      const canGiveFunds = (saved.status === "PENDING" || saved.status === "ACTIVE") && (canCreateCv || canCreateDv);
+      if (isLimitApprovedNow && canGiveFunds) setFundToGive(saved);
+      else onSaved(saved);
       toast.success(isEdit ? "Fund updated." : `Fund ${saved.fundCode} saved. It stays Pending until its establishment is paid.`);
+      if (saved.pendingLimitRequest && saved.pendingLimitRequest.id !== record?.pendingLimitRequest?.id) {
+        toast.success(`Authorized Fund Amount ${saved.pendingLimitRequest.transactionNo} was submitted for approval.`);
+      }
     } catch (cause) {
       setIsConfirmOpen(false);
       toast.error(getApiErrorMessage(cause, `Could not ${isEdit ? "update" : "save"} the fund.`));
@@ -139,13 +156,30 @@ export function FundsDrawer({
           </div>
         }
       >
-        <FundsFields draft={draft} setDraft={setDraft} mode={mode} fundCode={record?.fundCode} isFundingLocked={isFundingLocked} />
-        {isReadonly && record && (
-          <section className="border-t border-darknavy/10 px-6 py-5">
-            <FundLifecyclePanel fund={record} canUpdate={canUpdate} onChanged={onSaved} />
-          </section>
-        )}
+        <FundsFields
+          draft={draft}
+          setDraft={setDraft}
+          mode={mode}
+          fundCode={record?.fundCode}
+          isFundingLocked={isFundingLocked}
+          savedCenterId={record?.responsibilityCenter.id}
+          pendingLimitRequest={record?.pendingLimitRequest ?? null}
+          currencyCode={record?.currencyCode ?? draft.currencyCode}
+          onLimitRecalled={record && canUpdate ? () => onSaved(record) : undefined}
+          fundId={record?.id}
+        />
       </ModuleDrawer>
+      {fundToGive && (
+        <FundGiveFundsDialog
+          fund={fundToGive}
+          canCreateCv={canCreateCv}
+          canCreateDv={canCreateDv}
+          title="Give funds now?"
+          description={`The Authorized Fund Amount of ${fundToGive.fundCode} is approved. Create the voucher that gives the custodian the cash now, or do it later from Funds.`}
+          cancelLabel="Later"
+          onCancel={() => onSaved(fundToGive)}
+        />
+      )}
       <AppDialog
         isOpen={isConfirmOpen}
         title={isEdit ? "Update Fund?" : "Save Fund?"}

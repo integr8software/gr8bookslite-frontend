@@ -80,6 +80,22 @@ export function HasAuthRouteCapability(profile: AuthProfile | undefined, capabil
   }
 }
 
+// The workspace belongs to a company the user administers; a company they were only added to has none for them.
+export function GetOwnWorkspaceCompanyIdToSwitchTo(profile: AuthProfile | undefined): number | null {
+  if (!profile || ResolveAuthProfileEffectiveRole(profile) !== AuthEffectiveRoleCodes.User) {
+    return null;
+  }
+
+  return (
+    profile.companies?.find(
+      (company) =>
+        company.role === AuthMembershipRoleCodes.Admin &&
+        isActiveMembership(company.membershipStatus) &&
+        company.isCompanyActive !== false,
+    )?.companyId ?? null
+  );
+}
+
 function isActiveMembership(status: string | undefined) {
   return !status || status === "ACTIVE";
 }

@@ -186,7 +186,7 @@ export const PettyCashVoucherStandardDocumentPreset: CustomizeReportLayout = (()
   const columns: CustomizeReportTableSetup["columns"] = [
     { key: "lineNo", label: "#", width: 24, visible: true, align: "center", headerAlign: "center" },
     { key: "date", label: "Date", width: 48, visible: true, align: "center", headerAlign: "center" },
-    { key: "supplierName", label: "Supplier/Payee Name", width: 86, visible: true, align: "left", headerAlign: "center" },
+    { key: "supplierName", label: "Vendor Name", width: 86, visible: true, align: "left", headerAlign: "center" },
     { key: "account", label: "Account", width: 58, visible: false, align: "left", headerAlign: "center" },
     { key: "particulars", label: "Particulars", width: 72, visible: true, align: "left", headerAlign: "center" },
     { key: "grossAmount", label: "Gross Amount", width: 60, visible: true, align: "right", headerAlign: "center" },

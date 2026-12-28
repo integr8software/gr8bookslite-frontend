@@ -173,8 +173,13 @@ export function usePettyCashReplenishmentActionPage(options: { mode: PettyCashRe
         getAmount: (candidate) => candidate.availableAmount,
         prefix: PaymentVoucherCopyPrefixes.PettyCashVoucher,
         source: "Petty Cash Voucher",
-      }).sort((left, right) => left.sourceNo.localeCompare(right.sourceNo, undefined, { numeric: true, sensitivity: "base" })),
-    [copiedPettyCashReferences, pettyCashVoucherCandidates],
+      })
+        .map((record, index) => {
+          const fundId = pettyCashVoucherCandidates[index]?.fundId ?? "";
+          return { ...record, fundId, fundName: replenishableFunds.find((fund) => fund.id === fundId)?.fundName };
+        })
+        .sort((left, right) => left.sourceNo.localeCompare(right.sourceNo, undefined, { numeric: true, sensitivity: "base" })),
+    [copiedPettyCashReferences, pettyCashVoucherCandidates, replenishableFunds],
   );
 
   useEffect(() => {

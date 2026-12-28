@@ -29,13 +29,19 @@ import type {
   AccountsPayableVoucherLookupParty,
 } from "@gr8books/frontend/products/books/types/accounts-payable/accounts-payable-voucher/AccountsPayableVoucherTypes";
 import type { ModuleDataEntryClearAction } from "@gr8books/frontend/products/books/types/editable-entry-tables/DataEntryTypes";
-import type { TaxDefinitionDefaultAccountIds } from "@gr8books/frontend/shared/types/tax/TaxDefinitionTypes";
-import type { Tax } from "@gr8books/frontend/shared/types/tax/TaxTypes";
+import type { Tax, TaxDefaultAccountOptionGroup } from "@gr8books/frontend/shared/types/tax/TaxTypes";
 import { getEwtPercentFromCode, getVatPercentFromRate, getVatRateFromCode } from "@gr8books/frontend/shared/data/tax/TaxData";
+
+type AccountsPayableVoucherDefaultTaxAccount = { accountCode: string; accountTitle: string };
+
+type AccountsPayableVoucherDefaultTaxAccounts = {
+  ewt?: AccountsPayableVoucherDefaultTaxAccount;
+  inputVat?: AccountsPayableVoucherDefaultTaxAccount;
+};
 
 type AccountsPayableVoucherTaxAccountingContext = {
   accountOptions: ModuleChartAccount[];
-  defaultAccountIds: TaxDefinitionDefaultAccountIds;
+  defaultTaxAccounts: AccountsPayableVoucherDefaultTaxAccounts;
   taxCodes: Tax[];
 };
 
@@ -50,10 +56,6 @@ const ManualInputVatAccountingEntryIdPrefix = "apv-entry-manual-input-vat-";
 const ManualEwtAccountingEntryIdPrefix = "apv-entry-manual-ewt-";
 const ManualDefaultPayableAccountingEntryId = "apv-entry-manual-default-payable";
 const AccountsPayableVoucherAddMode = "add" as const;
-const TaxAccountingAccountFallbackIds: Partial<Record<keyof TaxDefinitionDefaultAccountIds, string>> = {
-  expandedWithholdingTaxAccountId: "expanded-withholding-tax",
-  inputTaxAccountId: "input-vat-tax-payable",
-};
 
 export function getActionMode(pathname: string): AccountsPayableVoucherActionMode {
   if (pathname.includes("/view/")) {
@@ -346,7 +348,7 @@ export function createManualInputVatAccountingEntry(
     return null;
   }
 
-  const inputVatAccount = getTaxAccountingAccount("inputTaxAccountId", taxAccountingContext);
+  const inputVatAccount = getTaxAccountingAccount("inputVat", taxAccountingContext);
   const vatAmount = getManualAccountingTaxAmount(sourceEntry, vatPercent, vatPercent);
   const vatEntryAmounts = getSignedAccountingEntryAmounts(vatAmount, AccountsPayableVoucherAccountingDebitSide);
 
@@ -378,7 +380,7 @@ export function createManualEwtAccountingEntry(
     return null;
   }
 
-  const ewtAccount = getTaxAccountingAccount("expandedWithholdingTaxAccountId", taxAccountingContext);
+  const ewtAccount = getTaxAccountingAccount("ewt", taxAccountingContext);
   const vatPercent = getManualAccountingVatPercent(sourceEntry.vatType, taxAccountingContext);
   const atcAmount = getManualAccountingTaxAmount(sourceEntry, atcPercent, vatPercent);
   const ewtEntryAmounts = getSignedAccountingEntryAmounts(atcAmount, AccountsPayableVoucherAccountingCreditSide);
@@ -439,8 +441,8 @@ export function createAccountsPayableVoucherGeneratedAccountingEntries(
   taxAccountingContext: AccountsPayableVoucherTaxAccountingContext,
 ) {
   const lines = values.expenseLines.filter(shouldGenerateExpenseAccountingEntry);
-  const inputVatAccount = getTaxAccountingAccount("inputTaxAccountId", taxAccountingContext);
-  const ewtAccount = getTaxAccountingAccount("expandedWithholdingTaxAccountId", taxAccountingContext);
+  const inputVatAccount = getTaxAccountingAccount("inputVat", taxAccountingContext);
+  const ewtAccount = getTaxAccountingAccount("ewt", taxAccountingContext);
   const debitEntries: AccountsPayableVoucherAccountingEntry[] = [];
   const ewtEntries: AccountsPayableVoucherAccountingEntry[] = [];
 
@@ -626,22 +628,25 @@ export function getExpenseVatType(line: AccountsPayableVoucherExpenseLine, conte
   return taxCode?.taxDescription.trim() || vatCode;
 }
 
-export function getTaxAccountingAccount(field: keyof TaxDefinitionDefaultAccountIds, context: AccountsPayableVoucherTaxAccountingContext) {
-  const accountId = context.defaultAccountIds[field];
-  const fallbackAccountId = TaxAccountingAccountFallbackIds[field];
-  const configuredAccount = accountId
-    ? (findModuleChartAccount(accountId, context.accountOptions) ?? findModuleChartAccount(accountId))
-    : undefined;
-  const fallbackAccount = fallbackAccountId
-    ? (findModuleChartAccount(fallbackAccountId, context.accountOptions) ?? findModuleChartAccount(fallbackAccountId))
-    : undefined;
-  const account = configuredAccount ?? fallbackAccount;
+/** The company's configured tax account. Codes are never guessed: a missing setup leaves the row blank so validation reports it. */
+export function getTaxAccountingAccount(tax: keyof AccountsPayableVoucherDefaultTaxAccounts, context: AccountsPayableVoucherTaxAccountingContext) {
+  const configuredAccount = context.defaultTaxAccounts[tax];
+  const account = configuredAccount ? findModuleChartAccount(configuredAccount.accountCode, context.accountOptions) : undefined;
 
   return {
     accountId: account?.id,
-    accountCode: account?.accountNumber ?? "",
-    accountTitle: account?.accountName ?? "",
+    accountCode: configuredAccount?.accountCode ?? "",
+    accountTitle: account?.accountName || configuredAccount?.accountTitle || "",
   };
+}
+
+/** Reads the account a company assigned to a tax type; every option of the type shares the same account. */
+export function getDefaultTaxAccount(groups: TaxDefaultAccountOptionGroup[] | undefined): AccountsPayableVoucherDefaultTaxAccount | undefined {
+  const option = groups?.flatMap((group) => group.options).find((item) => item.defaultAccountCode);
+
+  return option?.defaultAccountCode
+    ? { accountCode: option.defaultAccountCode, accountTitle: option.defaultAccountTitle ?? "" }
+    : undefined;
 }
 
 export function createBlankGeneratedAccountingEntries() {

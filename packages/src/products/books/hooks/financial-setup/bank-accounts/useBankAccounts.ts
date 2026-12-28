@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { createCheckNumberFromBank } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankAccountsData";
 import { useAuthProfileQuery } from "@gr8books/frontend/platform/hooks/auth/useAuthProfileQuery";
@@ -65,6 +65,10 @@ export function useUsedBankCheckNumbers(side: "ISSUED" | "RECEIVED", enabled = t
     }
     return { byBankId, byAccountCode, isReady: query.isSuccess && !query.isFetching };
   }, [query.data, query.isFetching, query.isSuccess]);
+}
+
+export function invalidateUsedBankCheckNumbers(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === "bank-accounts" && query.queryKey[2] === "used-check-numbers" });
 }
 
 export function useNextBankCheckNumber(

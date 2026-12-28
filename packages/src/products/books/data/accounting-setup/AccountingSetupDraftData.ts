@@ -28,11 +28,9 @@ export const EmptyAccountingSetupDraft: AccountingSetupDraft = {
   groupOptions: null,
   uploadedRecords: [],
   suggestedRecords: null,
-  memoSuggestions: null,
   recordOverrides: {},
   importedCounts: { banks: 0, parties: 0 },
   categoryTree: null,
-  approvedCategoryKeys: [],
   excludedCategoryKeys: [],
   categoryAccounts: {},
   bankRows: [],
@@ -148,23 +146,12 @@ export function fromAccountingSetupDraft(value: unknown): AccountingSetupDraft |
       .filter((item) => item.kind !== "itemCategories")
       .map(({ fromFile, ...item }) => ({ ...item, source: item.source ?? (fromFile ? "file" : "suggested") })),
     suggestedRecords: Array.isArray(value.suggestedRecords) ? arrayOf<SetupRecordItem>(value.suggestedRecords, []).filter(isObject) : null,
-    // An empty list (AI failed) counts as not asked yet.
-    memoSuggestions: Array.isArray(value.memoSuggestions) && value.memoSuggestions.length > 0
-      ? arrayOf<NonNullable<AccountingSetupDraft["memoSuggestions"]>[number]>(value.memoSuggestions, []).filter(
-          (item) =>
-            isObject(item) &&
-            typeof item.memoKind === "string" &&
-            typeof item.name === "string" &&
-            (typeof item.accountId === "string" || (isObject(item.newAccount) && typeof item.newAccount.accountCode === "string")),
-        )
-      : null,
     recordOverrides: isObject(value.recordOverrides) ? (value.recordOverrides as AccountingSetupDraft["recordOverrides"]) : {},
     importedCounts: {
       banks: typeof counts.banks === "number" ? counts.banks : 0,
       parties: typeof counts.parties === "number" ? counts.parties : 0,
     },
     categoryTree: Array.isArray(value.categoryTree) ? toCategoryNodes(value.categoryTree) : null,
-    approvedCategoryKeys: strings(value.approvedCategoryKeys),
     excludedCategoryKeys: strings(value.excludedCategoryKeys),
     categoryAccounts: toCategoryAccounts(value.categoryAccounts),
     // Rows saved before the Account Type and series columns (2026-12-15) start without them.

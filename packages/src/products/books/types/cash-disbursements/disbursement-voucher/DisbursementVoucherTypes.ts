@@ -183,6 +183,7 @@ export type DisbursementLineEntry = {
   refId?: string;
   /** Typed Copy From link of this line (refId is display text only). */
   source?: PaymentVoucherLineSource;
+  requestForPaymentScheduleId?: string;
   vatType?: string;
   vatTypeId?: string;
   atcCode?: string;
@@ -401,7 +402,8 @@ export type DisbursementVoucherActionHeaderProps = {
   onBack?: () => void;
   onDiscard?: () => void;
   onCancelSubmit: () => void;
-  onConfirmSubmit: () => void;
+  /** approveNow: the final approver chose Save and Approve. */
+  onConfirmSubmit: (approveNow?: boolean) => void;
   onCopyFrom?: (recordIds: string[]) => void;
   onCopyFromRefresh?: () => Promise<unknown> | void;
   onCopyFromOpen?: () => Promise<unknown> | void;

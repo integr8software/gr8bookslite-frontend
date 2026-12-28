@@ -67,6 +67,7 @@ export function RevolvingFundDetailEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<RevolvingFundItemColumnId>({
     storageKey: RevolvingFundDetailTablePreferencesStorageKey,
     defaultColumnOrder: RevolvingFundDefaultItemColumnIds,
@@ -211,7 +212,7 @@ export function RevolvingFundDetailEntryTable({
   const effectiveItems = items.length > 0 ? items : [createBlankRevolvingFundItem(remarks)];
 
   return (
-    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+    <ModuleDataEntry manualWidthColumnIds={manualWidthColumnIds} rowNumberColumnWidth={48} bordered
       sectionNumber={4}
       integratedHeader
       collapsible

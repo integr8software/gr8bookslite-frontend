@@ -29,6 +29,6 @@ export function validateRevolvingFundForm(values: RevolvingFundFormValues): Revo
   if (values.items.length === 0 || values.items.every((item) => !item.disbursementType.trim() && !item.supplierName.trim() && (parseAmount(item.amount) ?? 0) <= 0))
     errors.items = "Add at least one revolving fund item.";
   else if (values.items.some((item) => !item.disbursementType.trim() || !item.supplierName.trim() || (parseAmount(item.amount) ?? 0) <= 0))
-    errors.items = "Each item needs a Disbursement Type, Supplier, and an Amount greater than zero.";
+    errors.items = "Each item needs a Disbursement Type, Vendor, and an Amount greater than zero.";
   return errors;
 }

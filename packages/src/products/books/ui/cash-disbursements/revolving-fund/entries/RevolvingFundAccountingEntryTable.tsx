@@ -42,6 +42,7 @@ export function RevolvingFundAccountingEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<RevolvingFundAccountingColumnId>({
     storageKey: RevolvingFundAccountingTablePreferencesStorageKey,
     defaultColumnOrder: RevolvingFundDefaultAccountingColumnIds,
@@ -131,7 +132,7 @@ export function RevolvingFundAccountingEntryTable({
   }, [rows]);
 
   return (
-    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+    <ModuleDataEntry manualWidthColumnIds={manualWidthColumnIds} rowNumberColumnWidth={48} bordered
       sectionNumber={6}
       integratedHeader
       collapsible

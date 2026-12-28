@@ -1,4 +1,5 @@
 "use client";
+import { createPettyCashVoucherStep, getPettyCashReplenishmentSourceVouchers, type PettyCashReplenishmentSourceVoucher } from "@gr8books/frontend/products/books/data/cash-disbursements/petty-cash-replenishment/PettyCashReplenishmentSourceData";
 import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -64,7 +65,6 @@ import {
 } from "@gr8books/frontend/products/books/ui/transaction-screen/ModuleTransactionTracker";
 
 export function PettyCashReplenishmentActionPage({ mode }: { mode: PettyCashReplenishmentActionMode }) {
-  // Search params are read during render; the boundary shows the page skeleton meanwhile (same as Purchase Request).
   return (
     <Suspense fallback={<TransactionActionPageSkeleton />}>
       <PettyCashReplenishmentActionPageContent mode={mode} />
@@ -106,6 +106,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
     page,
   });
   const firstPettyCashVoucher = page.values.entries.find((entry) => entry.pettyCashVoucherId || entry.pettyCashNo);
+  const sourcePettyCashVouchers = getPettyCashReplenishmentSourceVouchers(page.values.entries);
   const sourcePettyCashVoucherId = firstPettyCashVoucher?.pettyCashVoucherId || page.sourcePcvId;
   const sourcePettyCashVoucherNo = firstPettyCashVoucher?.pettyCashNo || page.sourcePcvNo;
   const linkedDisbursementVoucher = disbursementVouchers.find((voucher) =>
@@ -192,7 +193,6 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
   async function handleConfirmStatusAction() {
     if (!confirmation) return;
     const isSuccessful = await confirmationActions.execute(confirmation, approvalRemarks);
-    // Close on failure too: the error toast says what to fix; approval remarks are kept for a retry.
     if (isSuccessful) if (confirmation === "approve" || confirmation === "disapprove") setApprovalRemarks("");
     setConfirmation(null);
   }
@@ -241,6 +241,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
         <PettyCashWorkflowTracker
           currentStep={ModuleScopePcr}
           pcv={sourcePettyCashVoucherId ? { id: sourcePettyCashVoucherId, no: sourcePettyCashVoucherNo } : undefined}
+          pcvList={sourcePettyCashVouchers}
           pcr={{ id: page.record?.id, no: page.values.transactionNo }}
           payment={linkedPayment}
           canCreatePayment={!linkedPayment}
@@ -296,7 +297,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
         isPending={partyStore.isMutating}
         records={partyStore.records}
         suggestedPartyType="Vendor"
-        title="Add Supplier"
+        title="Add Vendor"
         onAddRecord={partyStore.addRecord}
         onClose={() => {
           setPendingSupplierEntryId(null);
@@ -351,6 +352,7 @@ function PettyCashReplenishmentActionPageContent({ mode }: { mode: PettyCashRepl
 function PettyCashWorkflowTracker({
   currentStep,
   pcv,
+  pcvList = [],
   pcr,
   canCreateReplenishment = false,
   canCreatePayment = false,
@@ -362,6 +364,7 @@ function PettyCashWorkflowTracker({
 }: {
   currentStep: typeof ModuleScopePcv | typeof ModuleScopePcr | "DV" | "CV";
   pcv?: PettyCashReplenishmentWorkflowDocument;
+  pcvList?: PettyCashReplenishmentSourceVoucher[];
   pcr?: PettyCashReplenishmentWorkflowDocument;
   canCreateReplenishment?: boolean;
   canCreatePayment?: boolean;
@@ -387,6 +390,7 @@ function PettyCashWorkflowTracker({
 
   return (
     <ModuleTransactionTracker
+      showAllSteps
       label="Petty cash workflow"
       currentStep={currentStep}
       onStepClick={
@@ -401,12 +405,7 @@ function PettyCashWorkflowTracker({
           : undefined
       }
       steps={[
-        {
-          code: ModuleScopePcv,
-          label: "Petty Cash Voucher",
-          documentNo: pcv?.no,
-          href: currentStep !== ModuleScopePcv && pcv?.id ? getPettyCashVoucherViewLink(pcv.id) : undefined,
-        },
+        createPettyCashVoucherStep(currentStep, pcv, pcvList),
         {
           code: ModuleScopePcr,
           label: "Petty Cash Replenishment",

@@ -7,6 +7,7 @@ import {
 	AnnouncementSeverityBadgeClassNames,
 	AnnouncementSeverityLabels,
 } from "@gr8books/frontend/platform/constants/app-shell/AnnouncementConstants";
+import { NotificationInvitationActions } from "./NotificationInvitationActions";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 
 type NotificationListProps = {
@@ -79,6 +80,14 @@ export function NotificationList({
 								</span>
 							</div>
 						);
+						if (notification.invitation) {
+							return (
+								<div key={notification.id} className={joinClasses("rounded-md border px-2.5 py-2", notification.isRead ? "border-transparent" : "border-skyblue/10 bg-skyblue/10")}>
+									{content}
+									<NotificationInvitationActions {...notification.invitation} />
+								</div>
+							);
+						}
 						return notification.href ? (
 							<Link key={notification.id} href={notification.href} {...itemProps}>
 								{content}

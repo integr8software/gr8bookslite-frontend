@@ -27,6 +27,7 @@ import type {
 import type {
   AccountDefaultsResponseDto,
   AccountDefaultsSaveResponseDto,
+  CashAccountSelectionDto,
   UpdateAccountDefaultsDto
 } from '../gR8BooksNeoAPI.schemas';
 
@@ -206,6 +207,161 @@ export const useAccountDefaultsControllerUpdateAccountDefaultsV1 = <TError = unk
         TContext
       > => {
       return useMutation(getAccountDefaultsControllerUpdateAccountDefaultsV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get how Cash Vouchers pick their cash account
+ */
+export const accountDefaultsControllerGetCashAccountSelectionV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CashAccountSelectionDto>(
+      {url: `/api/v1/financial-setup/account-defaults/cash-account-selection`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getAccountDefaultsControllerGetCashAccountSelectionV1QueryKey = () => {
+    return [
+    `/api/v1/financial-setup/account-defaults/cash-account-selection`
+    ] as const;
+    }
+
+
+export const getAccountDefaultsControllerGetCashAccountSelectionV1QueryOptions = <TData = Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountDefaultsControllerGetCashAccountSelectionV1QueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>> = ({ signal }) => accountDefaultsControllerGetCashAccountSelectionV1(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountDefaultsControllerGetCashAccountSelectionV1QueryResult = NonNullable<Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>>
+export type AccountDefaultsControllerGetCashAccountSelectionV1QueryError = unknown
+
+
+export function useAccountDefaultsControllerGetCashAccountSelectionV1<TData = Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>,
+          TError,
+          Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountDefaultsControllerGetCashAccountSelectionV1<TData = Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>,
+          TError,
+          Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountDefaultsControllerGetCashAccountSelectionV1<TData = Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get how Cash Vouchers pick their cash account
+ */
+
+export function useAccountDefaultsControllerGetCashAccountSelectionV1<TData = Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountDefaultsControllerGetCashAccountSelectionV1>>, TError, TData>>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountDefaultsControllerGetCashAccountSelectionV1QueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Save how Cash Vouchers pick their cash account
+ */
+export const accountDefaultsControllerSaveCashAccountSelectionV1 = (
+    cashAccountSelectionDto: CashAccountSelectionDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<CashAccountSelectionDto>(
+      {url: `/api/v1/financial-setup/account-defaults/cash-account-selection`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: cashAccountSelectionDto, signal
+    },
+      options);
+    }
+
+
+
+export const getAccountDefaultsControllerSaveCashAccountSelectionV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDefaultsControllerSaveCashAccountSelectionV1>>, TError,{data: CashAccountSelectionDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountDefaultsControllerSaveCashAccountSelectionV1>>, TError,{data: CashAccountSelectionDto}, TContext> => {
+
+const mutationKey = ['accountDefaultsControllerSaveCashAccountSelectionV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountDefaultsControllerSaveCashAccountSelectionV1>>, {data: CashAccountSelectionDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountDefaultsControllerSaveCashAccountSelectionV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountDefaultsControllerSaveCashAccountSelectionV1MutationResult = NonNullable<Awaited<ReturnType<typeof accountDefaultsControllerSaveCashAccountSelectionV1>>>
+    export type AccountDefaultsControllerSaveCashAccountSelectionV1MutationBody = CashAccountSelectionDto
+    export type AccountDefaultsControllerSaveCashAccountSelectionV1MutationError = unknown
+
+    /**
+ * @summary Save how Cash Vouchers pick their cash account
+ */
+export const useAccountDefaultsControllerSaveCashAccountSelectionV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountDefaultsControllerSaveCashAccountSelectionV1>>, TError,{data: CashAccountSelectionDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountDefaultsControllerSaveCashAccountSelectionV1>>,
+        TError,
+        {data: CashAccountSelectionDto},
+        TContext
+      > => {
+      return useMutation(getAccountDefaultsControllerSaveCashAccountSelectionV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Get every default account, tax accounts included, for the Accounting Setup wizard

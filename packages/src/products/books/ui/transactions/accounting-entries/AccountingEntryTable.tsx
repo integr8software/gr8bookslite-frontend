@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo, type ReactNode } from "react";
 import type {
   AccountingEntry,
   AccountingEntryColumnId,
@@ -30,6 +31,8 @@ import {
 } from "@gr8books/frontend/products/books/ui/editable-entry-tables/ModuleDataEntry";
 
 type AccountingEntryTableProps<TRow extends AccountingEntry> = {
+  /** Module name used to remember the shown columns, such as "goods-issue". */
+  tableKey: string;
   createBlankRow: AccountingEntryRowFactory<TRow>;
   description?: string;
   error?: string;
@@ -49,6 +52,7 @@ type AccountingEntryTableProps<TRow extends AccountingEntry> = {
 };
 
 export function AccountingEntryTable<TRow extends AccountingEntry>({
+  tableKey,
   createBlankRow,
   description = "Record accounting distributions.",
   error,
@@ -66,7 +70,8 @@ export function AccountingEntryTable<TRow extends AccountingEntry>({
   columnIds,
   rowNumberColumnWidth,
 }: AccountingEntryTableProps<TRow>) {
-  const [visibleColumns, setVisibleColumns] = useState<Set<AccountingEntryColumnId>>(() => new Set(visibleColumnIds));
+  const [visibleColumnsList, setVisibleColumns] = usePersistedColumnVisibility<AccountingEntryColumnId>(`${tableKey}:accounting`, visibleColumnIds);
+  const visibleColumns = useMemo(() => new Set(visibleColumnsList), [visibleColumnsList]);
   const updateEntry = useCallback<AccountingEntryUpdate<TRow>>(
     (rowId, updates) => {
       onRowsChange(rows.map((row) => (row.id === rowId ? { ...row, ...updates } : row)));

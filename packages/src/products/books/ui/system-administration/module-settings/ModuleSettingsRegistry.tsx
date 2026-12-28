@@ -6,11 +6,6 @@ import type { ModuleSettingsBranchResponseDto } from "@gr8books/frontend/shared/
 
 export type ModuleSettingsPanelProps = { branches: ModuleSettingsBranchResponseDto[] };
 
-/**
- * Settings screens owned by their modules, keyed by module code. Central Module Settings only
- * renders the registered panel; each panel enforces its own settings permission.
- * Add one entry when a module gains settings.
- */
 export const ModuleSettingsRegistry: Partial<Record<string, ComponentType<ModuleSettingsPanelProps>>> = {
   CA: dynamic(
     () =>
@@ -18,13 +13,6 @@ export const ModuleSettingsRegistry: Partial<Record<string, ComponentType<Module
         (module) => module.CashAdvanceSettingsPanel,
       ),
     { loading: () => <div className="p-6">Loading Cash Advance settings...</div> },
-  ),
-  CV: dynamic(
-    () =>
-      import("@gr8books/frontend/products/books/ui/cash-disbursements/cash-voucher/settings/CashVoucherSettingsPanel").then(
-        (module) => module.CashVoucherSettingsPanel,
-      ),
-    { loading: () => <div className="p-6">Loading Cash Voucher settings...</div> },
   ),
   COA: dynamic(
     () =>

@@ -2,7 +2,6 @@
 import { getHistoricalReplenishmentAccount } from "@gr8books/frontend/products/books/data/financial-setup/funds/FundOpeningData";
 import { RequestForPaymentQueryKeys } from "@gr8books/frontend/products/books/services/cash-disbursements/request-for-payment/RequestForPaymentService";
 import type { PaymentVoucherLineSource } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/PaymentVoucherSource";
-import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useCashProcessAssistantPrefill } from "@gr8books/frontend/products/books/hooks/ai-assistant/useCashProcessAssistantPrefill";
 import { applyCashVoucherTransactionPrefill } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherAssistantPrefillData";
 import { applyCashVoucherAssistantPrefill } from "@gr8books/frontend/products/books/data/cash-disbursements/cash-voucher/CashVoucherAssistantPrefillData";
@@ -15,6 +14,7 @@ import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { recordOwnApprovalAfterSave } from "@gr8books/frontend/products/books/hooks/approval-management/recordOwnApprovalAfterSave";
 import { useFundOptions } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundOptions";
 import {
   buildFundPaymentCopyFromRecords,
@@ -267,16 +267,15 @@ export function useCashVoucherActionPage() {
     [taxDefaultAccountOptionsQuery.data],
   );
   const defaultAccountsQuery = useCashVoucherDefaultAccounts();
-  // The voucher's Cash Account: the Cash Voucher Settings default unless the user picks another asset posting account.
   const cashAccountLookupQuery = usePostingAccountLookup({ accountType: "ASSET" });
   const [selectedCashAccountCode, setSelectedCashAccountCode] = useState("");
-  const cashAccountOptions = useMemo(
+  const assetAccountOptions = useMemo(
     () =>
       (cashAccountLookupQuery.data ?? []).map((account) => ({ value: account.accountCode, name: account.accountTitle, label: account.accountCode })),
     [cashAccountLookupQuery.data],
   );
   const cashOnHandAccount = useMemo<GeneratedAccountingAccount | undefined>(() => {
-    const selected = selectedCashAccountCode ? cashAccountOptions.find((option) => option.value === selectedCashAccountCode) : undefined;
+    const selected = selectedCashAccountCode ? assetAccountOptions.find((option) => option.value === selectedCashAccountCode) : undefined;
     if (selected) return { accountCode: selected.value, accountName: selected.name };
 
     const account = defaultAccountsQuery.data?.defaultCashAccount;
@@ -286,7 +285,7 @@ export function useCashVoucherActionPage() {
       accountCode: account.accountCode,
       accountName: account.accountTitle,
     };
-  }, [cashAccountOptions, defaultAccountsQuery.data, selectedCashAccountCode]);
+  }, [assetAccountOptions, defaultAccountsQuery.data, selectedCashAccountCode]);
   const partyOptions = useMemo<CashVoucherPartyDropdownOption[]>(() => {
     const optionsByCode = new Map<string, CashVoucherPartyDropdownOption>();
 
@@ -512,7 +511,7 @@ export function useCashVoucherActionPage() {
       ),
     [values.lineEntries, values.cashAdvanceReimbursementId],
   );
-  const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], branchUnitId: activeBranchId }, mode !== CashVoucherFormModes.View);
+  const { funds: fundPaymentCandidates, isLoading: isFundPaymentCandidatesLoading } = useFundOptions({ statuses: ["PENDING", "ACTIVE"], forFunding: true, branchUnitId: activeBranchId }, mode !== CashVoucherFormModes.View);
   const copyFromRecords = useMemo(
     () => [
       ...buildPaymentVoucherCopyFromRecords({
@@ -609,9 +608,6 @@ export function useCashVoucherActionPage() {
             : existingVoucher.fundId && Number(d.debit || 0) > 0
               ? "Fund"
               : undefined,
-        checkDate: (d.checkDate as string) || "",
-        checkNo: (d.checkNo as string) || "",
-        checkStatus: (d.checkStatus as string) || "",
         status: BalancedEntryStatus,
       };
     });
@@ -654,8 +650,6 @@ export function useCashVoucherActionPage() {
           bankAccountTitle: "",
           bankBranch: "",
           bankName: "",
-          checkDate: "",
-          checkNo: "",
           paymentReferenceNo: "",
         },
         preparedBy: existingVoucher.preparedBy || "",
@@ -710,13 +704,23 @@ export function useCashVoucherActionPage() {
     });
   }, [cashOnHandAccount, existingVoucher, inputVatAccountsByTaxCode, mode, partyOptions, taxCodes, withholdingTaxAccountsByCode]);
 
-  // An existing voucher keeps the cash account it was saved with: its credit line to an asset posting account.
   const savedCashAccountCode = useMemo(() => {
     if (mode === CashVoucherFormModes.Add) return "";
-    const cashCodes = new Set(cashAccountOptions.map((option) => option.value));
+    const cashCodes = new Set(assetAccountOptions.map((option) => option.value));
     return values.lineEntries.find((entry) => Number(entry.credit) > 0 && cashCodes.has(entry.accountCode))?.accountCode ?? "";
-  }, [cashAccountOptions, mode, values.lineEntries]);
+  }, [assetAccountOptions, mode, values.lineEntries]);
   const cashAccountCode = selectedCashAccountCode || savedCashAccountCode || cashOnHandAccount?.accountCode || "";
+  const cashAccountSelection = defaultAccountsQuery.data?.cashAccountSelection ?? "single";
+  const cashAccountOptions = useMemo(() => {
+    if (cashAccountSelection !== "multiple") return [];
+    const options = (defaultAccountsQuery.data?.cashAccounts ?? []).map((account) => ({
+      value: account.accountCode,
+      name: account.accountTitle,
+      label: account.accountCode,
+    }));
+    const current = assetAccountOptions.find((option) => option.value === cashAccountCode);
+    return current && !options.some((option) => option.value === current.value) ? [current, ...options] : options;
+  }, [assetAccountOptions, cashAccountCode, cashAccountSelection, defaultAccountsQuery.data]);
 
   useEffect(() => {
     if (!selectedCashAccountCode && savedCashAccountCode) {
@@ -1191,7 +1195,6 @@ export function useCashVoucherActionPage() {
     return { ...validateCashVoucherDetails(valuesForSubmit), ...validateCashVoucherEntries(valuesForSubmit) };
   }
 
-  /** Validate-only check that runs before a workflow "save first?" confirmation opens. */
   function validateCashVoucherSubmit(status: CashVoucherStatus) {
     const nextErrors = getCashVoucherSubmitErrors({ ...values, status });
     setErrors(nextErrors);
@@ -1233,7 +1236,7 @@ export function useCashVoucherActionPage() {
     return valuesForSubmit;
   }
 
-  async function confirmCashVoucherSubmit(valuesToSubmit: CashVoucherFormValues | null = pendingSubmitValues, navigateAfterSave = true): Promise<CashVoucherRecord | undefined> {
+  async function confirmCashVoucherSubmit(valuesToSubmit: CashVoucherFormValues | null = pendingSubmitValues, navigateAfterSave = true, approveNow = false): Promise<CashVoucherRecord | undefined> {
     if (!valuesToSubmit || isSubmittingRef.current) {
       return;
     }
@@ -1298,7 +1301,7 @@ export function useCashVoucherActionPage() {
         cancelCashVoucherSubmit();
         return undefined;
       }
-      savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "CV", fetchCashVoucherById, activeBranchId, totalDebit);
+      if (approveNow) savedVoucher = await recordOwnApprovalAfterSave(savedVoucher, "CV", fetchCashVoucherById, activeBranchId, totalDebit);
 
       void queryClient.invalidateQueries({ queryKey: CashVoucherQueryKeys.all });
       void queryClient.invalidateQueries({ queryKey: CashAdvanceQueryKeys.all });
@@ -1773,7 +1776,6 @@ export function useCashVoucherActionPage() {
       toast.error("This Request for Payment is not available for a Cash Voucher. It may be paid already, not approved, or paid by another voucher type.");
       return;
     }
-    // Same as the Copy From dialog's RFP branch, plus the partial amount the hand-off asked for.
     draft.suspend();
     copyFromRequestForPayment(source, sourceRfpAmount);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- copy once per hand-off
@@ -2129,12 +2131,13 @@ export function useCashVoucherActionPage() {
     }
     const purpose = getFundSourcePurpose(fund);
     const particulars = `${purpose === "ESTABLISHMENT" ? "Establishment" : "Increase"} of ${fund.fundName}`;
+    const amount = fund.remainingFundingAmount ?? 0;
     const entry = createBlankCashVoucherLineEntry({
       copiedFrom: "Fund",
       accountCode: fund.fundAccount.code, accountName: fund.fundAccount.title,
-      credit: 0, debit: 0, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
+      credit: 0, debit: amount, particulars, partyCode: fund.custodian.code, partyName: fund.custodian.name,
       refId: fund.fundCode, remarks: particulars, responsibilityCenter: fund.responsibilityCenter.name, responsibilityCenterId: fund.responsibilityCenter.id, status: BalancedEntryStatus,
-      taxDetails: { ...createTaxDetails(0, "0%"), refId: fund.fundCode }, taxRate: "0%", vatType: "",
+      taxDetails: { ...createTaxDetails(amount, "0%"), amount, grossAmount: amount, refId: fund.fundCode }, taxRate: "0%", vatType: "",
     });
     setValues((current) => ({
       ...current, ...mergeCopiedEntries(current, [entry]),
@@ -2144,7 +2147,7 @@ export function useCashVoucherActionPage() {
       projectName: current.projectName || fund.project?.name || "",
       costCenter: current.projectCode || fund.project?.code || current.costCenter,
     }));
-    toast.success(`Copied ${fund.fundCode}. Enter the amount to pay the custodian.`);
+    toast.success(`${fund.fundName} copied successfully. Remaining authorized amount: ${formatAmount(amount)}.`);
   }
 
   function copyFromCashAdvanceReimbursement(selected: CashAdvanceSettlementCandidate[]) {
@@ -2316,6 +2319,7 @@ export function useCashVoucherActionPage() {
   return {
     cashAccountCode,
     cashAccountOptions,
+    showCashAccount: cashAccountSelection === "multiple",
     handleCashAccountChange,
     cashAdvanceReleaseGuard,
     discardDraft,

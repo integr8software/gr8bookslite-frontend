@@ -27,8 +27,10 @@ export function TransactionCopyFromDropdown({
   isSourceApplied = false,
   enableSourceSearch = false,
   lockedPartyName,
+  lockedFundId,
   records,
   restrictToSameParty = false,
+  restrictToSameFund = false,
   selectionMode = "multiple",
   showClearSelection = false,
   displayMode = "default",
@@ -45,24 +47,23 @@ export function TransactionCopyFromDropdown({
   disabled?: boolean;
   isLoading?: boolean;
   isApplying?: boolean;
-  /** True once the draft holds copied source data; Copy From is then hidden so a draft is copied only once. */
   isSourceApplied?: boolean;
   enableSourceSearch?: boolean;
   lockedPartyName?: string;
+  lockedFundId?: string;
   records: AppCopyFromRecord[];
   restrictToSameParty?: boolean;
+  restrictToSameFund?: boolean;
   selectionMode?: "multiple" | "single";
   showClearSelection?: boolean;
   displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
   targetLabel?: string;
   sources: string[];
-  /** Per-source dialog layout when one menu offers sources that display differently. */
   sourceDisplay?: Record<
     string,
     {
       columnLabels?: AppCopyFromColumnLabels;
       displayMode?: "default" | "petty-cash-voucher" | "cash-advance-disbursement";
-      /** A source whose records are copied one at a time (radio buttons), e.g. Fund. */
       selectionMode?: "multiple" | "single";
     }
   >;
@@ -100,12 +101,10 @@ export function TransactionCopyFromDropdown({
   );
   const filteredRecords = useMemo(() => filterCopyFromRecords(sourceRecords, filters), [filters, sourceRecords]);
 
-  // Compute disabled record IDs, their reasons, and current active party name
   const { activePartyDisplayName, disabledIds, disabledReasons } = useMemo(() => {
     const disabledSet = new Set<string>();
     const reasons = new Map<string, string>();
 
-    // 1. Mark records with explicit disabled flag (e.g., already copied to entries)
     for (const record of sourceRecords) {
       if (record.disabled) {
         disabledSet.add(record.id);
@@ -113,7 +112,6 @@ export function TransactionCopyFromDropdown({
       }
     }
 
-    // 2. Party restriction
     let activeParty = "";
     let displayName = "";
     if (restrictToSameParty) {
@@ -142,12 +140,23 @@ export function TransactionCopyFromDropdown({
       }
     }
 
+    const activeFund = restrictToSameFund ? getActiveFundId(sourceRecords, lockedFundId, selectedIds) : "";
+    if (activeFund) {
+      for (const record of sourceRecords) {
+        if (!disabledSet.has(record.id) && record.fundId && record.fundId !== activeFund) {
+          disabledSet.add(record.id);
+          reasons.set(record.id, record.fundName ? `Different fund (${record.fundName})` : "Different fund");
+        }
+      }
+    }
+
     return {
       activePartyDisplayName: displayName,
       disabledIds: disabledSet,
       disabledReasons: reasons,
     };
-  }, [lockedPartyName, restrictToSameParty, selectedIds, sourceRecords]);
+  }, [lockedFundId, lockedPartyName, restrictToSameFund, restrictToSameParty, selectedIds, sourceRecords]);
+
 
   useEffect(() => {
     if (!isMenuOpen && !isDialogOpen) {
@@ -228,7 +237,6 @@ export function TransactionCopyFromDropdown({
         return currentIds.filter((id) => !toRemove.has(id));
       }
 
-      // If restrictToSameParty, ensure all added IDs belong to the same party
       if (restrictToSameParty) {
         const normalizedLockedParty = lockedPartyName?.trim().toLowerCase() ?? "";
         const activeParty =
@@ -252,7 +260,12 @@ export function TransactionCopyFromDropdown({
         }
       }
 
-      const selectableOnly = recordIds.filter((id) => !disabledIds.has(id));
+      const activeFund = restrictToSameFund ? getActiveFundId(sourceRecords, lockedFundId, currentIds, recordIds) : "";
+      const selectableOnly = recordIds.filter((id) => {
+        if (disabledIds.has(id)) return false;
+        const fundId = activeFund ? sourceRecords.find((record) => record.id === id)?.fundId : undefined;
+        return !fundId || fundId === activeFund;
+      });
       return Array.from(new Set([...currentIds, ...selectableOnly]));
     });
   }
@@ -405,3 +418,9 @@ function parseCopyFromAmount(value: number | string | undefined) {
   return parseMoneyNumberInput(value);
 }
 
+function getActiveFundId(records: AppCopyFromRecord[], lockedFundId: string | undefined, currentIds: string[], candidateIds: string[] = []) {
+  if (lockedFundId) return lockedFundId;
+  const first = records.find((record) => currentIds.includes(record.id) && record.fundId)
+    ?? records.find((record) => candidateIds.includes(record.id) && !record.disabled && record.fundId);
+  return first?.fundId ?? "";
+}

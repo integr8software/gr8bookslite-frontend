@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, ReceiptText, Search, Settings } from "lucide-react";
+import { Plus, ReceiptText, Search } from "lucide-react";
 import {
   CashVoucherPaginationStorageKey,
   CashVoucherStatuses,
@@ -24,12 +24,9 @@ import { ModuleStatisticCards } from "@gr8books/frontend/shared/ui/modules/scree
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
 import { getColumnMetaClassName, joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { useHasActiveApprovalWorkflow } from "@gr8books/frontend/shared/hooks/approval-management/useHasActiveApprovalWorkflow";
-import { useCashVoucherSettingsAccess } from "@gr8books/frontend/products/books/hooks/cash-disbursements/cash-voucher/useCashVoucherSettingsAccess";
-import { CashVoucherSettingsHref } from "@gr8books/frontend/products/books/constants/cash-disbursements/cash-voucher/CashVoucherSettingsConstants";
 
 export function CashVoucherOverviewPage() {
   const hasApprovalSetup = useHasActiveApprovalWorkflow("CV");
-  const settingsAccess = useCashVoucherSettingsAccess();
   const previewRows = useCashVoucherStore((state) => state.previewRows);
   const isLoading = useCashVoucherStore((state) => state.isLoading);
   const lastSyncedAt = useCashVoucherStore((state) => state.lastSyncedAt);
@@ -87,12 +84,6 @@ export function CashVoucherOverviewPage() {
         }
         actions={
           <>
-            {settingsAccess.canManage && (
-              <Link href={CashVoucherSettingsHref} className={moduleHeaderActionClassNames.secondary}>
-                <Settings className="h-4 w-4" aria-hidden="true" />
-                Settings
-              </Link>
-            )}
             <Link
               href={CashVoucherAddLink}
               className={moduleHeaderActionClassNames.primary}

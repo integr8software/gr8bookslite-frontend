@@ -174,9 +174,9 @@ export function WorkspaceUsersTable({
 				isOpen={Boolean(pendingCancelUser)}
 				isPending={isResendingInvitation}
 				title="Cancel invitation?"
-				description={`This will remove the pending invitation for ${
+				description={`This will withdraw the pending invitation for ${
 					pendingCancelUser?.email ?? "this user"
-				} and stop setup links from working. No billing charge will be applied.`}
+				}. Cancelling is free, but a user fee that was already paid isn't refunded automatically.`}
 				confirmationPhrase="cancel invite"
 				confirmLabel="Cancel Invite"
 				pendingLabel="Cancelling..."

@@ -49,6 +49,8 @@ type ModuleTableExportButtonProps<TData> = Omit<
 	filteredRows?: TData[];
 	isFiltered?: boolean;
 	label?: string;
+	/** Loads the rows to export when the table holds only part of the records. Return null to cancel. */
+	loadRows?: (scope: ModuleTableExportScope) => Promise<TData[] | null>;
 	table?: Table<TData>;
 	title?: string;
 };
@@ -76,6 +78,7 @@ export function ModuleTableExportButton<TData>({
 	filteredRows,
 	isFiltered = false,
 	label = "Export",
+	loadRows,
 	table,
 	title = "Export",
 	...props
@@ -160,13 +163,12 @@ export function ModuleTableExportButton<TData>({
 	}, [isOpen]);
 
 	async function handleExport(format: ModuleTableExportFormat) {
-		const rows = selectedRecordScope === "all" ? allRows : safeFilteredRows;
+		const loadedRows = selectedRecordScope === "all" ? allRows : safeFilteredRows;
 		const exportColumns = getExportColumns({
 			columnScope,
 			columns,
 			table,
 		});
-		const exportRows = createExportRows(rows, exportColumns);
 		const exportFileName = createExportFileName({
 			columnScope,
 			fileName,
@@ -174,6 +176,10 @@ export function ModuleTableExportButton<TData>({
 		});
 
 		setIsOpen(false);
+
+		const rows = loadRows ? await loadRows(selectedRecordScope) : loadedRows;
+		if (!rows) return;
+		const exportRows = createExportRows(rows, exportColumns);
 
 		if (format === "csv") {
 			downloadBlob(
@@ -186,7 +192,11 @@ export function ModuleTableExportButton<TData>({
 		}
 
 		if (format === "excel") {
-			const buffer = await createXlsxWorkbook(exportRows, title);
+			const buffer = await createXlsxWorkbook(
+				exportRows,
+				title,
+				exportColumns.flatMap((column, index) => (column.isNumeric ? [index] : [])),
+			);
 
 			downloadBlob(
 				new Blob([buffer], {

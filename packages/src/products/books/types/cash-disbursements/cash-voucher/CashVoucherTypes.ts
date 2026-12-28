@@ -88,7 +88,6 @@ export type CashVoucherEntryColumnConfig<TId extends string> = {
   protected: boolean;
 };
 
-/** Name of the Payment Type (classified Cash) the voucher is paid with. */
 export type CashVoucherPaymentMethod = string;
 
 export type CashVoucherPaymentClassification = "Cash";
@@ -164,10 +163,6 @@ export type CashVoucherPaymentDetails = {
   bankAccountTitle: string;
   bankBranch: string;
   bankName: string;
-  checkDate: string;
-  checkNo: string;
-  checkStatus?: string;
-  isMultiCheckNumber?: boolean;
   payee?: string;
   paymentReferenceNo: string;
   transferAccountName?: string;
@@ -223,7 +218,6 @@ export type CashVoucherTransactionRecord = {
 export type CashVoucherLineEntry = {
   id: string;
   copiedFrom?: "Cash Advance" | "Cash Advance Reimbursement" | "Fund";
-  /** Available Cash Advance amount when copied (release or reimbursement); the row Amount cannot exceed it. */
   cashAdvanceAvailableAmount?: number;
   sourceDocumentId?: string;
   sourceDocumentName?: string;
@@ -232,15 +226,11 @@ export type CashVoucherLineEntry = {
   accountName: string;
   disbursementType?: string;
   disbursementTypeId?: string;
-  checkDate?: string;
-  checkNo?: string;
-  checkStatus?: string;
   partyCode?: string;
   partyName?: string;
   responsibilityCenter?: string;
   responsibilityCenterId?: string;
   refId?: string;
-  /** Typed Copy From link of this line (refId is display text only). */
   source?: PaymentVoucherLineSource;
   vatType?: string;
   vatTypeId?: string;
@@ -305,11 +295,8 @@ export type CashVoucherRecord = {
   taxRate: string;
   taxDetails: CashVoucherTaxDetails;
   remarks: string;
-  /** Copy From module, derived by the backend from the line links (not stored). */
   sourceModule: PaymentVoucherSourceModule | "";
-  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
   cashAdvanceReimbursementId?: string;
-  /** Fund this voucher establishes or increases (Copy From Fund). */
   fundId?: string;
   fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo: string;
@@ -371,11 +358,8 @@ export type CashVoucherFormValues = {
   taxRate: string;
   taxDetails: CashVoucherTaxDetails;
   remarks: string;
-  /** Copy From module, derived by the backend from the line links (not stored). */
   sourceModule: PaymentVoucherSourceModule | "";
-  /** Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). */
   cashAdvanceReimbursementId?: string;
-  /** Fund this voucher establishes or increases (Copy From Fund). */
   fundId?: string;
   fundSourcePurpose?: "ESTABLISHMENT" | "INCREASE";
   voucherReferenceNo: string;
@@ -431,7 +415,6 @@ export type CashVoucherCopyFromRecord = {
 export type CashVoucherFieldUpdater<TValues> = <TKey extends keyof TValues>(field: TKey, value: TValues[TKey]) => void;
 
 export type CashVoucherActionHeaderProps = {
-  /** Amount the approval rule is matched against for the save confirmation. */
   approvalAmount?: number;
   copyFromRecords?: AppCopyFromRecord[];
   copyFromSources?: string[];
@@ -442,7 +425,6 @@ export type CashVoucherActionHeaderProps = {
   mode: CashVoucherFormMode;
   isSubmitting?: boolean;
   returnLink?: string;
-  /** Extra view-mode header actions, such as the cash release menu. */
   viewActions?: ReactNode;
   transaction?: CashVoucherTransactionRecord;
   voucher?: CashVoucherRecord;
@@ -450,7 +432,7 @@ export type CashVoucherActionHeaderProps = {
   onBack?: () => void;
   onDiscard?: () => void;
   onCancelSubmit: () => void;
-  onConfirmSubmit: () => void;
+  onConfirmSubmit: (approveNow?: boolean) => void;
   onCopyFrom?: (recordIds: string[]) => void;
   onCopyFromRefresh?: () => Promise<unknown> | void;
   onCopyFromOpen?: () => Promise<unknown> | void;
@@ -461,9 +443,9 @@ export type CashVoucherActionHeaderProps = {
 };
 
 export type CashVoucherDetailsFormProps = {
-  /** The account this voucher credits; defaults to Cash Voucher Settings. */
   cashAccountCode?: string;
   cashAccountOptions?: AppAdvancedDropdownOption[];
+  showCashAccount?: boolean;
   onCashAccountChange?: (accountCode: string) => void;
   canAddPartyName: boolean;
   canAddProjectName: boolean;

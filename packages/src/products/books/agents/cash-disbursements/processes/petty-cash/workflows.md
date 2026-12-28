@@ -89,7 +89,8 @@ Known limits:
 
 ## Workflow save dialog: Save and Release Cash (2026-12-04)
 
-- Clicking the replenishment step (PCV → PCR, RF → RFR) on an unsaved voucher opens the workflow save dialog. When the user may release cash (PCV/RF update access, or Admin/Super Admin), the dialog also offers **Save and Release Cash** (`useWorkflowSaveConfirmation().confirmChoice({ allowRelease })`, rendered through `AppDialog.secondaryAction`).
+- Clicking the replenishment step (PCV → PCR, RF → RFR) on an unsaved voucher opens the workflow save dialog. When the user may release cash (PCV/RF update access, or Admin/Super Admin), the dialog also offers **Save and Release Cash** (`useWorkflowSaveConfirmation().confirmChoice({ allowRelease })`).
+- Release dialog layout (2026-12-23): title "Save Petty Cash Voucher?" / "Save Revolving Fund Voucher?", text "Would you like to release cash now or save the voucher for later?" plus the approval sentence when approval is needed. Actions (`AppDialog` `actionsLayout="stacked"`): **Save and Release Cash** (default focus) and **Save Only** in one row, same filled style, no icons, text **Cancel** on the row below. Dialogs without release keep "Save and continue?".
 - Save and Release Cash saves the voucher. If it is Approved, it releases the cash (`releaseCashForSaved`) and continues to the replenishment. If it still needs approval, the approval toast shows as before.
 - A voucher that is saved but not released stops on its view page with a message naming it and saying to Release Cash (or to ask a user with Release Cash access). The replenishment page no longer shows "no longer available": it names the voucher and states that only approved, released and not yet replenished vouchers can be replenished.
 - Revolving Fund mirrors Petty Cash here: `hasRevolvingFundReleaseAccess` (RF:update) matches `hasPettyCashVoucherReleaseAccess` (PCV:update).

@@ -22,6 +22,31 @@ import { formatDateTime } from "@gr8books/frontend/shared/utils/date.util";
 
 const dateTime = (value?: string | null) => formatDateTime(value ?? undefined, { emptyValue: "", locale: "en-US" });
 
+function FundOpeningSection({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="min-w-0 rounded-lg border border-darknavy/10 text-darknavy">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-darknavy/10 px-4 py-3">
+        <div className="grid gap-0.5">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          {description && <p className="text-xs text-darknavy/60">{description}</p>}
+        </div>
+        {actions}
+      </header>
+      <div className="grid gap-4 p-4">{children}</div>
+    </section>
+  );
+}
+
 export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; canUpdate: boolean; onChanged: () => void }) {
   const state = useFundOpening(fund, canUpdate, onChanged);
   const { opening, draft, totals, isEditable } = state;
@@ -59,11 +84,13 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
           <p className="font-semibold">Choose how to set up this fund</p>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-darknavy/80">
             <li>
-              <span className="font-medium">New Fund:</span> create a Cash or Disbursement Voucher with Copy From → Fund, purpose Establishment. The fund becomes active once
-              the custodian receives the money.
+              <span className="font-medium">New Fund:</span> use Give Funds above (or a Cash or Disbursement Voucher with Copy From → Fund,
+              purpose Establishment) once the Authorized Fund Amount is approved. The fund becomes active once the custodian receives the
+              money.
             </li>
             <li>
-              <span className="font-medium">Existing Fund:</span> the fund already operated before setup. Record its opening position below and submit it for approval.
+              <span className="font-medium">Existing Fund:</span> the fund already operated before setup. Record its opening position below
+              and submit it for approval.
             </li>
           </ul>
         </div>
@@ -80,34 +107,50 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
               {opening.cancelReason ? ` · ${opening.cancelReason}` : ""}
             </span>
           )}
-          {opening.status === "FOR_APPROVAL" && <span className="text-darknavy/70">Awaiting {state.currentApproverName ?? "approval"}</span>}
+          {opening.status === "FOR_APPROVAL" && (
+            <span className="text-darknavy/70">Awaiting {state.currentApproverName ?? "approval"}</span>
+          )}
         </div>
       )}
 
       {(isEditable || opening) && (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <FormField label="Opening Cutoff (Asia/Manila)" required>
-              <input
-                type="datetime-local"
-                className={ModuleInputDefaultClassName}
-                value={draft.openingCutoffAt}
-                readOnly={!isEditable}
-                onChange={(event) => state.updateDraft({ openingCutoffAt: event.target.value })}
-              />
-            </FormField>
-            <FormField label="Authorized Allocation" required>
-              <MoneyNumberField className={ModuleInputDefaultClassName} value={draft.authorizedAmount} readOnly={!isEditable} onValueChange={(authorizedAmount) => state.updateDraft({ authorizedAmount })} />
-            </FormField>
-            <FormField label="Actual Cash on Hand" required>
-              <MoneyNumberField className={ModuleInputDefaultClassName} showZero value={draft.cashAmount} readOnly={!isEditable} onValueChange={(cashAmount) => state.updateDraft({ cashAmount })} />
-            </FormField>
-          </div>
+          <FundOpeningSection title="Opening Position" description="Cutoff, allocation and cash counted when the fund is taken over.">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <FormField label="Opening Cutoff (Asia/Manila)" required={isEditable}>
+                <input
+                  type="datetime-local"
+                  className={ModuleInputDefaultClassName}
+                  value={draft.openingCutoffAt}
+                  readOnly={!isEditable}
+                  onChange={(event) => state.updateDraft({ openingCutoffAt: event.target.value })}
+                />
+              </FormField>
+              <FormField label="Authorized Allocation" required={isEditable}>
+                <MoneyNumberField
+                  className={ModuleInputDefaultClassName}
+                  value={draft.authorizedAmount}
+                  readOnly={!isEditable}
+                  onValueChange={(authorizedAmount) => state.updateDraft({ authorizedAmount })}
+                />
+              </FormField>
+              <FormField label="Actual Cash on Hand" required={isEditable}>
+                <MoneyNumberField
+                  className={ModuleInputDefaultClassName}
+                  showZero
+                  value={draft.cashAmount}
+                  readOnly={!isEditable}
+                  onValueChange={(cashAmount) => state.updateDraft({ cashAmount })}
+                />
+              </FormField>
+            </div>
+          </FundOpeningSection>
 
-          <div className="grid gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-darknavy">Outstanding Historical Vouchers</p>
-              {isEditable && (
+          <FundOpeningSection
+            title="Outstanding Historical Vouchers"
+            description="Vouchers paid from the fund before the cutoff and not yet replenished."
+            actions={
+              isEditable && (
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-64">
                     <AppAdvancedDropdown
@@ -117,7 +160,9 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
                         value: candidate.id,
                         name: `${candidate.voucherNo} · ${candidate.partyName} · ${formatCurrency(candidate.amount, fund.currencyCode)}`,
                       }))}
-                      emptyMessage={state.isLoadingCandidates ? "Loading..." : `No released ${voucherLabel} without a fund and replenishment.`}
+                      emptyMessage={
+                        state.isLoadingCandidates ? "Loading..." : `No released ${voucherLabel} without a fund and replenishment.`
+                      }
                       onChange={(value) => {
                         const candidate = state.candidates.find((item) => item.id === String(value ?? ""));
                         if (candidate) state.addAppItem(candidate);
@@ -128,9 +173,12 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
                     Add Historical Voucher
                   </button>
                 </div>
-              )}
-            </div>
-            {draft.items.length === 0 && <p className="text-sm text-darknavy/60">No outstanding vouchers: the whole allocation is cash on hand.</p>}
+              )
+            }
+          >
+            {draft.items.length === 0 && (
+              <p className="text-sm text-darknavy/60">No outstanding vouchers: the whole allocation is cash on hand.</p>
+            )}
             {draft.items.map((item, index) => {
               const isExternal = item.sourceType === "EXTERNAL";
               const readOnly = !isEditable || !isExternal;
@@ -148,32 +196,79 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     {isExternal && (
-                      <FormField label="Historical Voucher No." required>
-                        <input className={ModuleInputDefaultClassName} maxLength={80} value={item.externalReferenceNo} readOnly={readOnly} onChange={(event) => state.updateItem(item.key, { externalReferenceNo: event.target.value })} />
+                      <FormField label="Historical Voucher No." required={!readOnly}>
+                        <input
+                          className={ModuleInputDefaultClassName}
+                          maxLength={80}
+                          value={item.externalReferenceNo}
+                          readOnly={readOnly}
+                          onChange={(event) => state.updateItem(item.key, { externalReferenceNo: event.target.value })}
+                        />
                       </FormField>
                     )}
-                    <FormField label="Voucher Date" required={isExternal}>
-                      <input type="date" className={ModuleInputDefaultClassName} value={item.voucherDate} readOnly={readOnly} onChange={(event) => state.updateItem(item.key, { voucherDate: event.target.value })} />
+                    <FormField label="Voucher Date" required={!readOnly}>
+                      <input
+                        type="date"
+                        className={ModuleInputDefaultClassName}
+                        value={item.voucherDate}
+                        readOnly={readOnly}
+                        onChange={(event) => state.updateItem(item.key, { voucherDate: event.target.value })}
+                      />
                     </FormField>
-                    <FormField label="Supplier / Payee" required={isExternal}>
-                      <input className={ModuleInputDefaultClassName} maxLength={255} value={item.supplierName} readOnly={readOnly} onChange={(event) => state.updateItem(item.key, { supplierName: event.target.value })} />
+                    <FormField label="Supplier / Payee" required={!readOnly}>
+                      <input
+                        className={ModuleInputDefaultClassName}
+                        maxLength={255}
+                        value={item.supplierName}
+                        readOnly={readOnly}
+                        onChange={(event) => state.updateItem(item.key, { supplierName: event.target.value })}
+                      />
                     </FormField>
-                    <FormField label="Remaining to Replenish" required>
-                      <MoneyNumberField className={ModuleInputDefaultClassName} value={item.remainingAmount} readOnly={readOnly} onValueChange={(remainingAmount) => state.updateItem(item.key, { remainingAmount })} />
+                    <FormField label="Remaining to Replenish" required={isEditable}>
+                      <MoneyNumberField
+                        className={ModuleInputDefaultClassName}
+                        value={item.remainingAmount}
+                        readOnly={readOnly}
+                        onValueChange={(remainingAmount) => state.updateItem(item.key, { remainingAmount })}
+                      />
                     </FormField>
                     {isExternal && (
                       <>
                         <FormField label="Gross Amount">
-                          <MoneyNumberField className={ModuleInputDefaultClassName} showZero value={item.grossAmount} readOnly={readOnly} onValueChange={(grossAmount) => state.updateItem(item.key, { grossAmount })} />
+                          <MoneyNumberField
+                            className={ModuleInputDefaultClassName}
+                            showZero
+                            value={item.grossAmount}
+                            readOnly={readOnly}
+                            onValueChange={(grossAmount) => state.updateItem(item.key, { grossAmount })}
+                          />
                         </FormField>
                         <FormField label="Value Added Tax (booked)">
-                          <MoneyNumberField className={ModuleInputDefaultClassName} showZero value={item.vatAmount} readOnly={readOnly} onValueChange={(vatAmount) => state.updateItem(item.key, { vatAmount })} />
+                          <MoneyNumberField
+                            className={ModuleInputDefaultClassName}
+                            showZero
+                            value={item.vatAmount}
+                            readOnly={readOnly}
+                            onValueChange={(vatAmount) => state.updateItem(item.key, { vatAmount })}
+                          />
                         </FormField>
                         <FormField label="Less: Expanded Withholding Tax (booked)">
-                          <MoneyNumberField className={ModuleInputDefaultClassName} showZero value={item.atcAmount} readOnly={readOnly} onValueChange={(atcAmount) => state.updateItem(item.key, { atcAmount })} />
+                          <MoneyNumberField
+                            className={ModuleInputDefaultClassName}
+                            showZero
+                            value={item.atcAmount}
+                            readOnly={readOnly}
+                            onValueChange={(atcAmount) => state.updateItem(item.key, { atcAmount })}
+                          />
                         </FormField>
                         <FormField label="Net Paid Amount">
-                          <MoneyNumberField className={ModuleInputDefaultClassName} showZero value={item.netPayableAmount} readOnly={readOnly} onValueChange={(netPayableAmount) => state.updateItem(item.key, { netPayableAmount })} />
+                          <MoneyNumberField
+                            className={ModuleInputDefaultClassName}
+                            showZero
+                            value={item.netPayableAmount}
+                            readOnly={readOnly}
+                            onValueChange={(netPayableAmount) => state.updateItem(item.key, { netPayableAmount })}
+                          />
                         </FormField>
                       </>
                     )}
@@ -181,7 +276,13 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
                   {isExternal && (
                     <>
                       <FormField label="Description">
-                        <input className={ModuleInputDefaultClassName} maxLength={500} value={item.description} readOnly={readOnly} onChange={(event) => state.updateItem(item.key, { description: event.target.value })} />
+                        <input
+                          className={ModuleInputDefaultClassName}
+                          maxLength={500}
+                          value={item.description}
+                          readOnly={readOnly}
+                          onChange={(event) => state.updateItem(item.key, { description: event.target.value })}
+                        />
                       </FormField>
                       <ModuleFileAttachmentFields
                         attachments={item.attachments}
@@ -197,43 +298,53 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
                 </div>
               );
             })}
-          </div>
+          </FundOpeningSection>
 
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2 rounded-lg border border-darknavy/10 p-4 text-sm sm:grid-cols-2">
-            {[
-              ["Actual Cash on Hand", totals.cash],
-              ["Outstanding Vouchers", totals.outstanding],
-              ["Total Accounted For", totals.accounted],
-              ["Authorized Allocation", totals.authorized],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="flex justify-between gap-3">
-                <dt className="text-darknavy/70">{label}</dt>
-                <dd className="font-medium tabular-nums">{money(Number(value))}</dd>
+          <FundOpeningSection title="Reconciliation" description="Cash plus outstanding vouchers must equal the allocation.">
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+              {[
+                ["Actual Cash on Hand", totals.cash],
+                ["Outstanding Vouchers", totals.outstanding],
+                ["Total Accounted For", totals.accounted],
+                ["Authorized Allocation", totals.authorized],
+              ].map(([label, value]) => (
+                <div key={String(label)} className="flex justify-between gap-3">
+                  <dt className="text-darknavy/70">{label}</dt>
+                  <dd className="font-medium tabular-nums">{money(Number(value))}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-3 sm:col-span-2">
+                <dt className="text-darknavy/70">Difference</dt>
+                <dd className={`font-semibold tabular-nums ${isBalanced ? "text-darknavy" : "text-coralpink"}`}>
+                  {isBalanced ? "Balanced" : money(totals.difference)}
+                </dd>
               </div>
-            ))}
-            <div className="flex justify-between gap-3 sm:col-span-2">
-              <dt className="text-darknavy/70">Difference</dt>
-              <dd className={`font-semibold tabular-nums ${isBalanced ? "text-darknavy" : "text-coralpink"}`}>
-                {isBalanced ? "Balanced" : money(totals.difference)}
-              </dd>
-            </div>
-          </dl>
-          <p className="text-xs text-darknavy/60">
-            {FundClassificationLabels[fund.classification]}: cash plus outstanding vouchers must equal the allocation exactly before submission. {FundOpeningCheckLimitation}
-          </p>
+            </dl>
+            <p className="text-xs text-darknavy/60">
+              {FundClassificationLabels[fund.classification]}: cash plus outstanding vouchers must equal the allocation exactly before
+              submission. {FundOpeningCheckLimitation}
+            </p>
+          </FundOpeningSection>
 
-          <FormField label="Remarks">
-            <AppLimitedTextarea value={draft.remarks} maxLength={500} readOnly={!isEditable} onChange={(event) => state.updateDraft({ remarks: event.target.value })} />
-          </FormField>
-          <ModuleFileAttachmentFields
-            attachments={draft.attachments}
-            inputId={`fund-opening-${fund.id}`}
-            inputName={`fund-opening-${fund.id}`}
-            isReadonly={!isEditable}
-            title="Opening Attachments"
-            description="Cash count, authorization and other support for the opening position."
-            onAttachmentsChange={(attachments) => state.updateDraft({ attachments })}
-          />
+          <FundOpeningSection title="Remarks and Attachments">
+            <FormField label="Remarks">
+              <AppLimitedTextarea
+                value={draft.remarks}
+                maxLength={500}
+                readOnly={!isEditable}
+                onChange={(event) => state.updateDraft({ remarks: event.target.value })}
+              />
+            </FormField>
+            <ModuleFileAttachmentFields
+              attachments={draft.attachments}
+              inputId={`fund-opening-${fund.id}`}
+              inputName={`fund-opening-${fund.id}`}
+              isReadonly={!isEditable}
+              title="Opening Attachments"
+              description="Cash count, authorization and other support for the opening position."
+              onAttachmentsChange={(attachments) => state.updateDraft({ attachments })}
+            />
+          </FundOpeningSection>
         </>
       )}
 
@@ -244,31 +355,61 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
       <div className="flex flex-wrap gap-3">
         {isEditable && (
           <>
-            <button type="button" disabled={state.isPending} className={moduleHeaderActionClassNames.secondary} onClick={() => state.save(false)}>
+            <button
+              type="button"
+              disabled={state.isPending}
+              className={moduleHeaderActionClassNames.secondary}
+              onClick={() => state.save(false)}
+            >
               Save Draft
             </button>
-            <button type="button" disabled={state.isPending} className={moduleHeaderActionClassNames.primary} onClick={() => state.save(true)}>
+            <button
+              type="button"
+              disabled={state.isPending}
+              className={moduleHeaderActionClassNames.primary}
+              onClick={() => state.save(true)}
+            >
               Submit Opening
             </button>
           </>
         )}
         {state.canRecall && (
-          <button type="button" disabled={state.isPending} className={moduleHeaderActionClassNames.secondary} onClick={() => state.requestAction("recall")}>
+          <button
+            type="button"
+            disabled={state.isPending}
+            className={moduleHeaderActionClassNames.secondary}
+            onClick={() => state.requestAction("recall")}
+          >
             Recall
           </button>
         )}
         {state.canDecideApproval && (
           <>
-            <button type="button" disabled={state.isPending} className={moduleHeaderActionClassNames.primary} onClick={() => state.requestAction("approve")}>
+            <button
+              type="button"
+              disabled={state.isPending}
+              className={moduleHeaderActionClassNames.primary}
+              onClick={() => state.requestAction("approve")}
+            >
               Approve
             </button>
-            <button type="button" disabled={state.isPending} className={moduleHeaderActionClassNames.secondary} onClick={() => state.requestAction("disapprove")}>
+            <button
+              type="button"
+              disabled={state.isPending}
+              className={moduleHeaderActionClassNames.secondary}
+              onClick={() => state.requestAction("disapprove")}
+            >
               Disapprove
             </button>
           </>
         )}
         {state.canCancel && (
-          <button type="button" disabled={state.isPending} className={moduleHeaderActionClassNames.secondary} onClick={() => state.requestAction("cancel")}>
+          <button
+            type="button"
+            disabled={state.isPending}
+            className={moduleHeaderActionClassNames.secondary}
+            onClick={() => state.requestAction("cancel")}
+          >
             Cancel Opening
           </button>
         )}

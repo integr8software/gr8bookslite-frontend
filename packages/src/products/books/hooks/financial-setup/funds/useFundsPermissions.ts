@@ -11,5 +11,11 @@ export function useFundsPermissions(enabled = true) {
     enabled: enabled && activeCompanyId !== null,
     retry: false,
   });
-  return { canCreate: result.data?.permissions.canCreate ?? false, canUpdate: result.data?.permissions.canUpdate ?? false };
+  const permissions = result.data?.permissions;
+  return {
+    canCreate: permissions?.canCreate ?? false,
+    canUpdate: permissions?.canUpdate ?? false,
+    canCreateCv: permissions?.canCreateCv ?? false,
+    canCreateDv: permissions?.canCreateDv ?? false,
+  };
 }

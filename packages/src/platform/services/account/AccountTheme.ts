@@ -1,4 +1,5 @@
 import type { AccountAccentColor, AccountFontSize, AccountTheme } from "@gr8books/frontend/platform/types/account/AccountTypes";
+import { DefaultAccountAccentColor } from "@gr8books/frontend/platform/constants/account/AccountConstants";
 import { AccountThemeCookieName } from "@gr8books/frontend/platform/constants/account/AccountThemeRoutes";
 
 const ThemeAttributeName = "data-app-theme";
@@ -34,8 +35,16 @@ export function ResolveAccountTheme(theme: AccountTheme) {
   return theme === "midnight-dark" ? "midnight-dark" : "classic-light";
 }
 
-export function ApplyAccountAccentColor(accentColor: AccountAccentColor) {
+export function ApplyAccountAccentColor(accentColor: AccountAccentColor, theme: AccountTheme) {
   if (typeof document === "undefined") {
+    return;
+  }
+
+  // Navy is unreadable on dark surfaces, so the dark theme's own accent from globals.css applies instead.
+  if (accentColor === DefaultAccountAccentColor && ResolveAccountTheme(theme) === "midnight-dark") {
+    document.documentElement.style.removeProperty(AccentColorVariableName);
+    document.documentElement.style.removeProperty(AccentColorRgbVariableName);
+    document.documentElement.style.removeProperty(AccentContrastVariableName);
     return;
   }
 

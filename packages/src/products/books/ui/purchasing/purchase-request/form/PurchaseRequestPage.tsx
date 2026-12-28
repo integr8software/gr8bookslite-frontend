@@ -138,7 +138,7 @@ function PurchaseRequestActionPageInner() {
         moduleRefNo: relatedPurchaseOrder.transNo,
         sourceModule: "Purchase Order",
         referenceDate: formatTransactionDisplayDate(relatedPurchaseOrder.documentDate),
-        onView: () => router.push(`${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`),
+        href: `${PurchaseOrderHref}/view/${relatedPurchaseOrder.id}`,
         // Only an unapproved (not Closed) PO can be discarded from here; it frees the PR lines it references.
         ...(isDiscardablePurchaseOrder(relatedPurchaseOrder) ? { onDiscard: () => setPendingDiscardOrder(relatedPurchaseOrder) } : {}),
       });
@@ -148,7 +148,7 @@ function PurchaseRequestActionPageInner() {
         moduleRefNo: relatedApv.transactionNo,
         sourceModule: "Accounts Payable Voucher",
         referenceDate: formatTransactionDisplayDate(relatedApv.documentDate),
-        onView: () => router.push(`${AccountsPayableVoucherHref}/view/${relatedApv.id}`),
+        href: `${AccountsPayableVoucherHref}/view/${relatedApv.id}`,
       });
     }
     if (relatedDv) {
@@ -156,7 +156,7 @@ function PurchaseRequestActionPageInner() {
         moduleRefNo: relatedDv.voucherNo,
         sourceModule: "Disbursement Voucher",
         referenceDate: formatTransactionDisplayDate(relatedDv.voucherDate),
-        onView: () => router.push(getDisbursementVoucherViewLink(relatedDv.id)),
+        href: getDisbursementVoucherViewLink(relatedDv.id),
       });
     }
     if (relatedCv) {
@@ -164,7 +164,7 @@ function PurchaseRequestActionPageInner() {
         moduleRefNo: relatedCv.voucherNo,
         sourceModule: "Cash Voucher",
         referenceDate: formatTransactionDisplayDate(relatedCv.voucherDate),
-        onView: () => router.push(getCashVoucherViewLink(relatedCv.id)),
+        href: getCashVoucherViewLink(relatedCv.id),
       });
     }
 
@@ -461,6 +461,9 @@ function PurchaseRequestActionPageInner() {
         isSubmitting={page.isSubmitting}
         mode={page.mode}
         values={page.values}
+        copyFromRecords={page.copyFromRecords}
+        isCopyFromLoading={page.isCopyFromLoading}
+        onCopyFromOpen={page.refreshCopyFromRecords}
         onCopyFromSource={page.copyFromSourceTransactions}
         onPreview={() => page.setShowPreview(true)}
         onSubmit={() => {

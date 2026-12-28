@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo } from "react";
 import {
 	createBlankCanvassFormAccountingEntry,
 	formatCanvassFormAmount,
@@ -31,9 +32,7 @@ export function CanvassFormAccountingEntrySection({
 	onRowsChange,
 	rows,
 }: CanvassFormAccountingEntrySectionProps) {
-	const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = useState<
-		PurchasingAccountingColumnId[]
-	>([...PurchasingAccountingDefaultVisibleColumnIds]);
+	const [visibleAccountingColumnIds, setVisibleAccountingColumnIds] = usePersistedColumnVisibility<PurchasingAccountingColumnId>("canvass-form:accounting", PurchasingAccountingDefaultVisibleColumnIds);
 	const updateAccountingEntry = useCallback(
 		(rowId: string, updates: Partial<Omit<CanvassFormAccountingEntry, "id">>) => {
 			onRowsChange(

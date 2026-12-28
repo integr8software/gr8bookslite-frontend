@@ -1,114 +1,99 @@
 import {
-  getInitialPostDatedCheckRegistries,
-  getPostDatedCheckTotal,
-  MockPostDatedCheckParties,
-  writeStoredPostDatedCheckRegistries,
+  createSavedPostDatedCheckAttachments,
+  getPostDatedCheckSourceId,
 } from "@gr8books/frontend/products/books/data/cash-receipts/post-dated-check/PostDatedCheckData";
 import type {
   PostDatedCheckFormValues,
-  PostDatedCheckPermissions,
-  PostDatedCheckRecord,
-  PostDatedCheckStatus,
+  PostDatedCheckType,
 } from "@gr8books/frontend/products/books/types/cash-receipts/post-dated-check/PostDatedCheckTypes";
+import type { TransactionAttachment } from "@gr8books/frontend/products/books/types/transaction-setup/TransactionAttachmentTypes";
+import type { CreatePostDatedCheckDto } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
+import {
+  postDatedCheckControllerAvailableChecksV1,
+  postDatedCheckControllerCancelV1,
+  postDatedCheckControllerCreateV1,
+  postDatedCheckControllerListV1,
+  postDatedCheckControllerMonitoringV1,
+  postDatedCheckControllerOneV1,
+  postDatedCheckControllerPartiesV1,
+  postDatedCheckControllerPermissionsV1,
+  postDatedCheckControllerSubmitV1,
+  postDatedCheckControllerTransactionNumberV1,
+  postDatedCheckControllerUpdateV1,
+} from "@gr8books/frontend/shared/generated/api/post-dated-check/post-dated-check";
 
-const MockPermissions: PostDatedCheckPermissions = {
-  canView: true,
-  canCreate: true,
-  canUpdate: true,
-  canApprove: true,
-  canDisapprove: true,
-  canClose: true,
-  canCancel: true,
-  canExport: true,
-};
+export function listPostDatedChecks(branchUnitId: number) {
+  return postDatedCheckControllerListV1({ branchUnitId });
+}
 
-export async function listPostDatedChecks(branchUnitId?: number | null) {
-  const registries = getInitialPostDatedCheckRegistries().filter(
-    (record) => !branchUnitId || record.branchUnitId === branchUnitId || record.branchUnitId === 1,
-  );
+export function listPostDatedCheckMonitoring(branchUnitId: number) {
+  return postDatedCheckControllerMonitoringV1({ branchUnitId });
+}
+
+export function getPostDatedCheckPermissions(branchUnitId: number) {
+  return postDatedCheckControllerPermissionsV1({ branchUnitId });
+}
+
+export function getPostDatedCheck(id: string) {
+  return postDatedCheckControllerOneV1(id);
+}
+
+export function getPostDatedCheckParties(branchUnitId: number, type: PostDatedCheckType) {
+  return postDatedCheckControllerPartiesV1({ branchUnitId, type });
+}
+
+export function getPostDatedCheckNumber(branchUnitId: number) {
+  return postDatedCheckControllerTransactionNumberV1({ branchUnitId });
+}
+
+export function getAvailablePostDatedChecks(branchUnitId: number, partyId: string, excludeRegistryId?: string) {
+  return postDatedCheckControllerAvailableChecksV1({ branchUnitId, partyId, ...(excludeRegistryId ? { excludeRegistryId } : {}) });
+}
+
+export function createPostDatedCheck(values: PostDatedCheckFormValues, branchUnitId: number, attachments?: TransactionAttachment[]) {
+  return postDatedCheckControllerCreateV1(createRequestBody(values, branchUnitId, attachments));
+}
+
+/** Without attachments, the backend keeps the saved files. */
+export function updatePostDatedCheck(
+  id: string,
+  values: PostDatedCheckFormValues,
+  branchUnitId: number,
+  attachments?: TransactionAttachment[],
+) {
+  return postDatedCheckControllerUpdateV1(id, createRequestBody(values, branchUnitId, attachments));
+}
+
+export function submitPostDatedCheck(id: string) {
+  return postDatedCheckControllerSubmitV1(id);
+}
+
+export function cancelPostDatedCheck(id: string) {
+  return postDatedCheckControllerCancelV1(id);
+}
+
+function createRequestBody(
+  values: PostDatedCheckFormValues,
+  branchUnitId: number,
+  attachments?: TransactionAttachment[],
+): CreatePostDatedCheckDto {
   return {
-    registries,
-    statistics: {
-      totalRegistries: registries.length,
-      draftRegistries: countStatus(registries, "Draft"),
-      approvedRegistries: countStatus(registries, "For Approval"),
-      closedRegistries: countStatus(registries, "Posted"),
-      disapprovedRegistries: countStatus(registries, "Disapproved"),
-      cancelledRegistries: countStatus(registries, "Cancelled"),
-    },
-    permissions: MockPermissions,
+    branchUnitId,
+    registryNo: values.registryNo.trim(),
+    registryDate: values.registryDate,
+    partyId: values.partyId,
+    type: values.type,
+    remarks: values.remarks.trim(),
+    ...(attachments ? { attachments: createSavedPostDatedCheckAttachments(attachments) } : {}),
+    details:
+      values.type === "Release"
+        ? values.details.map((detail) => ({ sourceDetailId: getPostDatedCheckSourceId(detail) }))
+        : values.details.map((detail) => ({
+            pdcDate: detail.pdcDate,
+            pdcBank: detail.pdcBank.trim(),
+            pdcNo: detail.pdcNo.trim(),
+            referenceNo: detail.referenceNo.trim(),
+            amount: detail.amount,
+          })),
   };
-}
-
-export async function getPostDatedCheck(id: string, branchUnitId?: number | null) {
-  void branchUnitId;
-  const record = getInitialPostDatedCheckRegistries().find((item) => item.id === id);
-  if (!record) throw new Error("Post Dated Check not found.");
-  return record;
-}
-
-export async function getPostDatedCheckParties() {
-  return MockPostDatedCheckParties.map((party) => ({ ...party }));
-}
-
-export async function getPostDatedCheckNumber(branchUnitId?: number | null) {
-  void branchUnitId;
-  const nextNumber =
-    getInitialPostDatedCheckRegistries().reduce((highest, record) => {
-      const value = Number(record.registryNo.match(/(\d+)$/)?.[1] ?? 0);
-      return Math.max(highest, value);
-    }, 0) + 1;
-  return { inputMode: "AUTO", registryNo: `PDC-${new Date().getFullYear()}-${String(nextNumber).padStart(4, "0")}` };
-}
-
-export async function createPostDatedCheck(values: PostDatedCheckFormValues, branchUnitId?: number | null) {
-  const records = getInitialPostDatedCheckRegistries();
-  const now = new Date().toISOString();
-  const record: PostDatedCheckRecord = {
-    ...values,
-    id: `pdc-reg-${Date.now()}`,
-    branchUnitId: branchUnitId ?? 1,
-    details: values.details.map((detail) => ({ ...detail })),
-    totalAmount: getPostDatedCheckTotal(values.details),
-    status: "Draft",
-    createdAt: now,
-    updatedAt: now,
-  };
-  writeStoredPostDatedCheckRegistries([record, ...records]);
-  return record;
-}
-
-export async function updatePostDatedCheck(id: string, values: PostDatedCheckFormValues, branchUnitId?: number | null) {
-  let updated: PostDatedCheckRecord | undefined;
-  const records = getInitialPostDatedCheckRegistries().map((record) => {
-    if (record.id !== id) return record;
-    updated = {
-      ...record,
-      ...values,
-      branchUnitId: branchUnitId ?? record.branchUnitId,
-      details: values.details.map((detail) => ({ ...detail })),
-      totalAmount: getPostDatedCheckTotal(values.details),
-      updatedAt: new Date().toISOString(),
-    };
-    return updated;
-  });
-  if (!updated) throw new Error("Post Dated Check not found.");
-  writeStoredPostDatedCheckRegistries(records);
-  return updated;
-}
-
-export async function updatePostDatedCheckStatus(id: string, status: PostDatedCheckStatus) {
-  let updated: PostDatedCheckRecord | undefined;
-  const records = getInitialPostDatedCheckRegistries().map((record) => {
-    if (record.id !== id) return record;
-    updated = { ...record, status, updatedAt: new Date().toISOString() };
-    return updated;
-  });
-  if (!updated) throw new Error("Post Dated Check not found.");
-  writeStoredPostDatedCheckRegistries(records);
-  return updated;
-}
-
-function countStatus(records: PostDatedCheckRecord[], status: PostDatedCheckStatus) {
-  return records.filter((record) => record.status === status).length;
 }

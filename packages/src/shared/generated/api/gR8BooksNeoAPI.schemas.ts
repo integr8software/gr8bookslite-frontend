@@ -70,6 +70,7 @@ export interface LoginDto {
   password: string;
   companyId?: number;
   rememberMe?: boolean;
+  forceLogin?: boolean;
 }
 
 export interface ExchangeGoogleSessionDto {
@@ -1123,6 +1124,8 @@ export interface AddExistingWorkspaceUserDto {
   partyAssignments?: WorkspaceUserPartyAssignmentDto[];
   /** Paid prorated add-on checkouts, one per company that charges for an extra user. */
   addOnPayments?: WorkspaceUserAddOnPaymentDto[];
+  /** Invite the person instead; they join a company only after accepting. */
+  requireAcceptance?: boolean;
   email: string;
   /** @minItems 1 */
   companyAssignments: WorkspaceUserAssignmentDto[];
@@ -1147,6 +1150,14 @@ export interface UpdateWorkspaceUserDto {
   contactNumber?: string;
   /** @minItems 1 */
   companyAssignments: WorkspaceUserAssignmentDto[];
+}
+
+export interface WorkspaceInvitationResponseDto {
+  companyId: number;
+  companyName: string;
+  /** @nullable */
+  invitedByName: string | null;
+  invitedAt: string;
 }
 
 export interface WorkspaceAuditLogResponseDto {
@@ -3347,6 +3358,158 @@ export interface RealtimeTicketResponseDto {
   expiresIn: number;
 }
 
+export interface AnalyzeTransactionUploadHeadersDto {
+  /** @maxLength 10 */
+  moduleCode: string;
+  /**
+     * Header names only; row values are not sent for analysis.
+     * @maxItems 100
+     */
+  headers: string[];
+  /**
+     * Allowed destination field names.
+     * @maxItems 100
+     */
+  fields: string[];
+}
+
+export type ImportHeaderAnalysisResponseDtoAssistance = typeof ImportHeaderAnalysisResponseDtoAssistance[keyof typeof ImportHeaderAnalysisResponseDtoAssistance];
+
+
+export const ImportHeaderAnalysisResponseDtoAssistance = {
+  ai: 'ai',
+  rules: 'rules',
+} as const;
+
+export interface ImportHeaderAnalysisResponseDto {
+  assistance: ImportHeaderAnalysisResponseDtoAssistance;
+  mapping: (string | null)[];
+}
+
+export interface AnalyzeMasterImportHeadersDto {
+  /**
+     * Allowed master data import module key.
+     * @maxLength 50
+     */
+  moduleKey: string;
+  /**
+     * Header names only; row values are never sent.
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  headers: string[];
+  /**
+     * Allowed destination column labels.
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  fields: string[];
+}
+
+export interface ImportHistoryEntryDto {
+  id: string;
+  fileName: string;
+  mode: string;
+  attemptedCount: number;
+  importedCount: number;
+  records: string[];
+  /** @nullable */
+  failureReason: string | null;
+  actorName: string;
+  /** @nullable */
+  actorEmail: string | null;
+  createdAt: string;
+}
+
+export interface ImportHistoryListResponseDto {
+  uploads: ImportHistoryEntryDto[];
+}
+
+export type RecordImportHistoryDtoMode = typeof RecordImportHistoryDtoMode[keyof typeof RecordImportHistoryDtoMode];
+
+
+export const RecordImportHistoryDtoMode = {
+  'all-rows': 'all-rows',
+  'all-valid': 'all-valid',
+  'selected-valid': 'selected-valid',
+} as const;
+
+export interface RecordImportHistoryDto {
+  /** @maxLength 255 */
+  fileName: string;
+  mode: RecordImportHistoryDtoMode;
+  /**
+     * @minimum 1
+     * @maximum 5000
+     */
+  attemptedCount: number;
+  /**
+     * @maxItems 5000
+     * @items.maxLength 150
+     */
+  records: string[];
+  /** @maxLength 1000 */
+  failureReason?: string;
+}
+
+export interface RecordImportHistoryResponseDto {
+  id: string;
+}
+
+/**
+ * Maintained Chart of Accounts group data (JSON).
+ * @nullable
+ */
+export type QueryGeneratorAccountOptionDtoAccountGroup = { [key: string]: unknown } | null;
+
+export interface QueryGeneratorAccountOptionDto {
+  id: string;
+  accountCode: string;
+  accountTitle: string;
+  /** @nullable */
+  accountType: string | null;
+  /**
+     * Maintained Chart of Accounts group data (JSON).
+     * @nullable
+     */
+  accountGroup: QueryGeneratorAccountOptionDtoAccountGroup;
+}
+
+export interface QueryGeneratorCenterOptionDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface QueryGeneratorOptionsResponseDto {
+  accounts: QueryGeneratorAccountOptionDto[];
+  centers: QueryGeneratorCenterOptionDto[];
+  books: string[];
+}
+
+export interface QueryGeneratorRowDto {
+  date: string;
+  referenceType: string;
+  referenceNo: string;
+  accountCode: string;
+  accountTitle: string;
+  /** @nullable */
+  accountType: string | null;
+  particulars: string;
+  costCenter: string;
+  debit: number;
+  credit: number;
+}
+
+export interface QueryGeneratorResultResponseDto {
+  rows: QueryGeneratorRowDto[];
+  lineCount: number;
+  totalDebit: number;
+  totalCredit: number;
+}
+
 export interface ItemSupplierResponseDto {
   /**
      * Vendor party ID.
@@ -3935,6 +4098,140 @@ export interface SaveFormSignatoryDto {
 export interface SaveFormSignatoryResponseDto {
   message: string;
   setup: FormSignatorySetupResponseDto;
+}
+
+export interface AnalyzeChartAccountImportDto {
+  /**
+     * Source headers only; account rows are not sent to AI.
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  headers: string[];
+}
+
+export type AnalyzeChartAccountImportResponseDtoAssistance = typeof AnalyzeChartAccountImportResponseDtoAssistance[keyof typeof AnalyzeChartAccountImportResponseDtoAssistance];
+
+
+export const AnalyzeChartAccountImportResponseDtoAssistance = {
+  ai: 'ai',
+  rules: 'rules',
+} as const;
+
+export type AnalyzeChartAccountImportResponseDtoMappingItem = typeof AnalyzeChartAccountImportResponseDtoMappingItem[keyof typeof AnalyzeChartAccountImportResponseDtoMappingItem];
+
+
+export const AnalyzeChartAccountImportResponseDtoMappingItem = {
+  description: 'description',
+  status: 'status',
+  accountLevel: 'accountLevel',
+  accountType: 'accountType',
+  statementSection: 'statementSection',
+  reportAlias: 'reportAlias',
+  isPostingAccount: 'isPostingAccount',
+  parentAccount: 'parentAccount',
+  accountName: 'accountName',
+  sourceAccountCode: 'sourceAccountCode',
+  normalBalance: 'normalBalance',
+  showInReports: 'showInReports',
+} as const;
+
+export interface AnalyzeChartAccountImportResponseDto {
+  assistance: AnalyzeChartAccountImportResponseDtoAssistance;
+  /** @nullable */
+  mapping: AnalyzeChartAccountImportResponseDtoMappingItem[] | null;
+}
+
+export interface ChartReplacementBackupDto {
+  id: string;
+  createdAt: string;
+}
+
+export interface LatestChartReplacementResponseDto {
+  /** @nullable */
+  backup: ChartReplacementBackupDto | null;
+}
+
+export type ReplacementChartAccountRowDtoAccountLevel = typeof ReplacementChartAccountRowDtoAccountLevel[keyof typeof ReplacementChartAccountRowDtoAccountLevel];
+
+
+export const ReplacementChartAccountRowDtoAccountLevel = {
+  MAJOR: 'MAJOR',
+  SUB1: 'SUB1',
+  SUB2: 'SUB2',
+  SUB3: 'SUB3',
+  SPECIFIC: 'SPECIFIC',
+} as const;
+
+export type ReplacementChartAccountRowDtoAccountType = typeof ReplacementChartAccountRowDtoAccountType[keyof typeof ReplacementChartAccountRowDtoAccountType];
+
+
+export const ReplacementChartAccountRowDtoAccountType = {
+  ASSET: 'ASSET',
+  LIABILITY: 'LIABILITY',
+  EQUITY: 'EQUITY',
+  REVENUE: 'REVENUE',
+  EXPENSE: 'EXPENSE',
+} as const;
+
+export type ReplacementChartAccountRowDtoAccountNature = typeof ReplacementChartAccountRowDtoAccountNature[keyof typeof ReplacementChartAccountRowDtoAccountNature];
+
+
+export const ReplacementChartAccountRowDtoAccountNature = {
+  DEBIT: 'DEBIT',
+  CREDIT: 'CREDIT',
+} as const;
+
+export type ReplacementChartAccountRowDtoStatus = typeof ReplacementChartAccountRowDtoStatus[keyof typeof ReplacementChartAccountRowDtoStatus];
+
+
+export const ReplacementChartAccountRowDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface ReplacementChartAccountRowDto {
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  accountCode: string;
+  /** @maxLength 250 */
+  accountName: string;
+  accountLevel: ReplacementChartAccountRowDtoAccountLevel;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  parentRowIndex?: number | null;
+  accountType: ReplacementChartAccountRowDtoAccountType;
+  accountNature: ReplacementChartAccountRowDtoAccountNature;
+  /** @maxLength 250 */
+  statementSection: string;
+  /** @maxLength 250 */
+  reportAlias?: string;
+  /** @maxLength 500 */
+  description?: string;
+  status: ReplacementChartAccountRowDtoStatus;
+  isPostingAccount: boolean;
+  showTotal: boolean;
+}
+
+export interface ReplaceChartAccountsDto {
+  /**
+     * @minItems 1
+     * @maxItems 5000
+     */
+  rows: ReplacementChartAccountRowDto[];
+}
+
+export interface ReplaceChartAccountsResponseDto {
+  backupId: string;
+  importedCount: number;
+}
+
+export interface RestoreChartReplacementResponseDto {
+  restored: boolean;
 }
 
 /**
@@ -4637,6 +4934,22 @@ export interface AccountDefaultsSaveResponseDto {
   message: string;
 }
 
+/**
+ * single: vouchers credit the Cash on Hand account only. multiple: vouchers pick any posting account under the Cash on Hand Group.
+ */
+export type CashAccountSelectionDtoCashAccountSelection = typeof CashAccountSelectionDtoCashAccountSelection[keyof typeof CashAccountSelectionDtoCashAccountSelection];
+
+
+export const CashAccountSelectionDtoCashAccountSelection = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
+export interface CashAccountSelectionDto {
+  /** single: vouchers credit the Cash on Hand account only. multiple: vouchers pick any posting account under the Cash on Hand Group. */
+  cashAccountSelection: CashAccountSelectionDtoCashAccountSelection;
+}
+
 export type AccountingSetupStatusResponseDtoStatus = typeof AccountingSetupStatusResponseDtoStatus[keyof typeof AccountingSetupStatusResponseDtoStatus];
 
 
@@ -5076,6 +5389,8 @@ export const SuggestItemCategoriesResponseDtoSource = {
 
 export interface SuggestItemCategoriesResponseDto {
   source: SuggestItemCategoriesResponseDtoSource;
+  /** AI is set up but did not answer after every try; the suggestions come from the fallback. */
+  aiFailed?: boolean;
   categories: ItemCategorySuggestionDto[];
 }
 
@@ -5115,20 +5430,6 @@ export interface ImportChartOfAccountsResponseDto {
   importedCount: number;
 }
 
-export type SetupMemoAccountSuggestionDtoMemoKind = typeof SetupMemoAccountSuggestionDtoMemoKind[keyof typeof SetupMemoAccountSuggestionDtoMemoKind];
-
-
-export const SetupMemoAccountSuggestionDtoMemoKind = {
-  CREDIT: 'CREDIT',
-  DEBIT: 'DEBIT',
-} as const;
-
-export interface SetupMemoAccountSuggestionDto {
-  memoKind: SetupMemoAccountSuggestionDtoMemoKind;
-  name: string;
-  accountId: string;
-}
-
 export type AccountingSetupRecommendationsResponseDtoSource = typeof AccountingSetupRecommendationsResponseDtoSource[keyof typeof AccountingSetupRecommendationsResponseDtoSource];
 
 
@@ -5139,8 +5440,9 @@ export const AccountingSetupRecommendationsResponseDtoSource = {
 
 export interface AccountingSetupRecommendationsResponseDto {
   source: AccountingSetupRecommendationsResponseDtoSource;
+  /** AI is set up but did not answer after every try; the suggestions come from the fallback. */
+  aiFailed?: boolean;
   mappings: AccountDefaultMappingDto[];
-  memoAccounts?: SetupMemoAccountSuggestionDto[];
   records: SetupRecordsDto;
 }
 
@@ -5150,6 +5452,11 @@ export interface NewAccountSuggestionsDto {
      * @items.maxLength 100
      */
   roles: string[];
+  /**
+     * @maxItems 100
+     * @items.maxLength 30
+     */
+  usedAccountIds?: string[];
 }
 
 export interface NewAccountSuggestionDto {
@@ -5685,6 +5992,44 @@ export interface ProjectMaintenanceNextCodeResponseDto {
   projectCode: string;
 }
 
+export interface AnalyzeProjectImportDto {
+  /**
+     * Source column headers. No project row values are sent to AI.
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  headers: string[];
+}
+
+export type AnalyzeProjectImportResponseDtoAssistance = typeof AnalyzeProjectImportResponseDtoAssistance[keyof typeof AnalyzeProjectImportResponseDtoAssistance];
+
+
+export const AnalyzeProjectImportResponseDtoAssistance = {
+  ai: 'ai',
+  rules: 'rules',
+} as const;
+
+export type AnalyzeProjectImportResponseDtoMappingItem = typeof AnalyzeProjectImportResponseDtoMappingItem[keyof typeof AnalyzeProjectImportResponseDtoMappingItem];
+
+
+export const AnalyzeProjectImportResponseDtoMappingItem = {
+  description: 'description',
+  status: 'status',
+  address: 'address',
+  projectName: 'projectName',
+  projectBudget: 'projectBudget',
+} as const;
+
+export interface AnalyzeProjectImportResponseDto {
+  assistance: AnalyzeProjectImportResponseDtoAssistance;
+  /**
+     * Field ID or null for each source column, in order.
+     * @nullable
+     */
+  mapping: AnalyzeProjectImportResponseDtoMappingItem[] | null;
+}
+
 export interface ProjectMaintenanceContainerResponseDto {
   project: ProjectMaintenanceResponseDto;
   permissions: ProjectMaintenancePermissionsResponseDto;
@@ -5743,6 +6088,118 @@ export interface UpdateProjectMaintenanceDto {
   /** @maxLength 500 */
   description?: string;
   status?: UpdateProjectMaintenanceDtoStatus;
+}
+
+export type ProjectTemplateResponseDtoStatus = typeof ProjectTemplateResponseDtoStatus[keyof typeof ProjectTemplateResponseDtoStatus];
+
+
+export const ProjectTemplateResponseDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface ProjectTemplateResponseDto {
+  id: string;
+  templateName: string;
+  projectName: string;
+  /** @nullable */
+  projectBudget: number | null;
+  address: string;
+  description: string;
+  status: ProjectTemplateResponseDtoStatus;
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface ProjectTemplateListResponseDto {
+  templates: ProjectTemplateResponseDto[];
+  permissions: ProjectMaintenancePermissionsResponseDto;
+}
+
+export type CreateProjectTemplateDtoStatus = typeof CreateProjectTemplateDtoStatus[keyof typeof CreateProjectTemplateDtoStatus];
+
+
+export const CreateProjectTemplateDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface CreateProjectTemplateDto {
+  /** @maxLength 150 */
+  templateName: string;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Null or omitted leaves the project budget blank.
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  projectBudget?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  status?: CreateProjectTemplateDtoStatus;
+}
+
+export interface SaveProjectTemplateResponseDto {
+  message: string;
+  template: ProjectTemplateResponseDto;
+}
+
+export type UpdateProjectTemplateDtoStatus = typeof UpdateProjectTemplateDtoStatus[keyof typeof UpdateProjectTemplateDtoStatus];
+
+
+export const UpdateProjectTemplateDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export interface UpdateProjectTemplateDto {
+  /** @maxLength 150 */
+  templateName?: string;
+  /**
+     * @maxLength 150
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Null or omitted leaves the project budget blank.
+     * @minimum 0
+     * @maximum 999999999999.99
+     * @nullable
+     */
+  projectBudget?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  description?: string | null;
+  status?: UpdateProjectTemplateDtoStatus;
+}
+
+export interface DeleteProjectTemplateResponseDto {
+  message: string;
 }
 
 export type ItemVariationValueResponseDtoStatus = typeof ItemVariationValueResponseDtoStatus[keyof typeof ItemVariationValueResponseDtoStatus];
@@ -7428,11 +7885,275 @@ export interface SavePartyResponseDto {
   party: PartyResponseDto;
 }
 
+export type ImportPartyRowDtoClassification = typeof ImportPartyRowDtoClassification[keyof typeof ImportPartyRowDtoClassification];
+
+
+export const ImportPartyRowDtoClassification = {
+  INDIVIDUAL: 'INDIVIDUAL',
+  NON_INDIVIDUAL: 'NON_INDIVIDUAL',
+} as const;
+
+/**
+ * @maxLength 120
+ * @nullable
+ */
+export type ImportPartyRowDtoPartyEntityType = typeof ImportPartyRowDtoPartyEntityType[keyof typeof ImportPartyRowDtoPartyEntityType] | null;
+
+
+export const ImportPartyRowDtoPartyEntityType = {
+  'Individual_/_Sole_Proprietor': 'Individual / Sole Proprietor',
+  'Professional_/_Freelancer': 'Professional / Freelancer',
+  Partnership: 'Partnership',
+  Corporation: 'Corporation',
+  Non_Stock: 'Non Stock',
+  Association: 'Association',
+  Cooperative: 'Cooperative',
+  Non_Profit_Organization: 'Non Profit Organization',
+  'NGO_/_Non-Government_Organization': 'NGO / Non-Government Organization',
+  Foundation: 'Foundation',
+  Government_Agency: 'Government Agency',
+  Local_Government_Unit: 'Local Government Unit',
+  'Government-Owned_or_Controlled_Corporation': 'Government-Owned or Controlled Corporation',
+  Educational_Institution: 'Educational Institution',
+  Religious_Organization: 'Religious Organization',
+  Healthcare_Institution: 'Healthcare Institution',
+  Foreign_Company: 'Foreign Company',
+  International_Organization: 'International Organization',
+  Other: 'Other',
+} as const;
+
+export type ImportPartyRowDtoPartyTypesItem = typeof ImportPartyRowDtoPartyTypesItem[keyof typeof ImportPartyRowDtoPartyTypesItem];
+
+
+export const ImportPartyRowDtoPartyTypesItem = {
+  VENDOR: 'VENDOR',
+  CUSTOMER: 'CUSTOMER',
+  EMPLOYEE: 'EMPLOYEE',
+  MEMBER: 'MEMBER',
+} as const;
+
+export type ImportPartyRowDtoStatus = typeof ImportPartyRowDtoStatus[keyof typeof ImportPartyRowDtoStatus];
+
+
+export const ImportPartyRowDtoStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+} as const;
+
+export type ImportPartyRowDtoPurchaseTypeItem = typeof ImportPartyRowDtoPurchaseTypeItem[keyof typeof ImportPartyRowDtoPurchaseTypeItem];
+
+
+export const ImportPartyRowDtoPurchaseTypeItem = {
+  Goods: 'Goods',
+  Services: 'Services',
+  Assets: 'Assets',
+} as const;
+
+/**
+ * EWT treatment. None means no EWT treatment.
+ */
+export type ImportPartyRowDtoDefaultTaxTreatment = typeof ImportPartyRowDtoDefaultTaxTreatment[keyof typeof ImportPartyRowDtoDefaultTaxTreatment];
+
+
+export const ImportPartyRowDtoDefaultTaxTreatment = {
+  Gross_Up: 'Gross Up',
+  Inclusive: 'Inclusive',
+  None: 'None',
+} as const;
+
+export interface ImportPartyRowDto {
+  /** @minimum 1 */
+  branchUnitId?: number;
+  /** @maxLength 80 */
+  partyCodeNo: string;
+  classification: ImportPartyRowDtoClassification;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  partyEntityType?: ImportPartyRowDtoPartyEntityType;
+  /** @minItems 1 */
+  partyTypes: ImportPartyRowDtoPartyTypesItem[];
+  status?: ImportPartyRowDtoStatus;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  tradeName?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  firstName?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  middleName?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  lastName?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  suffixName?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  honorific?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  gender?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  civilStatus?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  nationality?: string | null;
+  /** @nullable */
+  memberRegistrationDate?: string | null;
+  addresses?: CreatePartyAddressDto[];
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  defaultReceivableAccount?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  customerAdvanceAccount?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  defaultPayableAccount?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  vendorAdvanceAccount?: string | null;
+  /** @nullable */
+  purchaseType?: ImportPartyRowDtoPurchaseTypeItem[] | null;
+  /**
+     * Employee payable Disbursement Type ID, linked to a posting account.
+     * @maxLength 80
+     * @nullable
+     */
+  employeePayableAccount?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  cashAdvanceLimit?: number | null;
+  /** @nullable */
+  termId?: string | null;
+  /** @nullable */
+  defaultResponsibilityCenterId?: string | null;
+  /** @nullable */
+  defaultPaymentTypeId?: string | null;
+  /** @nullable */
+  defaultBankAccountId?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  defaultBank?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  defaultBankAccountNo?: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{3}-\d{3}-\d{3}(?:-\d{3}(?:\d{2})?)?$
+     */
+  tin?: string | null;
+  /** EWT treatment. None means no EWT treatment. */
+  defaultTaxTreatment?: ImportPartyRowDtoDefaultTaxTreatment;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  defaultPurchaseInputVatTaxSourceKey?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  defaultPurchaseEwtTaxSourceKey?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  defaultPurchaseFwtTaxSourceKey?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  defaultPurchaseWvatTaxSourceKey?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  defaultSalesOutputVatTaxSourceKey?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  defaultSalesCwtTaxSourceKey?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  defaultSalesWvatTaxSourceKey?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  contactPerson?: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  email?: string | null;
+  /**
+     * @nullable
+     * @pattern ^\+63 \d{3} \d{3} \d{4}$
+     */
+  contactNo?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  landline?: string | null;
+  /**
+     * ATC code, alias or income description for tax catalog matching.
+     * @maxLength 1000
+     * @nullable
+     */
+  atcCode?: string | null;
+}
+
 export interface ImportPartiesDto {
   /** @minimum 1 */
   branchUnitId?: number;
   /** @minItems 1 */
-  parties: CreatePartyDto[];
+  parties: ImportPartyRowDto[];
   deferEmployeePayable?: boolean;
 }
 
@@ -8192,6 +8913,24 @@ export interface FundClosureLinksResponseDto {
   writeOffs: FundClosureWriteOffResponseDto[];
 }
 
+export type FundLimitRequestResponseDtoStatus = typeof FundLimitRequestResponseDtoStatus[keyof typeof FundLimitRequestResponseDtoStatus];
+
+
+export const FundLimitRequestResponseDtoStatus = {
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  RETURNED: 'RETURNED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface FundLimitRequestResponseDto {
+  id: string;
+  transactionNo: string;
+  requestedAmount: number;
+  status: FundLimitRequestResponseDtoStatus;
+}
+
 export type FundsResponseDtoClassification = typeof FundsResponseDtoClassification[keyof typeof FundsResponseDtoClassification];
 
 
@@ -8254,6 +8993,8 @@ export interface FundsResponseDto {
      * @nullable
      */
   project: FundsCodeNameResponseDto | null;
+  /** forFunding options only: Authorized Fund Amount less cash given or being paid */
+  remainingFundingAmount?: number;
   remarks: string;
   /** @nullable */
   activatedAt: string | null;
@@ -8269,6 +9010,16 @@ export interface FundsResponseDto {
      * @nullable
      */
   closure?: FundClosureLinksResponseDto | null;
+  /**
+     * Approved Authorized Fund Amount (most cash the fund may hold); null until approved
+     * @nullable
+     */
+  authorizedLimitAmount: number | null;
+  /**
+     * Authorized Fund Amount change awaiting approval
+     * @nullable
+     */
+  pendingLimitRequest: FundLimitRequestResponseDto | null;
   /** Balance snapshot: received allocation */
   authorizedAmount: number;
   /** Balance snapshot: expected cash on hand */
@@ -8316,6 +9067,10 @@ export interface FundsPermissionsResponseDto {
   canCreate: boolean;
   canUpdate: boolean;
   canExport: boolean;
+  /** Can add a Cash Voucher (Give Funds) */
+  canCreateCv?: boolean;
+  /** Can add a Disbursement Voucher (Give Funds) */
+  canCreateDv?: boolean;
 }
 
 export interface FundsListResponseDto {
@@ -8387,6 +9142,8 @@ export interface FundsReferenceResponseDto {
      * @nullable
      */
   project: FundsCodeNameResponseDto | null;
+  /** forFunding options only: Authorized Fund Amount less cash given or being paid */
+  remainingFundingAmount?: number;
 }
 
 export interface FundsOptionsResponseDto {
@@ -8404,6 +9161,16 @@ export interface FundDefaultAccountsResponseDto {
   PETTY_CASH: FundDefaultAccountResponseDto | null;
   /** @nullable */
   REVOLVING_FUND: FundDefaultAccountResponseDto | null;
+  /**
+     * Default Accounts role CD:CASH_OVER
+     * @nullable
+     */
+  cashOver: FundDefaultAccountResponseDto | null;
+  /**
+     * Default Accounts role CD:CASH_SHORT
+     * @nullable
+     */
+  cashShort: FundDefaultAccountResponseDto | null;
 }
 
 export interface FundBalanceResponseDto {
@@ -8743,6 +9510,19 @@ export interface UpdateFundOpeningStatusDto {
   reason?: string;
 }
 
+export type UpdateFundLimitStatusDtoAction = typeof UpdateFundLimitStatusDtoAction[keyof typeof UpdateFundLimitStatusDtoAction];
+
+
+export const UpdateFundLimitStatusDtoAction = {
+  RECALL: 'RECALL',
+} as const;
+
+export interface UpdateFundLimitStatusDto {
+  action: UpdateFundLimitStatusDtoAction;
+  /** @maxLength 500 */
+  reason?: string;
+}
+
 export interface FundsContainerResponseDto {
   fund: FundsResponseDto;
   permissions: FundsPermissionsResponseDto;
@@ -8785,12 +9565,12 @@ export interface CreateFundsDto {
   /** Posting chart account debited when the fund is established */
   fundAccountId: string;
   /**
-     * Revenue posting account credited when a count sheet overage is recognized; empty clears it
+     * Any active posting account, credited when a count sheet overage is recognized; empty clears it
      * @nullable
      */
   cashOverAccountId?: string | null;
   /**
-     * Expense posting account used for shortage write-offs; empty clears it
+     * Any active posting account, used for shortage write-offs; empty clears it
      * @nullable
      */
   cashShortAccountId?: string | null;
@@ -8800,6 +9580,11 @@ export interface CreateFundsDto {
      * @nullable
      */
   cashOverShortAccountId?: string | null;
+  /**
+     * Authorized Fund Amount: the most cash the fund may hold. A change is approved under the Funds rules (at once when no rule applies or the user is an approver).
+     * @minimum 1
+     */
+  authorizedLimitAmount?: number;
   /** @maxLength 500 */
   remarks?: string;
   branchUnitId?: number;
@@ -8847,12 +9632,12 @@ export interface UpdateFundsDto {
   /** Posting chart account debited when the fund is established */
   fundAccountId?: string;
   /**
-     * Revenue posting account credited when a count sheet overage is recognized; empty clears it
+     * Any active posting account, credited when a count sheet overage is recognized; empty clears it
      * @nullable
      */
   cashOverAccountId?: string | null;
   /**
-     * Expense posting account used for shortage write-offs; empty clears it
+     * Any active posting account, used for shortage write-offs; empty clears it
      * @nullable
      */
   cashShortAccountId?: string | null;
@@ -8862,9 +9647,19 @@ export interface UpdateFundsDto {
      * @nullable
      */
   cashOverShortAccountId?: string | null;
+  /**
+     * Authorized Fund Amount: the most cash the fund may hold. A change is approved under the Funds rules (at once when no rule applies or the user is an approver).
+     * @minimum 1
+     */
+  authorizedLimitAmount?: number;
   /** @maxLength 500 */
   remarks?: string;
   branchUnitId?: number;
+  /**
+     * Required when the Responsibility Center of a funded fund changes; kept in the audit trail
+     * @maxLength 500
+     */
+  responsibilityCenterReason?: string;
 }
 
 export type UpdateFundsStatusDtoStatus = typeof UpdateFundsStatusDtoStatus[keyof typeof UpdateFundsStatusDtoStatus];
@@ -8895,12 +9690,6 @@ export interface FundTurnoverDto {
 export interface FundCloseDto {
   /** @maxLength 500 */
   remarks?: string;
-}
-
-export interface FundResponsibilityCenterReassignDto {
-  responsibilityCenterId: string;
-  /** @maxLength 500 */
-  reason: string;
 }
 
 export type GeneratedDisbursementTypeResponseDtoRole = typeof GeneratedDisbursementTypeResponseDtoRole[keyof typeof GeneratedDisbursementTypeResponseDtoRole];
@@ -10054,6 +10843,59 @@ export interface ResponsibilityCenterCodeSuggestionResponseDto {
   code: string;
 }
 
+export interface UploadedResponsibilityCenterDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface ResponsibilityCenterUploadEntryDto {
+  id: string;
+  fileName: string;
+  mode: string;
+  attemptedCount: number;
+  importedCount: number;
+  centers: UploadedResponsibilityCenterDto[];
+  /** @nullable */
+  failureReason: string | null;
+  actorName: string;
+  /** @nullable */
+  actorEmail: string | null;
+  createdAt: string;
+}
+
+export interface ResponsibilityCenterUploadHistoryResponseDto {
+  uploads: ResponsibilityCenterUploadEntryDto[];
+}
+
+export type RecordResponsibilityCenterUploadDtoMode = typeof RecordResponsibilityCenterUploadDtoMode[keyof typeof RecordResponsibilityCenterUploadDtoMode];
+
+
+export const RecordResponsibilityCenterUploadDtoMode = {
+  'all-rows': 'all-rows',
+  'all-valid': 'all-valid',
+  'selected-valid': 'selected-valid',
+} as const;
+
+export interface RecordResponsibilityCenterUploadDto {
+  /** @maxLength 255 */
+  fileName: string;
+  mode: RecordResponsibilityCenterUploadDtoMode;
+  /**
+     * @minimum 1
+     * @maximum 5000
+     */
+  attemptedCount: number;
+  /** @maxItems 5000 */
+  centerIds: string[];
+  /** @maxLength 1000 */
+  failureReason?: string;
+}
+
+export interface RecordResponsibilityCenterUploadResponseDto {
+  id: string;
+}
+
 export interface ResponsibilityCenterContainerResponseDto {
   center: ResponsibilityCenterResponseDto;
   permissions: ResponsibilityCenterPermissionsResponseDto;
@@ -11030,6 +11872,52 @@ export interface ApprovalTransactionActionDto {
   remarks?: string | null;
   /** Approver confirms the Cash Advance limit exception. Required to approve a Cash Advance submitted above a limit. */
   limitExceptionAcknowledged?: boolean;
+}
+
+export interface ReturnApprovalTransactionDto {
+  /**
+     * Required reason explaining what the requester must revise.
+     * @maxLength 500
+     */
+  remarks: string;
+}
+
+export interface AnalyzeApproverSetupImportDto {
+  /**
+     * Spreadsheet headers only; approver rows are not sent to AI.
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  headers: string[];
+}
+
+export type AnalyzeApproverSetupImportResponseDtoAssistance = typeof AnalyzeApproverSetupImportResponseDtoAssistance[keyof typeof AnalyzeApproverSetupImportResponseDtoAssistance];
+
+
+export const AnalyzeApproverSetupImportResponseDtoAssistance = {
+  ai: 'ai',
+  rules: 'rules',
+} as const;
+
+export type AnalyzeApproverSetupImportResponseDtoMappingItem = typeof AnalyzeApproverSetupImportResponseDtoMappingItem[keyof typeof AnalyzeApproverSetupImportResponseDtoMappingItem];
+
+
+export const AnalyzeApproverSetupImportResponseDtoMappingItem = {
+  type: 'type',
+  status: 'status',
+  levelName: 'levelName',
+  level: 'level',
+  moduleScope: 'moduleScope',
+  validUntil: 'validUntil',
+  approvers: 'approvers',
+  condition: 'condition',
+} as const;
+
+export interface AnalyzeApproverSetupImportResponseDto {
+  assistance: AnalyzeApproverSetupImportResponseDtoAssistance;
+  /** @nullable */
+  mapping: AnalyzeApproverSetupImportResponseDtoMappingItem[] | null;
 }
 
 export interface ReturnApprovalTransactionDto {
@@ -13669,6 +14557,8 @@ export interface BankDepositItemResponseDto {
   sourceType: BankDepositItemResponseDtoSourceType;
   sourceId: string;
   sourceNo: string;
+  /** @nullable */
+  partyName?: string | null;
   sourceAccountId: string;
   sourceAccountCode: string;
   sourceAccountTitle: string;
@@ -13730,6 +14620,24 @@ export interface AvailableBankDepositReceiptResponseDto {
   sourceAccountId: string;
   sourceAccountCode: string;
   sourceAccountTitle: string;
+}
+
+/**
+ * BD transaction number input mode.
+ */
+export type BankDepositNumberSuggestionResponseDtoInputMode = typeof BankDepositNumberSuggestionResponseDtoInputMode[keyof typeof BankDepositNumberSuggestionResponseDtoInputMode];
+
+
+export const BankDepositNumberSuggestionResponseDtoInputMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
+export interface BankDepositNumberSuggestionResponseDto {
+  /** BD transaction number input mode. */
+  inputMode: BankDepositNumberSuggestionResponseDtoInputMode;
+  /** Next available BD number in AUTO mode; empty in MANUAL mode. */
+  transactionNumber: string;
 }
 
 export interface BankDepositBankResponseDto {
@@ -13801,6 +14709,11 @@ export interface CreateBankDepositDto {
   branchUnitId: number;
   depositDate: string;
   bankAccountId: string;
+  /**
+     * Required when BD numbering is Manual. Ignored in Auto mode.
+     * @maxLength 80
+     */
+  depositNo?: string;
   /** @maxLength 120 */
   depositSlipNo?: string;
   /** @maxLength 500 */
@@ -14425,6 +15338,40 @@ export interface UpdateAccountsPayableVoucherStatusDto {
      * @nullable
      */
   reason?: string | null;
+}
+
+export interface AnalyzeJournalVoucherImportDto {
+  /**
+     * Spreadsheet headers only; detail rows are not sent to AI.
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  headers: string[];
+}
+
+export type AnalyzeJournalVoucherImportResponseDtoAssistance = typeof AnalyzeJournalVoucherImportResponseDtoAssistance[keyof typeof AnalyzeJournalVoucherImportResponseDtoAssistance];
+
+
+export const AnalyzeJournalVoucherImportResponseDtoAssistance = {
+  ai: 'ai',
+  rules: 'rules',
+} as const;
+
+export type AnalyzeJournalVoucherImportResponseDtoMappingItem = typeof AnalyzeJournalVoucherImportResponseDtoMappingItem[keyof typeof AnalyzeJournalVoucherImportResponseDtoMappingItem];
+
+
+export const AnalyzeJournalVoucherImportResponseDtoMappingItem = {
+  disbursementType: 'disbursementType',
+  party: 'party',
+  amount: 'amount',
+  particulars: 'particulars',
+} as const;
+
+export interface AnalyzeJournalVoucherImportResponseDto {
+  assistance: AnalyzeJournalVoucherImportResponseDtoAssistance;
+  /** @nullable */
+  mapping: AnalyzeJournalVoucherImportResponseDtoMappingItem[] | null;
 }
 
 export type JournalVoucherCopyFromCandidateDtoSide = typeof JournalVoucherCopyFromCandidateDtoSide[keyof typeof JournalVoucherCopyFromCandidateDtoSide];
@@ -15382,6 +16329,10 @@ export interface ServiceInvoiceResponseDto {
   documentDate: string;
   dueDate: string;
   /** @nullable */
+  dateFrom?: string | null;
+  /** @nullable */
+  dateTo?: string | null;
+  /** @nullable */
   invoiceNo?: string | null;
   /** @nullable */
   referenceNo?: string | null;
@@ -15613,6 +16564,16 @@ export interface CreateServiceInvoiceDto {
   /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
   submitForApproval?: boolean;
   /**
+     * Start of the service period covered by the invoice.
+     * @nullable
+     */
+  dateFrom?: string | null;
+  /**
+     * End of the service period covered by the invoice.
+     * @nullable
+     */
+  dateTo?: string | null;
+  /**
      * The customer's own purchase order number.
      * @maxLength 120
      * @nullable
@@ -15746,6 +16707,16 @@ export type UpdateServiceInvoiceDtoAttachmentsItem = { [key: string]: unknown };
 export interface UpdateServiceInvoiceDto {
   /** Save and submit: the invoice becomes FOR_APPROVAL when an active SVI approval rule matches its amount. Omitted or false keeps it DRAFT. */
   submitForApproval?: boolean;
+  /**
+     * Start of the service period covered by the invoice.
+     * @nullable
+     */
+  dateFrom?: string | null;
+  /**
+     * End of the service period covered by the invoice.
+     * @nullable
+     */
+  dateTo?: string | null;
   /**
      * The customer's own purchase order number.
      * @maxLength 120
@@ -20464,6 +21435,232 @@ export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
 }
 
+export interface PostDatedCheckDetailResponseDto {
+  id: string;
+  lineNumber: number;
+  pdcDate: string;
+  pdcBank: string;
+  pdcNo: string;
+  referenceNo: string;
+  amount: number;
+  /**
+     * Original lodgment detail ID; null on lodgment lines.
+     * @nullable
+     */
+  sourceDetailId: string | null;
+}
+
+export type PostDatedCheckResponseDtoType = typeof PostDatedCheckResponseDtoType[keyof typeof PostDatedCheckResponseDtoType];
+
+
+export const PostDatedCheckResponseDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type PostDatedCheckResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+export type PostDatedCheckResponseDtoStatus = typeof PostDatedCheckResponseDtoStatus[keyof typeof PostDatedCheckResponseDtoStatus];
+
+
+export const PostDatedCheckResponseDtoStatus = {
+  Draft: 'Draft',
+  For_Approval: 'For Approval',
+  Posted: 'Posted',
+  Disapproved: 'Disapproved',
+  Cancelled: 'Cancelled',
+} as const;
+
+export interface PostDatedCheckResponseDto {
+  id: string;
+  branchUnitId: number;
+  /** Temporary number until posting in AUTO mode. */
+  registryNo: string;
+  registryDate: string;
+  partyId: string;
+  partyCode: string;
+  partyName: string;
+  type: PostDatedCheckResponseDtoType;
+  remarks: string;
+  /** Left out of the registry list. */
+  attachments?: PostDatedCheckResponseDtoAttachmentsItem[];
+  totalAmount: number;
+  status: PostDatedCheckResponseDtoStatus;
+  details: PostDatedCheckDetailResponseDto[];
+  /** @nullable */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface PostDatedCheckPermissionsResponseDto {
+  canView: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  canCancel: boolean;
+  canExport: boolean;
+}
+
+export interface PostDatedCheckListResponseDto {
+  registries: PostDatedCheckResponseDto[];
+  permissions: PostDatedCheckPermissionsResponseDto;
+}
+
+export interface PostDatedCheckMonitoringRowResponseDto {
+  /** Lodgment detail ID. */
+  id: string;
+  pdcDate: string;
+  pdcBank: string;
+  pdcNo: string;
+  referenceNo: string;
+  amount: number;
+  partyCode: string;
+  partyName: string;
+  lodgmentId: string;
+  lodgmentNo: string;
+  /**
+     * Posted release of the check; null while it is on hand.
+     * @nullable
+     */
+  releaseId: string | null;
+  /** @nullable */
+  releaseNo: string | null;
+  /**
+     * Audit fields come from the lodgment registry.
+     * @nullable
+     */
+  createdBy: string | null;
+  createdAt: string;
+  /** @nullable */
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface PostDatedCheckMonitoringResponseDto {
+  checks: PostDatedCheckMonitoringRowResponseDto[];
+  permissions: PostDatedCheckPermissionsResponseDto;
+}
+
+export interface PostDatedCheckPartyResponseDto {
+  id: string;
+  partyCode: string;
+  partyName: string;
+}
+
+export type PostDatedCheckNumberSuggestionResponseDtoInputMode = typeof PostDatedCheckNumberSuggestionResponseDtoInputMode[keyof typeof PostDatedCheckNumberSuggestionResponseDtoInputMode];
+
+
+export const PostDatedCheckNumberSuggestionResponseDtoInputMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
+export interface PostDatedCheckNumberSuggestionResponseDto {
+  inputMode: PostDatedCheckNumberSuggestionResponseDtoInputMode;
+  /** Next temporary PDCW number in AUTO mode; empty in MANUAL mode. Not reserved. */
+  transactionNumber: string;
+}
+
+export interface PostDatedCheckDetailInputDto {
+  /** Lodgment: required check date, YYYY-MM-DD. */
+  pdcDate?: string;
+  /**
+     * Lodgment: required issuing bank.
+     * @maxLength 120
+     */
+  pdcBank?: string;
+  /**
+     * Lodgment: required check number. Leading zeros are preserved.
+     * @maxLength 120
+     */
+  pdcNo?: string;
+  /**
+     * Lodgment: optional manual invoice reference. It is not linked to an invoice.
+     * @maxLength 120
+     */
+  referenceNo?: string;
+  /** Lodgment: required positive amount with at most two decimals. */
+  amount?: number;
+  /**
+     * Release: required original lodgment detail ID. Ignored for a Lodgment.
+     * @nullable
+     */
+  sourceDetailId?: string | null;
+}
+
+export type CreatePostDatedCheckDtoType = typeof CreatePostDatedCheckDtoType[keyof typeof CreatePostDatedCheckDtoType];
+
+
+export const CreatePostDatedCheckDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type CreatePostDatedCheckDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface CreatePostDatedCheckDto {
+  /**
+     * Used only when PDCW numbering is Manual: required on create, and can change while the registry is a draft.
+     * @maxLength 80
+     */
+  registryNo?: string;
+  /** YYYY-MM-DD */
+  registryDate: string;
+  /** Customer party ID. A lodgment needs an active customer. */
+  partyId: string;
+  type: CreatePostDatedCheckDtoType;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** Files with their base64 content. Omit to keep the saved files. */
+  attachments?: CreatePostDatedCheckDtoAttachmentsItem[];
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  details: PostDatedCheckDetailInputDto[];
+  /** @minimum 1 */
+  branchUnitId: number;
+}
+
+export type UpdatePostDatedCheckDtoType = typeof UpdatePostDatedCheckDtoType[keyof typeof UpdatePostDatedCheckDtoType];
+
+
+export const UpdatePostDatedCheckDtoType = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type UpdatePostDatedCheckDtoAttachmentsItem = { [key: string]: unknown };
+
+export interface UpdatePostDatedCheckDto {
+  /**
+     * Used only when PDCW numbering is Manual: required on create, and can change while the registry is a draft.
+     * @maxLength 80
+     */
+  registryNo?: string;
+  /** YYYY-MM-DD */
+  registryDate: string;
+  /** Customer party ID. A lodgment needs an active customer. */
+  partyId: string;
+  type: UpdatePostDatedCheckDtoType;
+  /** @maxLength 500 */
+  remarks?: string;
+  /** Files with their base64 content. Omit to keep the saved files. */
+  attachments?: UpdatePostDatedCheckDtoAttachmentsItem[];
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  details: PostDatedCheckDetailInputDto[];
+  /**
+     * When sent, must match the branch of the draft.
+     * @minimum 1
+     */
+  branchUnitId?: number;
+}
+
 export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
 
 
@@ -20936,21 +22133,6 @@ export interface CashVoucherDetailResponseDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
-  /**
-     * Check Date (YYYY-MM-DD)
-     * @nullable
-     */
-  checkDate?: string | null;
-  /**
-     * Check Number
-     * @nullable
-     */
-  checkNo?: string | null;
-  /**
-     * Check Status
-     * @nullable
-     */
-  checkStatus?: string | null;
 }
 
 /**
@@ -21199,11 +22381,26 @@ export interface CashVoucherDefaultAccountDto {
   accountTitle: string;
 }
 
+/**
+ * single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts.
+ */
+export type CashVoucherDefaultAccountsResponseDtoCashAccountSelection = typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection[keyof typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection];
+
+
+export const CashVoucherDefaultAccountsResponseDtoCashAccountSelection = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
 export interface CashVoucherDefaultAccountsResponseDto {
   /** Default Cash on Hand Account for Cash Voucher */
   defaultCashAccount: CashVoucherDefaultAccountDto;
   /** Default settlement credit account (synonym for defaultCashAccount in CV) */
   creditAccount?: CashVoucherDefaultAccountDto;
+  /** single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts. */
+  cashAccountSelection: CashVoucherDefaultAccountsResponseDtoCashAccountSelection;
+  /** Active posting accounts under the Cash on Hand Group (multiple mode only). */
+  cashAccounts: CashVoucherDefaultAccountDto[];
 }
 
 export type CashVoucherCashReleaseDtoReleaseStatus = typeof CashVoucherCashReleaseDtoReleaseStatus[keyof typeof CashVoucherCashReleaseDtoReleaseStatus];
@@ -21441,23 +22638,6 @@ export interface CashVoucherDetailDto {
      * @nullable
      */
   responsibilityCenter?: string | null;
-  /**
-     * Check Date (YYYY-MM-DD)
-     * @nullable
-     */
-  checkDate?: string | null;
-  /**
-     * Check Number
-     * @maxLength 80
-     * @nullable
-     */
-  checkNo?: string | null;
-  /**
-     * Check Status
-     * @maxLength 50
-     * @nullable
-     */
-  checkStatus?: string | null;
 }
 
 export interface CashAdvanceReleaseConfirmationDto {
@@ -22082,6 +23262,57 @@ export interface SetCashAndCheckReleaseStatusDto {
   correctionReason?: string;
 }
 
+export type AnalyzeDisbursementImportDtoModuleCode = typeof AnalyzeDisbursementImportDtoModuleCode[keyof typeof AnalyzeDisbursementImportDtoModuleCode];
+
+
+export const AnalyzeDisbursementImportDtoModuleCode = {
+  DV: 'DV',
+  CV: 'CV',
+  APV: 'APV',
+  PCV: 'PCV',
+  OR: 'OR',
+  CR: 'CR',
+  AR: 'AR',
+  PVR: 'PVR',
+} as const;
+
+export interface AnalyzeDisbursementImportDto {
+  /**
+     * Source column headers. No row values are sent to AI.
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  headers: string[];
+  moduleCode?: AnalyzeDisbursementImportDtoModuleCode;
+}
+
+export type AnalyzeDisbursementImportResponseDtoAssistance = typeof AnalyzeDisbursementImportResponseDtoAssistance[keyof typeof AnalyzeDisbursementImportResponseDtoAssistance];
+
+
+export const AnalyzeDisbursementImportResponseDtoAssistance = {
+  ai: 'ai',
+  rules: 'rules',
+} as const;
+
+export type AnalyzeDisbursementImportResponseDtoMappingItem = typeof AnalyzeDisbursementImportResponseDtoMappingItem[keyof typeof AnalyzeDisbursementImportResponseDtoMappingItem];
+
+
+export const AnalyzeDisbursementImportResponseDtoMappingItem = {
+  disbursementType: 'disbursementType',
+  responsibilityCenter: 'responsibilityCenter',
+  party: 'party',
+  amount: 'amount',
+  particulars: 'particulars',
+  reference: 'reference',
+} as const;
+
+export interface AnalyzeDisbursementImportResponseDto {
+  assistance: AnalyzeDisbursementImportResponseDtoAssistance;
+  /** @nullable */
+  mapping: AnalyzeDisbursementImportResponseDtoMappingItem[] | null;
+}
+
 export type DisbursementVoucherDetailResponseDtoAtcTreatment = typeof DisbursementVoucherDetailResponseDtoAtcTreatment[keyof typeof DisbursementVoucherDetailResponseDtoAtcTreatment];
 
 
@@ -22244,6 +23475,11 @@ export interface DisbursementVoucherDetailResponseDto {
      * @nullable
      */
   checkStatus?: string | null;
+  /**
+     * Payment Schedule row of the copied Request for Payment this line pays
+     * @nullable
+     */
+  requestForPaymentScheduleId?: string | null;
 }
 
 /**
@@ -22780,6 +24016,12 @@ export interface DisbursementVoucherDetailDto {
      * @nullable
      */
   checkStatus?: string | null;
+  /**
+     * Payment Schedule row of the copied Request for Payment this line pays
+     * @maxLength 100
+     * @nullable
+     */
+  requestForPaymentScheduleId?: string | null;
 }
 
 /**
@@ -26612,6 +27854,36 @@ export interface UpdateRevolvingFundReplenishmentStatusDto {
   reason?: string;
 }
 
+export interface RequestForPaymentScheduleDto {
+  /**
+     * @maxLength 100
+     * @pattern \S
+     */
+  id: string;
+  /** @minimum 1 */
+  installmentNo: number;
+  /**
+     * Check due date (YYYY-MM-DD)
+     * @pattern ^(\d{4}-\d{2}-\d{2})?$
+     */
+  dueDate: string;
+  /** @minimum 0 */
+  percentage: number;
+  /** @minimum 0 */
+  amount: number;
+  /** @maxLength 250 */
+  remarks: string;
+}
+
+export interface RequestForPaymentNextScheduleDto {
+  /** Payment Schedule row ID */
+  id: string;
+  /** Check due date (YYYY-MM-DD) */
+  dueDate: string;
+  /** Amount of the row not yet taken by vouchers */
+  amount: number;
+}
+
 /**
  * Voucher type
  */
@@ -26863,6 +28135,13 @@ export interface RequestForPaymentResponseDto {
      * @nullable
      */
   paymentTypeClassification?: RequestForPaymentResponseDtoPaymentTypeClassification;
+  /** Scheduled checks */
+  paymentSchedules: RequestForPaymentScheduleDto[];
+  /**
+     * Scheduled check the next Disbursement Voucher pays
+     * @nullable
+     */
+  nextPaymentSchedule?: RequestForPaymentNextScheduleDto | null;
   /** Vouchers that may pay the request */
   allowedVoucherTypes: RequestForPaymentResponseDtoAllowedVoucherTypesItem[];
   /** Amount taken by vouchers that are not cancelled (Draft and For Approval included) */
@@ -27084,6 +28363,11 @@ export interface RequestForPaymentVoucherCandidateDto {
   paidAmount: number;
   /** Still available to pay */
   availableAmount: number;
+  /**
+     * Scheduled check the next Disbursement Voucher pays
+     * @nullable
+     */
+  nextPaymentSchedule?: RequestForPaymentNextScheduleDto | null;
   details: RequestForPaymentVoucherCandidateLineDto[];
 }
 
@@ -27204,6 +28488,8 @@ export interface CreateRequestForPaymentDto {
   paymentTypeId?: string;
   /** @maxLength 255 */
   paymentTypeName?: string;
+  /** Scheduled checks. Kept only for a Payment Method of type Check. */
+  paymentSchedules?: RequestForPaymentScheduleDto[];
   bankId?: string;
   /** @maxLength 80 */
   bankAccountNo?: string;
@@ -27264,6 +28550,8 @@ export interface UpdateRequestForPaymentDto {
   paymentTypeId?: string;
   /** @maxLength 255 */
   paymentTypeName?: string;
+  /** Scheduled checks. Kept only for a Payment Method of type Check. */
+  paymentSchedules?: RequestForPaymentScheduleDto[];
   bankId?: string;
   /** @maxLength 80 */
   bankAccountNo?: string;
@@ -27312,6 +28600,29 @@ export interface UpdateRequestForPaymentStatusDto {
      * @maxLength 500
      */
   reason?: string;
+}
+
+export interface AnalyzePurchaseRequestImportDto {
+  /**
+     * Spreadsheet headers only; detail rows are not sent to AI.
+     * @minItems 1
+     * @maxItems 100
+     * @items.maxLength 120
+     */
+  headers: string[];
+}
+
+export type AnalyzePurchaseRequestImportResponseDtoAssistance = typeof AnalyzePurchaseRequestImportResponseDtoAssistance[keyof typeof AnalyzePurchaseRequestImportResponseDtoAssistance];
+
+
+export const AnalyzePurchaseRequestImportResponseDtoAssistance = {
+  ai: 'ai',
+  rules: 'rules',
+} as const;
+
+export interface AnalyzePurchaseRequestImportResponseDto {
+  assistance: AnalyzePurchaseRequestImportResponseDtoAssistance;
+  mapping: (string | null)[];
 }
 
 export interface PurchaseRequestEntryResponseDto {
@@ -28009,7 +29320,6 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
-
 export type FormSignatoriesControllerResolveV1Params = {
 unitId: number;
 moduleCodes: string;
@@ -29197,6 +30507,10 @@ classification?: FundsControllerFindOptionsV1Classification;
  */
 statuses?: FundsControllerFindOptionsV1StatusesItem[];
 branchUnitId?: number;
+/**
+ * Only funds that can still receive cash: approved Authorized Fund Amount with a remaining balance
+ */
+forFunding?: boolean;
 };
 
 export type FundsControllerFindOptionsV1Classification = typeof FundsControllerFindOptionsV1Classification[keyof typeof FundsControllerFindOptionsV1Classification];
@@ -29243,6 +30557,10 @@ page?: number;
  * @maximum 500
  */
 limit?: number;
+};
+
+export type FundsControllerUpdateLimitStatusV1200 = {
+  message: string;
 };
 
 export type FundsControllerGetAuditTrailV1Params = {
@@ -30698,6 +32016,10 @@ export type BankDepositControllerAvailableV1Params = {
 /**
  * Active company branch ID.
  */
+branchUnitId: number;
+};
+
+export type BankDepositControllerTransactionNumberV1Params = {
 branchUnitId: number;
 };
 
@@ -32892,6 +34214,47 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type PostDatedCheckControllerListV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerMonitoringV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerPermissionsV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerPartiesV1Params = {
+branchUnitId: number;
+/**
+ * Release also lists inactive customers with checks on hand.
+ */
+type?: PostDatedCheckControllerPartiesV1Type;
+};
+
+export type PostDatedCheckControllerPartiesV1Type = typeof PostDatedCheckControllerPartiesV1Type[keyof typeof PostDatedCheckControllerPartiesV1Type];
+
+
+export const PostDatedCheckControllerPartiesV1Type = {
+  Lodgment: 'Lodgment',
+  Release: 'Release',
+} as const;
+
+export type PostDatedCheckControllerTransactionNumberV1Params = {
+branchUnitId: number;
+};
+
+export type PostDatedCheckControllerAvailableChecksV1Params = {
+branchUnitId: number;
+partyId: string;
+/**
+ * Draft release being edited; its own checks stay listed.
+ */
+excludeRegistryId?: string;
+};
+
 export type AdvancesToSuppliersControllerFindAllV1Params = {
 /**
  * @minimum 1
@@ -34111,6 +35474,16 @@ endDate?: string;
 amountFrom?: number;
 amountTo?: number;
 branchUnitId?: number;
+/**
+ * Only requests with a line copied from this AP Voucher
+ * @pattern ^\d{1,18}$
+ */
+sourceApvId?: string;
+/**
+ * Only requests with a line copied from this Purchase Order
+ * @pattern ^\d{1,18}$
+ */
+sourcePurchaseOrderId?: string;
 };
 
 export type RequestForPaymentControllerFindAllV1Status = typeof RequestForPaymentControllerFindAllV1Status[keyof typeof RequestForPaymentControllerFindAllV1Status];

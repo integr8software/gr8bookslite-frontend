@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Ban } from "lucide-react";
-import { useApprovalSubmissionMessage } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
+import { useApprovalSubmissionPreview } from "@gr8books/frontend/products/books/hooks/approval-management/useApprovalSubmissionPreview";
 import {
   JournalVoucherActionCopy,
   JournalVoucherHref,
@@ -31,7 +31,7 @@ export function JournalVoucherActionHeader({
   page,
 }: JournalVoucherActionHeaderProps) {
   const pendingSaveStatus = page.saveConfirmation?.status ?? null;
-  const approvalMessage = useApprovalSubmissionMessage({
+  const { message: approvalMessage, completesOnSave } = useApprovalSubmissionPreview({
     moduleCode: "JV", amount: page.totals.totalDebit, enabled: pendingSaveStatus === "For Approval", documentLabel: "journal voucher", completedVerb: "post",
   });
   const [releaseChoice, setReleaseChoice] = useState<(typeof page.copyFromRecords)[number] | null>(null);
@@ -188,8 +188,14 @@ export function JournalVoucherActionHeader({
       iconTone={pendingSaveStatus === "For Approval" && page.mode === "edit" ? "update" : "save"}
       onCancel={page.cancelSaveConfirmation}
       onConfirm={async () => {
-        if (page.saveConfirmation) await page.saveVoucher(page.saveConfirmation.status, page.saveConfirmation.nextDocumentHref);
+        if (page.saveConfirmation) await page.saveVoucher(page.saveConfirmation.status, page.saveConfirmation.nextDocumentHref, completesOnSave);
       }}
+      secondaryAction={completesOnSave ? {
+        label: "Save and Approve",
+        onClick: async () => {
+          if (page.saveConfirmation) await page.saveVoucher(page.saveConfirmation.status, page.saveConfirmation.nextDocumentHref);
+        },
+      } : undefined}
     />
     </>
   );

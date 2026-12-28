@@ -18,6 +18,11 @@ import {
   PurchaseRequestMaterialPlanRecords,
   parseLinkedPurchaseOrderNumbers,
 } from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestData";
+import {
+  applyPurchaseRequestCopies,
+  buildPurchaseRequestCopyRecords,
+  getPurchaseRequestCopyError,
+} from "@gr8books/frontend/products/books/data/purchasing/purchase-request/PurchaseRequestCopyFromData";
 import type {
   PurchaseRequestFormErrors,
   PurchaseRequestFormValues,
@@ -70,7 +75,7 @@ export function usePurchaseRequestFormPage() {
   const pathname = usePathname();
   const params = useParams<{ recordId?: string }>();
   const searchParams = useSearchParams();
-  const { requests } = usePurchaseRequestStore();
+  const { requests, isLoading: isRequestsLoading, isRefreshing: isRequestsRefreshing, refreshRecords } = usePurchaseRequestStore();
   const itemDescriptionOptions = useItemManagementStore(selectPurchasableItemOptions);
   const accessToken = useAppStore((state) => state.accessToken);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
@@ -387,8 +392,27 @@ export function usePurchaseRequestFormPage() {
     setErrors((current) => ({ ...current, items: undefined }));
   }
 
+  const copyFromRecords = useMemo(
+    () => [...buildPurchaseRequestCopyRecords(requests, params.recordId), ...PurchaseRequestMaterialPlanRecords],
+    [params.recordId, requests],
+  );
+
   function copyFromSourceTransactions(recordIds: string[]) {
     if (isReadonly) {
+      return;
+    }
+
+    const selectedRequests = requests.filter((record) => record.id !== params.recordId && recordIds.includes(record.id));
+    if (selectedRequests.length > 0) {
+      const copyError = getPurchaseRequestCopyError(values, selectedRequests);
+      if (copyError) {
+        toast.error(copyError);
+        return;
+      }
+      setHasCopiedFromSource(true);
+      setValues((current) => applyPurchaseRequestCopies(current, selectedRequests));
+      setErrors({});
+      toast.success(`${selectedRequests.length} purchase request${selectedRequests.length === 1 ? "" : "s"} copied.`);
       return;
     }
 
@@ -559,7 +583,10 @@ export function usePurchaseRequestFormPage() {
     addItem,
     applyOcrValues,
     canOverrideRequestor,
+    copyFromRecords,
     copyFromSourceTransactions,
+    isCopyFromLoading: isRequestsLoading || isRequestsRefreshing,
+    refreshCopyFromRecords: refreshRecords,
     errors,
     existingRequest,
     hasCopiedFromSource,

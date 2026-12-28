@@ -57,6 +57,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   autoGrow = false,
   maxVisibleRows,
   fitColumnsToContainer = false,
+  manualWidthColumnIds,
   isDraggable = false,
   isReadonly,
   isRowReadonly,
@@ -124,6 +125,11 @@ export function ModuleDataEntry<TRow extends { id: string }>({
   const displayColumns = useMemo(
     () => columns.map((column) => ({ ...column, width: resizedColumnWidths[column.id] ?? column.width })),
     [columns, resizedColumnWidths],
+  );
+
+  const fixedWidthColumnIds = useMemo(
+    () => [...(manualWidthColumnIds ?? []), ...Object.keys(resizedColumnWidths)],
+    [manualWidthColumnIds, resizedColumnWidths],
   );
 
   const handleUpdateColumnWidth = useCallback(
@@ -246,6 +252,7 @@ export function ModuleDataEntry<TRow extends { id: string }>({
         autoGrow={autoGrow}
         maxVisibleRows={maxVisibleRows}
         fitColumnsToContainer={fitColumnsToContainer}
+        manualWidthColumnIds={fixedWidthColumnIds}
         isDraggable={isDraggable}
         isReadonly={isReadonly}
         hideRowActionMenu={hideRowActionMenu}

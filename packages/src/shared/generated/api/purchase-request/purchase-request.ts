@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnalyzePurchaseRequestImportDto,
+  AnalyzePurchaseRequestImportResponseDto,
   CreatePurchaseRequestDto,
   PurchaseRequestContainerResponseDto,
   PurchaseRequestControllerFindAllV1Params,
@@ -61,6 +63,69 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
+ * @summary Suggest purchase request detail import column mappings
+ */
+export const purchaseRequestControllerAnalyzeImportV1 = (
+    analyzePurchaseRequestImportDto: AnalyzePurchaseRequestImportDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<AnalyzePurchaseRequestImportResponseDto>(
+      {url: `/api/v1/purchasing/purchase-request/import/analyze`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: analyzePurchaseRequestImportDto, signal
+    },
+      options);
+    }
+
+
+
+export const getPurchaseRequestControllerAnalyzeImportV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerAnalyzeImportV1>>, TError,{data: AnalyzePurchaseRequestImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerAnalyzeImportV1>>, TError,{data: AnalyzePurchaseRequestImportDto}, TContext> => {
+
+const mutationKey = ['purchaseRequestControllerAnalyzeImportV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchaseRequestControllerAnalyzeImportV1>>, {data: AnalyzePurchaseRequestImportDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  purchaseRequestControllerAnalyzeImportV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchaseRequestControllerAnalyzeImportV1MutationResult = NonNullable<Awaited<ReturnType<typeof purchaseRequestControllerAnalyzeImportV1>>>
+    export type PurchaseRequestControllerAnalyzeImportV1MutationBody = AnalyzePurchaseRequestImportDto
+    export type PurchaseRequestControllerAnalyzeImportV1MutationError = unknown
+
+    /**
+ * @summary Suggest purchase request detail import column mappings
+ */
+export const usePurchaseRequestControllerAnalyzeImportV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseRequestControllerAnalyzeImportV1>>, TError,{data: AnalyzePurchaseRequestImportDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof purchaseRequestControllerAnalyzeImportV1>>,
+        TError,
+        {data: AnalyzePurchaseRequestImportDto},
+        TContext
+      > => {
+      return useMutation(getPurchaseRequestControllerAnalyzeImportV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary List purchase requests
  */
 export const purchaseRequestControllerFindAllV1 = (

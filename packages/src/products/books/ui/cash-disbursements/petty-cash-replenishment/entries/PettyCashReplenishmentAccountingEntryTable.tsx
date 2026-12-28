@@ -41,6 +41,7 @@ export function PettyCashReplenishmentAccountingEntryTable({
     handleUpdateColumnWidth: updateColumnWidth,
     handleFitColumnWidth: fitColumnWidth,
     handleResetColumns,
+    manualWidthColumnIds,
   } = useDataEntryTablePreferences<PettyCashReplenishmentAccountingColumnId>({
     storageKey: PettyCashReplenishmentAccountingTablePreferencesStorageKey,
     defaultColumnOrder: PettyCashReplenishmentAccountingColumnOrder,
@@ -136,7 +137,7 @@ export function PettyCashReplenishmentAccountingEntryTable({
   }
 
   return (
-    <ModuleDataEntry rowNumberColumnWidth={48} bordered
+    <ModuleDataEntry manualWidthColumnIds={manualWidthColumnIds} rowNumberColumnWidth={48} bordered
       sectionNumber={5}
       integratedHeader
       collapsible

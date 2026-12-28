@@ -148,6 +148,8 @@ function ServiceInvoiceEntryCell({
 			column.id === "discountAmount" ||
 			column.id === "grossAfterDiscount" ||
 			column.id === "netOfVatAmount" ||
+			column.id === "ewtType" ||
+			column.id === "ewtAmount" ||
 			column.id === "grossAmount";
 
 		return (
@@ -297,6 +299,8 @@ const ServiceInvoiceServiceDetailColumnConfigs = [
 		"w-[11.25rem]",
 	),
 	column("Net Amount", "grossAmount", "amount", 140, "w-[8.75rem]"),
+	column("EWT %", "ewtType", "amount", 100, "w-[6.25rem]"),
+	column("EWT Amount", "ewtAmount", "amount", 130, "w-[8.125rem]"),
 ];
 
 const BooleanOptions: AppAdvancedDropdownOption[] = [

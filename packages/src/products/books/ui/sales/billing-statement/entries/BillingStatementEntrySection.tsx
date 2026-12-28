@@ -64,6 +64,7 @@ export function BillingStatementEntrySection({
   if (activeTab === "accounting") {
     return (
       <AccountingEntryTable
+        tableKey="billing-statement"
         createBlankRow={createBlankBillingStatementAccountingEntry}
         description="Record billing statement accounting distributions."
         error={error}

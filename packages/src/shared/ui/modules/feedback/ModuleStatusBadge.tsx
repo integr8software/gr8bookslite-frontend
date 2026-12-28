@@ -41,6 +41,8 @@ export function getModuleStatusBadgeClassName(status: string) {
       return "module-status-badge-draft border-blue-200 bg-blue-50 text-blue-700";
     case "pending":
     case "for approval":
+    case "awaiting funding":
+    case "partially funded":
       return "module-status-badge-warning border-amber-200 bg-amber-50 text-amber-700";
     case "disapproved":
     case "rejected":

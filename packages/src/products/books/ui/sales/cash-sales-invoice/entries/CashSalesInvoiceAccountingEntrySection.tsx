@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { usePersistedColumnVisibility } from "@gr8books/frontend/shared/hooks/module/usePersistedColumnVisibility";
+import { useCallback, useMemo } from "react";
 import {
   createBlankCashSalesInvoiceAccountingEntry,
   formatCashSalesInvoiceCurrency,
@@ -41,9 +42,7 @@ export function CashSalesInvoiceAccountingEntrySection({
     () => (rows.length > 0 ? rows : [createBlankCashSalesInvoiceAccountingEntry()]),
     [rows],
   );
-  const [visibleColumnIds, setVisibleColumnIds] = useState<
-    PurchasingAccountingColumnId[]
-  >([...PurchasingAccountingDefaultVisibleColumnIds]);
+  const [visibleColumnIds, setVisibleColumnIds] = usePersistedColumnVisibility<PurchasingAccountingColumnId>("cash-sales-invoice:accounting", PurchasingAccountingDefaultVisibleColumnIds);
   const updateAccountingEntry = useCallback(
     (
       rowId: string,

@@ -10,6 +10,7 @@ import {
   FundStatusNotices,
   FundTurnoverNoSheetMessage,
   type FundLifecycleAction,
+  FundLifecycleActionIconTones,
 } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
 import { useFundBalance } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundBalance";
 import {
@@ -212,6 +213,7 @@ export function FundLifecyclePanel({ fund, canUpdate, onChanged }: { fund: Fund;
 
       <AppDialog
         isOpen={action !== null}
+        iconTone={action ? FundLifecycleActionIconTones[action] : undefined}
         title={action ? ActionTitles[action] : ""}
         description={action ? descriptions[action] : ""}
         confirmLabel="Confirm"

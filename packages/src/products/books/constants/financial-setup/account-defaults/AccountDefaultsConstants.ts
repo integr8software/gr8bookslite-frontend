@@ -18,7 +18,7 @@ export const AccountDefaultRoleGroups: Record<string, ReadonlyArray<{ title: str
   ],
   Tax: [
     {
-      title: "Value Added Tax (VAT)",
+      title: "Value Added Tax",
       roles: ["TXM:INPUT_TAX_ACCOUNT", "TXM:OUTPUT_VAT_ACCOUNT", "TXM:VAT_PAYABLE", "TXM:DEFERRED_VAT_ACCOUNT"],
     },
     {

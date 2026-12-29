@@ -1,16 +1,11 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Save } from "lucide-react";
-import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
+import { moduleHeaderActionClassNames, moduleStatusActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 
-/** The page's button bar element; each step puts its buttons in it, so the bar is full width whatever the step's own layout is. */
 export const AccountingSetupBarContext = createContext<HTMLElement | null>(null);
 
-/**
- * The bar itself, on the page. The negative margins and -bottom-4 offset the padding of the scrolling <main> (AppShell), so it spans
- * edge to edge with nothing below it.
- */
 export const AccountingSetupBarClassName =
   "sticky -bottom-4 z-10 -mx-3 border-t border-black/10 bg-white px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] empty:hidden sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6";
 
@@ -22,7 +17,6 @@ type AccountingSetupStepFooterProps = {
   children?: ReactNode;
 };
 
-/** Back, Start over and Save draft on the left; Skip and the step's main action on the right. Every step has it, always at the bottom. */
 export function AccountingSetupStepFooter({
   wizard,
   onBack,
@@ -33,17 +27,18 @@ export function AccountingSetupStepFooter({
   const bar = useContext(AccountingSetupBarContext);
   if (!bar) return null;
   return createPortal(
-    <div data-spotlight-id="accounting-setup-step-footer" className="flex flex-wrap items-center justify-between gap-3">
+    <div data-spotlight-id="accounting-setup-step-footer" className="flex flex-wrap items-center gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+      {onBack ? (
+        <button type="button" className={`${moduleHeaderActionClassNames.primary} lg:justify-self-start`} onClick={onBack}>
+          Back
+        </button>
+      ) : (
+        <span aria-hidden className="max-lg:hidden" />
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        {onBack && (
-          <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onBack}>
-            Back
-          </button>
-        )}
-        {/* Deletes the saved chart, so it always asks first. */}
         <button
           type="button"
-          className={moduleHeaderActionClassNames.secondary}
+          className={moduleStatusActionClassNames.undo}
           disabled={Boolean(wizard.busy)}
           onClick={wizard.requestStartOver}
         >
@@ -52,7 +47,7 @@ export function AccountingSetupStepFooter({
         {wizard.savingDraftAllowed && (
           <button
             type="button"
-            className={moduleHeaderActionClassNames.secondary}
+            className={moduleStatusActionClassNames.undo}
             disabled={Boolean(wizard.busy)}
             onClick={wizard.saveDraftNow}
           >
@@ -60,7 +55,7 @@ export function AccountingSetupStepFooter({
           </button>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="ml-auto flex flex-wrap items-center gap-3 lg:ml-0 lg:justify-self-end">
         {onSkip && (
           <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onSkip}>
             {skipLabel}

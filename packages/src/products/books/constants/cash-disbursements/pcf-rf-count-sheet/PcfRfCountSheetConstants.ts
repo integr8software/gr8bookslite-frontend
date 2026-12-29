@@ -1,3 +1,4 @@
+import type { AppDialogIconTone } from "@gr8books/frontend/shared/types/app/AppDialogTypes";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type {
@@ -23,19 +24,16 @@ export const PcfRfCountSheetFundTypeLabels: Record<PcfRfCountSheetFundType, stri
   REVOLVING_FUND: "Revolving Fund",
 };
 
-/** Customized Reports entries. Each fund type is edited and saved on its own; both start from the same default layout. */
 export const PcfRfCountSheetReports: Record<PcfRfCountSheetFundType, PcfRfCountSheetReportDefinition> = {
   PETTY_CASH: { reportId: "cash-disbursement-pcf-count-sheet", layoutCode: "PCCS", label: "Petty Cash Count Sheet" },
   REVOLVING_FUND: { reportId: "cash-disbursement-rf-count-sheet", layoutCode: "RFCS", label: "Revolving Fund Count Sheet" },
 };
 
-/** Petty Cash and Revolving Fund sheets are numbered by their own sequences (numbering-only modules). */
 export const PcfRfCountSheetNumberingModuleCodes: Record<PcfRfCountSheetFundType, string> = {
   PETTY_CASH: "PCCS",
   REVOLVING_FUND: "RFCS",
 };
 
-/** Options of the "New PCF/RF Count Sheet" menu; the choice is passed as ?fundType= to the add page and can be changed until the first save. */
 export const PcfRfCountSheetNewOptions: { fundType: PcfRfCountSheetFundType; label: string; description: string }[] = [
   { fundType: "PETTY_CASH", label: "Petty Cash Count Sheet", description: "Count the petty cash fund (PCF) against outstanding PCVs." },
   { fundType: "REVOLVING_FUND", label: "Revolving Fund Count Sheet", description: "Count the revolving fund (RF) against unreplenished RFs." },
@@ -49,28 +47,24 @@ export const PcfRfCountSheetStatusLabels: Record<PcfRfCountSheetStatus, string> 
   CANCELLED: "Cancelled",
 };
 
-/** Labels for the form, including Open for a sheet that has not been saved yet. */
 export const PcfRfCountSheetFormStatusLabels: Record<PcfRfCountSheetFormStatus, string> = {
   OPEN: "Open",
   ...PcfRfCountSheetStatusLabels,
 };
 
-/** Only these statuses can be edited; every save re-pulls unreleased checks and outstanding vouchers. */
 export const PcfRfCountSheetEditableStatuses: readonly PcfRfCountSheetStatus[] = ["DRAFT", "DISAPPROVED"];
 
-/** Confirmation copy for the view page's status and approval actions. */
 export const PcfRfCountSheetActionCopy: Record<
   "recall" | "reopen" | "cancel" | "uncancel" | "approve" | "disapprove",
-  { label: string; title: string; description: string; tone: "default" | "danger" }
+  { label: string; title: string; description: string; tone: "default" | "danger"; iconTone: AppDialogIconTone }
 > = {
-  recall: { label: "Recall to Draft", title: "Recall to Draft?", description: "The sheet returns to Draft so it can be edited and submitted again.", tone: "default" },
-  reopen: { label: "Reopen as Draft", title: "Reopen as Draft?", description: "The saved sheet returns to Draft so it can be corrected.", tone: "default" },
-  cancel: { label: "Cancel Count Sheet", title: "Cancel this count sheet?", description: "A cancelled count sheet stays in history and cannot be edited.", tone: "danger" },
-  uncancel: { label: "Uncancel", title: "Uncancel this count sheet?", description: "The sheet returns to Draft so it can be submitted for approval again.", tone: "default" },
-  approve: { label: "Approve", title: "Approve this count sheet?", description: "Your approval is recorded with the remarks below.", tone: "default" },
-  disapprove: { label: "Disapprove", title: "Disapprove this count sheet?", description: "The preparer can correct and resubmit a disapproved sheet.", tone: "danger" },
+  recall: { label: "Recall to Draft", title: "Recall to Draft?", description: "The sheet returns to Draft so it can be edited and submitted again.", tone: "default", iconTone: "undo" },
+  reopen: { label: "Reopen as Draft", title: "Reopen as Draft?", description: "The saved sheet returns to Draft so it can be corrected.", tone: "default", iconTone: "undo" },
+  cancel: { label: "Cancel Count Sheet", title: "Cancel this count sheet?", description: "A cancelled count sheet stays in history and cannot be edited.", tone: "danger", iconTone: "cancel" },
+  uncancel: { label: "Uncancel", title: "Uncancel this count sheet?", description: "The sheet returns to Draft so it can be submitted for approval again.", tone: "default", iconTone: "undo" },
+  approve: { label: "Approve", title: "Approve this count sheet?", description: "Your approval is recorded with the remarks below.", tone: "default", iconTone: "approve" },
+  disapprove: { label: "Disapprove", title: "Disapprove this count sheet?", description: "The preparer can correct and resubmit a disapproved sheet.", tone: "danger", iconTone: "disapprove" },
 };
-
 
 export const PcfRfCountSheetVoucherLabels: Record<PcfRfCountSheetFundType, { section: string; number: string; total: string; less: string; actual: string; empty: string }> = {
   PETTY_CASH: {
@@ -94,7 +88,6 @@ export const PcfRfCountSheetVoucherLabels: Record<PcfRfCountSheetFundType, { sec
 export const PcfRfCountSheetUnreleasedChecksEmptyText =
   "No unreleased checks. Checks appear here when a Posted Disbursement Voucher pays the custodian by check and the check is not yet released.";
 
-/** Used only when the denomination reference cannot be loaded and the sheet has no saved rows. */
 export const PcfRfCountSheetFallbackDenominations: { value: number; kind: "BILL" | "COIN"; label: string }[] = [
   { value: 1000, kind: "BILL", label: "PHP 1,000" },
   { value: 500, kind: "BILL", label: "PHP 500" },
@@ -117,10 +110,8 @@ export const PcfRfCountSheetMaxQuantity = 1_000_000;
 export const PcfRfCountSheetTableColumns: ColumnDef<PcfRfCountSheetRecord>[] = [
   { accessorKey: "settlementStatus", header: "Settlement", size: 145, meta: { label: "Settlement" } },
   { accessorKey: "sheetNo", header: "Sheet No.", size: 145, meta: { label: "Sheet No." } },
-  // Sorts by date, then time (countDate is YYYY-MM-DD and countTime HH:mm, so the text sorts chronologically).
   { id: "countDate", accessorFn: (record) => `${record.countDate} ${record.countTime}`, header: "Date and Time", size: 170, meta: { label: "Date and Time" } },
   { accessorKey: "fundType", header: "Fund Type", size: 125, meta: { label: "Fund Type" } },
-  // One custodian can hold several funds, so the list shows which fund was counted.
   { id: "fund", accessorFn: (record) => [record.fundCode, record.fundName].filter(Boolean).join(" - "), header: "Fund", size: 200, meta: { label: "Fund" } },
   { accessorKey: "custodianNameSnapshot", header: "Custodian Name", size: 160, meta: { label: "Custodian Name" } },
   { accessorKey: "responsibilityCenterName", header: "Responsibility Center", size: 180, meta: { label: "Responsibility Center" } },
@@ -145,7 +136,6 @@ export const PcfRfCountSheetMoneyColumns = new Set([
   "overShortAmount",
 ]);
 
-/** Fixed list column widths (the list has no resizable columns). */
 export const PcfRfCountSheetColumnWidths: Record<string, string> = Object.fromEntries(
   PcfRfCountSheetTableColumns.map((column) => [column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""), `${column.size ?? 140}px`]),
 );
@@ -153,7 +143,6 @@ export const PcfRfCountSheetColumnWidths: Record<string, string> = Object.fromEn
 export const PcfRfCountSheetDefaultColumnOrder = PcfRfCountSheetTableColumns.map((column) =>
   column.id ?? ("accessorKey" in column ? String(column.accessorKey) : ""),
 );
-/** Default list columns: Sheet No., Date and Time, Fund Type, Fund, Custodian, Actual Fund, Status and Actions. */
 export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
   settlementStatus: true,
   sheetNo: true,
@@ -175,23 +164,17 @@ export const PcfRfCountSheetDefaultColumnVisibility: Record<string, boolean> = {
   actions: true,
 };
 
-/**
- * The list table's initial state. The column picker's Default button calls TanStack's reset functions, which reset to
- * this state; without it, Default would turn every column on (the same as Show All).
- */
 export const PcfRfCountSheetInitialTableState = {
   columnOrder: PcfRfCountSheetDefaultColumnOrder,
   columnVisibility: PcfRfCountSheetDefaultColumnVisibility,
 };
 
-/** Why a count is made (decision 2026-11-28, round 2). TURNOVER names the incoming custodian; CLOSURE is the final count. */
 export const PcfRfCountPurposeOptions = [
   { value: "REGULAR", name: "Regular" },
   { value: "SURPRISE", name: "Surprise Audit" },
   { value: "TURNOVER", name: "Custodian Turnover" },
   { value: "CLOSURE", name: "Fund Closure" },
 ] as const;
-/** The purpose that hands the fund to an incoming custodian. */
 export const PcfRfTurnoverCountPurpose = "TURNOVER" satisfies PcfRfCountPurpose;
 export const PcfRfSettlementStatusLabels: Record<string, string> = {
   NOT_REQUIRED: "Not Required",

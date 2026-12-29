@@ -1,6 +1,7 @@
 // Server-only: used by the PDF render API route (Node runtime).
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import axios from "axios";
 
 /**
  * Chrome waits for every image before it prints, so one slow or unreachable logo URL (company logo storage,
@@ -54,19 +55,22 @@ async function downloadImageAsDataUrl(rawUrl: string) {
   try {
     const url = new URL(rawUrl);
     if (await isAllowedImageUrl(url)) {
-      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(ImageFetchTimeoutMs) });
-      const contentType = response.headers.get("content-type")?.split(";")[0].trim() ?? "";
-      const declaredSize = Number(response.headers.get("content-length") ?? 0);
+      // Plain Axios, not ApiClient: these are external hosts, so no API cookies or session-expired handling.
+      const response = await axios.get<ArrayBuffer>(url.href, {
+        maxContentLength: MaxImageBytes,
+        maxRedirects: 0,
+        proxy: false,
+        responseType: "arraybuffer",
+        signal: AbortSignal.timeout(ImageFetchTimeoutMs),
+      });
+      const contentType = String(response.headers["content-type"] ?? "").split(";")[0].trim();
 
-      if (response.ok && contentType.startsWith("image/") && declaredSize <= MaxImageBytes) {
-        const bytes = Buffer.from(await response.arrayBuffer());
-        if (bytes.length <= MaxImageBytes) {
-          dataUrl = `data:${contentType};base64,${bytes.toString("base64")}`;
-        }
+      if (contentType.startsWith("image/")) {
+        dataUrl = `data:${contentType};base64,${Buffer.from(response.data).toString("base64")}`;
       }
     }
   } catch {
-    // Timeout, network error, bad URL: fall back to the blank image.
+    // Timeout, network error, redirect, oversized image, bad URL: fall back to the blank image.
   }
 
   if (imageCache.size >= MaxCacheEntries) {

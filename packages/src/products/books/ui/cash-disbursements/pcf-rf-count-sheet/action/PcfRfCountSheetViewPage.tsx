@@ -124,7 +124,6 @@ export function PcfRfCountSheetViewPage() {
         </p>
       ) : null}
 
-      {/* Status is shown in the title badge; this line only adds approver details. */}
       {record && (record.status === "FOR_APPROVAL" || record.approvedBy) ? (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-darknavy print:hidden">
           {record.status === "FOR_APPROVAL" ? (
@@ -197,6 +196,7 @@ export function PcfRfCountSheetViewPage() {
 
       <AppDialog
         isOpen={retention.isOpen}
+        iconTone="save"
         title="Keep excess in the fund?"
         description="This raises the fund's allocation by the kept amount. No cash or journal entry moves. Enter 0 to reverse it."
         confirmLabel="Save"
@@ -231,6 +231,7 @@ export function PcfRfCountSheetViewPage() {
 
       <AppDialog
         isOpen={Boolean(pendingCopy)}
+        iconTone={pendingCopy?.iconTone}
         title={pendingCopy?.title ?? ""}
         description={pendingCopy?.description ?? ""}
         confirmLabel={pendingCopy?.label ?? "Confirm"}

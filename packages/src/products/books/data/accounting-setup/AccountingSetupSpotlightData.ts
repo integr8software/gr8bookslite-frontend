@@ -5,7 +5,6 @@ import { RecordGroupStepIds } from "@gr8books/frontend/products/books/constants/
 
 export const AccountingSetupSpotlightOpenEvent = "gr8booksneo:accounting-setup-spotlight-open";
 
-/** One tour per screen. The six record group steps share "records": they are the same grid, so it is shown once. */
 export type AccountingSetupTourId =
   | "start"
   | "chartUpload"
@@ -18,13 +17,9 @@ export type AccountingSetupTourId =
   | "itemCategories"
   | "review";
 
-/**
- * "start" keeps the key of the first tour, so people who already finished it do not see it again. Tours whose text depends on the
- * chosen chart have a key per chart, so starting over with the other chart shows its own tour.
- */
-export const accountingSetupSpotlightStorageKey = (tourId: AccountingSetupTourId, ownChart: boolean) => {
+export const accountingSetupSpotlightStorageKey = (tourId: AccountingSetupTourId, ownChart: boolean, companyId: number | null) => {
   const chart = ownChart && tourId !== "start" && tourId !== "chartUpload" && tourId !== "chartPreview" ? ":own" : "";
-  return `gr8booksneo.spotlightTutorial.${AccountingSetupHref}${tourId === "start" ? "" : `:${tourId}`}${chart}`;
+  return `gr8booksneo.spotlightTutorial.${AccountingSetupHref}${tourId === "start" ? "" : `:${tourId}`}${chart}:company-${companyId ?? "none"}`;
 };
 
 export function accountingSetupTourId({
@@ -38,7 +33,6 @@ export function accountingSetupTourId({
   if (!showSteps) return "start";
   if (currentStepId === "chart") {
     if (!showOwnSteps || hasChart) return "chart";
-    // A restored draft can hold the preview without its workbook.
     return workbook || chartRows.length > 0 ? "chartPreview" : "chartUpload";
   }
   if (RecordGroupStepIds.some((id) => id === currentStepId)) return "records";
@@ -53,11 +47,9 @@ const table = ["[data-spotlight-id='accounting-setup-step-table']"];
 const footer = ["[data-spotlight-id='accounting-setup-step-footer']"];
 const lists = ["[data-spotlight-id='accounting-setup-maintenance-lists']"];
 
-/** On every notice that says something went wrong; the tour opens on it. */
 export const AccountingSetupProblemSelector = "[data-spotlight-id='accounting-setup-step-problem']";
 export const AccountingSetupTroubleStepKey = "trouble";
 
-/** What to do when the screen's work cannot go on. Points at the part of the screen its text is about. */
 const trouble = (selectors: readonly string[], description: string): SpotlightTourStep => ({
   key: AccountingSetupTroubleStepKey,
   title: "If something goes wrong",
@@ -65,7 +57,6 @@ const trouble = (selectors: readonly string[], description: string): SpotlightTo
   selectors,
 });
 
-/** The tours for the chosen chart: ownChart is false for the standard chart and before a chart is chosen. */
 export const accountingSetupSpotlightTours = (ownChart: boolean): Record<AccountingSetupTourId, SpotlightTourStep[]> => ({
   start: [
     {
@@ -85,7 +76,7 @@ export const accountingSetupSpotlightTours = (ownChart: boolean): Record<Account
       key: "own",
       title: "Or bring your own chart",
       description:
-        "Upload your existing chart from any Excel file, even an export from your old system. Your account codes are kept. You upload and preview the chart first. AI maps the columns, then suggests which accounts the modules should use and which records to create. Not sure? You can use Start over to choose again before you finish.",
+        "Upload your existing chart from any Excel file, even an export from your old system. Your account codes are kept, and AI finds their pattern so new accounts follow it. You upload and preview the chart first. AI maps the columns, then suggests which accounts the modules should use and which records to create. Not sure? You can use Start over to choose again before you finish.",
       selectors: ["[data-spotlight-id='accounting-setup-own']"],
     },
   ],
@@ -99,7 +90,7 @@ export const accountingSetupSpotlightTours = (ownChart: boolean): Record<Account
     {
       key: "upload",
       title: "Drop your file here",
-      description: "Every sheet is read. Only column names and a few sample rows are sent to AI. When your file is read, a second guide shows how to check the chart and fix its problems.",
+      description: "Every sheet is read. Only column names and a few sample rows are sent to AI. Your account codes are kept. When your file is read, a second guide shows how to check the chart and fix its problems.",
       selectors: actions,
     },
     trouble(
@@ -113,7 +104,6 @@ export const accountingSetupSpotlightTours = (ownChart: boolean): Record<Account
       selectors: footer,
     },
   ],
-  // In the order the work is done: Keep my own codes keeps table edits, but a rebuilt preview replaces them. Cards of notices that are not shown are left out.
   chartPreview: [
     {
       key: "intro",
@@ -123,9 +113,9 @@ export const accountingSetupSpotlightTours = (ownChart: boolean): Record<Account
     },
     {
       key: "codeFormat",
-      title: "Account codes do not fit",
+      title: "Your account codes are kept",
       description:
-        "Do this first. Keep my own codes accepts the codes in your file and clears all these code errors in one click. Choose Change the format only if your company wants another code layout.",
+        "Your codes are kept as they are in your file. AI read their pattern (9 is a digit, A a letter), and new accounts are suggested and checked with it. Choose Change the format only if your company wants another code layout. If a red notice says codes do not fit, Keep my own codes fixes them in one click.",
       selectors: ["[data-spotlight-id='accounting-setup-code-format']"],
     },
     {
@@ -150,7 +140,7 @@ export const accountingSetupSpotlightTours = (ownChart: boolean): Record<Account
     {
       key: "suggestedFixes",
       title: "Use the suggested fixes",
-      description: "Apply all accepts every suggested fix at once. To decide one by one, use Apply or Dismiss in the row. Nothing changes until you apply.",
+      description: "Apply all accepts every suggested change. Apply fixes changes only rows with a problem, Apply suggestions only the other rows, and Dismiss all clears the suggestions on rows without a problem; fixes for red rows stay. To decide one by one, use Apply or Dismiss in the row. Nothing changes until you apply.",
       selectors: ["[data-spotlight-id='accounting-setup-suggested-fixes']"],
     },
     {

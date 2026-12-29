@@ -41,6 +41,7 @@ export function MasterRefundRequestListPage() {
       <AppDialog
         isOpen={page.retryTarget !== null}
         isPending={page.isRetrying}
+        iconTone="question"
         title="Retry refund?"
         description={
           page.retryTarget

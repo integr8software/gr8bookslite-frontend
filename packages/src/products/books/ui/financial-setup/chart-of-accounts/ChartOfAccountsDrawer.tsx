@@ -1,6 +1,5 @@
 "use client";
 
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   currentAccountLevelOrDefault,
@@ -94,25 +93,24 @@ function DrawerPanel({
       : values;
     if (account || !prefill) return typed;
     const prefillType = prefill.accountType || undefined;
-    // A prefilled type brings its standard nature and section, as choosing the type in the form does.
     return {
       ...typed,
       ...(prefillType ? { normalBalance: getStandardNormalBalance(prefillType), statementSection: getStandardStatementSection(prefillType) } : {}),
       ...prefill,
     };
-    // The prefill is read once when the drawer opens, like the other initial values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account, parentAccount, postingAccountType]);
   const [values, setValues] = useState<ChartAccountFormValues>(initialValues);
   const [submitted, setSubmitted] = useState(false);
   const [isAccountCodeLoading, setIsAccountCodeLoading] = useState(false);
   const [accountCodeFetchError, setAccountCodeError] = useState("");
+  const suggestedCustomCode = useRef("");
   const codeSettings = useChartAccountCodeSettings();
   const codeMode = codeSettings?.codeMode;
   const isCodeTyped = codeSettings ? isCodeEditable(codeSettings) : false;
   const segmentDigits = codeSettings?.segmentDigits;
   const accountCodeError =
-    accountCodeFetchError || (isCodeTyped && codeSettings ? getTypedAccountCodeError(values.accountNumber, codeSettings) : undefined) || "";
+    accountCodeFetchError || (isCodeTyped && codeSettings ? getTypedAccountCodeError(values.accountNumber, codeSettings, values.accountLevel as AccountLevel) : undefined) || "";
   const subGroupOptions =
     values.accountLevel === Sub1AccountLevel && codeSettings
       ? codeSettings.subGroups.filter((group) => group.accountType === values.accountType).map((group) => group.name)
@@ -126,7 +124,6 @@ function DrawerPanel({
     [accounts, values.parentId, segmentDigits],
   );
   const savePendingLabel = getModuleSavePendingLabel(mode);
-  // Opened from an Accounting Setup list: the title must be new in the whole chart, not only under its parent.
   const accountNameError =
     getDuplicateAccountNameError(accounts, values, account) ?? (requireUniqueTitle && !account ? getTitleUsedInChartError(accounts, values, account) : undefined);
 
@@ -144,8 +141,8 @@ function DrawerPanel({
   });
 
   useEffect(() => {
-    // Typed codes: the user enters the code, so nothing is generated or replaced.
-    if (!isOpen || codeMode !== "STRUCTURED") {
+    const suggestsCustomCode = codeMode === "CUSTOM" && !account && Boolean(codeSettings?.codePatterns[values.accountLevel as AccountLevel]?.length);
+    if (!isOpen || (codeMode !== "STRUCTURED" && !suggestsCustomCode)) {
       return;
     }
 
@@ -157,7 +154,6 @@ function DrawerPanel({
       return;
     }
 
-    // A new account, or a move: the suggestion follows the parent, level and sub-group.
     const shouldRefreshCode = !account || account.parentId !== values.parentId || account.accountLevel !== values.accountLevel;
 
     if (!shouldRefreshCode) {
@@ -183,20 +179,24 @@ function DrawerPanel({
           return;
         }
 
-        setValues((current) => ({
-          ...current,
-          accountNumber: accountCode,
-        }));
+        setValues((current) =>
+          suggestsCustomCode && current.accountNumber && current.accountNumber !== suggestedCustomCode.current
+            ? current
+            : { ...current, accountNumber: accountCode },
+        );
+        if (suggestsCustomCode) suggestedCustomCode.current = accountCode;
       })
       .catch((error: unknown) => {
         if (!isCurrent) {
           return;
         }
 
-        setValues((current) => ({
-          ...current,
-          accountNumber: "",
-        }));
+        if (!suggestsCustomCode) {
+          setValues((current) => ({
+            ...current,
+            accountNumber: "",
+          }));
+        }
         setAccountCodeError(getApiErrorMessage(error, "Could not generate the next account code."));
       })
       .finally(() => {
@@ -209,7 +209,7 @@ function DrawerPanel({
       isCurrent = false;
       setIsAccountCodeLoading(false);
     };
-  }, [account, availableAccountLevels, codeMode, isOpen, values.accountLevel, values.accountType, values.parentId, values.subGroupName]);
+  }, [account, availableAccountLevels, codeMode, codeSettings, isOpen, values.accountLevel, values.accountType, values.parentId, values.subGroupName]);
 
   useEffect(() => {
     if (!isOpen) {

@@ -43,6 +43,12 @@ export function getApproverSelectionError(
 		return "Approver users are still loading. Please try again.";
 	}
 
+	const eligibleIds = new Set(users.map((user) => user.id));
+
+	if (values.userIds.some((userId) => !eligibleIds.has(userId))) {
+		return "Selected approvers must have access to Approval Management and every selected module scope.";
+	}
+
 	const requiredCount = getApproverConditionLimit(values.condition, users);
 
 	if (values.condition === "All approvers") {

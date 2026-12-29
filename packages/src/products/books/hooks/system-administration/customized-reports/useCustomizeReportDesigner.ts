@@ -1,3 +1,10 @@
+import { SelectionAutoLayoutPrefix } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
+import {
+  DefaultShapeFillColor,
+  DefaultShapeStrokeColor,
+  DefaultShapeStrokeWidth,
+  getCustomizeReportShapeDefinition,
+} from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportShapeData";
 import {
   type ChangeEvent as ReactChangeEvent,
   type MouseEvent as ReactMouseEvent,
@@ -49,6 +56,7 @@ import {
   DefaultMarginSetup,
   DefaultTableSetup,
   MaxLayoutHistoryLength,
+  NudgeGuidesVisibleMs,
   MaxZoom,
   MinFieldHeight,
   MinFieldWidth,
@@ -80,15 +88,19 @@ import { createCustomizeReportCodeDataUrl } from "@gr8books/frontend/products/bo
 import type {
   AlignmentGuide,
   AlignDistributionAction,
+  GroupAutoLayoutSettings,
+  GroupAutoLayoutState,
   CanvasSelectionRect,
   CanvasSelectionState,
   CustomizeReportPendingConfirmAction,
   DragState,
   LayoutHistory,
+  ReportElementBounds,
   SelectedElementKey,
 } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportDesignerTypes";
 import type {
   CustomizeReportField,
+  CustomizeReportShapeKind,
   CustomizeReportLayout,
   CustomizeReportLine,
   CustomizeReportMarginSetup,
@@ -107,6 +119,15 @@ import {
   getPageSetupWithDefaults,
   getPurchaseOrderCustomizeReportTableSetup,
   getReportData,
+  addOuterGroup,
+  applyGroupAutoLayout,
+  getGroupPath,
+  GroupPathSeparator,
+  isInGroupPath,
+  getLayoutGuides,
+  getTopLevelGroupId,
+  removeOuterGroup,
+  inferGroupAutoLayout,
   getReportEndSectionPreviewOffset,
   getReportStorageKey,
   getSelectedElementKey,
@@ -135,6 +156,7 @@ const CustomizeReportElementTypes = {
 } as const;
 
 const CustomizeReportTableElementId = "items-table";
+const GroupUnitIdPrefix = "nested-group:";
 const PurchaseRequestReportId = "purchasing-purchase-request";
 const PurchaseOrderReportId = "purchasing-purchase-order";
 const AccountsPayableVoucherReportId = "accounts-payable-accounts-payable-voucher";
@@ -258,6 +280,7 @@ export function useCustomizeReportDesigner() {
   const [isToolsDialogOpen, setIsToolsDialogOpen] = useState(false);
   const [isPageSetupDialogOpen, setIsPageSetupDialogOpen] = useState(false);
   const [deleteTargetType, setDeleteTargetType] = useState<CustomizeReportElementType | null>(null);
+  const [isDeleteSelectionPending, setIsDeleteSelectionPending] = useState(false);
   const [pendingConfirmAction, setPendingConfirmAction] = useState<CustomizeReportPendingConfirmAction | null>(null);
   const [savedLayoutSignature, setSavedLayoutSignature] = useState<string | null>(null);
   const [clipboardElement, setClipboardElement] = useState<ClipboardElement | null>(null);
@@ -266,6 +289,7 @@ export function useCustomizeReportDesigner() {
     future: [],
   });
   const dragStateRef = useRef<DragState | null>(null);
+  const nudgeGuidesTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const canvasSelectionStateRef = useRef<CanvasSelectionState | null>(null);
   const canvasScrollRef = useRef<HTMLDivElement | null>(null);
   const [canvasSelectionRect, setCanvasSelectionRect] = useState<CanvasSelectionRect | null>(null);
@@ -513,12 +537,12 @@ export function useCustomizeReportDesigner() {
     (type: CustomizeReportElementType, id: string) => {
       if (type === CustomizeReportElementTypes.Field) {
         const groupId = fields.find((field) => field.id === id)?.groupId || null;
-        return groupId === PurchaseRequestDefaultGroupId ? null : groupId;
+        return groupId === PurchaseRequestDefaultGroupId ? null : getTopLevelGroupId(groupId);
       }
 
       if (type === CustomizeReportElementTypes.Line) {
         const groupId = lines.find((line) => line.id === id)?.groupId || null;
-        return groupId === PurchaseRequestDefaultGroupId ? null : groupId;
+        return groupId === PurchaseRequestDefaultGroupId ? null : getTopLevelGroupId(groupId);
       }
 
       return null;
@@ -756,6 +780,73 @@ export function useCustomizeReportDesigner() {
   }, [getElementGroupId, selectedElements]);
   const canGroupSelection = selectedElements.filter((element) => element.type !== CustomizeReportElementTypes.Table).length > 1;
   const canUngroupSelection = selectedGroupIds.length > 0;
+
+  /** The box around every selected item, for the group size & position controls. */
+  const selectionBounds = useMemo(() => {
+    if (selectedElements.length < 2) {
+      return null;
+    }
+
+    const x = Math.min(...selectedElements.map((element) => element.bounds.x));
+    const y = Math.min(...selectedElements.map((element) => element.bounds.y));
+
+    return {
+      x,
+      y,
+      width: Math.max(...selectedElements.map((element) => element.bounds.x + element.bounds.width)) - x,
+      height: Math.max(...selectedElements.map((element) => element.bounds.y + element.bounds.height)) - y,
+    };
+  }, [selectedElements]);
+
+  /** Auto layout is offered when exactly one whole group is selected. */
+  const groupAutoLayout = useMemo<GroupAutoLayoutState | null>(() => {
+    // The selected group is the deepest group every selected item shares, so a nested group (picked from its
+    // folder in the list, or by entering the outer group) gets auto layout too, not only top-level groups.
+    const selectedPaths = selectedElements
+      .filter((element) => element.type !== CustomizeReportElementTypes.Table)
+      .map((element) => getGroupPath(getLayoutItemGroupId(element.type, element.id)));
+
+    if (selectedPaths.length < 2) {
+      return null;
+    }
+
+    const commonPath: string[] = [];
+    for (const [index, segment] of selectedPaths[0].entries()) {
+      if (!selectedPaths.every((path) => path[index] === segment)) break;
+      commonPath.push(segment);
+    }
+
+    if (commonPath[0] === PurchaseRequestDefaultGroupId) {
+      commonPath.length = 0;
+    }
+
+    const groupFields = fields.filter((field) => isInGroupPath(field.groupId, commonPath));
+    const groupLines = lines.filter((line) => isInGroupPath(line.groupId, commonPath));
+    const isWholeGroupSelected =
+      commonPath.length > 0 &&
+      selectedPaths.length === groupFields.length + groupLines.length &&
+      groupFields.every((field) => selectedElementSet.has(getSelectedElementKey(CustomizeReportElementTypes.Field, field.id))) &&
+      groupLines.every((line) => selectedElementSet.has(getSelectedElementKey(CustomizeReportElementTypes.Line, line.id)));
+    // Any other multi-selection (loose items, items from different groups) gets auto layout too, like Figma:
+    // it arranges just the selected items.
+    const groupId = `${isWholeGroupSelected ? "" : SelectionAutoLayoutPrefix}${commonPath.join(GroupPathSeparator)}`;
+    const { members, units, frameCandidateIds } = getGroupAutoLayoutUnits(groupId);
+
+    if (units.length < 2) {
+      return null;
+    }
+
+    const { frame, settings } = inferGroupAutoLayout(units, frameCandidateIds);
+
+    return {
+      groupId,
+      frameId: frame?.id ?? null,
+      frameLabel: frame?.label ?? null,
+      hasLockedItems: members.some((member) => member.locked),
+      settings,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- getGroupAutoLayoutUnits/getLayoutItemGroupId only read fields and lines.
+  }, [fields, lines, selectedElementSet, selectedElements]);
 
   const reportData = useMemo(() => {
     if (selectedReportId === SalesQuotationReportId) {
@@ -1061,6 +1152,53 @@ export function useCustomizeReportDesigner() {
     if (tablePosition) {
       setTableSetup((currentSetup) => ({ ...currentSetup, x: tablePosition.x, y: tablePosition.y }));
     }
+
+    showNudgeGuides(movableElements, nextDeltaX, nextDeltaY, minX, minY, maxX, maxY);
+  }
+
+  /** Shows alignment lines and gap distances after an arrow-key move, then hides them shortly after the last key. */
+  function showNudgeGuides(
+    movableElements: typeof selectedElements,
+    deltaX: number,
+    deltaY: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+  ) {
+    const movedIds = new Set(movableElements.map((element) => element.id));
+    const isAtEndOfReport = movableElements.every((element) =>
+      element.type === CustomizeReportElementTypes.Field
+        ? fields.find((field) => field.id === element.id)?.atEndOfReport
+        : element.type === CustomizeReportElementTypes.Line
+          ? lines.find((line) => line.id === element.id)?.atEndOfReport
+          : false,
+    );
+    const previewOffset = getPreviewOffset(isAtEndOfReport);
+    const singleElement = movableElements.length === 1 ? movableElements[0] : null;
+    const activeBounds = {
+      id: singleElement?.id ?? "nudge-selection",
+      label: singleElement?.bounds.label ?? "Selection",
+      type: singleElement?.type ?? CustomizeReportElementTypes.Field,
+      x: minX + deltaX,
+      y: minY + deltaY + previewOffset,
+      width: maxX - minX,
+      height: maxY - minY,
+    };
+    const candidateBounds = getPreviewBounds().filter((bounds) => !movedIds.has(bounds.id));
+
+    setAlignmentGuides(getLayoutGuides(activeBounds, candidateBounds, pageSetup));
+
+    if (nudgeGuidesTimeoutRef.current) {
+      clearTimeout(nudgeGuidesTimeoutRef.current);
+    }
+
+    nudgeGuidesTimeoutRef.current = setTimeout(() => {
+      nudgeGuidesTimeoutRef.current = null;
+      if (!dragStateRef.current) {
+        setAlignmentGuides([]);
+      }
+    }, NudgeGuidesVisibleMs);
   }
 
   function copySelectedElement() {
@@ -1393,7 +1531,7 @@ export function useCustomizeReportDesigner() {
   }
 
   function handleFieldInlineEditStart(field: CustomizeReportField) {
-    if (field.type === "image") {
+    if (field.type === "image" || field.type === "shape") {
       return;
     }
 
@@ -1434,10 +1572,10 @@ export function useCustomizeReportDesigner() {
     setLines((currentLines) => currentLines.map((line) => (line.id === selectedLine.id ? updater(line) : line)));
   }
 
-  function selectElement(type: CustomizeReportElementType, id: string, additive = false) {
+  function selectElement(type: CustomizeReportElementType, id: string, additive = false, expandToGroup = true) {
     const key = getSelectedElementKey(type, id);
     const allowAdditiveSelection = additive && type !== CustomizeReportElementTypes.Table;
-    const groupKeys = getElementGroupSelectionKeys(type, id);
+    const groupKeys = expandToGroup ? getElementGroupSelectionKeys(type, id) : [];
     const nextElementKeys = groupKeys.length > 0 ? groupKeys : [key];
 
     setSelectedElementType(type);
@@ -1473,10 +1611,17 @@ export function useCustomizeReportDesigner() {
 
     return [
       ...fields
-        .filter((field) => field.groupId === groupId)
+        .filter((field) => getTopLevelGroupId(field.groupId) === groupId)
         .map((field) => getSelectedElementKey(CustomizeReportElementTypes.Field, field.id)),
-      ...lines.filter((line) => line.groupId === groupId).map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id)),
+      ...lines
+        .filter((line) => getTopLevelGroupId(line.groupId) === groupId)
+        .map((line) => getSelectedElementKey(CustomizeReportElementTypes.Line, line.id)),
     ];
+  }
+
+  /** Shift, Ctrl, or Cmd (Mac) + click adds to or removes from the selection. */
+  function isAdditiveSelectionEvent(event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) {
+    return event.shiftKey || event.ctrlKey || event.metaKey;
   }
 
   function clearSelectedElements() {
@@ -1485,7 +1630,7 @@ export function useCustomizeReportDesigner() {
   }
 
   function handleElementSelect(event: ReactMouseEvent<HTMLElement>, type: CustomizeReportElementType, id: string) {
-    selectElement(type, id, event.shiftKey);
+    selectElement(type, id, isAdditiveSelectionEvent(event));
   }
 
   function scrollCanvasToElement(type: CustomizeReportElementType, id: string) {
@@ -1516,9 +1661,33 @@ export function useCustomizeReportDesigner() {
     });
   }
 
+  /** In the item list, clicking an item selects just that item, even inside a group (like Figma's layers panel). */
   function handleListElementSelect(event: ReactMouseEvent<HTMLElement>, type: CustomizeReportElementType, id: string) {
-    selectElement(type, id, event.shiftKey);
+    selectElement(type, id, isAdditiveSelectionEvent(event), false);
     scrollCanvasToElement(type, id);
+  }
+
+  /** Clicking a group folder in the item list selects exactly the items in that folder (a nested folder selects only its own items). */
+  function handleListGroupSelect(event: ReactMouseEvent<HTMLElement>, items: { type: "field" | "line"; id: string }[]) {
+    const firstItem = items[0];
+
+    if (!firstItem) {
+      return;
+    }
+
+    const folderKeys = items.map((item) => getSelectedElementKey(item.type, item.id));
+
+    setSelectedElementType(firstItem.type);
+    if (firstItem.type === CustomizeReportElementTypes.Field) {
+      setSelectedFieldId(firstItem.id);
+      setSelectedLineId(null);
+    } else {
+      setSelectedLineId(firstItem.id);
+    }
+    setSelectedElementKeys((currentKeys) =>
+      isAdditiveSelectionEvent(event) ? [...new Set([...currentKeys, ...folderKeys])] : folderKeys,
+    );
+    scrollCanvasToElement(firstItem.type, firstItem.id);
   }
 
   function handleSelectTable() {
@@ -1551,9 +1720,9 @@ export function useCustomizeReportDesigner() {
     }
   }
 
-  function getSelectedGroupOrigins(activeKey: SelectedElementKey) {
+  function getSelectedGroupOrigins(activeKey: SelectedElementKey, expandToGroup = true) {
     const { type, id } = parseSelectedElementKey(activeKey);
-    const groupedKeys = getElementGroupSelectionKeys(type, id);
+    const groupedKeys = expandToGroup ? getElementGroupSelectionKeys(type, id) : [];
     const keys =
       selectedElementKeys.includes(activeKey) || groupedKeys.length === 0
         ? selectedElementKeys.includes(activeKey)
@@ -1614,11 +1783,52 @@ export function useCustomizeReportDesigner() {
       .filter((origin): origin is NonNullable<typeof origin> => Boolean(origin));
   }
 
+  /**
+   * True when the selection is "inside" this item's group (some of its items, not the whole group), like Figma after
+   * double-clicking into a group: clicks then select single items instead of the whole group.
+   */
+  function isSelectionInsideGroupOf(type: CustomizeReportElementType, id: string) {
+    const groupKeys = getElementGroupSelectionKeys(type, id);
+
+    if (groupKeys.length === 0 || selectedElementKeys.length === 0) {
+      return false;
+    }
+
+    const groupKeySet = new Set(groupKeys);
+    return selectedElementKeys.length < groupKeys.length && selectedElementKeys.every((key) => groupKeySet.has(key));
+  }
+
+  /** Double-click on the page: the first one enters the group (selects just this item). Returns false when already inside. */
+  function handleEnterGroup(type: CustomizeReportElementType, id: string) {
+    const key = getSelectedElementKey(type, id);
+    const isGrouped = getElementGroupSelectionKeys(type, id).length > 0;
+
+    if (!isGrouped || (selectedElementKeys.length === 1 && selectedElementKeys[0] === key)) {
+      return false;
+    }
+
+    selectElement(type, id, false, false);
+    return true;
+  }
+
+  /** Right mouse button: select the item if it is not already selected (keeps a multi-selection), never start a drag. */
+  function handleContextPointerDown(type: CustomizeReportElementType, id: string) {
+    if (!selectedElementSet.has(getSelectedElementKey(type, id))) {
+      selectElement(type, id, false, !isSelectionInsideGroupOf(type, id));
+    }
+  }
+
   function handleTablePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     event.stopPropagation();
+
+    if (event.button === 2) {
+      handleContextPointerDown(CustomizeReportElementTypes.Table, CustomizeReportTableElementId);
+      return;
+    }
+
     event.currentTarget.setPointerCapture(event.pointerId);
     pushUndoSnapshot();
-    selectElement(CustomizeReportElementTypes.Table, CustomizeReportTableElementId, event.shiftKey);
+    selectElement(CustomizeReportElementTypes.Table, CustomizeReportTableElementId, isAdditiveSelectionEvent(event));
     dragStateRef.current = {
       elementId: CustomizeReportTableElementId,
       elementType: CustomizeReportElementTypes.Table,
@@ -1632,16 +1842,28 @@ export function useCustomizeReportDesigner() {
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement | HTMLDivElement>, field: CustomizeReportField) {
+    const expandToGroup = !isSelectionInsideGroupOf(CustomizeReportElementTypes.Field, field.id);
+
+    if (event.button === 2) {
+      event.stopPropagation();
+      handleContextPointerDown(CustomizeReportElementTypes.Field, field.id);
+      return;
+    }
+
     if (field.locked) {
-      selectElement(CustomizeReportElementTypes.Field, field.id, event.shiftKey);
+      selectElement(CustomizeReportElementTypes.Field, field.id, isAdditiveSelectionEvent(event), expandToGroup);
       return;
     }
 
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
     pushUndoSnapshot();
-    selectElement(CustomizeReportElementTypes.Field, field.id, event.shiftKey);
     const activeKey = getSelectedElementKey(CustomizeReportElementTypes.Field, field.id);
+    // Pressing an item that is already selected keeps the selection (like Figma), so dragging moves the whole
+    // selected group, including a nested group picked from the list. Double-click still selects just the item.
+    if (isAdditiveSelectionEvent(event) || !selectedElementKeys.includes(activeKey)) {
+      selectElement(CustomizeReportElementTypes.Field, field.id, isAdditiveSelectionEvent(event), expandToGroup);
+    }
     dragStateRef.current = {
       elementId: field.id,
       elementType: CustomizeReportElementTypes.Field,
@@ -1650,21 +1872,33 @@ export function useCustomizeReportDesigner() {
       startY: event.clientY,
       originX: field.x,
       originY: field.y,
-      groupOrigins: getSelectedGroupOrigins(activeKey),
+      groupOrigins: getSelectedGroupOrigins(activeKey, expandToGroup),
     };
   }
 
   function handleLinePointerDown(event: ReactPointerEvent<HTMLButtonElement>, line: CustomizeReportLine) {
+    const expandToGroup = !isSelectionInsideGroupOf(CustomizeReportElementTypes.Line, line.id);
+
+    if (event.button === 2) {
+      event.stopPropagation();
+      handleContextPointerDown(CustomizeReportElementTypes.Line, line.id);
+      return;
+    }
+
     if (line.locked) {
-      selectElement(CustomizeReportElementTypes.Line, line.id, event.shiftKey);
+      selectElement(CustomizeReportElementTypes.Line, line.id, isAdditiveSelectionEvent(event), expandToGroup);
       return;
     }
 
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
     pushUndoSnapshot();
-    selectElement(CustomizeReportElementTypes.Line, line.id, event.shiftKey);
     const activeKey = getSelectedElementKey(CustomizeReportElementTypes.Line, line.id);
+    // Pressing an item that is already selected keeps the selection (like Figma), so dragging moves the whole
+    // selected group, including a nested group picked from the list. Double-click still selects just the item.
+    if (isAdditiveSelectionEvent(event) || !selectedElementKeys.includes(activeKey)) {
+      selectElement(CustomizeReportElementTypes.Line, line.id, isAdditiveSelectionEvent(event), expandToGroup);
+    }
     dragStateRef.current = {
       elementId: line.id,
       elementType: CustomizeReportElementTypes.Line,
@@ -1673,7 +1907,7 @@ export function useCustomizeReportDesigner() {
       startY: event.clientY,
       originX: line.x,
       originY: line.y,
-      groupOrigins: getSelectedGroupOrigins(activeKey),
+      groupOrigins: getSelectedGroupOrigins(activeKey, expandToGroup),
     };
   }
 
@@ -2044,7 +2278,7 @@ export function useCustomizeReportDesigner() {
     }
 
     canvasSelectionStateRef.current = {
-      additive: event.shiftKey,
+      additive: isAdditiveSelectionEvent(event),
       startX: point.x,
       startY: point.y,
       currentX: point.x,
@@ -2125,7 +2359,6 @@ export function useCustomizeReportDesigner() {
         await SaveCustomizedReportLayout(backendModuleCode, activeBranchId, layout);
         window.localStorage.setItem(getReportStorageKey(selectedReport.id, selectedReport.id === PettyCashReplenishmentReportId || selectedReport.id === SalesQuotationReportId ? activeBranchId : undefined), JSON.stringify(layout));
         setSavedLayoutSignature(getLayoutSignature(layout));
-        toast.success(`${selectedReport.label} layout saved to the database.`);
       } catch (error) {
         toast.error(getApiErrorMessage(error, "Unable to save the report layout."));
       }
@@ -2134,7 +2367,6 @@ export function useCustomizeReportDesigner() {
 
     window.localStorage.setItem(getReportStorageKey(selectedReport.id), JSON.stringify(layout));
     setSavedLayoutSignature(getLayoutSignature(layout));
-    toast.success(`${selectedReport.label} layout saved.`);
   }
 
   async function handleResetLayout() {
@@ -2165,7 +2397,6 @@ export function useCustomizeReportDesigner() {
     window.localStorage.removeItem(storageKey);
     window.localStorage.setItem(storageKey, JSON.stringify(defaultLayout));
     setSavedLayoutSignature(getLayoutSignature(restoreLayoutSnapshot(defaultLayout)));
-    toast.success(`${selectedReport.label} layout reset.`);
   }
 
   function requestResetLayout() {
@@ -2226,7 +2457,47 @@ export function useCustomizeReportDesigner() {
 
     pushUndoSnapshot();
     restoreLayoutSnapshot(selectedTemplate.layout);
-    toast.success(`${selectedTemplate.name} template applied.`);
+  }
+
+  /** Top-most layer, so a newly added item is never hidden behind the table or other items. */
+  function getNextZIndex() {
+    return Math.max(1, ...fields.map((field) => field.zIndex ?? 1), ...lines.map((line) => line.zIndex ?? 1)) + 1;
+  }
+
+  /**
+   * Where to drop a new item: near the top-left margin, stepped down a little for each recent addition so
+   * new items don't stack exactly on top of each other. (Previously lines were placed by line count, which
+   * pushed them off the page or behind the items table on reports with many lines.)
+   */
+  function getNewItemPosition() {
+    const addedCount = [...fields, ...lines].filter((item) => /^(line|shape|static-text)-\d+$/.test(item.id)).length;
+    return { x: marginSetup.left + 20, y: marginSetup.top + 120 + (addedCount % 8) * 16 };
+  }
+
+  function handleAddShape(kind: CustomizeReportShapeKind) {
+    pushUndoSnapshot();
+    const definition = getCustomizeReportShapeDefinition(kind);
+    const position = getNewItemPosition();
+    const nextField: CustomizeReportField = {
+      id: `shape-${Date.now()}`,
+      label: `${definition.label} ${fields.filter((field) => field.type === "shape").length + 1}`,
+      binding: "",
+      type: "shape",
+      shapeKind: kind,
+      shapeFill: DefaultShapeFillColor,
+      shapeStroke: DefaultShapeStrokeColor,
+      shapeStrokeWidth: DefaultShapeStrokeWidth,
+      ...position,
+      ...definition.defaultSize,
+      fontSize: 12,
+      align: "left",
+      bold: false,
+      visible: true,
+      zIndex: getNextZIndex(),
+    };
+
+    setFields((currentFields) => [...currentFields, nextField]);
+    selectElement(CustomizeReportElementTypes.Field, nextField.id);
   }
 
   function handleAddLine() {
@@ -2234,8 +2505,8 @@ export function useCustomizeReportDesigner() {
     const nextLine: CustomizeReportLine = {
       id: `line-${Date.now()}`,
       label: `Line ${lines.length + 1}`,
-      x: 42,
-      y: 190 + lines.length * 14,
+      ...getNewItemPosition(),
+      zIndex: getNextZIndex(),
       length: 240,
       thickness: 1,
       orientation: CustomizeReportLineOrientations.Horizontal,
@@ -2245,7 +2516,6 @@ export function useCustomizeReportDesigner() {
 
     setLines((currentLines) => [...currentLines, nextLine]);
     selectElement(CustomizeReportElementTypes.Line, nextLine.id);
-    toast.success("Line added.");
   }
 
   function handleAddStaticText() {
@@ -2257,8 +2527,8 @@ export function useCustomizeReportDesigner() {
       binding: "",
       value: "Custom Text",
       type: "text",
-      x: 42,
-      y: 120,
+      ...getNewItemPosition(),
+      zIndex: getNextZIndex(),
       width: 180,
       height: 24,
       fontSize: 12,
@@ -2269,7 +2539,6 @@ export function useCustomizeReportDesigner() {
 
     setFields((currentFields) => [...currentFields, nextField]);
     selectElement(CustomizeReportElementTypes.Field, nextField.id);
-    toast.success("Text added.");
   }
 
   function handleLogoFile(file?: File, targetFieldId?: string) {
@@ -2317,7 +2586,6 @@ export function useCustomizeReportDesigner() {
           : [...currentFields, nextField],
       );
       selectElement(CustomizeReportElementTypes.Field, nextField.id);
-      toast.success("Logo uploaded.");
     };
 
     reader.onerror = () => {
@@ -2349,7 +2617,6 @@ export function useCustomizeReportDesigner() {
     pushUndoSnapshot();
     setLines((currentLines) => currentLines.filter((line) => line.id !== selectedLine.id));
     selectElement(CustomizeReportElementTypes.Field, fields[0]?.id || CustomizeReportFields[0].id);
-    toast.success("Line removed.");
   }
 
   function handleDeleteSelectedField() {
@@ -2372,7 +2639,6 @@ export function useCustomizeReportDesigner() {
 
     setFields(remainingFields);
     selectElement(CustomizeReportElementTypes.Field, remainingFields[0]?.id || CustomizeReportFields[0].id);
-    toast.success("Element removed.");
   }
 
   function handleDuplicateSelectedElement() {
@@ -2399,16 +2665,30 @@ export function useCustomizeReportDesigner() {
           return undefined;
         }
 
-        const existingGroupId = duplicatedGroupMap.get(groupId);
+        // Each level of a nested group path gets its own new id.
+        return getGroupPath(groupId)
+          .map((segment) => {
+            const existingGroupId = duplicatedGroupMap.get(segment);
 
-        if (existingGroupId) {
-          return existingGroupId;
-        }
+            if (existingGroupId) {
+              return existingGroupId;
+            }
 
-        const nextGroupId = `group-${Date.now()}-${duplicatedGroupMap.size}`;
-        duplicatedGroupMap.set(groupId, nextGroupId);
-        return nextGroupId;
+            const nextGroupId = `group-${Date.now()}-${duplicatedGroupMap.size}`;
+            duplicatedGroupMap.set(segment, nextGroupId);
+            return nextGroupId;
+          })
+          .join("/");
       };
+      // Group names follow the copied groups' new ids (call after getDuplicatedGroupId so the ids exist).
+      const getDuplicatedGroupLabels = (groupLabels?: Record<string, string>) =>
+        groupLabels
+          ? Object.fromEntries(
+              Object.entries(groupLabels)
+                .filter(([groupId]) => duplicatedGroupMap.has(groupId))
+                .map(([groupId, name]) => [duplicatedGroupMap.get(groupId)!, name]),
+            )
+          : undefined;
       const fieldZIndexBase = Math.max(1, ...fields.map((field) => field.zIndex ?? 1));
       const lineZIndexBase = Math.max(1, ...lines.map((line) => line.zIndex ?? 1));
       const nextFields = selectedFields.map((field, index) => ({
@@ -2418,6 +2698,7 @@ export function useCustomizeReportDesigner() {
         x: clamp(field.x + 16, 0, pageSetup.width - field.width),
         y: clamp(field.y + 16, 0, pageSetup.height - field.height),
         groupId: getDuplicatedGroupId(field.groupId),
+        groupLabels: getDuplicatedGroupLabels(field.groupLabels),
         locked: false,
         zIndex: fieldZIndexBase + index + 1,
       }));
@@ -2431,6 +2712,7 @@ export function useCustomizeReportDesigner() {
           x: clamp(line.x + 16, 0, pageSetup.width - bounds.width),
           y: clamp(line.y + 16, 0, pageSetup.height - bounds.height),
           groupId: getDuplicatedGroupId(line.groupId),
+          groupLabels: getDuplicatedGroupLabels(line.groupLabels),
           locked: false,
           zIndex: lineZIndexBase + index + 1,
         };
@@ -2453,7 +2735,6 @@ export function useCustomizeReportDesigner() {
         setSelectedElementType(CustomizeReportElementTypes.Line);
       }
 
-      toast.success("Selection duplicated.");
       return;
     }
 
@@ -2477,7 +2758,6 @@ export function useCustomizeReportDesigner() {
 
       setLines((currentLines) => [...currentLines, nextLine]);
       selectElement(CustomizeReportElementTypes.Line, nextLine.id);
-      toast.success("Line duplicated.");
       return;
     }
 
@@ -2503,7 +2783,6 @@ export function useCustomizeReportDesigner() {
 
     setFields((currentFields) => [...currentFields, nextField]);
     selectElement(CustomizeReportElementTypes.Field, nextField.id);
-    toast.success("Element duplicated.");
   }
 
   function handleGroupSelectedElements() {
@@ -2523,10 +2802,466 @@ export function useCustomizeReportDesigner() {
     );
 
     pushUndoSnapshot();
-    setFields((currentFields) => currentFields.map((field) => (selectedFieldIds.has(field.id) ? { ...field, groupId } : field)));
-    setLines((currentLines) => currentLines.map((line) => (selectedLineIds.has(line.id) ? { ...line, groupId } : line)));
+    // Grouping items that are already grouped nests their groups inside the new one.
+    const getNestedGroupId = (currentGroupId?: string) =>
+      addOuterGroup(currentGroupId === PurchaseRequestDefaultGroupId ? undefined : currentGroupId, groupId);
+
+    setFields((currentFields) =>
+      currentFields.map((field) => (selectedFieldIds.has(field.id) ? { ...field, groupId: getNestedGroupId(field.groupId) } : field)),
+    );
+    setLines((currentLines) =>
+      currentLines.map((line) => (selectedLineIds.has(line.id) ? { ...line, groupId: getNestedGroupId(line.groupId) } : line)),
+    );
     setSelectedElementKeys(groupableElements.map((element) => element.key));
-    toast.success("Elements grouped.");
+  }
+
+  function handleApplyGroupAutoLayout(settings: GroupAutoLayoutSettings) {
+    if (!groupAutoLayout) {
+      return;
+    }
+
+    if (groupAutoLayout.hasLockedItems) {
+      toast.error("Unlock the items in this group to use auto layout.");
+      return;
+    }
+
+    const { frameId, groupId } = groupAutoLayout;
+    const { units, unitItemIds } = getGroupAutoLayoutUnits(groupId);
+    const nextBounds = applyGroupAutoLayout(units, frameId, settings, pageSetup.width - marginSetup.right);
+    const fieldUpdates = new Map<string, { x: number; y: number; width?: number; height?: number }>();
+    const lineUpdates = new Map<string, { x: number; y: number; length?: number }>();
+
+    for (const unit of units) {
+      const next = nextBounds.get(unit.id);
+      const itemKeys = unitItemIds.get(unit.id) ?? [];
+
+      if (!next) {
+        continue;
+      }
+
+      const deltaX = next.x - unit.x;
+      const deltaY = next.y - unit.y;
+      const deltaWidth = next.width - unit.width;
+      const deltaHeight = next.height - unit.height;
+      const isSingleItem = itemKeys.length === 1 && !unit.id.startsWith(GroupUnitIdPrefix);
+      // A nested group grows by moving its outer edges: items touching its right/bottom edge get wider/taller.
+      const touchesRight = (x: number, width: number) => Math.abs(x + width - (unit.x + unit.width)) <= 0.5;
+      const touchesBottom = (y: number, height: number) => Math.abs(y + height - (unit.y + unit.height)) <= 0.5;
+
+      for (const itemKey of itemKeys) {
+        const { type, id } = parseSelectedElementKey(itemKey);
+
+        if (type === CustomizeReportElementTypes.Field) {
+          const field = fields.find((item) => item.id === id);
+
+          if (field) {
+            // A single item can be resized (fill / frame hug); a nested group only moves as one block.
+            fieldUpdates.set(
+              id,
+              isSingleItem
+                ? { x: next.x, y: next.y, width: next.width, height: next.height }
+                : {
+                    x: field.x + deltaX,
+                    y: field.y + deltaY,
+                    width: field.width + (touchesRight(field.x, field.width) ? deltaWidth : 0),
+                    height: field.height + (touchesBottom(field.y, field.height) ? deltaHeight : 0),
+                  },
+            );
+          }
+        } else if (type === CustomizeReportElementTypes.Line) {
+          const line = lines.find((item) => item.id === id);
+
+          if (line) {
+            lineUpdates.set(
+              id,
+              isSingleItem
+                ? { x: next.x, y: next.y, length: line.orientation === "horizontal" ? next.width : next.height }
+                : {
+                    x: line.x + deltaX,
+                    y: line.y + deltaY,
+                    length:
+                      line.orientation === "horizontal" && touchesRight(line.x, line.length)
+                        ? line.length + deltaWidth
+                        : line.length,
+                  },
+            );
+          }
+        }
+      }
+    }
+
+    pushUndoSnapshot();
+    setFields((currentFields) =>
+      currentFields.map((field) => {
+        const update = fieldUpdates.get(field.id);
+        return update ? { ...field, ...update } : field;
+      }),
+    );
+    setLines((currentLines) =>
+      currentLines.map((line) => {
+        const update = lineUpdates.get(line.id);
+        return update ? { ...line, ...update } : line;
+      }),
+    );
+  }
+
+  /** Renames a group folder (designer-only). `groupKey` is the folder's path; the last segment is the group's id. */
+  function handleRenameGroup(groupKey: string, name: string) {
+    const groupId = getGroupPath(groupKey).at(-1);
+
+    if (!groupId) {
+      return;
+    }
+
+    const trimmedName = name.trim();
+    const renameItem = <TItem extends { groupId?: string; groupLabels?: Record<string, string> }>(item: TItem): TItem => {
+      if (!getGroupPath(item.groupId).includes(groupId)) {
+        return item;
+      }
+
+      const { [groupId]: _previousName, ...otherLabels } = item.groupLabels ?? {};
+      const groupLabels = trimmedName ? { ...otherLabels, [groupId]: trimmedName } : otherLabels;
+
+      return { ...item, groupLabels: Object.keys(groupLabels).length > 0 ? groupLabels : undefined };
+    };
+
+    pushUndoSnapshot();
+    setFields((currentFields) => currentFields.map(renameItem));
+    setLines((currentLines) => currentLines.map(renameItem));
+  }
+
+  /**
+   * Drag & drop in the item list. "items" leave their current groups and join targetPath (an empty path means
+   * ungrouped). "group" moves a whole folder, with its sub-folders, inside targetPath.
+   */
+  function handleMoveToGroup(
+    source: { kind: "items"; keys: SelectedElementKey[] } | { kind: "group"; key: string },
+    targetPath: string[],
+  ) {
+    const sourcePath = source.kind === "group" ? getGroupPath(source.key) : [];
+
+    if (source.kind === "group" && sourcePath.every((segment, index) => targetPath[index] === segment)) {
+      return; // A folder cannot go inside itself or its own sub-folder.
+    }
+
+    const targetMember = [...fields, ...lines].find((item) => isInGroupPath(item.groupId, targetPath));
+    const targetLabels = Object.fromEntries(
+      targetPath.flatMap((segment) => (targetMember?.groupLabels?.[segment] ? [[segment, targetMember.groupLabels[segment]]] : [])),
+    );
+    const sourceKeys = source.kind === "items" ? new Set(source.keys) : null;
+    let skippedDefaultGroup = false;
+    let changedCount = 0;
+
+    const moveItem = <TItem extends { id: string; groupId?: string; groupLabels?: Record<string, string> }>(
+      type: CustomizeReportElementType,
+      item: TItem,
+    ): TItem => {
+      const itemPath = getGroupPath(item.groupId);
+      let nextPath: string[];
+
+      if (sourceKeys) {
+        if (!sourceKeys.has(getSelectedElementKey(type, item.id))) return item;
+        if (item.groupId === PurchaseRequestDefaultGroupId) {
+          skippedDefaultGroup = true;
+          return item;
+        }
+        nextPath = targetPath;
+      } else {
+        if (!isInGroupPath(item.groupId, sourcePath)) return item;
+        nextPath = [...targetPath, ...itemPath.slice(sourcePath.length - 1)];
+      }
+
+      const nextGroupId = nextPath.join(GroupPathSeparator) || undefined;
+      if (nextGroupId === (item.groupId || undefined)) return item;
+
+      const keptLabels = Object.fromEntries(
+        nextPath.flatMap((segment) => {
+          const name = targetLabels[segment] ?? item.groupLabels?.[segment];
+          return name ? [[segment, name]] : [];
+        }),
+      );
+      changedCount += 1;
+      return { ...item, groupId: nextGroupId, groupLabels: Object.keys(keptLabels).length > 0 ? keptLabels : undefined };
+    };
+
+    const nextFields = fields.map((field) => moveItem(CustomizeReportElementTypes.Field, field));
+    const nextLines = lines.map((line) => moveItem(CustomizeReportElementTypes.Line, line));
+
+    if (skippedDefaultGroup) {
+      toast.error("Some items belong to the report's built-in layout and were left where they are.");
+    }
+
+    if (changedCount === 0) {
+      return;
+    }
+
+    pushUndoSnapshot();
+    setFields(nextFields);
+    setLines(nextLines);
+  }
+
+  /** Ungroups one folder from the item list: removes only that group level, so a nested folder does not ungroup its parent. */
+  function handleUngroupGroup(groupKey: string) {
+    const groupId = getGroupPath(groupKey).at(-1);
+
+    if (!groupId) {
+      return;
+    }
+
+    const ungroupItem = <TItem extends { groupId?: string; groupLabels?: Record<string, string> }>(item: TItem): TItem => {
+      const groupPath = getGroupPath(item.groupId);
+
+      if (!groupPath.includes(groupId)) {
+        return item;
+      }
+
+      const nextPath = groupPath.filter((segment) => segment !== groupId);
+      const { [groupId]: _removedName, ...groupLabels } = item.groupLabels ?? {};
+
+      return {
+        ...item,
+        groupId: nextPath.length > 0 ? nextPath.join("/") : undefined,
+        groupLabels: Object.keys(groupLabels).length > 0 ? groupLabels : undefined,
+      };
+    };
+
+    pushUndoSnapshot();
+    setFields((currentFields) => currentFields.map(ungroupItem));
+    setLines((currentLines) => currentLines.map(ungroupItem));
+  }
+
+  /**
+   * Moves and resizes the selection as one box. Positions and sizes scale with the box (fonts do not);
+   * the items table only moves. Locked items block the change.
+   */
+  function handleResizeSelection(nextBounds: { x: number; y: number; width: number; height: number }) {
+    if (!selectionBounds) {
+      return;
+    }
+
+    const hasLockedItem = selectedElements.some((element) =>
+      element.type === CustomizeReportElementTypes.Field
+        ? fields.find((field) => field.id === element.id)?.locked
+        : element.type === CustomizeReportElementTypes.Line
+          ? lines.find((line) => line.id === element.id)?.locked
+          : false,
+    );
+
+    if (hasLockedItem) {
+      toast.error("Unlock the selected items to resize them.");
+      return;
+    }
+
+    const width = Math.max(1, nextBounds.width);
+    const height = Math.max(1, nextBounds.height);
+    const scaleX = width / Math.max(1, selectionBounds.width);
+    const scaleY = height / Math.max(1, selectionBounds.height);
+    const x = clamp(nextBounds.x, 0, Math.max(0, pageSetup.width - width));
+    const y = clamp(nextBounds.y, 0, Math.max(0, pageSetup.height - height));
+    const mapX = (value: number) => Math.round(x + (value - selectionBounds.x) * scaleX);
+    const mapY = (value: number) => Math.round(y + (value - selectionBounds.y) * scaleY);
+    const fieldIds = new Set(selectedElements.filter((element) => element.type === CustomizeReportElementTypes.Field).map((element) => element.id));
+    const lineIds = new Set(selectedElements.filter((element) => element.type === CustomizeReportElementTypes.Line).map((element) => element.id));
+    const isTableSelected = selectedElements.some((element) => element.type === CustomizeReportElementTypes.Table);
+
+    pushUndoSnapshot();
+    setFields((currentFields) =>
+      currentFields.map((field) =>
+        fieldIds.has(field.id)
+          ? {
+              ...field,
+              x: mapX(field.x),
+              y: mapY(field.y),
+              width: Math.max(MinFieldWidth, Math.round(field.width * scaleX)),
+              height: Math.max(MinFieldHeight, Math.round(field.height * scaleY)),
+            }
+          : field,
+      ),
+    );
+    setLines((currentLines) =>
+      currentLines.map((line) =>
+        lineIds.has(line.id)
+          ? {
+              ...line,
+              x: mapX(line.x),
+              y: mapY(line.y),
+              length: Math.max(1, Math.round(line.length * (line.orientation === "horizontal" ? scaleX : scaleY))),
+            }
+          : line,
+      ),
+    );
+
+    if (isTableSelected) {
+      setTableSetup((currentSetup) => ({ ...currentSetup, x: mapX(currentSetup.x), y: mapY(currentSetup.y) }));
+    }
+  }
+
+  /** Shows or hides every selected item at once (used for whole groups). */
+  function handleSetSelectedVisibility(visible: boolean) {
+    const fieldIds = new Set(selectedElements.filter((element) => element.type === CustomizeReportElementTypes.Field).map((element) => element.id));
+    const lineIds = new Set(selectedElements.filter((element) => element.type === CustomizeReportElementTypes.Line).map((element) => element.id));
+
+    pushUndoSnapshot();
+    setFields((currentFields) => currentFields.map((field) => (fieldIds.has(field.id) ? { ...field, visible } : field)));
+    setLines((currentLines) => currentLines.map((line) => (lineIds.has(line.id) ? { ...line, visible } : line)));
+  }
+
+  /** Deletes every selected text/box item and line (the items table is never deleted). Locked items are kept. */
+  function handleConfirmDeleteSelection() {
+    setIsDeleteSelectionPending(false);
+    const fieldIds = new Set(
+      selectedElements
+        .filter((element) => element.type === CustomizeReportElementTypes.Field && !fields.find((field) => field.id === element.id)?.locked)
+        .map((element) => element.id),
+    );
+    const lineIds = new Set(
+      selectedElements
+        .filter((element) => element.type === CustomizeReportElementTypes.Line && !lines.find((line) => line.id === element.id)?.locked)
+        .map((element) => element.id),
+    );
+    const remainingFields = fields.filter((field) => !fieldIds.has(field.id));
+
+    if (fieldIds.size + lineIds.size === 0) {
+      toast.error("Unlock the items before deleting them.");
+      return;
+    }
+
+    if (remainingFields.length === 0) {
+      toast.error("Keep at least one field in the report.");
+      return;
+    }
+
+    pushUndoSnapshot();
+    setFields(remainingFields);
+    setLines((currentLines) => currentLines.filter((line) => !lineIds.has(line.id)));
+    selectElement(CustomizeReportElementTypes.Field, remainingFields[0].id);
+  }
+
+  /** Renames an item in the item list only (designer name); what prints on the report does not change. */
+  function handleRenameElement(type: "field" | "line", id: string, name: string) {
+    const displayName = name.trim() || undefined;
+
+    pushUndoSnapshot();
+    if (type === CustomizeReportElementTypes.Field) {
+      setFields((currentFields) => currentFields.map((field) => (field.id === id ? { ...field, displayName } : field)));
+      return;
+    }
+
+    setLines((currentLines) => currentLines.map((line) => (line.id === id ? { ...line, displayName } : line)));
+  }
+
+  /** Stretches the one selected text/box item to the right, up to the next item in its row or the page's right margin. */
+  function handleFillSelectedItemWidth() {
+    const field = selectedElements.length === 1 && selectedElementType === CustomizeReportElementTypes.Field ? selectedField : null;
+
+    if (!field) {
+      return;
+    }
+
+    if (field.locked) {
+      toast.error("Unlock this item to resize it.");
+      return;
+    }
+
+    const previewOffset = getPreviewOffset(field.atEndOfReport);
+    const top = field.y + previewOffset;
+    const right = field.x + field.width;
+    const obstacleLefts = getPreviewBounds(field.id)
+      .filter((bounds) => bounds.y < top + field.height && bounds.y + bounds.height > top && bounds.x >= right - 0.5)
+      .map((bounds) => bounds.x);
+    const fillEdge = Math.min(pageSetup.width - marginSetup.right, ...obstacleLefts);
+    const nextWidth = Math.round(fillEdge - field.x);
+
+    if (nextWidth <= field.width) {
+      toast("This item already reaches the next item or the page margin.");
+      return;
+    }
+
+    pushUndoSnapshot();
+    setFields((currentFields) =>
+      currentFields.map((currentField) => (currentField.id === field.id ? { ...currentField, width: nextWidth } : currentField)),
+    );
+  }
+
+  /**
+   * The direct children of a top-level group for auto layout: single items, plus each nested group as one block
+   * (its combined bounds). Only single text/box items can be the frame.
+   */
+  function getLayoutItemGroupId(type: CustomizeReportElementType, id: string) {
+    return type === CustomizeReportElementTypes.Field
+      ? fields.find((field) => field.id === id)?.groupId
+      : lines.find((line) => line.id === id)?.groupId;
+  }
+
+  /**
+   * groupId is a full group path ("outer/inner"); its units are direct items plus one block per child group.
+   * With SelectionAutoLayoutPrefix it means "the selected items under this path": a child group only becomes one
+   * block when all of it is selected, otherwise its selected items are arranged one by one.
+   */
+  function getGroupAutoLayoutUnits(groupId: string) {
+    const isSelectionMode = groupId.startsWith(SelectionAutoLayoutPrefix);
+    const groupPath = getGroupPath(isSelectionMode ? groupId.slice(SelectionAutoLayoutPrefix.length) : groupId);
+    const isMember = (type: CustomizeReportElementType, id: string, itemGroupId?: string) =>
+      isSelectionMode
+        ? selectedElementSet.has(getSelectedElementKey(type, id))
+        : isInGroupPath(itemGroupId, groupPath);
+    const isWholeChildGroupSelected = (childPath: string[]) =>
+      fields.every((field) => !isInGroupPath(field.groupId, childPath) || selectedElementSet.has(getSelectedElementKey(CustomizeReportElementTypes.Field, field.id))) &&
+      lines.every((line) => !isInGroupPath(line.groupId, childPath) || selectedElementSet.has(getSelectedElementKey(CustomizeReportElementTypes.Line, line.id)));
+    const units: ReportElementBounds[] = [];
+    const unitItemIds = new Map<string, SelectedElementKey[]>();
+    const frameCandidateIds = new Set<string>();
+    const nestedGroups = new Map<string, { bounds: ReportElementBounds[]; keys: SelectedElementKey[] }>();
+    const members = [
+      ...fields
+        .filter((field) => isMember(CustomizeReportElementTypes.Field, field.id, field.groupId))
+        .map((field) => ({ locked: Boolean(field.locked), groupId: field.groupId, bounds: getFieldBounds(field), key: getSelectedElementKey(CustomizeReportElementTypes.Field, field.id) })),
+      ...lines
+        .filter((line) => isMember(CustomizeReportElementTypes.Line, line.id, line.groupId))
+        .map((line) => ({ locked: Boolean(line.locked), groupId: line.groupId, bounds: getLineBounds(line), key: getSelectedElementKey(CustomizeReportElementTypes.Line, line.id) })),
+    ];
+
+    for (const member of members) {
+      const memberPath = getGroupPath(member.groupId);
+      const nestedGroupId = memberPath[groupPath.length];
+      const isBlock =
+        Boolean(nestedGroupId) &&
+        nestedGroupId !== PurchaseRequestDefaultGroupId &&
+        (!isSelectionMode || isWholeChildGroupSelected(memberPath.slice(0, groupPath.length + 1)));
+
+      if (!isBlock) {
+        units.push(member.bounds);
+        unitItemIds.set(member.bounds.id, [member.key]);
+        if (member.bounds.type === CustomizeReportElementTypes.Field) {
+          frameCandidateIds.add(member.bounds.id);
+        }
+        continue;
+      }
+
+      const nestedGroup = nestedGroups.get(nestedGroupId) ?? { bounds: [], keys: [] };
+      nestedGroup.bounds.push(member.bounds);
+      nestedGroup.keys.push(member.key);
+      nestedGroups.set(nestedGroupId, nestedGroup);
+    }
+
+    for (const [nestedGroupId, nestedGroup] of nestedGroups) {
+      const x = Math.min(...nestedGroup.bounds.map((bounds) => bounds.x));
+      const y = Math.min(...nestedGroup.bounds.map((bounds) => bounds.y));
+      const unitId = `${GroupUnitIdPrefix}${nestedGroupId}`;
+
+      units.push({
+        id: unitId,
+        label: "Group",
+        type: CustomizeReportElementTypes.Field,
+        x,
+        y,
+        width: Math.max(...nestedGroup.bounds.map((bounds) => bounds.x + bounds.width)) - x,
+        height: Math.max(...nestedGroup.bounds.map((bounds) => bounds.y + bounds.height)) - y,
+      });
+      unitItemIds.set(unitId, nestedGroup.keys);
+    }
+
+    return { frameCandidateIds, members, unitItemIds, units };
   }
 
   function handleUngroupSelectedElements() {
@@ -2539,12 +3274,15 @@ export function useCustomizeReportDesigner() {
 
     pushUndoSnapshot();
     setFields((currentFields) =>
-      currentFields.map((field) => (field.groupId && groupIdSet.has(field.groupId) ? { ...field, groupId: undefined } : field)),
+      currentFields.map((field) =>
+        groupIdSet.has(getTopLevelGroupId(field.groupId) ?? "") ? { ...field, groupId: removeOuterGroup(field.groupId) } : field,
+      ),
     );
     setLines((currentLines) =>
-      currentLines.map((line) => (line.groupId && groupIdSet.has(line.groupId) ? { ...line, groupId: undefined } : line)),
+      currentLines.map((line) =>
+        groupIdSet.has(getTopLevelGroupId(line.groupId) ?? "") ? { ...line, groupId: removeOuterGroup(line.groupId) } : line,
+      ),
     );
-    toast.success("Elements ungrouped.");
   }
 
   function handleToggleSelectedLock() {
@@ -2849,7 +3587,6 @@ export function useCustomizeReportDesigner() {
         ],
       };
     });
-    toast.success("Column added.");
   }
 
   function handleRemoveTableColumn(columnKey: CustomizeReportTableColumnKey) {
@@ -2862,7 +3599,6 @@ export function useCustomizeReportDesigner() {
       ...currentSetup,
       columns: currentSetup.columns.filter((column) => column.key !== columnKey),
     }));
-    toast.success("Column removed.");
   }
 
   function updateMarginSetup(updater: (setup: CustomizeReportMarginSetup) => CustomizeReportMarginSetup) {
@@ -2887,6 +3623,20 @@ export function useCustomizeReportDesigner() {
     canGroupSelection,
     canUndo,
     canUngroupSelection,
+    groupAutoLayout,
+    handleApplyGroupAutoLayout,
+    handleFillSelectedItemWidth,
+    handleRenameElement,
+    handleEnterGroup,
+    handleMoveToGroup,
+    handleRenameGroup,
+    handleResizeSelection,
+    selectionBounds,
+    handleUngroupGroup,
+    handleSetSelectedVisibility,
+    handleConfirmDeleteSelection,
+    isDeleteSelectionPending,
+    setIsDeleteSelectionPending,
     canvasSelectionRect,
     cancelPendingConfirmAction,
     confirmPendingConfirmAction,
@@ -2894,6 +3644,7 @@ export function useCustomizeReportDesigner() {
     fields,
     gridSize,
     handleAddLine,
+    handleAddShape,
     handleAccentColorChange,
     handleAddStaticText,
     handleAddTableColumn,
@@ -2908,6 +3659,7 @@ export function useCustomizeReportDesigner() {
     handleFieldInlineEditStart,
     handleFitZoom,
     handleListElementSelect,
+    handleListGroupSelect,
     handleSelectTable,
     handleToggleSelectedVisibility,
     handleGroupSelectedElements,

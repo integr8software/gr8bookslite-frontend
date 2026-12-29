@@ -4776,6 +4776,39 @@ export interface ChartAccountSubGroupDto {
   to: number;
 }
 
+export interface ChartCodePatternsDto {
+  /**
+     * CUSTOM only: masks for this level, 9 = digit, A = letter, other characters as typed.
+     * @maxItems 5
+     * @items.maxLength 20
+     */
+  MAJOR?: string[];
+  /**
+     * CUSTOM only: masks for this level, 9 = digit, A = letter, other characters as typed.
+     * @maxItems 5
+     * @items.maxLength 20
+     */
+  SUB1?: string[];
+  /**
+     * CUSTOM only: masks for this level, 9 = digit, A = letter, other characters as typed.
+     * @maxItems 5
+     * @items.maxLength 20
+     */
+  SUB2?: string[];
+  /**
+     * CUSTOM only: masks for this level, 9 = digit, A = letter, other characters as typed.
+     * @maxItems 5
+     * @items.maxLength 20
+     */
+  SUB3?: string[];
+  /**
+     * CUSTOM only: masks for this level, 9 = digit, A = letter, other characters as typed.
+     * @maxItems 5
+     * @items.maxLength 20
+     */
+  SPECIFIC?: string[];
+}
+
 /**
  * STRUCTURED: codes follow the format below. CUSTOM: users type any code (uploaded charts).
  */
@@ -4822,6 +4855,8 @@ export interface SaveChartOfAccountsSettingsDto {
   numberingStep: SaveChartOfAccountsSettingsDtoNumberingStep;
   /** True: use the first free number. False: number after the highest code at that level. */
   reuseGaps: boolean;
+  /** CUSTOM only. Empty: users type any code. */
+  codePatterns?: ChartCodePatternsDto;
 }
 
 /**
@@ -4870,6 +4905,8 @@ export interface ChartOfAccountsSettingsResponseDto {
   numberingStep: ChartOfAccountsSettingsResponseDtoNumberingStep;
   /** True: use the first free number. False: number after the highest code at that level. */
   reuseGaps: boolean;
+  /** CUSTOM only. Empty: users type any code. */
+  codePatterns?: ChartCodePatternsDto;
 }
 
 export interface SaveChartOfAccountsSettingsResponseDto {
@@ -5201,6 +5238,45 @@ export interface PreviewChartWorkbookResponseDto {
   failures: ChartAccountImportFailureDto[];
   suggestions: ChartRowSuggestionDto[];
   mappingSuggestions: ChartMappingSuggestionDto[];
+}
+
+export type ChartCodePatternRowDtoAccountLevel = typeof ChartCodePatternRowDtoAccountLevel[keyof typeof ChartCodePatternRowDtoAccountLevel];
+
+
+export const ChartCodePatternRowDtoAccountLevel = {
+  MAJOR: 'MAJOR',
+  SUB1: 'SUB1',
+  SUB2: 'SUB2',
+  SUB3: 'SUB3',
+  SPECIFIC: 'SPECIFIC',
+} as const;
+
+export interface ChartCodePatternRowDto {
+  /** @maxLength 20 */
+  accountCode: string;
+  accountLevel: ChartCodePatternRowDtoAccountLevel;
+}
+
+export interface SuggestChartCodePatternsDto {
+  /** @minItems 1 */
+  rows: ChartCodePatternRowDto[];
+}
+
+/**
+ * AI: found by AI. SHAPES: the distinct shapes of the codes, used without AI.
+ */
+export type SuggestChartCodePatternsResponseDtoSource = typeof SuggestChartCodePatternsResponseDtoSource[keyof typeof SuggestChartCodePatternsResponseDtoSource];
+
+
+export const SuggestChartCodePatternsResponseDtoSource = {
+  AI: 'AI',
+  SHAPES: 'SHAPES',
+} as const;
+
+export interface SuggestChartCodePatternsResponseDto {
+  patterns: ChartCodePatternsDto;
+  /** AI: found by AI. SHAPES: the distinct shapes of the codes, used without AI. */
+  source: SuggestChartCodePatternsResponseDtoSource;
 }
 
 export interface ResolvePartyAddressesDto {
@@ -11920,14 +11996,6 @@ export interface AnalyzeApproverSetupImportResponseDto {
   mapping: AnalyzeApproverSetupImportResponseDtoMappingItem[] | null;
 }
 
-export interface ReturnApprovalTransactionDto {
-  /**
-     * Required reason explaining what the requester must revise.
-     * @maxLength 500
-     */
-  remarks: string;
-}
-
 export interface ApproverSetupModuleResponseDto {
   id: number;
   code: string;
@@ -11973,6 +12041,8 @@ export interface ApproverSetupResponseDto {
   /** @nullable */
   validUntil: string | null;
   approvers: ApproverSetupUserResponseDto[];
+  /** Approver user ids who no longer have Approval Management or transaction-module access. */
+  approversWithoutAccess: number[];
   createdAt: string;
   updatedAt: string;
 }
@@ -21435,6 +21505,49 @@ export interface UpdateProvisionalReceiptStatusDto {
   status: UpdateProvisionalReceiptStatusDtoStatus;
 }
 
+export interface BankStatementLineDto {
+  /** @minimum 2 */
+  row: number;
+  date: string;
+  /** @maxLength 160 */
+  reference: string;
+  /** @maxLength 500 */
+  description: string;
+  /** @minimum 0 */
+  debit: number;
+  /** @minimum 0 */
+  credit: number;
+}
+
+export interface SaveBankStatementDto {
+  /** @minimum 1 */
+  branchUnitId: number;
+  bankAccountId: string;
+  endingDate: string;
+  /** @maxLength 255 */
+  statementFileName: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  statementEndingBalance: number;
+  /**
+     * @minItems 1
+     * @maxItems 1000
+     */
+  lines: BankStatementLineDto[];
+}
+
+export interface ClearBankStatementLineDto {
+  bankDepositId: string;
+}
+
+export interface ConfirmBankStatementCheckDto {
+  voucherId: string;
+  /** @maxLength 80 */
+  checkNo: string;
+}
+
 export interface PostDatedCheckDetailResponseDto {
   id: string;
   lineNumber: number;
@@ -21659,1607 +21772,6 @@ export interface UpdatePostDatedCheckDto {
      * @minimum 1
      */
   branchUnitId?: number;
-}
-
-export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
-
-
-export const AdvanceToSupplierResponseDtoAdvancePaymentType = {
-  PERCENTAGE: 'PERCENTAGE',
-  FIXED_AMOUNT: 'FIXED_AMOUNT',
-} as const;
-
-export type AdvanceToSupplierResponseDtoStatus = typeof AdvanceToSupplierResponseDtoStatus[keyof typeof AdvanceToSupplierResponseDtoStatus];
-
-
-export const AdvanceToSupplierResponseDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface AdvanceToSupplierResponseDto {
-  id: string;
-  transactionNo: string;
-  /** @nullable */
-  temporaryTransactionNo?: string | null;
-  documentDate: string;
-  /** @nullable */
-  partyId?: string | null;
-  partyCode: string;
-  partyName: string;
-  /** @nullable */
-  disbursementTypeId?: string | null;
-  /** @nullable */
-  disbursementType?: string | null;
-  /** @nullable */
-  disbursementAccountId?: string | null;
-  /** @nullable */
-  creditAccountId?: string | null;
-  accountCode: string;
-  /** @nullable */
-  accountTitle?: string | null;
-  /** @nullable */
-  responsibilityCenter?: string | null;
-  /** @nullable */
-  responsibilityCenterCode?: string | null;
-  /** @nullable */
-  projectName?: string | null;
-  /** @nullable */
-  projectCode?: string | null;
-  currency: string;
-  exchangeRate: number;
-  poReference: string;
-  /** @nullable */
-  purchaseOrderId?: string | null;
-  totalPoAmount: number;
-  advancePaymentType: AdvanceToSupplierResponseDtoAdvancePaymentType;
-  advancePaymentPercentage: number;
-  amount: number;
-  /** @nullable */
-  remarks?: string | null;
-  status: AdvanceToSupplierResponseDtoStatus;
-  /** @nullable */
-  createdBy?: string | null;
-  createdAt: string;
-  /** @nullable */
-  updatedBy?: string | null;
-  /** @nullable */
-  updatedAt?: string | null;
-}
-
-export interface NavigablePaginationMetaDto {
-  /** @minimum 1 */
-  page: number;
-  /** @minimum 1 */
-  limit: number;
-  /** @minimum 0 */
-  total: number;
-  /** @minimum 0 */
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-}
-
-export interface AdvanceToSupplierListResponseDto {
-  items: AdvanceToSupplierResponseDto[];
-  meta: NavigablePaginationMetaDto;
-}
-
-export interface AdvanceToSupplierCopyFromCandidateDetailDto {
-  id: string;
-  lineNumber: number;
-  /** @nullable */
-  accountCode?: string | null;
-  /** @nullable */
-  accountTitle?: string | null;
-  grossAmount: number;
-  amount: number;
-  consumptionAmount: number;
-  /** @nullable */
-  particulars?: string | null;
-  /** @nullable */
-  responsibilityCenter?: string | null;
-  /** @nullable */
-  referenceNo?: string | null;
-}
-
-export interface AdvanceToSupplierCopyFromCandidateDto {
-  id: string;
-  source: string;
-  sourceNo: string;
-  transactionNo: string;
-  documentDate: string;
-  /** @nullable */
-  branchUnitId?: number | null;
-  /** @nullable */
-  partyId?: string | null;
-  partyCode: string;
-  partyName: string;
-  currency: string;
-  exchangeRate: number;
-  grossAmount: number;
-  consumedGrossAmount: number;
-  availableGrossAmount: number;
-  amount: number;
-  consumedAmount: number;
-  availableAmount: number;
-  /** @nullable */
-  poReference?: string | null;
-  /** @nullable */
-  projectCode?: string | null;
-  /** @nullable */
-  projectName?: string | null;
-  /** @nullable */
-  remarks?: string | null;
-  details: AdvanceToSupplierCopyFromCandidateDetailDto[];
-}
-
-export interface AdvanceToSupplierCopyFromCandidatesResponseDto {
-  records: AdvanceToSupplierCopyFromCandidateDto[];
-  /** Pagination metadata */
-  pagination: PaginationMetaDto;
-}
-
-export type CreateAdvanceToSupplierDtoAdvancePaymentType = typeof CreateAdvanceToSupplierDtoAdvancePaymentType[keyof typeof CreateAdvanceToSupplierDtoAdvancePaymentType];
-
-
-export const CreateAdvanceToSupplierDtoAdvancePaymentType = {
-  PERCENTAGE: 'PERCENTAGE',
-  FIXED_AMOUNT: 'FIXED_AMOUNT',
-} as const;
-
-export type CreateAdvanceToSupplierDtoStatus = typeof CreateAdvanceToSupplierDtoStatus[keyof typeof CreateAdvanceToSupplierDtoStatus];
-
-
-export const CreateAdvanceToSupplierDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface CreateAdvanceToSupplierDto {
-  /**
-     * Branch Unit ID
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /** Party primary key ID */
-  partyId?: string;
-  /** Supplier party code */
-  partyCode?: string;
-  /** Supplier party name */
-  partyName?: string;
-  /** Disbursement type ID */
-  disbursementTypeId?: string;
-  /** Disbursement type name snapshot */
-  disbursementType?: string;
-  /** Linked chart account ID */
-  disbursementAccountId?: string;
-  /** Legacy credit account ID alias */
-  creditAccountId?: string;
-  /** Default account code */
-  accountCode?: string;
-  /** Default account title */
-  accountTitle?: string;
-  /** Responsibility center name */
-  responsibilityCenter?: string;
-  /** Responsibility center code */
-  responsibilityCenterCode?: string;
-  /** Responsibility center ID */
-  responsibilityCenterId?: string;
-  /** Project name */
-  projectName?: string;
-  /** Project code */
-  projectCode?: string;
-  /** Project ID */
-  projectId?: string;
-  /** Currency code */
-  currency?: string;
-  /** Exchange rate */
-  exchangeRate?: string;
-  /** Purchase order reference */
-  poReference?: string;
-  /** Purchase order id copied by Copy From */
-  purchaseOrderId?: string;
-  /** Purchase order total amount */
-  totalPoAmount?: string;
-  advancePaymentType?: CreateAdvanceToSupplierDtoAdvancePaymentType;
-  /** Advance payment percentage */
-  advancePaymentPercentage?: string;
-  /** Advance payment amount */
-  advancePaymentAmount?: string;
-  /** Document date in YYYY-MM-DD format */
-  documentDate: string;
-  /** Custom ATS transaction number */
-  transactionNo?: string;
-  /** Legacy alias for transactionNo */
-  transNo?: string;
-  /** Remarks */
-  remarks?: string;
-  status?: CreateAdvanceToSupplierDtoStatus;
-}
-
-export type UpdateAdvanceToSupplierDtoAdvancePaymentType = typeof UpdateAdvanceToSupplierDtoAdvancePaymentType[keyof typeof UpdateAdvanceToSupplierDtoAdvancePaymentType];
-
-
-export const UpdateAdvanceToSupplierDtoAdvancePaymentType = {
-  PERCENTAGE: 'PERCENTAGE',
-  FIXED_AMOUNT: 'FIXED_AMOUNT',
-} as const;
-
-export type UpdateAdvanceToSupplierDtoStatus = typeof UpdateAdvanceToSupplierDtoStatus[keyof typeof UpdateAdvanceToSupplierDtoStatus];
-
-
-export const UpdateAdvanceToSupplierDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateAdvanceToSupplierDto {
-  /**
-     * Branch Unit ID
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /** Party primary key ID */
-  partyId?: string;
-  /** Supplier party code */
-  partyCode?: string;
-  /** Supplier party name */
-  partyName?: string;
-  /** Disbursement type ID */
-  disbursementTypeId?: string;
-  /** Disbursement type name snapshot */
-  disbursementType?: string;
-  /** Linked chart account ID */
-  disbursementAccountId?: string;
-  /** Legacy credit account ID alias */
-  creditAccountId?: string;
-  /** Default account code */
-  accountCode?: string;
-  /** Default account title */
-  accountTitle?: string;
-  /** Responsibility center name */
-  responsibilityCenter?: string;
-  /** Responsibility center code */
-  responsibilityCenterCode?: string;
-  /** Responsibility center ID */
-  responsibilityCenterId?: string;
-  /** Project name */
-  projectName?: string;
-  /** Project code */
-  projectCode?: string;
-  /** Project ID */
-  projectId?: string;
-  /** Currency code */
-  currency?: string;
-  /** Exchange rate */
-  exchangeRate?: string;
-  /** Purchase order reference */
-  poReference?: string;
-  /** Purchase order id copied by Copy From */
-  purchaseOrderId?: string;
-  /** Purchase order total amount */
-  totalPoAmount?: string;
-  advancePaymentType?: UpdateAdvanceToSupplierDtoAdvancePaymentType;
-  /** Advance payment percentage */
-  advancePaymentPercentage?: string;
-  /** Advance payment amount */
-  advancePaymentAmount?: string;
-  /** Document date in YYYY-MM-DD format */
-  documentDate?: string;
-  /** Custom ATS transaction number */
-  transactionNo?: string;
-  /** Legacy alias for transactionNo */
-  transNo?: string;
-  /** Remarks */
-  remarks?: string;
-  status?: UpdateAdvanceToSupplierDtoStatus;
-}
-
-export type UpdateAdvanceToSupplierStatusDtoStatus = typeof UpdateAdvanceToSupplierStatusDtoStatus[keyof typeof UpdateAdvanceToSupplierStatusDtoStatus];
-
-
-export const UpdateAdvanceToSupplierStatusDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateAdvanceToSupplierStatusDto {
-  status: UpdateAdvanceToSupplierStatusDtoStatus;
-  /** Reason for status transition */
-  reason?: string;
-}
-
-export type CashVoucherDetailResponseDtoAtcTreatment = typeof CashVoucherDetailResponseDtoAtcTreatment[keyof typeof CashVoucherDetailResponseDtoAtcTreatment];
-
-
-export const CashVoucherDetailResponseDtoAtcTreatment = {
-  Inclusive: 'Inclusive',
-  Gross_Up: 'Gross Up',
-  None: 'None',
-} as const;
-
-export interface CashVoucherDetailResponseDto {
-  /**
-     * Number of the linked source document (derived from the line link, not stored)
-     * @nullable
-     */
-  sourceReferenceNo?: string | null;
-  /**
-     * Copied Accounts Payable Voucher ID (APV balances are kept per voucher)
-     * @nullable
-     */
-  accountsPayableVoucherId?: string | null;
-  /**
-     * Copied Request for Payment line ID
-     * @nullable
-     */
-  requestForPaymentDetailId?: string | null;
-  /**
-     * Released Cash Advance ID
-     * @nullable
-     */
-  cashAdvanceId?: string | null;
-  /**
-     * Copied Advances to Supplier ID
-     * @nullable
-     */
-  advancesToSupplierId?: string | null;
-  /**
-     * Copied Petty Cash Replenishment ID
-     * @nullable
-     */
-  pettyCashReplenishmentId?: string | null;
-  /**
-     * Copied Revolving Fund Replenishment ID
-     * @nullable
-     */
-  revolvingFundReplenishmentId?: string | null;
-  /**
-     * Copied Journal Voucher GL line ID (journal entry detail)
-     * @nullable
-     */
-  journalEntryDetailId?: string | null;
-  /** Detail Primary Key ID */
-  id: string;
-  /** Line Number */
-  lineNumber: number;
-  /**
-     * Account ID
-     * @nullable
-     */
-  accountId?: string | null;
-  /** Account Code */
-  accountCode: string;
-  /** Account Title */
-  accountTitle: string;
-  /**
-     * Kind of generated line (input-vat, ewt, credit, payment-credit); null for user rows
-     * @nullable
-     */
-  generatedKind?: string | null;
-  /**
-     * Particulars
-     * @nullable
-     */
-  particulars?: string | null;
-  /**
-     * Remarks
-     * @nullable
-     */
-  remarks?: string | null;
-  /** Debit Amount */
-  debit: number;
-  /** Credit Amount */
-  credit: number;
-  /** Gross Amount */
-  grossAmount: number;
-  /** Net of VAT Amount */
-  netOfVatAmount: number;
-  /**
-     * Input VAT Tax ID
-     * @nullable
-     */
-  vatTypeId?: number | null;
-  /**
-     * ATC Tax ID
-     * @nullable
-     */
-  atcId?: number | null;
-  atcTreatment: CashVoucherDetailResponseDtoAtcTreatment;
-  /**
-     * VAT Type / Label
-     * @nullable
-     */
-  vatType?: string | null;
-  /**
-     * VAT Code
-     * @nullable
-     */
-  vatCode?: string | null;
-  /** VAT Percent */
-  vatPercent: number;
-  /** VAT Amount */
-  vatAmount: number;
-  /**
-     * ATC Code
-     * @nullable
-     */
-  atcCode?: string | null;
-  /** ATC Rate */
-  atcRate: number;
-  /** ATC Amount */
-  atcAmount: number;
-  /** Net Payable Amount */
-  netPayableAmount: number;
-  /**
-     * Party ID
-     * @nullable
-     */
-  partyId?: string | null;
-  /**
-     * Party Code
-     * @nullable
-     */
-  partyCode?: string | null;
-  /**
-     * Party Name
-     * @nullable
-     */
-  partyName?: string | null;
-  /**
-     * Responsibility Center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Responsibility Center Name / Snapshot
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
-}
-
-/**
- * Copy From module, derived from the line source links (not stored)
- * @nullable
- */
-export type CashVoucherRecordResponseDtoSourceModule = typeof CashVoucherRecordResponseDtoSourceModule[keyof typeof CashVoucherRecordResponseDtoSourceModule] | null;
-
-
-export const CashVoucherRecordResponseDtoSourceModule = {
-  ACCOUNTS_PAYABLE_VOUCHER: 'ACCOUNTS_PAYABLE_VOUCHER',
-  REQUEST_FOR_PAYMENT: 'REQUEST_FOR_PAYMENT',
-  EMPLOYEE_ADVANCE: 'EMPLOYEE_ADVANCE',
-  CASH_ADVANCE_REIMBURSEMENT: 'CASH_ADVANCE_REIMBURSEMENT',
-  ADVANCES_TO_SUPPLIERS: 'ADVANCES_TO_SUPPLIERS',
-  PETTY_CASH_REPLENISHMENT: 'PETTY_CASH_REPLENISHMENT',
-  REVOLVING_FUND_REPLENISHMENT: 'REVOLVING_FUND_REPLENISHMENT',
-  JOURNAL_VOUCHER: 'JOURNAL_VOUCHER',
-  FUND: 'FUND',
-} as const;
-
-/**
- * Purpose of the fund payment
- * @nullable
- */
-export type CashVoucherRecordResponseDtoFundSourcePurpose = typeof CashVoucherRecordResponseDtoFundSourcePurpose[keyof typeof CashVoucherRecordResponseDtoFundSourcePurpose] | null;
-
-
-export const CashVoucherRecordResponseDtoFundSourcePurpose = {
-  ESTABLISHMENT: 'ESTABLISHMENT',
-  INCREASE: 'INCREASE',
-} as const;
-
-/**
- * Status
- */
-export type CashVoucherRecordResponseDtoStatus = typeof CashVoucherRecordResponseDtoStatus[keyof typeof CashVoucherRecordResponseDtoStatus];
-
-
-export const CashVoucherRecordResponseDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface CashVoucherRecordResponseDto {
-  /** Cash Voucher ID */
-  id: string;
-  /**
-     * Branch Unit ID
-     * @nullable
-     */
-  branchUnitId?: number | null;
-  /** Voucher Sequence Number */
-  voucherNo: string;
-  /**
-     * Temporary Transaction Number
-     * @nullable
-     */
-  temporaryTransactionNo?: string | null;
-  /** Document Date (YYYY-MM-DD) */
-  documentDate: string;
-  /**
-     * Payment Due Date (YYYY-MM-DD)
-     * @nullable
-     */
-  paymentDueDate?: string | null;
-  /**
-     * Reference No Snapshot
-     * @nullable
-     */
-  referenceNo?: string | null;
-  /**
-     * Copy From module, derived from the line source links (not stored)
-     * @nullable
-     */
-  sourceModule?: CashVoucherRecordResponseDtoSourceModule;
-  /**
-     * Cash Advance this voucher reimburses
-     * @nullable
-     */
-  cashAdvanceReimbursementId?: string | null;
-  /**
-     * Fund this voucher establishes or increases
-     * @nullable
-     */
-  fundId?: string | null;
-  /**
-     * Purpose of the fund payment
-     * @nullable
-     */
-  fundSourcePurpose?: CashVoucherRecordResponseDtoFundSourcePurpose;
-  /**
-     * Voucher Reference No
-     * @nullable
-     */
-  voucherReferenceNo?: string | null;
-  /**
-     * Invoice Reference No
-     * @nullable
-     */
-  invoiceReferenceNo?: string | null;
-  /** Payment Method */
-  paymentMethod: string;
-  /**
-     * Payment Type ID
-     * @nullable
-     */
-  paymentTypeId?: string | null;
-  /**
-     * Party Primary Key ID
-     * @nullable
-     */
-  partyId?: string | null;
-  /** Party Code */
-  partyCode: string;
-  /** Party Name */
-  partyName: string;
-  /**
-     * Credit Chart Account ID
-     * @nullable
-     */
-  creditAccountId?: string | null;
-  /**
-     * Project ID
-     * @nullable
-     */
-  projectId?: string | null;
-  /**
-     * Project Code Snapshot
-     * @nullable
-     */
-  projectCodeSnapshot?: string | null;
-  /**
-     * Project Name Snapshot
-     * @nullable
-     */
-  projectNameSnapshot?: string | null;
-  /**
-     * Cost Center / Project Code
-     * @nullable
-     */
-  costCenter?: string | null;
-  /**
-     * Project Code
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * Project Name
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Prepared By Name
-     * @nullable
-     */
-  preparedBy?: string | null;
-  /** Currency Code */
-  currency: string;
-  /** Exchange Rate */
-  exchangeRate: number;
-  /** Total Voucher Amount (Disbursed) */
-  amount: number;
-  /** Disbursed Amount */
-  netPayableAmount?: number;
-  /** Gross Amount */
-  grossAmount?: number;
-  /**
-     * Remarks
-     * @nullable
-     */
-  remarks?: string | null;
-  /** Status */
-  status: CashVoucherRecordResponseDtoStatus;
-  /**
-     * Journal entry number created for this voucher
-     * @nullable
-     */
-  journalEntryNo?: string | null;
-  /** Details / Line items */
-  details: CashVoucherDetailResponseDto[];
-  /**
-     * Created By User Name
-     * @nullable
-     */
-  createdBy?: string | null;
-  /** Created Timestamp */
-  createdAt: string;
-  /**
-     * Updated By User Name
-     * @nullable
-     */
-  updatedBy?: string | null;
-  /**
-     * Updated Timestamp
-     * @nullable
-     */
-  updatedAt?: string | null;
-}
-
-export interface CashVoucherPaginationMetaDto {
-  /** Current Page */
-  page: number;
-  /** Items per Page */
-  limit: number;
-  /** Total Records Count */
-  total: number;
-  /** Total Pages Count */
-  totalPages: number;
-}
-
-export interface CashVoucherStatisticsDto {
-  /** Total Vouchers Count */
-  totalVouchers: number;
-  /** Draft Vouchers Count */
-  draftVouchers: number;
-  /** For Approval Vouchers Count */
-  forApprovalVouchers: number;
-  /** Posted Vouchers Count */
-  postedVouchers: number;
-  /** Disapproved Vouchers Count */
-  disapprovedVouchers: number;
-  /** Cancelled Vouchers Count */
-  cancelledVouchers: number;
-}
-
-export interface CashVoucherListResponseDto {
-  /** List of Cash Vouchers */
-  data: CashVoucherRecordResponseDto[];
-  /** Pagination Metadata */
-  meta: CashVoucherPaginationMetaDto;
-  /** Voucher Status Statistics */
-  statistics?: CashVoucherStatisticsDto;
-}
-
-export interface CashVoucherDefaultAccountDto {
-  /** Chart Account ID */
-  accountId: string;
-  /** Account Code */
-  accountCode: string;
-  /** Account Title */
-  accountTitle: string;
-}
-
-/**
- * single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts.
- */
-export type CashVoucherDefaultAccountsResponseDtoCashAccountSelection = typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection[keyof typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection];
-
-
-export const CashVoucherDefaultAccountsResponseDtoCashAccountSelection = {
-  single: 'single',
-  multiple: 'multiple',
-} as const;
-
-export interface CashVoucherDefaultAccountsResponseDto {
-  /** Default Cash on Hand Account for Cash Voucher */
-  defaultCashAccount: CashVoucherDefaultAccountDto;
-  /** Default settlement credit account (synonym for defaultCashAccount in CV) */
-  creditAccount?: CashVoucherDefaultAccountDto;
-  /** single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts. */
-  cashAccountSelection: CashVoucherDefaultAccountsResponseDtoCashAccountSelection;
-  /** Active posting accounts under the Cash on Hand Group (multiple mode only). */
-  cashAccounts: CashVoucherDefaultAccountDto[];
-}
-
-export type CashVoucherCashReleaseDtoReleaseStatus = typeof CashVoucherCashReleaseDtoReleaseStatus[keyof typeof CashVoucherCashReleaseDtoReleaseStatus];
-
-
-export const CashVoucherCashReleaseDtoReleaseStatus = {
-  UNRELEASED: 'UNRELEASED',
-  RELEASED: 'RELEASED',
-} as const;
-
-export type CashVoucherCashReleaseDtoAllowedStatusesItem = typeof CashVoucherCashReleaseDtoAllowedStatusesItem[keyof typeof CashVoucherCashReleaseDtoAllowedStatusesItem];
-
-
-export const CashVoucherCashReleaseDtoAllowedStatusesItem = {
-  UNRELEASED: 'UNRELEASED',
-  RELEASED: 'RELEASED',
-} as const;
-
-export interface CashVoucherCashReleaseDto {
-  cvId: string;
-  cvNo: string;
-  payee: string;
-  amount: number;
-  /** True when the CV is Posted or Closed and the user has Cash Voucher Update permission. */
-  canRelease: boolean;
-  releaseStatus: CashVoucherCashReleaseDtoReleaseStatus;
-  /** Statuses the cash can change to. */
-  allowedStatuses: CashVoucherCashReleaseDtoAllowedStatusesItem[];
-  /** @nullable */
-  releasedAt?: string | null;
-  /** @nullable */
-  releasedTo?: string | null;
-  /** @nullable */
-  releasedBy?: string | null;
-  /** @nullable */
-  remarks?: string | null;
-  /** @nullable */
-  lastCorrectionReason?: string | null;
-}
-
-/**
- * RELEASED records or corrects the cash release; UNRELEASED undoes it (correction, needs a reason).
- */
-export type SetCashVoucherCashReleaseDtoStatus = typeof SetCashVoucherCashReleaseDtoStatus[keyof typeof SetCashVoucherCashReleaseDtoStatus];
-
-
-export const SetCashVoucherCashReleaseDtoStatus = {
-  UNRELEASED: 'UNRELEASED',
-  RELEASED: 'RELEASED',
-} as const;
-
-export interface SetCashVoucherCashReleaseDto {
-  /** RELEASED records or corrects the cash release; UNRELEASED undoes it (correction, needs a reason). */
-  status: SetCashVoucherCashReleaseDtoStatus;
-  /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
-  releasedAt?: string;
-  /**
-     * Person the cash was released to. Required when status is RELEASED.
-     * @maxLength 255
-     */
-  releasedTo?: string;
-  /** @maxLength 500 */
-  remarks?: string;
-  /**
-     * Required when changing or undoing a cash release.
-     * @maxLength 500
-     */
-  correctionReason?: string;
-}
-
-export interface CashVoucherSingleResponseDto {
-  /** Cash Voucher Record */
-  data: CashVoucherRecordResponseDto;
-}
-
-export type CashVoucherDetailDtoAtcTreatment = typeof CashVoucherDetailDtoAtcTreatment[keyof typeof CashVoucherDetailDtoAtcTreatment];
-
-
-export const CashVoucherDetailDtoAtcTreatment = {
-  Inclusive: 'Inclusive',
-  Gross_Up: 'Gross Up',
-  None: 'None',
-} as const;
-
-export interface CashVoucherDetailDto {
-  /**
-     * Copied Accounts Payable Voucher ID (APV balances are kept per voucher)
-     * @nullable
-     */
-  accountsPayableVoucherId?: string | null;
-  /**
-     * Copied Request for Payment line ID
-     * @nullable
-     */
-  requestForPaymentDetailId?: string | null;
-  /**
-     * Released Cash Advance ID (Employee Advance Copy From)
-     * @nullable
-     */
-  cashAdvanceId?: string | null;
-  /**
-     * Copied Advances to Supplier ID
-     * @nullable
-     */
-  advancesToSupplierId?: string | null;
-  /**
-     * Copied Petty Cash Replenishment ID
-     * @nullable
-     */
-  pettyCashReplenishmentId?: string | null;
-  /**
-     * Copied Revolving Fund Replenishment ID
-     * @nullable
-     */
-  revolvingFundReplenishmentId?: string | null;
-  /**
-     * Copied Journal Voucher GL line ID (journal entry detail)
-     * @nullable
-     */
-  journalEntryDetailId?: string | null;
-  /** Line Detail ID */
-  id?: string;
-  /**
-     * Line Number (1-indexed)
-     * @minimum 1
-     */
-  lineNumber: number;
-  /**
-     * Disbursement Type ID
-     * @nullable
-     */
-  disbursementTypeId?: string | null;
-  /**
-     * Disbursement Type Snapshot
-     * @maxLength 250
-     * @nullable
-     */
-  disbursementTypeSnapshot?: string | null;
-  /**
-     * Account ID
-     * @nullable
-     */
-  accountId?: string | null;
-  /**
-     * Account Code
-     * @maxLength 80
-     * @nullable
-     */
-  accountCode?: string | null;
-  /**
-     * Account Title / Name
-     * @maxLength 255
-     * @nullable
-     */
-  accountTitle?: string | null;
-  /**
-     * Particulars
-     * @maxLength 500
-     * @nullable
-     */
-  particulars?: string | null;
-  /** Debit Amount */
-  debit?: number;
-  /** Credit Amount */
-  credit?: number;
-  /** Gross Amount */
-  grossAmount?: number;
-  /** Net of VAT Amount */
-  netOfVatAmount?: number;
-  /**
-     * VAT Type / Label
-     * @maxLength 80
-     * @nullable
-     */
-  vatType?: string | null;
-  /**
-     * Tax ID for INPUT VAT. Send the selected tax ID when VAT codes are shared by multiple tax records.
-     * @nullable
-     */
-  vatTypeId?: number | null;
-  /**
-     * Legacy VAT code fallback when vatTypeId is absent; resolved among Purchases INPUT VAT records
-     * @deprecated
-     * @maxLength 80
-     * @nullable
-     */
-  vatCode?: string | null;
-  /** VAT Percent */
-  vatPercent?: number;
-  /** VAT Amount */
-  vatAmount?: number;
-  /**
-     * ATC Code
-     * @maxLength 80
-     * @nullable
-     */
-  atcCode?: string | null;
-  /**
-     * Tax ID for EWT/CWT
-     * @nullable
-     */
-  atcId?: number | null;
-  atcTreatment?: CashVoucherDetailDtoAtcTreatment;
-  /** ATC Rate */
-  atcRate?: number;
-  /** ATC Amount */
-  atcAmount?: number;
-  /** Net Payable Amount */
-  netPayableAmount?: number;
-  /**
-     * Party ID
-     * @nullable
-     */
-  partyId?: string | null;
-  /**
-     * Party Code
-     * @maxLength 80
-     * @nullable
-     */
-  partyCode?: string | null;
-  /**
-     * Party Name
-     * @maxLength 255
-     * @nullable
-     */
-  partyName?: string | null;
-  /**
-     * Responsibility Center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Responsibility Center Name / Snapshot
-     * @maxLength 150
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
-}
-
-export interface CashAdvanceReleaseConfirmationDto {
-  /**
-     * Why this additional release is intentional (installment reason).
-     * @minLength 10
-     * @maxLength 500
-     */
-  reason: string;
-  /**
-     * Existing release documents the user reviewed, as TYPE:ID. Must match the current set or the user is asked again.
-     * @maxItems 100
-     */
-  acknowledgedDocumentIds: string[];
-}
-
-/**
- * Purpose of the fund payment; required with fundId
- * @nullable
- */
-export type CreateCashVoucherDtoFundSourcePurpose = typeof CreateCashVoucherDtoFundSourcePurpose[keyof typeof CreateCashVoucherDtoFundSourcePurpose] | null;
-
-
-export const CreateCashVoucherDtoFundSourcePurpose = {
-  ESTABLISHMENT: 'ESTABLISHMENT',
-  INCREASE: 'INCREASE',
-} as const;
-
-/**
- * Voucher Status
- */
-export type CreateCashVoucherDtoStatus = typeof CreateCashVoucherDtoStatus[keyof typeof CreateCashVoucherDtoStatus];
-
-
-export const CreateCashVoucherDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface CreateCashVoucherDto {
-  /**
-     * Branch Unit ID
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /**
-     * Transaction / Voucher Sequence No
-     * @maxLength 80
-     * @nullable
-     */
-  transactionNo?: string | null;
-  /**
-     * Voucher No (alias for transactionNo)
-     * @maxLength 80
-     * @nullable
-     */
-  voucherNo?: string | null;
-  /** Document Date in YYYY-MM-DD format */
-  documentDate?: string;
-  /** Payment Due Date in YYYY-MM-DD format */
-  paymentDueDate?: string;
-  /**
-     * Party Primary Key ID
-     * @maxLength 40
-     * @nullable
-     */
-  partyId?: string | null;
-  /**
-     * Party Code (Vendor/Employee/Customer)
-     * @maxLength 80
-     * @nullable
-     */
-  partyCode?: string | null;
-  /**
-     * Party Name
-     * @maxLength 255
-     * @nullable
-     */
-  partyName?: string | null;
-  /**
-     * Party Address snapshot
-     * @maxLength 500
-     * @nullable
-     */
-  address?: string | null;
-  /**
-     * Contact Person snapshot
-     * @maxLength 255
-     * @nullable
-     */
-  contactPerson?: string | null;
-  /**
-     * Contact Number snapshot
-     * @maxLength 40
-     * @nullable
-     */
-  contactNo?: string | null;
-  /**
-     * Chart Account Primary Key ID (Cash/Bank Credit Account)
-     * @maxLength 40
-     * @nullable
-     */
-  creditAccountId?: string | null;
-  /**
-     * Credit Account Code
-     * @maxLength 80
-     */
-  creditAccountCode?: string;
-  /**
-     * Credit Account Title
-     * @maxLength 255
-     */
-  creditAccountTitle?: string;
-  /**
-     * Reference No Snapshot
-     * @maxLength 120
-     * @nullable
-     */
-  referenceNoSnapshot?: string | null;
-  /**
-     * Reference No (legacy snapshot alias)
-     * @maxLength 120
-     * @nullable
-     */
-  referenceNo?: string | null;
-  /**
-     * Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). Recorded as the REIMBURSEMENT settlement document.
-     * @nullable
-     * @pattern ^[1-9]\d*$
-     */
-  cashAdvanceReimbursementId?: string | null;
-  /**
-     * Fund this voucher establishes or increases (Copy From Fund). The payee must be the fund custodian and the lines debit the fund account.
-     * @nullable
-     * @pattern ^[1-9]\d*$
-     */
-  fundId?: string | null;
-  /**
-     * Purpose of the fund payment; required with fundId
-     * @nullable
-     */
-  fundSourcePurpose?: CreateCashVoucherDtoFundSourcePurpose;
-  /**
-     * Voucher Reference No
-     * @maxLength 120
-     * @nullable
-     */
-  voucherReferenceNo?: string | null;
-  /**
-     * Invoice Reference No
-     * @maxLength 120
-     * @nullable
-     */
-  invoiceReferenceNo?: string | null;
-  /**
-     * Payment Method (Payment Type name snapshot)
-     * @maxLength 50
-     * @nullable
-     */
-  paymentMethod?: string | null;
-  /**
-     * Payment Type ID. Must be classified Cash; defaults to the company Cash Payment Type.
-     * @maxLength 40
-     * @nullable
-     */
-  paymentTypeId?: string | null;
-  /**
-     * Project ID
-     * @maxLength 40
-     * @nullable
-     */
-  projectId?: string | null;
-  /**
-     * Project Code Snapshot
-     * @maxLength 80
-     * @nullable
-     */
-  projectCodeSnapshot?: string | null;
-  /**
-     * Project Name Snapshot
-     * @maxLength 255
-     * @nullable
-     */
-  projectNameSnapshot?: string | null;
-  /**
-     * Cost Center snapshot
-     * @maxLength 80
-     * @nullable
-     */
-  costCenter?: string | null;
-  /**
-     * Project Code
-     * @maxLength 80
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * Project Name
-     * @maxLength 255
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Prepared By Name
-     * @maxLength 255
-     * @nullable
-     */
-  preparedBy?: string | null;
-  /**
-     * Currency Code
-     * @maxLength 10
-     * @nullable
-     */
-  currency?: string | null;
-  /**
-     * Currency Code (alias)
-     * @maxLength 10
-     * @nullable
-     */
-  currencyCode?: string | null;
-  /**
-     * Exchange Rate
-     * @minimum 0.000001
-     */
-  exchangeRate?: number;
-  /** Total Voucher Amount */
-  amount?: number;
-  /**
-     * Remarks / Memo
-     * @maxLength 500
-     * @nullable
-     */
-  remarks?: string | null;
-  /** Voucher Status */
-  status?: CreateCashVoucherDtoStatus;
-  /** Voucher Line Entries / Details */
-  details?: CashVoucherDetailDto[];
-  /** Journal Entries */
-  journalEntries?: JournalEntryDto[];
-  /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
-  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
-}
-
-/**
- * Purpose of the fund payment; required with fundId
- * @nullable
- */
-export type UpdateCashVoucherDtoFundSourcePurpose = typeof UpdateCashVoucherDtoFundSourcePurpose[keyof typeof UpdateCashVoucherDtoFundSourcePurpose] | null;
-
-
-export const UpdateCashVoucherDtoFundSourcePurpose = {
-  ESTABLISHMENT: 'ESTABLISHMENT',
-  INCREASE: 'INCREASE',
-} as const;
-
-/**
- * Voucher Status
- */
-export type UpdateCashVoucherDtoStatus = typeof UpdateCashVoucherDtoStatus[keyof typeof UpdateCashVoucherDtoStatus];
-
-
-export const UpdateCashVoucherDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  POSTED: 'POSTED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateCashVoucherDto {
-  /**
-     * Branch Unit ID
-     * @minimum 1
-     */
-  branchUnitId?: number;
-  /**
-     * Transaction / Voucher Sequence No
-     * @maxLength 80
-     * @nullable
-     */
-  transactionNo?: string | null;
-  /**
-     * Voucher No (alias for transactionNo)
-     * @maxLength 80
-     * @nullable
-     */
-  voucherNo?: string | null;
-  /** Document Date in YYYY-MM-DD format */
-  documentDate?: string;
-  /** Payment Due Date in YYYY-MM-DD format */
-  paymentDueDate?: string;
-  /**
-     * Party Primary Key ID
-     * @maxLength 40
-     * @nullable
-     */
-  partyId?: string | null;
-  /**
-     * Party Code (Vendor/Employee/Customer)
-     * @maxLength 80
-     * @nullable
-     */
-  partyCode?: string | null;
-  /**
-     * Party Name
-     * @maxLength 255
-     * @nullable
-     */
-  partyName?: string | null;
-  /**
-     * Party Address snapshot
-     * @maxLength 500
-     * @nullable
-     */
-  address?: string | null;
-  /**
-     * Contact Person snapshot
-     * @maxLength 255
-     * @nullable
-     */
-  contactPerson?: string | null;
-  /**
-     * Contact Number snapshot
-     * @maxLength 40
-     * @nullable
-     */
-  contactNo?: string | null;
-  /**
-     * Chart Account Primary Key ID (Cash/Bank Credit Account)
-     * @maxLength 40
-     * @nullable
-     */
-  creditAccountId?: string | null;
-  /**
-     * Credit Account Code
-     * @maxLength 80
-     */
-  creditAccountCode?: string;
-  /**
-     * Credit Account Title
-     * @maxLength 255
-     */
-  creditAccountTitle?: string;
-  /**
-     * Reference No Snapshot
-     * @maxLength 120
-     * @nullable
-     */
-  referenceNoSnapshot?: string | null;
-  /**
-     * Reference No (legacy snapshot alias)
-     * @maxLength 120
-     * @nullable
-     */
-  referenceNo?: string | null;
-  /**
-     * Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). Recorded as the REIMBURSEMENT settlement document.
-     * @nullable
-     * @pattern ^[1-9]\d*$
-     */
-  cashAdvanceReimbursementId?: string | null;
-  /**
-     * Fund this voucher establishes or increases (Copy From Fund). The payee must be the fund custodian and the lines debit the fund account.
-     * @nullable
-     * @pattern ^[1-9]\d*$
-     */
-  fundId?: string | null;
-  /**
-     * Purpose of the fund payment; required with fundId
-     * @nullable
-     */
-  fundSourcePurpose?: UpdateCashVoucherDtoFundSourcePurpose;
-  /**
-     * Voucher Reference No
-     * @maxLength 120
-     * @nullable
-     */
-  voucherReferenceNo?: string | null;
-  /**
-     * Invoice Reference No
-     * @maxLength 120
-     * @nullable
-     */
-  invoiceReferenceNo?: string | null;
-  /**
-     * Payment Method (Payment Type name snapshot)
-     * @maxLength 50
-     * @nullable
-     */
-  paymentMethod?: string | null;
-  /**
-     * Payment Type ID. Must be classified Cash; defaults to the company Cash Payment Type.
-     * @maxLength 40
-     * @nullable
-     */
-  paymentTypeId?: string | null;
-  /**
-     * Project ID
-     * @maxLength 40
-     * @nullable
-     */
-  projectId?: string | null;
-  /**
-     * Project Code Snapshot
-     * @maxLength 80
-     * @nullable
-     */
-  projectCodeSnapshot?: string | null;
-  /**
-     * Project Name Snapshot
-     * @maxLength 255
-     * @nullable
-     */
-  projectNameSnapshot?: string | null;
-  /**
-     * Cost Center snapshot
-     * @maxLength 80
-     * @nullable
-     */
-  costCenter?: string | null;
-  /**
-     * Project Code
-     * @maxLength 80
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * Project Name
-     * @maxLength 255
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Prepared By Name
-     * @maxLength 255
-     * @nullable
-     */
-  preparedBy?: string | null;
-  /**
-     * Currency Code
-     * @maxLength 10
-     * @nullable
-     */
-  currency?: string | null;
-  /**
-     * Currency Code (alias)
-     * @maxLength 10
-     * @nullable
-     */
-  currencyCode?: string | null;
-  /**
-     * Exchange Rate
-     * @minimum 0.000001
-     */
-  exchangeRate?: number;
-  /** Total Voucher Amount */
-  amount?: number;
-  /**
-     * Remarks / Memo
-     * @maxLength 500
-     * @nullable
-     */
-  remarks?: string | null;
-  /** Voucher Status */
-  status?: UpdateCashVoucherDtoStatus;
-  /** Voucher Line Entries / Details */
-  details?: CashVoucherDetailDto[];
-  /** Journal Entries */
-  journalEntries?: JournalEntryDto[];
-  /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
-  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
-}
-
-export interface UpdateCashVoucherStatusDto {
-  /** New voucher status */
-  status: string;
-  /** Reason for status transition */
-  reason?: string;
-}
-
-export type CashAndCheckReleaseRecordDtoVoucherType = typeof CashAndCheckReleaseRecordDtoVoucherType[keyof typeof CashAndCheckReleaseRecordDtoVoucherType];
-
-
-export const CashAndCheckReleaseRecordDtoVoucherType = {
-  CV: 'CV',
-  DV: 'DV',
-} as const;
-
-export type CashAndCheckReleaseRecordDtoReleaseStatus = typeof CashAndCheckReleaseRecordDtoReleaseStatus[keyof typeof CashAndCheckReleaseRecordDtoReleaseStatus];
-
-
-export const CashAndCheckReleaseRecordDtoReleaseStatus = {
-  UNRELEASED: 'UNRELEASED',
-  RELEASED: 'RELEASED',
-  CLEARED: 'CLEARED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export type CashAndCheckReleaseRecordDtoAllowedStatusesItem = typeof CashAndCheckReleaseRecordDtoAllowedStatusesItem[keyof typeof CashAndCheckReleaseRecordDtoAllowedStatusesItem];
-
-
-export const CashAndCheckReleaseRecordDtoAllowedStatusesItem = {
-  UNRELEASED: 'UNRELEASED',
-  RELEASED: 'RELEASED',
-  CLEARED: 'CLEARED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface CashAndCheckReleaseRecordDto {
-  /** Row key: CV:<id> for cash, DV:<id>:<check number> for a check. */
-  id: string;
-  voucherType: CashAndCheckReleaseRecordDtoVoucherType;
-  voucherId: string;
-  voucherNo: string;
-  voucherStatus: string;
-  /** @nullable */
-  branchUnitId?: number | null;
-  /** Voucher document date (YYYY-MM-DD). */
-  documentDate: string;
-  /** Check number; empty for cash. */
-  checkNo: string;
-  /**
-     * Check date; null for cash.
-     * @nullable
-     */
-  checkDate?: string | null;
-  /** Bank name; empty for cash. */
-  bankName: string;
-  payee: string;
-  amount: number;
-  releaseStatus: CashAndCheckReleaseRecordDtoReleaseStatus;
-  allowedStatuses: CashAndCheckReleaseRecordDtoAllowedStatusesItem[];
-  /** @nullable */
-  releasedAt?: string | null;
-  /** @nullable */
-  releasedTo?: string | null;
-  /** @nullable */
-  clearedAt?: string | null;
-  /** @nullable */
-  cancelledAt?: string | null;
-  /** @nullable */
-  remarks?: string | null;
-  /** @nullable */
-  lastCorrectionReason?: string | null;
-  /** Cash Advances released or settled by this voucher. */
-  cashAdvanceNos: string[];
-}
-
-export interface CashAndCheckReleasePaginationDto {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface CashAndCheckReleaseStatusCountsDto {
-  UNRELEASED: number;
-  RELEASED: number;
-  CLEARED: number;
-  CANCELLED: number;
-}
-
-export interface CashAndCheckReleaseListResponseDto {
-  records: CashAndCheckReleaseRecordDto[];
-  pagination: CashAndCheckReleasePaginationDto;
-  /** Row counts per status for the current filters (ignoring the status filter). */
-  statusCounts: CashAndCheckReleaseStatusCountsDto;
-}
-
-export type SetCashAndCheckReleaseStatusDtoVoucherType = typeof SetCashAndCheckReleaseStatusDtoVoucherType[keyof typeof SetCashAndCheckReleaseStatusDtoVoucherType];
-
-
-export const SetCashAndCheckReleaseStatusDtoVoucherType = {
-  CV: 'CV',
-  DV: 'DV',
-} as const;
-
-/**
- * RELEASED records or corrects a release; UNRELEASED undoes it (correction). Checks only: CLEARED marks a released check as encashed; CANCELLED voids the check.
- */
-export type SetCashAndCheckReleaseStatusDtoStatus = typeof SetCashAndCheckReleaseStatusDtoStatus[keyof typeof SetCashAndCheckReleaseStatusDtoStatus];
-
-
-export const SetCashAndCheckReleaseStatusDtoStatus = {
-  UNRELEASED: 'UNRELEASED',
-  RELEASED: 'RELEASED',
-  CLEARED: 'CLEARED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface SetCashAndCheckReleaseStatusDto {
-  voucherType: SetCashAndCheckReleaseStatusDtoVoucherType;
-  /** Cash Voucher or Disbursement Voucher ID. */
-  voucherId: string;
-  /**
-     * Check number on the Disbursement Voucher. Required for DV; ignored for CV.
-     * @maxLength 80
-     */
-  checkNo?: string;
-  /** RELEASED records or corrects a release; UNRELEASED undoes it (correction). Checks only: CLEARED marks a released check as encashed; CANCELLED voids the check. */
-  status: SetCashAndCheckReleaseStatusDtoStatus;
-  /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
-  releasedAt?: string;
-  /** Date and time the check cleared at the bank (same format). Required when status is CLEARED. */
-  clearedAt?: string;
-  /**
-     * Person the cash or check was released to. Required when status is RELEASED.
-     * @maxLength 255
-     */
-  releasedTo?: string;
-  /** @maxLength 500 */
-  remarks?: string;
-  /**
-     * Required when changing or undoing a release, and when cancelling a check.
-     * @maxLength 500
-     */
-  correctionReason?: string;
 }
 
 export type AnalyzeDisbursementImportDtoModuleCode = typeof AnalyzeDisbursementImportDtoModuleCode[keyof typeof AnalyzeDisbursementImportDtoModuleCode];
@@ -24024,6 +22536,20 @@ export interface DisbursementVoucherDetailDto {
   requestForPaymentScheduleId?: string | null;
 }
 
+export interface CashAdvanceReleaseConfirmationDto {
+  /**
+     * Why this additional release is intentional (installment reason).
+     * @minLength 10
+     * @maxLength 500
+     */
+  reason: string;
+  /**
+     * Existing release documents the user reviewed, as TYPE:ID. Must match the current set or the user is asked again.
+     * @maxItems 100
+     */
+  acknowledgedDocumentIds: string[];
+}
+
 /**
  * Purpose of the fund payment; required with fundId
  * @nullable
@@ -24529,588 +23055,327 @@ export interface UpdateDisbursementVoucherStatusDto {
   reason?: string;
 }
 
-export interface FundVoucherReleaseJournalDto {
-  /** Journal entry number */
-  jeno: string;
-  /** Journal status */
-  status: string;
-}
-
-export type PettyCashVoucherDetailDtoAtcTreatment = typeof PettyCashVoucherDetailDtoAtcTreatment[keyof typeof PettyCashVoucherDetailDtoAtcTreatment];
+export type AdvanceToSupplierResponseDtoAdvancePaymentType = typeof AdvanceToSupplierResponseDtoAdvancePaymentType[keyof typeof AdvanceToSupplierResponseDtoAdvancePaymentType];
 
 
-export const PettyCashVoucherDetailDtoAtcTreatment = {
-  Inclusive: 'Inclusive',
-  Gross_Up: 'Gross Up',
-  None: 'None',
+export const AdvanceToSupplierResponseDtoAdvancePaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  FIXED_AMOUNT: 'FIXED_AMOUNT',
 } as const;
 
-export interface PettyCashVoucherDetailDto {
-  /** Line ID */
-  id?: string;
-  /**
-     * Line Number
-     * @minimum 1
-     */
-  lineNumber?: number;
-  /** Receipt/Disbursement Date */
-  date?: string;
-  /** Receipt/Disbursement Date alias */
-  itemDate?: string;
-  /** Supplier / Party ID */
-  partyId?: string;
-  /** Copy From: source Request for Payment ID */
-  requestForPaymentId?: string;
-  /** Copy From: source Request for Payment line ID */
-  requestForPaymentDetailId?: string;
-  /** Copy From: source Accounts Payable Voucher ID */
-  accountsPayableVoucherId?: string;
-  /** Copy From: source Accounts Payable Voucher line ID */
-  accountsPayableVoucherDetailId?: string;
-  /**
-     * Party Code Snapshot
-     * @maxLength 80
-     */
-  partyCodeSnapshot?: string;
-  /**
-     * Party Name Snapshot
-     * @maxLength 255
-     */
-  partyNameSnapshot?: string;
-  /**
-     * Supplier Code alias
-     * @maxLength 80
-     */
-  supplierCode?: string;
-  /**
-     * Supplier Name alias
-     * @maxLength 255
-     */
-  supplierName?: string;
-  /**
-     * Particulars
-     * @maxLength 500
-     */
-  particulars?: string;
-  /** Gross Amount */
-  grossAmount?: number;
-  /**
-     * Tax ID for input VAT
-     * @nullable
-     */
-  vatTypeId?: number | null;
-  /**
-     * VAT Type
-     * @maxLength 80
-     */
-  vatType?: string;
-  /** VAT Percent */
-  vatPercent?: number;
-  /** VAT Amount */
-  vatAmount?: number;
-  /** Amount excluding VAT (gross amount less VAT) */
-  netOfVatAmount?: number;
-  /**
-     * Tax ID for ATC/CWT
-     * @nullable
-     */
-  atcId?: number | null;
-  atcTreatment?: PettyCashVoucherDetailDtoAtcTreatment;
-  /**
-     * ATC Code
-     * @maxLength 80
-     */
-  atcCode?: string;
-  /** ATC Percent */
-  atcRate?: number;
-  /** ATC Amount */
-  atcAmount?: number;
-  /** Net Amount Payable (gross amount less ATC/CWT) */
-  netPayableAmount?: number;
-  /** Default disbursement type ID */
-  disbursementTypeId?: string;
-  /** Disbursement type name snapshot */
-  disbursementTypeSnapshot?: string;
-  /** Linked chart account ID */
-  disbursementAccountId?: string;
-  /** Account code snapshot */
-  accountCodeSnapshot?: string;
-  /** Account title snapshot */
-  accountTitleSnapshot?: string;
-  /**
-     * Disbursement type display name
-     * @maxLength 250
-     */
-  disbursementType?: string;
-  /** Responsibility Center ID */
-  responsibilityCenterId?: string;
-  /**
-     * Responsibility Center Code
-     * @maxLength 80
-     */
-  responsibilityCenterCodeSnapshot?: string;
-  /**
-     * Responsibility Center Name
-     * @maxLength 150
-     */
-  responsibilityCenterSnapshot?: string;
-  /**
-     * Responsibility Center Code alias
-     * @maxLength 80
-     */
-  responsibilityCenterCode?: string;
-  /**
-     * Responsibility Center Name alias
-     * @maxLength 150
-     */
-  responsibilityCenter?: string;
-}
-
-/**
- * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
- * @nullable
- */
-export type PettyCashVoucherResponseDtoOpeningSource = typeof PettyCashVoucherResponseDtoOpeningSource[keyof typeof PettyCashVoucherResponseDtoOpeningSource] | null;
+export type AdvanceToSupplierResponseDtoStatus = typeof AdvanceToSupplierResponseDtoStatus[keyof typeof AdvanceToSupplierResponseDtoStatus];
 
 
-export const PettyCashVoucherResponseDtoOpeningSource = {
-  APP_VOUCHER: 'APP_VOUCHER',
-  EXTERNAL: 'EXTERNAL',
-} as const;
-
-/**
- * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
- * @nullable
- */
-export type PettyCashVoucherResponseDtoFundAccountingMethod = typeof PettyCashVoucherResponseDtoFundAccountingMethod[keyof typeof PettyCashVoucherResponseDtoFundAccountingMethod] | null;
-
-
-export const PettyCashVoucherResponseDtoFundAccountingMethod = {
-  IMPREST: 'IMPREST',
-  FLUCTUATING: 'FLUCTUATING',
-} as const;
-
-/**
- * Status
- */
-export type PettyCashVoucherResponseDtoStatus = typeof PettyCashVoucherResponseDtoStatus[keyof typeof PettyCashVoucherResponseDtoStatus];
-
-
-export const PettyCashVoucherResponseDtoStatus = {
+export const AdvanceToSupplierResponseDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
+  POSTED: 'POSTED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
 } as const;
 
-export interface PettyCashVoucherResponseDto {
-  /** ID */
+export interface AdvanceToSupplierResponseDto {
   id: string;
-  /** Company ID */
-  companyId: number;
-  /**
-     * Branch Unit ID
-     * @nullable
-     */
-  branchUnitId?: number | null;
-  /** Transaction Number */
   transactionNo: string;
-  /**
-     * Temporary transaction number while in draft
-     * @nullable
-     */
+  /** @nullable */
   temporaryTransactionNo?: string | null;
-  /** Document Date */
   documentDate: string;
-  /**
-     * Party ID
-     * @nullable
-     */
+  /** @nullable */
   partyId?: string | null;
-  /** Party Code Snapshot */
-  partyCodeSnapshot: string;
-  /** Party Name Snapshot */
-  partyNameSnapshot: string;
-  /** Party Code alias */
-  partyCode?: string;
-  /** Party Name alias */
-  partyName?: string;
-  /**
-     * Responsibility Center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Responsibility Center Code Snapshot
-     * @nullable
-     */
-  responsibilityCenterCodeSnapshot?: string | null;
-  /**
-     * Responsibility Center Snapshot
-     * @nullable
-     */
-  responsibilityCenterSnapshot?: string | null;
-  /**
-     * Responsibility Center Code alias
-     * @nullable
-     */
-  responsibilityCenterCode?: string | null;
-  /**
-     * Responsibility Center Name alias
-     * @nullable
-     */
+  partyCode: string;
+  partyName: string;
+  /** @nullable */
+  disbursementTypeId?: string | null;
+  /** @nullable */
+  disbursementType?: string | null;
+  /** @nullable */
+  disbursementAccountId?: string | null;
+  /** @nullable */
+  creditAccountId?: string | null;
+  accountCode: string;
+  /** @nullable */
+  accountTitle?: string | null;
+  /** @nullable */
   responsibilityCenter?: string | null;
-  /**
-     * Project ID
-     * @nullable
-     */
-  projectId?: string | null;
-  /**
-     * Project Code Snapshot
-     * @nullable
-     */
-  projectCodeSnapshot?: string | null;
-  /**
-     * Project Name Snapshot
-     * @nullable
-     */
-  projectNameSnapshot?: string | null;
-  /**
-     * Project Code
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * Project Name
-     * @nullable
-     */
+  /** @nullable */
+  responsibilityCenterCode?: string | null;
+  /** @nullable */
   projectName?: string | null;
-  /** Currency Code */
-  currencyCode: string;
-  /** Currency Code alias */
-  currency?: string;
-  /** Exchange Rate */
+  /** @nullable */
+  projectCode?: string | null;
+  currency: string;
   exchangeRate: number;
-  /** Cash Released (legacy amount field) */
+  poReference: string;
+  /** @nullable */
+  purchaseOrderId?: string | null;
+  totalPoAmount: number;
+  advancePaymentType: AdvanceToSupplierResponseDtoAdvancePaymentType;
+  advancePaymentPercentage: number;
   amount: number;
-  /** Total Gross Amount from voucher detail lines */
-  grossAmount: number;
-  /** Total VAT Amount from voucher detail lines */
-  vatAmount: number;
-  /** Total ATC Amount from voucher detail lines */
-  atcAmount: number;
-  /** Cash Released: total gross amount less total ATC amount */
-  cashReleased: number;
-  /**
-     * Fund the voucher is paid from
-     * @nullable
-     */
-  fundId?: string | null;
-  /**
-     * Fund code snapshot
-     * @nullable
-     */
-  fundCode?: string | null;
-  /**
-     * Fund name snapshot
-     * @nullable
-     */
-  fundName?: string | null;
-  /**
-     * Accountable custodian of the fund (snapshot)
-     * @nullable
-     */
-  custodianPartyId?: string | null;
-  /**
-     * Custodian code snapshot
-     * @nullable
-     */
-  custodianCode?: string | null;
-  /**
-     * Custodian name snapshot
-     * @nullable
-     */
-  custodianName?: string | null;
-  /**
-     * When the custodian released the cash (Release Cash). Only released vouchers reduce the fund.
-     * @nullable
-     */
-  releasedAt?: string | null;
-  /**
-     * Set when the voucher is fully replenished
-     * @nullable
-     */
-  closedAt?: string | null;
-  /**
-     * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
-     * @nullable
-     */
-  openingSource?: PettyCashVoucherResponseDtoOpeningSource;
-  /**
-     * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
-     * @nullable
-     */
-  fundAccountingMethod?: PettyCashVoucherResponseDtoFundAccountingMethod;
-  /**
-     * Release Cash journal of a fluctuating fund voucher
-     * @nullable
-     */
-  releaseJournal?: FundVoucherReleaseJournalDto | null;
-  /**
-     * Historical voucher number of an EXTERNAL opening voucher
-     * @nullable
-     */
-  externalReferenceNo?: string | null;
-  /**
-     * Remarks
-     * @nullable
-     */
+  /** @nullable */
   remarks?: string | null;
-  /** Status */
-  status: PettyCashVoucherResponseDtoStatus;
-  /** Fund Details */
-  details?: PettyCashVoucherDetailDto[];
-  /** Created At */
+  status: AdvanceToSupplierResponseDtoStatus;
+  /** @nullable */
+  createdBy?: string | null;
   createdAt: string;
-  /** Updated At */
-  updatedAt: string;
+  /** @nullable */
+  updatedBy?: string | null;
+  /** @nullable */
+  updatedAt?: string | null;
 }
 
-export interface PettyCashVoucherPaginationMetaDto {
-  /** Current page number */
+export interface NavigablePaginationMetaDto {
+  /** @minimum 1 */
   page: number;
-  /** Items per page */
+  /** @minimum 1 */
   limit: number;
-  /** Total item count */
+  /** @minimum 0 */
   total: number;
-  /** Total pages count */
+  /** @minimum 0 */
   totalPages: number;
-  /** Has next page */
   hasNextPage: boolean;
-  /** Has previous page */
   hasPreviousPage: boolean;
 }
 
-export interface PettyCashVoucherListResponseDto {
-  items: PettyCashVoucherResponseDto[];
-  meta: PettyCashVoucherPaginationMetaDto;
+export interface AdvanceToSupplierListResponseDto {
+  items: AdvanceToSupplierResponseDto[];
+  meta: NavigablePaginationMetaDto;
 }
 
-/**
- * Initial Status
- */
-export type CreatePettyCashVoucherDtoStatus = typeof CreatePettyCashVoucherDtoStatus[keyof typeof CreatePettyCashVoucherDtoStatus];
+export interface AdvanceToSupplierCopyFromCandidateDetailDto {
+  id: string;
+  lineNumber: number;
+  /** @nullable */
+  accountCode?: string | null;
+  /** @nullable */
+  accountTitle?: string | null;
+  grossAmount: number;
+  amount: number;
+  consumptionAmount: number;
+  /** @nullable */
+  particulars?: string | null;
+  /** @nullable */
+  responsibilityCenter?: string | null;
+  /** @nullable */
+  referenceNo?: string | null;
+}
 
-
-export const CreatePettyCashVoucherDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface CreatePettyCashVoucherDto {
-  /** Branch Unit ID */
-  branchUnitId?: number;
-  /**
-     * Transaction Number
-     * @maxLength 80
-     */
-  transactionNo?: string;
-  /** Document Date */
+export interface AdvanceToSupplierCopyFromCandidateDto {
+  id: string;
+  source: string;
+  sourceNo: string;
+  transactionNo: string;
   documentDate: string;
-  /** Party ID (Custodian / Employee) */
-  partyId?: string;
-  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
-  fundId?: string;
-  /**
-     * Party Code
-     * @maxLength 80
-     */
-  partyCode?: string;
-  /**
-     * Party Name (Custodian)
-     * @maxLength 255
-     */
-  partyName?: string;
-  /** Responsibility Center ID */
-  responsibilityCenterId?: string;
-  /**
-     * Responsibility Center Code
-     * @maxLength 80
-     */
-  responsibilityCenterCode?: string;
-  /**
-     * Responsibility Center Name
-     * @maxLength 150
-     */
-  responsibilityCenter?: string;
-  /** Project ID */
-  projectId?: string;
-  /**
-     * Project Code
-     * @maxLength 80
-     */
-  projectCode?: string;
-  /**
-     * Project Name
-     * @maxLength 255
-     */
-  projectName?: string;
-  /**
-     * Currency code
-     * @maxLength 10
-     */
-  currencyCode?: string;
-  /**
-     * Currency alias
-     * @maxLength 10
-     */
-  currency?: string;
-  /**
-     * Exchange Rate
-     * @minimum 0
-     */
-  exchangeRate?: number;
-  /** Cash Released (legacy amount field) */
-  amount?: number;
-  /**
-     * Remarks
-     * @maxLength 500
-     */
-  remarks?: string;
-  /** Initial Status */
-  status?: CreatePettyCashVoucherDtoStatus;
-  /** Petty Cash Voucher Details */
-  details?: PettyCashVoucherDetailDto[];
+  /** @nullable */
+  branchUnitId?: number | null;
+  /** @nullable */
+  partyId?: string | null;
+  partyCode: string;
+  partyName: string;
+  currency: string;
+  exchangeRate: number;
+  grossAmount: number;
+  consumedGrossAmount: number;
+  availableGrossAmount: number;
+  amount: number;
+  consumedAmount: number;
+  availableAmount: number;
+  /** @nullable */
+  poReference?: string | null;
+  /** @nullable */
+  projectCode?: string | null;
+  /** @nullable */
+  projectName?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  details: AdvanceToSupplierCopyFromCandidateDetailDto[];
 }
 
-/**
- * Initial Status
- */
-export type UpdatePettyCashVoucherDtoStatus = typeof UpdatePettyCashVoucherDtoStatus[keyof typeof UpdatePettyCashVoucherDtoStatus];
+export interface AdvanceToSupplierCopyFromCandidatesResponseDto {
+  records: AdvanceToSupplierCopyFromCandidateDto[];
+  /** Pagination metadata */
+  pagination: PaginationMetaDto;
+}
+
+export type CreateAdvanceToSupplierDtoAdvancePaymentType = typeof CreateAdvanceToSupplierDtoAdvancePaymentType[keyof typeof CreateAdvanceToSupplierDtoAdvancePaymentType];
 
 
-export const UpdatePettyCashVoucherDtoStatus = {
+export const CreateAdvanceToSupplierDtoAdvancePaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  FIXED_AMOUNT: 'FIXED_AMOUNT',
+} as const;
+
+export type CreateAdvanceToSupplierDtoStatus = typeof CreateAdvanceToSupplierDtoStatus[keyof typeof CreateAdvanceToSupplierDtoStatus];
+
+
+export const CreateAdvanceToSupplierDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
+  POSTED: 'POSTED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
 } as const;
 
-export interface UpdatePettyCashVoucherDto {
-  /** Branch Unit ID */
+export interface CreateAdvanceToSupplierDto {
+  /**
+     * Branch Unit ID
+     * @minimum 1
+     */
   branchUnitId?: number;
-  /**
-     * Transaction Number
-     * @maxLength 80
-     */
-  transactionNo?: string;
-  /** Document Date */
-  documentDate?: string;
-  /** Party ID (Custodian / Employee) */
+  /** Party primary key ID */
   partyId?: string;
-  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
-  fundId?: string;
-  /**
-     * Party Code
-     * @maxLength 80
-     */
+  /** Supplier party code */
   partyCode?: string;
-  /**
-     * Party Name (Custodian)
-     * @maxLength 255
-     */
+  /** Supplier party name */
   partyName?: string;
-  /** Responsibility Center ID */
-  responsibilityCenterId?: string;
-  /**
-     * Responsibility Center Code
-     * @maxLength 80
-     */
-  responsibilityCenterCode?: string;
-  /**
-     * Responsibility Center Name
-     * @maxLength 150
-     */
+  /** Disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  disbursementAccountId?: string;
+  /** Legacy credit account ID alias */
+  creditAccountId?: string;
+  /** Default account code */
+  accountCode?: string;
+  /** Default account title */
+  accountTitle?: string;
+  /** Responsibility center name */
   responsibilityCenter?: string;
+  /** Responsibility center code */
+  responsibilityCenterCode?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  /** Project name */
+  projectName?: string;
+  /** Project code */
+  projectCode?: string;
   /** Project ID */
   projectId?: string;
-  /**
-     * Project Code
-     * @maxLength 80
-     */
-  projectCode?: string;
-  /**
-     * Project Name
-     * @maxLength 255
-     */
-  projectName?: string;
-  /**
-     * Currency code
-     * @maxLength 10
-     */
-  currencyCode?: string;
-  /**
-     * Currency alias
-     * @maxLength 10
-     */
+  /** Currency code */
   currency?: string;
-  /**
-     * Exchange Rate
-     * @minimum 0
-     */
-  exchangeRate?: number;
-  /** Cash Released (legacy amount field) */
-  amount?: number;
-  /**
-     * Remarks
-     * @maxLength 500
-     */
+  /** Exchange rate */
+  exchangeRate?: string;
+  /** Purchase order reference */
+  poReference?: string;
+  /** Purchase order id copied by Copy From */
+  purchaseOrderId?: string;
+  /** Purchase order total amount */
+  totalPoAmount?: string;
+  advancePaymentType?: CreateAdvanceToSupplierDtoAdvancePaymentType;
+  /** Advance payment percentage */
+  advancePaymentPercentage?: string;
+  /** Advance payment amount */
+  advancePaymentAmount?: string;
+  /** Document date in YYYY-MM-DD format */
+  documentDate: string;
+  /** Custom ATS transaction number */
+  transactionNo?: string;
+  /** Legacy alias for transactionNo */
+  transNo?: string;
+  /** Remarks */
   remarks?: string;
-  /** Initial Status */
-  status?: UpdatePettyCashVoucherDtoStatus;
-  /** Petty Cash Voucher Details */
-  details?: PettyCashVoucherDetailDto[];
+  status?: CreateAdvanceToSupplierDtoStatus;
 }
 
-export interface ReleaseFundVoucherDto {
-  /** When the cash was handed out (ISO date-time; without an offset it is Manila time). Defaults to now. */
-  releasedAt?: string;
-}
-
-export interface UndoFundVoucherReleaseDto {
-  /**
-     * Why the release is undone
-     * @maxLength 500
-     */
-  reason: string;
-}
-
-/**
- * Target Petty Cash Voucher status
- */
-export type UpdatePettyCashVoucherStatusDtoStatus = typeof UpdatePettyCashVoucherStatusDtoStatus[keyof typeof UpdatePettyCashVoucherStatusDtoStatus];
+export type UpdateAdvanceToSupplierDtoAdvancePaymentType = typeof UpdateAdvanceToSupplierDtoAdvancePaymentType[keyof typeof UpdateAdvanceToSupplierDtoAdvancePaymentType];
 
 
-export const UpdatePettyCashVoucherStatusDtoStatus = {
+export const UpdateAdvanceToSupplierDtoAdvancePaymentType = {
+  PERCENTAGE: 'PERCENTAGE',
+  FIXED_AMOUNT: 'FIXED_AMOUNT',
+} as const;
+
+export type UpdateAdvanceToSupplierDtoStatus = typeof UpdateAdvanceToSupplierDtoStatus[keyof typeof UpdateAdvanceToSupplierDtoStatus];
+
+
+export const UpdateAdvanceToSupplierDtoStatus = {
   DRAFT: 'DRAFT',
   FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
+  POSTED: 'POSTED',
   DISAPPROVED: 'DISAPPROVED',
   CANCELLED: 'CANCELLED',
   CLOSED: 'CLOSED',
 } as const;
 
-export interface UpdatePettyCashVoucherStatusDto {
-  /** Target Petty Cash Voucher status */
-  status: UpdatePettyCashVoucherStatusDtoStatus;
+export interface UpdateAdvanceToSupplierDto {
+  /**
+     * Branch Unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /** Party primary key ID */
+  partyId?: string;
+  /** Supplier party code */
+  partyCode?: string;
+  /** Supplier party name */
+  partyName?: string;
+  /** Disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementType?: string;
+  /** Linked chart account ID */
+  disbursementAccountId?: string;
+  /** Legacy credit account ID alias */
+  creditAccountId?: string;
+  /** Default account code */
+  accountCode?: string;
+  /** Default account title */
+  accountTitle?: string;
+  /** Responsibility center name */
+  responsibilityCenter?: string;
+  /** Responsibility center code */
+  responsibilityCenterCode?: string;
+  /** Responsibility center ID */
+  responsibilityCenterId?: string;
+  /** Project name */
+  projectName?: string;
+  /** Project code */
+  projectCode?: string;
+  /** Project ID */
+  projectId?: string;
+  /** Currency code */
+  currency?: string;
+  /** Exchange rate */
+  exchangeRate?: string;
+  /** Purchase order reference */
+  poReference?: string;
+  /** Purchase order id copied by Copy From */
+  purchaseOrderId?: string;
+  /** Purchase order total amount */
+  totalPoAmount?: string;
+  advancePaymentType?: UpdateAdvanceToSupplierDtoAdvancePaymentType;
+  /** Advance payment percentage */
+  advancePaymentPercentage?: string;
+  /** Advance payment amount */
+  advancePaymentAmount?: string;
+  /** Document date in YYYY-MM-DD format */
+  documentDate?: string;
+  /** Custom ATS transaction number */
+  transactionNo?: string;
+  /** Legacy alias for transactionNo */
+  transNo?: string;
+  /** Remarks */
+  remarks?: string;
+  status?: UpdateAdvanceToSupplierDtoStatus;
+}
+
+export type UpdateAdvanceToSupplierStatusDtoStatus = typeof UpdateAdvanceToSupplierStatusDtoStatus[keyof typeof UpdateAdvanceToSupplierStatusDtoStatus];
+
+
+export const UpdateAdvanceToSupplierStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateAdvanceToSupplierStatusDto {
+  status: UpdateAdvanceToSupplierStatusDtoStatus;
   /** Reason for status transition */
   reason?: string;
 }
@@ -25810,1381 +24075,6 @@ export const UpdatePettyCashReplenishmentStatusDtoStatus = {
 export interface UpdatePettyCashReplenishmentStatusDto {
   /** Target Petty Cash Replenishment status */
   status: UpdatePettyCashReplenishmentStatusDtoStatus;
-  /** Reason for status transition */
-  reason?: string;
-}
-
-export type PcfRfCountSheetSuggestionResponseDtoInputMode = typeof PcfRfCountSheetSuggestionResponseDtoInputMode[keyof typeof PcfRfCountSheetSuggestionResponseDtoInputMode];
-
-
-export const PcfRfCountSheetSuggestionResponseDtoInputMode = {
-  AUTO: 'AUTO',
-  MANUAL: 'MANUAL',
-} as const;
-
-export interface PcfRfCountSheetSuggestionResponseDto {
-  sheetNo: string;
-  temporarySheetNo: string;
-  branchUnitId: number;
-  inputMode: PcfRfCountSheetSuggestionResponseDtoInputMode;
-}
-
-export interface PcfRfCountSheetCustodianDefaultResponseDto {
-  /**
-     * Employee party linked to the logged-in user, if any.
-     * @nullable
-     */
-  partyId?: string | null;
-  /** @nullable */
-  partyCode?: string | null;
-  /** @nullable */
-  partyName?: string | null;
-}
-
-/**
- * UNRELEASED is shown only; a RELEASED check counts when it is on hand
- */
-export type PcfRfFundCheckDtoStatus = typeof PcfRfFundCheckDtoStatus[keyof typeof PcfRfFundCheckDtoStatus];
-
-
-export const PcfRfFundCheckDtoStatus = {
-  UNRELEASED: 'UNRELEASED',
-  RELEASED: 'RELEASED',
-} as const;
-
-export interface PcfRfFundCheckDto {
-  /** dvId:checkNo, sent back in onHandCheckKeys to mark a released check as on hand */
-  key: string;
-  dvId: string;
-  dvNo: string;
-  /** @nullable */
-  date?: string | null;
-  bankName: string;
-  checkNo: string;
-  payee: string;
-  amount: number;
-  /** UNRELEASED is shown only; a RELEASED check counts when it is on hand */
-  status: PcfRfFundCheckDtoStatus;
-  /**
-     * When the check was released to the custodian
-     * @nullable
-     */
-  releasedAt?: string | null;
-  /** Earlier approved counts of this fund that reported this check on hand */
-  priorOnHandCount: number;
-}
-
-export type PcfRfOutstandingVoucherDtoSourceModule = typeof PcfRfOutstandingVoucherDtoSourceModule[keyof typeof PcfRfOutstandingVoucherDtoSourceModule];
-
-
-export const PcfRfOutstandingVoucherDtoSourceModule = {
-  PCV: 'PCV',
-  RF: 'RF',
-} as const;
-
-export interface PcfRfOutstandingVoucherDto {
-  sourceModule: PcfRfOutstandingVoucherDtoSourceModule;
-  id: string;
-  voucherNo: string;
-  date: string;
-  payee: string;
-  particulars: string;
-  amount: number;
-}
-
-export interface PcfRfCountSheetSourcesResponseDto {
-  /** Funding received by the custodian as of the cutoff */
-  authorizedAmount: number;
-  /** Net posted fund settlements at the count cutoff */
-  settlementAdjustmentAmount: number;
-  currencyCode: string;
-  /** Count cutoff (ISO date-time) */
-  countedAt: string;
-  checks: PcfRfFundCheckDto[];
-  vouchers: PcfRfOutstandingVoucherDto[];
-  unreleasedCheckTotal: number;
-  outstandingVoucherTotal: number;
-}
-
-export type PcfRfCountSheetDuplicateDtoStatus = typeof PcfRfCountSheetDuplicateDtoStatus[keyof typeof PcfRfCountSheetDuplicateDtoStatus];
-
-
-export const PcfRfCountSheetDuplicateDtoStatus = {
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-} as const;
-
-export interface PcfRfCountSheetDuplicateDto {
-  id: string;
-  sheetNo: string;
-  countTime: string;
-  status: PcfRfCountSheetDuplicateDtoStatus;
-}
-
-export interface PcfRfCountSheetDuplicatesResponseDto {
-  /** Submitted sheets for the same fund type, custodian and date */
-  records: PcfRfCountSheetDuplicateDto[];
-}
-
-export type PcfRfCountSheetSettlementDocumentDtoType = typeof PcfRfCountSheetSettlementDocumentDtoType[keyof typeof PcfRfCountSheetSettlementDocumentDtoType];
-
-
-export const PcfRfCountSheetSettlementDocumentDtoType = {
-  OR: 'OR',
-  CR: 'CR',
-  AR: 'AR',
-  JV: 'JV',
-} as const;
-
-export interface PcfRfCountSheetSettlementDocumentDto {
-  type: PcfRfCountSheetSettlementDocumentDtoType;
-  module: string;
-  id: string;
-  documentNo: string;
-  status: string;
-  amount: number;
-}
-
-/**
- * @nullable
- */
-export type PcfRfCountSheetDenominationDtoKind = typeof PcfRfCountSheetDenominationDtoKind[keyof typeof PcfRfCountSheetDenominationDtoKind] | null;
-
-
-export const PcfRfCountSheetDenominationDtoKind = {
-  BILL: 'BILL',
-  COIN: 'COIN',
-} as const;
-
-export interface PcfRfCountSheetDenominationDto {
-  id: string;
-  denomination: number;
-  /** @nullable */
-  kind?: PcfRfCountSheetDenominationDtoKind;
-  quantity: number;
-  amount: number;
-  sortOrder: number;
-}
-
-/**
- * @nullable
- */
-export type PcfRfCountSheetCheckDtoCheckStatus = typeof PcfRfCountSheetCheckDtoCheckStatus[keyof typeof PcfRfCountSheetCheckDtoCheckStatus] | null;
-
-
-export const PcfRfCountSheetCheckDtoCheckStatus = {
-  UNRELEASED: 'UNRELEASED',
-  RELEASED: 'RELEASED',
-} as const;
-
-export interface PcfRfCountSheetCheckDto {
-  /** @nullable */
-  id?: string | null;
-  /** @nullable */
-  dvId?: string | null;
-  /** @nullable */
-  dvNo?: string | null;
-  /** @nullable */
-  checkDate?: string | null;
-  bankName: string;
-  checkNo: string;
-  payee: string;
-  /** Combined Bank / Payee text kept for rows saved before the DV pull. */
-  bankPayee: string;
-  amount: number;
-  /** Released check found on hand (counts toward the fund) */
-  isOnHand: boolean;
-  /** @nullable */
-  checkStatus?: PcfRfCountSheetCheckDtoCheckStatus;
-}
-
-export type PcfRfCountSheetVoucherDtoSourceModule = typeof PcfRfCountSheetVoucherDtoSourceModule[keyof typeof PcfRfCountSheetVoucherDtoSourceModule];
-
-
-export const PcfRfCountSheetVoucherDtoSourceModule = {
-  PCV: 'PCV',
-  RF: 'RF',
-} as const;
-
-export interface PcfRfCountSheetVoucherDto {
-  /** @nullable */
-  id?: string | null;
-  sourceModule: PcfRfCountSheetVoucherDtoSourceModule;
-  /** @nullable */
-  sourceId?: string | null;
-  voucherNo: string;
-  /** @nullable */
-  date?: string | null;
-  payee: string;
-  particulars: string;
-  amount: number;
-}
-
-export type PcfRfCountSheetResponseDtoFundType = typeof PcfRfCountSheetResponseDtoFundType[keyof typeof PcfRfCountSheetResponseDtoFundType];
-
-
-export const PcfRfCountSheetResponseDtoFundType = {
-  PETTY_CASH: 'PETTY_CASH',
-  REVOLVING_FUND: 'REVOLVING_FUND',
-} as const;
-
-export type PcfRfCountSheetResponseDtoAttachmentsItem = { [key: string]: unknown };
-
-/**
- * Fund accounting method; the method is locked once the fund is funded, so it matches the count
- * @nullable
- */
-export type PcfRfCountSheetResponseDtoFundAccountingMethod = typeof PcfRfCountSheetResponseDtoFundAccountingMethod[keyof typeof PcfRfCountSheetResponseDtoFundAccountingMethod] | null;
-
-
-export const PcfRfCountSheetResponseDtoFundAccountingMethod = {
-  IMPREST: 'IMPREST',
-  FLUCTUATING: 'FLUCTUATING',
-} as const;
-
-/**
- * @nullable
- */
-export type PcfRfCountSheetResponseDtoCountResult = typeof PcfRfCountSheetResponseDtoCountResult[keyof typeof PcfRfCountSheetResponseDtoCountResult] | null;
-
-
-export const PcfRfCountSheetResponseDtoCountResult = {
-  BALANCED: 'BALANCED',
-  SHORTAGE: 'SHORTAGE',
-  OVERAGE: 'OVERAGE',
-} as const;
-
-export type PcfRfCountSheetResponseDtoCountPurpose = typeof PcfRfCountSheetResponseDtoCountPurpose[keyof typeof PcfRfCountSheetResponseDtoCountPurpose];
-
-
-export const PcfRfCountSheetResponseDtoCountPurpose = {
-  REGULAR: 'REGULAR',
-  SURPRISE: 'SURPRISE',
-  TURNOVER: 'TURNOVER',
-  CLOSURE: 'CLOSURE',
-} as const;
-
-/**
- * Derived from the posted documents linked to this sheet (never stored); the count result itself never changes.
- */
-export type PcfRfCountSheetResponseDtoSettlementStatus = typeof PcfRfCountSheetResponseDtoSettlementStatus[keyof typeof PcfRfCountSheetResponseDtoSettlementStatus];
-
-
-export const PcfRfCountSheetResponseDtoSettlementStatus = {
-  NOT_REQUIRED: 'NOT_REQUIRED',
-  UNSETTLED: 'UNSETTLED',
-  PARTIAL: 'PARTIAL',
-  SETTLED: 'SETTLED',
-} as const;
-
-export type PcfRfCountSheetResponseDtoStatus = typeof PcfRfCountSheetResponseDtoStatus[keyof typeof PcfRfCountSheetResponseDtoStatus];
-
-
-export const PcfRfCountSheetResponseDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface PcfRfCountSheetResponseDto {
-  id: string;
-  sheetNo: string;
-  /** @nullable */
-  temporarySheetNo?: string | null;
-  /** @nullable */
-  branchUnitId?: number | null;
-  countDate: string;
-  countTime: string;
-  fundType: PcfRfCountSheetResponseDtoFundType;
-  /** @nullable */
-  custodianPartyId?: string | null;
-  /**
-     * Custodian party code at the time of the last save
-     * @nullable
-     */
-  custodianCodeSnapshot?: string | null;
-  /** Custodian name at the time of the last save */
-  custodianNameSnapshot: string;
-  /** @nullable */
-  responsibilityCenterId?: string | null;
-  /** @nullable */
-  responsibilityCenterCode?: string | null;
-  /** @nullable */
-  responsibilityCenterName?: string | null;
-  attachments: PcfRfCountSheetResponseDtoAttachmentsItem[];
-  remarks: string;
-  totalCashOnHand: number;
-  totalUnreleasedChecks: number;
-  totalCashAndChecks: number;
-  totalOutstandingPcvs: number;
-  actualPettyCashOnHand: number;
-  authorizedFundAmount: number;
-  /** Net posted settlements before the count cutoff, snapshotted for reconciliation */
-  settlementAdjustmentAmount: number;
-  overShortAmount: number;
-  /** @nullable */
-  fundId?: string | null;
-  /** @nullable */
-  fundCode?: string | null;
-  /** @nullable */
-  fundName?: string | null;
-  /**
-     * Fund accounting method; the method is locked once the fund is funded, so it matches the count
-     * @nullable
-     */
-  fundAccountingMethod?: PcfRfCountSheetResponseDtoFundAccountingMethod;
-  /** @nullable */
-  currencyCode?: string | null;
-  /**
-     * Count cutoff (date and time of count, Manila time)
-     * @nullable
-     */
-  countedAt?: string | null;
-  /** Released checks found on hand */
-  totalEligibleItems: number;
-  /** Cash on hand + outstanding vouchers + checks on hand */
-  totalFundAccountedFor: number;
-  /** @nullable */
-  countResult?: PcfRfCountSheetResponseDtoCountResult;
-  countPurpose: PcfRfCountSheetResponseDtoCountPurpose;
-  /**
-     * TURNOVER only: the incoming custodian
-     * @nullable
-     */
-  incomingCustodianPartyId?: string | null;
-  /** @nullable */
-  incomingCustodianCode?: string | null;
-  /** @nullable */
-  incomingCustodianName?: string | null;
-  /** Derived from the posted documents linked to this sheet (never stored); the count result itself never changes. */
-  settlementStatus: PcfRfCountSheetResponseDtoSettlementStatus;
-  /** Posted write-off (shortage) or recognition (overage) on the fund account */
-  settledAmount: number;
-  settlementDocuments: PcfRfCountSheetSettlementDocumentDto[];
-  /** Posted documents in the opposite direction: shortage recovered into the fund or overage excess returned */
-  restoredAmount: number;
-  /** Recognized overage kept in the fund by an authorized funding adjustment */
-  retainedAmount: number;
-  /** Recognized overage neither returned nor retained (excess pending disposition) */
-  remainingExcessAmount: number;
-  /** @nullable */
-  retainedAt?: string | null;
-  /** @nullable */
-  retainedBy?: string | null;
-  /** @nullable */
-  retentionRemarks?: string | null;
-  status: PcfRfCountSheetResponseDtoStatus;
-  /** @nullable */
-  createdByUserId?: number | null;
-  /** @nullable */
-  updatedByUserId?: number | null;
-  /** @nullable */
-  createdBy?: string | null;
-  /** @nullable */
-  updatedBy?: string | null;
-  /** @nullable */
-  approvedByUserId?: number | null;
-  /** @nullable */
-  approvedBy?: string | null;
-  /** @nullable */
-  approvedAt?: string | null;
-  /** @nullable */
-  disapprovedAt?: string | null;
-  /** @nullable */
-  cancelledAt?: string | null;
-  denominations: PcfRfCountSheetDenominationDto[];
-  checks: PcfRfCountSheetCheckDto[];
-  vouchers: PcfRfCountSheetVoucherDto[];
-  createdAt: string;
-  /** @nullable */
-  updatedAt?: string | null;
-}
-
-export interface PcfRfCountSheetPaginationDto {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface PcfRfCountSheetListResponseDto {
-  records: PcfRfCountSheetResponseDto[];
-  pagination: PcfRfCountSheetPaginationDto;
-}
-
-/**
- * Bill or coin (the same value can exist as both).
- */
-export type PcfRfCountSheetDenominationItemDtoKind = typeof PcfRfCountSheetDenominationItemDtoKind[keyof typeof PcfRfCountSheetDenominationItemDtoKind];
-
-
-export const PcfRfCountSheetDenominationItemDtoKind = {
-  BILL: 'BILL',
-  COIN: 'COIN',
-} as const;
-
-export interface PcfRfCountSheetDenominationItemDto {
-  /**
-     * Denomination value
-     * @minimum 0.01
-     */
-  denomination: number;
-  /** Bill or coin (the same value can exist as both). */
-  kind?: PcfRfCountSheetDenominationItemDtoKind;
-  /**
-     * Whole-number quantity counted
-     * @minimum 0
-     * @maximum 1000000
-     */
-  quantity: number;
-}
-
-/**
- * Chosen from the New PCF/RF Count Sheet menu.
- */
-export type CreatePcfRfCountSheetDtoFundType = typeof CreatePcfRfCountSheetDtoFundType[keyof typeof CreatePcfRfCountSheetDtoFundType];
-
-
-export const CreatePcfRfCountSheetDtoFundType = {
-  PETTY_CASH: 'PETTY_CASH',
-  REVOLVING_FUND: 'REVOLVING_FUND',
-} as const;
-
-/**
- * Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed.
- */
-export type CreatePcfRfCountSheetDtoCountPurpose = typeof CreatePcfRfCountSheetDtoCountPurpose[keyof typeof CreatePcfRfCountSheetDtoCountPurpose];
-
-
-export const CreatePcfRfCountSheetDtoCountPurpose = {
-  REGULAR: 'REGULAR',
-  SURPRISE: 'SURPRISE',
-  TURNOVER: 'TURNOVER',
-  CLOSURE: 'CLOSURE',
-} as const;
-
-export type CreatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
-
-export type CreatePcfRfCountSheetDtoStatus = typeof CreatePcfRfCountSheetDtoStatus[keyof typeof CreatePcfRfCountSheetDtoStatus];
-
-
-export const CreatePcfRfCountSheetDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-} as const;
-
-export interface CreatePcfRfCountSheetDto {
-  /** Chosen from the New PCF/RF Count Sheet menu. */
-  fundType: CreatePcfRfCountSheetDtoFundType;
-  /** Branch Unit ID */
-  branchUnitId?: number;
-  /**
-     * Sheet number. Drafts use a temporary number; submission assigns the final number.
-     * @maxLength 80
-     */
-  sheetNo?: string;
-  /** Date of Count (when the physical cash count took place) */
-  countDate: string;
-  /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
-  countTime: string;
-  /**
-     * Fund counted. Its custodian, responsibility center and currency are used (decision 2026-11-28).
-     * @pattern ^[1-9]\d*$
-     */
-  fundId: string;
-  /** Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed. */
-  countPurpose?: CreatePcfRfCountSheetDtoCountPurpose;
-  /**
-     * TURNOVER only: the employee party who takes over the fund.
-     * @maxLength 40
-     * @nullable
-     */
-  incomingCustodianPartyId?: string | null;
-  /** Ignored: the custodian comes from the fund. */
-  custodianPartyId?: string;
-  /**
-     * Released checks found on hand, as `dvId:checkNo` keys from the sources endpoint. They count toward the fund.
-     * @maxItems 200
-     */
-  onHandCheckKeys?: string[];
-  /** The preparer confirms the checks marked on hand are physically held. Required to submit with checks on hand. */
-  onHandChecksConfirmed?: boolean;
-  /**
-     * Ignored: the responsibility center comes from the fund.
-     * @maxLength 40
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Ignored: the authorized amount is the funding received as of the count cutoff.
-     * @minimum 0
-     */
-  authorizedFundAmount?: number;
-  /** Remarks / Findings */
-  remarks?: string;
-  /**
-     * Attachment metadata (OCR scan-and-store)
-     * @maxItems 50
-     * @nullable
-     */
-  attachments?: CreatePcfRfCountSheetDtoAttachmentsItem[] | null;
-  status?: CreatePcfRfCountSheetDtoStatus;
-  /**
-     * Denominations counted
-     * @maxItems 100
-     */
-  denominations: PcfRfCountSheetDenominationItemDto[];
-}
-
-/**
- * Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed.
- */
-export type UpdatePcfRfCountSheetDtoCountPurpose = typeof UpdatePcfRfCountSheetDtoCountPurpose[keyof typeof UpdatePcfRfCountSheetDtoCountPurpose];
-
-
-export const UpdatePcfRfCountSheetDtoCountPurpose = {
-  REGULAR: 'REGULAR',
-  SURPRISE: 'SURPRISE',
-  TURNOVER: 'TURNOVER',
-  CLOSURE: 'CLOSURE',
-} as const;
-
-export type UpdatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
-
-export type UpdatePcfRfCountSheetDtoStatus = typeof UpdatePcfRfCountSheetDtoStatus[keyof typeof UpdatePcfRfCountSheetDtoStatus];
-
-
-export const UpdatePcfRfCountSheetDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-} as const;
-
-export interface UpdatePcfRfCountSheetDto {
-  /** Branch Unit ID */
-  branchUnitId?: number;
-  /**
-     * Sheet number. Drafts use a temporary number; submission assigns the final number.
-     * @maxLength 80
-     */
-  sheetNo?: string;
-  /** Date of Count (when the physical cash count took place) */
-  countDate?: string;
-  /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
-  countTime?: string;
-  /**
-     * Fund counted. Its custodian, responsibility center and currency are used (decision 2026-11-28).
-     * @pattern ^[1-9]\d*$
-     */
-  fundId?: string;
-  /** Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed. */
-  countPurpose?: UpdatePcfRfCountSheetDtoCountPurpose;
-  /**
-     * TURNOVER only: the employee party who takes over the fund.
-     * @maxLength 40
-     * @nullable
-     */
-  incomingCustodianPartyId?: string | null;
-  /** Ignored: the custodian comes from the fund. */
-  custodianPartyId?: string;
-  /**
-     * Released checks found on hand, as `dvId:checkNo` keys from the sources endpoint. They count toward the fund.
-     * @maxItems 200
-     */
-  onHandCheckKeys?: string[];
-  /** The preparer confirms the checks marked on hand are physically held. Required to submit with checks on hand. */
-  onHandChecksConfirmed?: boolean;
-  /**
-     * Ignored: the responsibility center comes from the fund.
-     * @maxLength 40
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Ignored: the authorized amount is the funding received as of the count cutoff.
-     * @minimum 0
-     */
-  authorizedFundAmount?: number;
-  /** Remarks / Findings */
-  remarks?: string;
-  /**
-     * Attachment metadata (OCR scan-and-store)
-     * @maxItems 50
-     * @nullable
-     */
-  attachments?: UpdatePcfRfCountSheetDtoAttachmentsItem[] | null;
-  status?: UpdatePcfRfCountSheetDtoStatus;
-  /**
-     * Denominations counted
-     * @maxItems 100
-     */
-  denominations?: PcfRfCountSheetDenominationItemDto[];
-}
-
-/**
- * DRAFT recalls a For Approval or Disapproved sheet, or uncancels a Cancelled one (back to Draft for re-approval). CANCELLED cancels.
- */
-export type UpdatePcfRfCountSheetStatusDtoStatus = typeof UpdatePcfRfCountSheetStatusDtoStatus[keyof typeof UpdatePcfRfCountSheetStatusDtoStatus];
-
-
-export const UpdatePcfRfCountSheetStatusDtoStatus = {
-  DRAFT: 'DRAFT',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface UpdatePcfRfCountSheetStatusDto {
-  /** DRAFT recalls a For Approval or Disapproved sheet, or uncancels a Cancelled one (back to Draft for re-approval). CANCELLED cancels. */
-  status: UpdatePcfRfCountSheetStatusDtoStatus;
-}
-
-export interface RetainPcfRfCountSheetExcessDto {
-  /**
-     * Total recognized excess kept in the fund (0 reverses the retention)
-     * @minimum 0
-     */
-  amount: number;
-  /**
-     * Authorization reference or reason
-     * @maxLength 500
-     */
-  remarks?: string;
-}
-
-export interface PcfRfCountSheetDeleteResponseDto {
-  message: string;
-}
-
-export type RevolvingFundDetailDtoAtcTreatment = typeof RevolvingFundDetailDtoAtcTreatment[keyof typeof RevolvingFundDetailDtoAtcTreatment];
-
-
-export const RevolvingFundDetailDtoAtcTreatment = {
-  Inclusive: 'Inclusive',
-  Gross_Up: 'Gross Up',
-  None: 'None',
-} as const;
-
-export interface RevolvingFundDetailDto {
-  /** Line ID */
-  id?: string;
-  /**
-     * Line Number
-     * @minimum 1
-     */
-  lineNumber?: number;
-  /** Receipt/Disbursement Date */
-  date?: string;
-  /** Receipt/Disbursement Date alias */
-  itemDate?: string;
-  /** Supplier / Party ID */
-  partyId?: string;
-  /**
-     * Supplier Code Snapshot
-     * @maxLength 80
-     */
-  partyCodeSnapshot?: string;
-  /**
-     * Supplier Name Snapshot
-     * @maxLength 255
-     */
-  partyNameSnapshot?: string;
-  /**
-     * Supplier Code alias
-     * @maxLength 80
-     */
-  supplierCode?: string;
-  /**
-     * Supplier Name alias
-     * @maxLength 255
-     */
-  supplierName?: string;
-  /** Disbursement Type ID */
-  disbursementTypeId?: string;
-  /** Disbursement Account ID */
-  disbursementAccountId?: string;
-  /** Disbursement Type Snapshot */
-  disbursementTypeSnapshot?: string;
-  /** Account Code Snapshot */
-  accountCodeSnapshot?: string;
-  /** Account Title Snapshot */
-  accountTitleSnapshot?: string;
-  /** Disbursement Type alias */
-  disbursementType?: string;
-  /**
-     * Particulars
-     * @maxLength 500
-     */
-  particulars?: string;
-  /** Gross Amount */
-  grossAmount?: number;
-  /** Net Payable Amount */
-  netPayableAmount?: number;
-  /** Amount excluding VAT (gross amount less VAT) */
-  netOfVatAmount?: number;
-  /**
-     * Tax ID for input VAT
-     * @nullable
-     */
-  vatTypeId?: number | null;
-  /**
-     * VAT Type
-     * @maxLength 80
-     */
-  vatType?: string;
-  /** VAT Percent */
-  vatPercent?: number;
-  /** VAT Amount */
-  vatAmount?: number;
-  /**
-     * Tax ID for ATC/CWT
-     * @nullable
-     */
-  atcId?: number | null;
-  /**
-     * ATC Code
-     * @maxLength 80
-     */
-  atcCode?: string;
-  atcTreatment?: RevolvingFundDetailDtoAtcTreatment;
-  /** ATC Percent */
-  atcRate?: number;
-  /** ATC Amount */
-  atcAmount?: number;
-  /** Responsibility Center ID */
-  responsibilityCenterId?: string;
-  /**
-     * Responsibility Center Code
-     * @maxLength 80
-     */
-  responsibilityCenterCodeSnapshot?: string;
-  /**
-     * Responsibility Center Name
-     * @maxLength 150
-     */
-  responsibilityCenterSnapshot?: string;
-  /**
-     * Responsibility Center Code alias
-     * @maxLength 80
-     */
-  responsibilityCenterCode?: string;
-  /**
-     * Responsibility Center Name alias
-     * @maxLength 150
-     */
-  responsibilityCenter?: string;
-}
-
-/**
- * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
- * @nullable
- */
-export type RevolvingFundResponseDtoOpeningSource = typeof RevolvingFundResponseDtoOpeningSource[keyof typeof RevolvingFundResponseDtoOpeningSource] | null;
-
-
-export const RevolvingFundResponseDtoOpeningSource = {
-  APP_VOUCHER: 'APP_VOUCHER',
-  EXTERNAL: 'EXTERNAL',
-} as const;
-
-/**
- * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
- * @nullable
- */
-export type RevolvingFundResponseDtoFundAccountingMethod = typeof RevolvingFundResponseDtoFundAccountingMethod[keyof typeof RevolvingFundResponseDtoFundAccountingMethod] | null;
-
-
-export const RevolvingFundResponseDtoFundAccountingMethod = {
-  IMPREST: 'IMPREST',
-  FLUCTUATING: 'FLUCTUATING',
-} as const;
-
-/**
- * Status
- */
-export type RevolvingFundResponseDtoStatus = typeof RevolvingFundResponseDtoStatus[keyof typeof RevolvingFundResponseDtoStatus];
-
-
-export const RevolvingFundResponseDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface RevolvingFundResponseDto {
-  /** ID */
-  id: string;
-  /** Company ID */
-  companyId: number;
-  /**
-     * Branch Unit ID
-     * @nullable
-     */
-  branchUnitId?: number | null;
-  /** Transaction Number */
-  transactionNo: string;
-  /** @nullable */
-  temporaryTransactionNo?: string | null;
-  /** Document Date */
-  documentDate: string;
-  /**
-     * Party ID
-     * @nullable
-     */
-  partyId?: string | null;
-  /** Party Code Snapshot */
-  partyCodeSnapshot: string;
-  /** Party Name Snapshot */
-  partyNameSnapshot: string;
-  /** Party Code alias */
-  partyCode?: string;
-  /** Party Name alias */
-  partyName?: string;
-  /**
-     * Responsibility Center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Responsibility Center Code Snapshot
-     * @nullable
-     */
-  responsibilityCenterCodeSnapshot?: string | null;
-  /**
-     * Responsibility Center Snapshot
-     * @nullable
-     */
-  responsibilityCenterSnapshot?: string | null;
-  /**
-     * Responsibility Center Code alias
-     * @nullable
-     */
-  responsibilityCenterCode?: string | null;
-  /**
-     * Responsibility Center Name alias
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
-  /**
-     * Project ID
-     * @nullable
-     */
-  projectId?: string | null;
-  /**
-     * Project Code Snapshot
-     * @nullable
-     */
-  projectCodeSnapshot?: string | null;
-  /**
-     * Project Name Snapshot
-     * @nullable
-     */
-  projectNameSnapshot?: string | null;
-  /**
-     * Project Code
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * Project Name
-     * @nullable
-     */
-  projectName?: string | null;
-  /** Currency Code */
-  currencyCode: string;
-  /** Currency Code alias */
-  currency?: string;
-  /** Exchange Rate */
-  exchangeRate: number;
-  /** Amount */
-  amount: number;
-  /** Disburse Amount */
-  disburseAmount: number;
-  /**
-     * Fund the voucher is paid from
-     * @nullable
-     */
-  fundId?: string | null;
-  /**
-     * Fund code snapshot
-     * @nullable
-     */
-  fundCode?: string | null;
-  /**
-     * Fund name snapshot
-     * @nullable
-     */
-  fundName?: string | null;
-  /**
-     * Accountable custodian of the fund (snapshot)
-     * @nullable
-     */
-  custodianPartyId?: string | null;
-  /**
-     * Custodian code snapshot
-     * @nullable
-     */
-  custodianCode?: string | null;
-  /**
-     * Custodian name snapshot
-     * @nullable
-     */
-  custodianName?: string | null;
-  /**
-     * When the custodian released the cash (Release Cash). Only released vouchers reduce the fund.
-     * @nullable
-     */
-  releasedAt?: string | null;
-  /**
-     * Set when the voucher is fully replenished
-     * @nullable
-     */
-  closedAt?: string | null;
-  /**
-     * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
-     * @nullable
-     */
-  openingSource?: RevolvingFundResponseDtoOpeningSource;
-  /**
-     * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
-     * @nullable
-     */
-  fundAccountingMethod?: RevolvingFundResponseDtoFundAccountingMethod;
-  /**
-     * Release Cash journal of a fluctuating fund voucher
-     * @nullable
-     */
-  releaseJournal?: FundVoucherReleaseJournalDto | null;
-  /**
-     * Historical voucher number of an EXTERNAL opening voucher
-     * @nullable
-     */
-  externalReferenceNo?: string | null;
-  /**
-     * Remarks
-     * @nullable
-     */
-  remarks?: string | null;
-  /** Status */
-  status: RevolvingFundResponseDtoStatus;
-  /** Fund Details */
-  details?: RevolvingFundDetailDto[];
-  /** Created At */
-  createdAt: string;
-  /** Updated At */
-  updatedAt: string;
-}
-
-export interface RevolvingFundPaginationMetaDto {
-  /** Current page number */
-  page: number;
-  /** Items per page */
-  limit: number;
-  /** Total item count */
-  total: number;
-  /** Total pages count */
-  totalPages: number;
-  /** Has next page */
-  hasNextPage: boolean;
-  /** Has previous page */
-  hasPreviousPage: boolean;
-}
-
-export interface RevolvingFundListResponseDto {
-  items: RevolvingFundResponseDto[];
-  meta: RevolvingFundPaginationMetaDto;
-}
-
-export type RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = typeof RevolvingFundCopyFromCandidateDetailDtoAtcTreatment[keyof typeof RevolvingFundCopyFromCandidateDetailDtoAtcTreatment];
-
-
-export const RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = {
-  Inclusive: 'Inclusive',
-  Gross_Up: 'Gross Up',
-  None: 'None',
-} as const;
-
-export interface RevolvingFundCopyFromCandidateDetailDto {
-  /** Revolving Fund detail line ID */
-  id: string;
-  /** Source line number */
-  lineNumber: number;
-  /**
-     * Revolving fund line date
-     * @nullable
-     */
-  date?: string | null;
-  /**
-     * Supplier Party ID
-     * @nullable
-     */
-  supplierPartyId?: string | null;
-  /**
-     * Supplier code snapshot
-     * @nullable
-     */
-  supplierCode?: string | null;
-  /**
-     * Supplier name snapshot
-     * @nullable
-     */
-  supplierName?: string | null;
-  /** Gross amount */
-  grossAmount: number;
-  /** Gross amount already copied to active Revolving Fund Replenishments for this detail line */
-  consumedGrossAmount: number;
-  /** Remaining gross amount available to copy for this detail line */
-  availableGrossAmount: number;
-  /** Net amount */
-  netAmount: number;
-  /**
-     * VAT type/code
-     * @nullable
-     */
-  vatType?: string | null;
-  /**
-     * Input VAT tax ID
-     * @nullable
-     */
-  vatTypeId?: number | null;
-  /** VAT percent */
-  vatPercent: number;
-  /** VAT amount */
-  vatAmount: number;
-  /**
-     * EWT code
-     * @nullable
-     */
-  ewtCode?: string | null;
-  atcTreatment?: RevolvingFundCopyFromCandidateDetailDtoAtcTreatment;
-  /**
-     * EWT tax ID
-     * @nullable
-     */
-  ewtId?: number | null;
-  /** EWT percent */
-  ewtPercent: number;
-  /** EWT amount */
-  ewtAmount: number;
-  /** Disburse amount */
-  disburseAmount: number;
-  /** Disburse amount already copied to active Revolving Fund Replenishments for this detail line */
-  consumedAmount: number;
-  /** Remaining disburse amount available to copy for this detail line */
-  availableAmount: number;
-  /**
-     * Particulars
-     * @nullable
-     */
-  particulars?: string | null;
-  /**
-     * Remarks
-     * @nullable
-     */
-  remarks?: string | null;
-  /**
-     * Responsibility center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Responsibility center code
-     * @nullable
-     */
-  responsibilityCenterCode?: string | null;
-  /**
-     * Responsibility center name
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
-  /**
-     * Disbursement type name
-     * @nullable
-     */
-  disbursementType?: string | null;
-  /**
-     * Disbursement Type ID
-     * @nullable
-     */
-  disbursementTypeId?: string | null;
-  /**
-     * Disbursement Account ID
-     * @nullable
-     */
-  disbursementAccountId?: string | null;
-}
-
-export interface RevolvingFundCopyFromCandidateDto {
-  /** Revolving Fund ID */
-  id: string;
-  /** Revolving Fund transaction number */
-  transactionNo: string;
-  /** The expense is already booked (historical opening or fluctuating release): its lines are replenished to the fund account with no tax */
-  expenseRecognized: boolean;
-  /** Document date in YYYY-MM-DD format */
-  documentDate: string;
-  /**
-     * Fund the voucher is paid from
-     * @nullable
-     */
-  fundId?: string | null;
-  /**
-     * Party primary key ID
-     * @nullable
-     */
-  partyId?: string | null;
-  /** Party code snapshot */
-  partyCode: string;
-  /** Party name snapshot */
-  partyName: string;
-  /** Currency code */
-  currency: string;
-  /** Exchange rate */
-  exchangeRate: number;
-  /** Original gross amount */
-  amount: number;
-  /** Gross amount already copied to active Revolving Fund Replenishments */
-  consumedGrossAmount: number;
-  /** Remaining gross amount available to copy */
-  availableGrossAmount: number;
-  /** Original disburse amount */
-  disburseAmount: number;
-  /** Disburse amount already copied to active Revolving Fund Replenishments */
-  consumedAmount: number;
-  /** Remaining disburse amount available to copy */
-  availableAmount: number;
-  /**
-     * Responsibility center ID
-     * @nullable
-     */
-  responsibilityCenterId?: string | null;
-  /**
-     * Responsibility center code
-     * @nullable
-     */
-  responsibilityCenterCode?: string | null;
-  /**
-     * Responsibility center name
-     * @nullable
-     */
-  responsibilityCenter?: string | null;
-  /**
-     * Project code
-     * @nullable
-     */
-  projectCode?: string | null;
-  /**
-     * Project ID
-     * @nullable
-     */
-  projectId?: string | null;
-  /**
-     * Project name
-     * @nullable
-     */
-  projectName?: string | null;
-  /**
-     * Remarks
-     * @nullable
-     */
-  remarks?: string | null;
-  /** RF detail lines to copy into Revolving Fund Replenishment */
-  details: RevolvingFundCopyFromCandidateDetailDto[];
-  /** Source module display name */
-  source: string;
-  /** Source transaction number */
-  sourceNo: string;
-}
-
-export interface RevolvingFundCopyFromCandidatesResponseDto {
-  /** Available RF records */
-  records: RevolvingFundCopyFromCandidateDto[];
-  /** Pagination metadata */
-  pagination: PaginationMetaDto;
-}
-
-/**
- * Initial Status
- */
-export type CreateRevolvingFundDtoStatus = typeof CreateRevolvingFundDtoStatus[keyof typeof CreateRevolvingFundDtoStatus];
-
-
-export const CreateRevolvingFundDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface CreateRevolvingFundDto {
-  /** Branch Unit ID */
-  branchUnitId?: number;
-  /**
-     * Transaction Number
-     * @maxLength 80
-     */
-  transactionNo?: string;
-  /** Document Date */
-  documentDate: string;
-  /** Party ID (Custodian / Employee) */
-  partyId?: string;
-  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
-  fundId?: string;
-  /**
-     * Party Code
-     * @maxLength 80
-     */
-  partyCode?: string;
-  /**
-     * Party Name (Custodian)
-     * @maxLength 255
-     */
-  partyName?: string;
-  /** Responsibility Center ID */
-  responsibilityCenterId?: string;
-  /**
-     * Responsibility Center Code
-     * @maxLength 80
-     */
-  responsibilityCenterCode?: string;
-  /**
-     * Responsibility Center Name
-     * @maxLength 150
-     */
-  responsibilityCenter?: string;
-  /** Project ID */
-  projectId?: string;
-  /**
-     * Currency code
-     * @maxLength 10
-     */
-  currencyCode?: string;
-  /**
-     * Currency alias
-     * @maxLength 10
-     */
-  currency?: string;
-  /**
-     * Exchange Rate
-     * @minimum 0
-     */
-  exchangeRate?: number;
-  /** Total Amount */
-  amount?: number;
-  /**
-     * Remarks
-     * @maxLength 500
-     */
-  remarks?: string;
-  /** Initial Status */
-  status?: CreateRevolvingFundDtoStatus;
-  /** Revolving Fund Details */
-  details?: RevolvingFundDetailDto[];
-}
-
-/**
- * Initial Status
- */
-export type UpdateRevolvingFundDtoStatus = typeof UpdateRevolvingFundDtoStatus[keyof typeof UpdateRevolvingFundDtoStatus];
-
-
-export const UpdateRevolvingFundDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateRevolvingFundDto {
-  /** Branch Unit ID */
-  branchUnitId?: number;
-  /**
-     * Transaction Number
-     * @maxLength 80
-     */
-  transactionNo?: string;
-  /** Document Date */
-  documentDate?: string;
-  /** Party ID (Custodian / Employee) */
-  partyId?: string;
-  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
-  fundId?: string;
-  /**
-     * Party Code
-     * @maxLength 80
-     */
-  partyCode?: string;
-  /**
-     * Party Name (Custodian)
-     * @maxLength 255
-     */
-  partyName?: string;
-  /** Responsibility Center ID */
-  responsibilityCenterId?: string;
-  /**
-     * Responsibility Center Code
-     * @maxLength 80
-     */
-  responsibilityCenterCode?: string;
-  /**
-     * Responsibility Center Name
-     * @maxLength 150
-     */
-  responsibilityCenter?: string;
-  /** Project ID */
-  projectId?: string;
-  /**
-     * Currency code
-     * @maxLength 10
-     */
-  currencyCode?: string;
-  /**
-     * Currency alias
-     * @maxLength 10
-     */
-  currency?: string;
-  /**
-     * Exchange Rate
-     * @minimum 0
-     */
-  exchangeRate?: number;
-  /** Total Amount */
-  amount?: number;
-  /**
-     * Remarks
-     * @maxLength 500
-     */
-  remarks?: string;
-  /** Initial Status */
-  status?: UpdateRevolvingFundDtoStatus;
-  /** Revolving Fund Details */
-  details?: RevolvingFundDetailDto[];
-}
-
-/**
- * Target Revolving Fund status
- */
-export type UpdateRevolvingFundStatusDtoStatus = typeof UpdateRevolvingFundStatusDtoStatus[keyof typeof UpdateRevolvingFundStatusDtoStatus];
-
-
-export const UpdateRevolvingFundStatusDtoStatus = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export interface UpdateRevolvingFundStatusDto {
-  /** Target Revolving Fund status */
-  status: UpdateRevolvingFundStatusDtoStatus;
   /** Reason for status transition */
   reason?: string;
 }
@@ -28602,6 +25492,3229 @@ export interface UpdateRequestForPaymentStatusDto {
   reason?: string;
 }
 
+export type CashVoucherDetailResponseDtoAtcTreatment = typeof CashVoucherDetailResponseDtoAtcTreatment[keyof typeof CashVoucherDetailResponseDtoAtcTreatment];
+
+
+export const CashVoucherDetailResponseDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Gross_Up: 'Gross Up',
+  None: 'None',
+} as const;
+
+export interface CashVoucherDetailResponseDto {
+  /**
+     * Number of the linked source document (derived from the line link, not stored)
+     * @nullable
+     */
+  sourceReferenceNo?: string | null;
+  /**
+     * Copied Accounts Payable Voucher ID (APV balances are kept per voucher)
+     * @nullable
+     */
+  accountsPayableVoucherId?: string | null;
+  /**
+     * Copied Request for Payment line ID
+     * @nullable
+     */
+  requestForPaymentDetailId?: string | null;
+  /**
+     * Released Cash Advance ID
+     * @nullable
+     */
+  cashAdvanceId?: string | null;
+  /**
+     * Copied Advances to Supplier ID
+     * @nullable
+     */
+  advancesToSupplierId?: string | null;
+  /**
+     * Copied Petty Cash Replenishment ID
+     * @nullable
+     */
+  pettyCashReplenishmentId?: string | null;
+  /**
+     * Copied Revolving Fund Replenishment ID
+     * @nullable
+     */
+  revolvingFundReplenishmentId?: string | null;
+  /**
+     * Copied Journal Voucher GL line ID (journal entry detail)
+     * @nullable
+     */
+  journalEntryDetailId?: string | null;
+  /** Detail Primary Key ID */
+  id: string;
+  /** Line Number */
+  lineNumber: number;
+  /**
+     * Account ID
+     * @nullable
+     */
+  accountId?: string | null;
+  /** Account Code */
+  accountCode: string;
+  /** Account Title */
+  accountTitle: string;
+  /**
+     * Kind of generated line (input-vat, ewt, credit, payment-credit); null for user rows
+     * @nullable
+     */
+  generatedKind?: string | null;
+  /**
+     * Particulars
+     * @nullable
+     */
+  particulars?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
+  remarks?: string | null;
+  /** Debit Amount */
+  debit: number;
+  /** Credit Amount */
+  credit: number;
+  /** Gross Amount */
+  grossAmount: number;
+  /** Net of VAT Amount */
+  netOfVatAmount: number;
+  /**
+     * Input VAT Tax ID
+     * @nullable
+     */
+  vatTypeId?: number | null;
+  /**
+     * ATC Tax ID
+     * @nullable
+     */
+  atcId?: number | null;
+  atcTreatment: CashVoucherDetailResponseDtoAtcTreatment;
+  /**
+     * VAT Type / Label
+     * @nullable
+     */
+  vatType?: string | null;
+  /**
+     * VAT Code
+     * @nullable
+     */
+  vatCode?: string | null;
+  /** VAT Percent */
+  vatPercent: number;
+  /** VAT Amount */
+  vatAmount: number;
+  /**
+     * ATC Code
+     * @nullable
+     */
+  atcCode?: string | null;
+  /** ATC Rate */
+  atcRate: number;
+  /** ATC Amount */
+  atcAmount: number;
+  /** Net Payable Amount */
+  netPayableAmount: number;
+  /**
+     * Party ID
+     * @nullable
+     */
+  partyId?: string | null;
+  /**
+     * Party Code
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * Party Name
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Name / Snapshot
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+}
+
+/**
+ * Copy From module, derived from the line source links (not stored)
+ * @nullable
+ */
+export type CashVoucherRecordResponseDtoSourceModule = typeof CashVoucherRecordResponseDtoSourceModule[keyof typeof CashVoucherRecordResponseDtoSourceModule] | null;
+
+
+export const CashVoucherRecordResponseDtoSourceModule = {
+  ACCOUNTS_PAYABLE_VOUCHER: 'ACCOUNTS_PAYABLE_VOUCHER',
+  REQUEST_FOR_PAYMENT: 'REQUEST_FOR_PAYMENT',
+  EMPLOYEE_ADVANCE: 'EMPLOYEE_ADVANCE',
+  CASH_ADVANCE_REIMBURSEMENT: 'CASH_ADVANCE_REIMBURSEMENT',
+  ADVANCES_TO_SUPPLIERS: 'ADVANCES_TO_SUPPLIERS',
+  PETTY_CASH_REPLENISHMENT: 'PETTY_CASH_REPLENISHMENT',
+  REVOLVING_FUND_REPLENISHMENT: 'REVOLVING_FUND_REPLENISHMENT',
+  JOURNAL_VOUCHER: 'JOURNAL_VOUCHER',
+  FUND: 'FUND',
+} as const;
+
+/**
+ * Purpose of the fund payment
+ * @nullable
+ */
+export type CashVoucherRecordResponseDtoFundSourcePurpose = typeof CashVoucherRecordResponseDtoFundSourcePurpose[keyof typeof CashVoucherRecordResponseDtoFundSourcePurpose] | null;
+
+
+export const CashVoucherRecordResponseDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
+} as const;
+
+/**
+ * Status
+ */
+export type CashVoucherRecordResponseDtoStatus = typeof CashVoucherRecordResponseDtoStatus[keyof typeof CashVoucherRecordResponseDtoStatus];
+
+
+export const CashVoucherRecordResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CashVoucherRecordResponseDto {
+  /** Cash Voucher ID */
+  id: string;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
+  branchUnitId?: number | null;
+  /** Voucher Sequence Number */
+  voucherNo: string;
+  /**
+     * Temporary Transaction Number
+     * @nullable
+     */
+  temporaryTransactionNo?: string | null;
+  /** Document Date (YYYY-MM-DD) */
+  documentDate: string;
+  /**
+     * Payment Due Date (YYYY-MM-DD)
+     * @nullable
+     */
+  paymentDueDate?: string | null;
+  /**
+     * Reference No Snapshot
+     * @nullable
+     */
+  referenceNo?: string | null;
+  /**
+     * Copy From module, derived from the line source links (not stored)
+     * @nullable
+     */
+  sourceModule?: CashVoucherRecordResponseDtoSourceModule;
+  /**
+     * Cash Advance this voucher reimburses
+     * @nullable
+     */
+  cashAdvanceReimbursementId?: string | null;
+  /**
+     * Fund this voucher establishes or increases
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment
+     * @nullable
+     */
+  fundSourcePurpose?: CashVoucherRecordResponseDtoFundSourcePurpose;
+  /**
+     * Voucher Reference No
+     * @nullable
+     */
+  voucherReferenceNo?: string | null;
+  /**
+     * Invoice Reference No
+     * @nullable
+     */
+  invoiceReferenceNo?: string | null;
+  /** Payment Method */
+  paymentMethod: string;
+  /**
+     * Payment Type ID
+     * @nullable
+     */
+  paymentTypeId?: string | null;
+  /**
+     * Party Primary Key ID
+     * @nullable
+     */
+  partyId?: string | null;
+  /** Party Code */
+  partyCode: string;
+  /** Party Name */
+  partyName: string;
+  /**
+     * Credit Chart Account ID
+     * @nullable
+     */
+  creditAccountId?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
+  /**
+     * Cost Center / Project Code
+     * @nullable
+     */
+  costCenter?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Prepared By Name
+     * @nullable
+     */
+  preparedBy?: string | null;
+  /** Currency Code */
+  currency: string;
+  /** Exchange Rate */
+  exchangeRate: number;
+  /** Total Voucher Amount (Disbursed) */
+  amount: number;
+  /** Disbursed Amount */
+  netPayableAmount?: number;
+  /** Gross Amount */
+  grossAmount?: number;
+  /**
+     * Remarks
+     * @nullable
+     */
+  remarks?: string | null;
+  /** Status */
+  status: CashVoucherRecordResponseDtoStatus;
+  /**
+     * Journal entry number created for this voucher
+     * @nullable
+     */
+  journalEntryNo?: string | null;
+  /** Details / Line items */
+  details: CashVoucherDetailResponseDto[];
+  /**
+     * Created By User Name
+     * @nullable
+     */
+  createdBy?: string | null;
+  /** Created Timestamp */
+  createdAt: string;
+  /**
+     * Updated By User Name
+     * @nullable
+     */
+  updatedBy?: string | null;
+  /**
+     * Updated Timestamp
+     * @nullable
+     */
+  updatedAt?: string | null;
+}
+
+export interface CashVoucherPaginationMetaDto {
+  /** Current Page */
+  page: number;
+  /** Items per Page */
+  limit: number;
+  /** Total Records Count */
+  total: number;
+  /** Total Pages Count */
+  totalPages: number;
+}
+
+export interface CashVoucherStatisticsDto {
+  /** Total Vouchers Count */
+  totalVouchers: number;
+  /** Draft Vouchers Count */
+  draftVouchers: number;
+  /** For Approval Vouchers Count */
+  forApprovalVouchers: number;
+  /** Posted Vouchers Count */
+  postedVouchers: number;
+  /** Disapproved Vouchers Count */
+  disapprovedVouchers: number;
+  /** Cancelled Vouchers Count */
+  cancelledVouchers: number;
+}
+
+export interface CashVoucherListResponseDto {
+  /** List of Cash Vouchers */
+  data: CashVoucherRecordResponseDto[];
+  /** Pagination Metadata */
+  meta: CashVoucherPaginationMetaDto;
+  /** Voucher Status Statistics */
+  statistics?: CashVoucherStatisticsDto;
+}
+
+export interface CashVoucherDefaultAccountDto {
+  /** Chart Account ID */
+  accountId: string;
+  /** Account Code */
+  accountCode: string;
+  /** Account Title */
+  accountTitle: string;
+}
+
+/**
+ * single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts.
+ */
+export type CashVoucherDefaultAccountsResponseDtoCashAccountSelection = typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection[keyof typeof CashVoucherDefaultAccountsResponseDtoCashAccountSelection];
+
+
+export const CashVoucherDefaultAccountsResponseDtoCashAccountSelection = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
+export interface CashVoucherDefaultAccountsResponseDto {
+  /** Default Cash on Hand Account for Cash Voucher */
+  defaultCashAccount: CashVoucherDefaultAccountDto;
+  /** Default settlement credit account (synonym for defaultCashAccount in CV) */
+  creditAccount?: CashVoucherDefaultAccountDto;
+  /** single: the voucher credits the Cash on Hand account. multiple: the voucher picks one of cashAccounts. */
+  cashAccountSelection: CashVoucherDefaultAccountsResponseDtoCashAccountSelection;
+  /** Active posting accounts under the Cash on Hand Group (multiple mode only). */
+  cashAccounts: CashVoucherDefaultAccountDto[];
+}
+
+export type CashVoucherCashReleaseDtoReleaseStatus = typeof CashVoucherCashReleaseDtoReleaseStatus[keyof typeof CashVoucherCashReleaseDtoReleaseStatus];
+
+
+export const CashVoucherCashReleaseDtoReleaseStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export type CashVoucherCashReleaseDtoAllowedStatusesItem = typeof CashVoucherCashReleaseDtoAllowedStatusesItem[keyof typeof CashVoucherCashReleaseDtoAllowedStatusesItem];
+
+
+export const CashVoucherCashReleaseDtoAllowedStatusesItem = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface CashVoucherCashReleaseDto {
+  cvId: string;
+  cvNo: string;
+  payee: string;
+  amount: number;
+  /** True when the CV is Posted or Closed and the user has Cash Voucher Update permission. */
+  canRelease: boolean;
+  releaseStatus: CashVoucherCashReleaseDtoReleaseStatus;
+  /** Statuses the cash can change to. */
+  allowedStatuses: CashVoucherCashReleaseDtoAllowedStatusesItem[];
+  /** @nullable */
+  releasedAt?: string | null;
+  /** @nullable */
+  releasedTo?: string | null;
+  /** @nullable */
+  releasedBy?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  /** @nullable */
+  lastCorrectionReason?: string | null;
+}
+
+/**
+ * RELEASED records or corrects the cash release; UNRELEASED undoes it (correction, needs a reason).
+ */
+export type SetCashVoucherCashReleaseDtoStatus = typeof SetCashVoucherCashReleaseDtoStatus[keyof typeof SetCashVoucherCashReleaseDtoStatus];
+
+
+export const SetCashVoucherCashReleaseDtoStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface SetCashVoucherCashReleaseDto {
+  /** RELEASED records or corrects the cash release; UNRELEASED undoes it (correction, needs a reason). */
+  status: SetCashVoucherCashReleaseDtoStatus;
+  /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
+  releasedAt?: string;
+  /**
+     * Person the cash was released to. Required when status is RELEASED.
+     * @maxLength 255
+     */
+  releasedTo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /**
+     * Required when changing or undoing a cash release.
+     * @maxLength 500
+     */
+  correctionReason?: string;
+}
+
+export interface CashVoucherSingleResponseDto {
+  /** Cash Voucher Record */
+  data: CashVoucherRecordResponseDto;
+}
+
+export type CashVoucherDetailDtoAtcTreatment = typeof CashVoucherDetailDtoAtcTreatment[keyof typeof CashVoucherDetailDtoAtcTreatment];
+
+
+export const CashVoucherDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Gross_Up: 'Gross Up',
+  None: 'None',
+} as const;
+
+export interface CashVoucherDetailDto {
+  /**
+     * Copied Accounts Payable Voucher ID (APV balances are kept per voucher)
+     * @nullable
+     */
+  accountsPayableVoucherId?: string | null;
+  /**
+     * Copied Request for Payment line ID
+     * @nullable
+     */
+  requestForPaymentDetailId?: string | null;
+  /**
+     * Released Cash Advance ID (Employee Advance Copy From)
+     * @nullable
+     */
+  cashAdvanceId?: string | null;
+  /**
+     * Copied Advances to Supplier ID
+     * @nullable
+     */
+  advancesToSupplierId?: string | null;
+  /**
+     * Copied Petty Cash Replenishment ID
+     * @nullable
+     */
+  pettyCashReplenishmentId?: string | null;
+  /**
+     * Copied Revolving Fund Replenishment ID
+     * @nullable
+     */
+  revolvingFundReplenishmentId?: string | null;
+  /**
+     * Copied Journal Voucher GL line ID (journal entry detail)
+     * @nullable
+     */
+  journalEntryDetailId?: string | null;
+  /** Line Detail ID */
+  id?: string;
+  /**
+     * Line Number (1-indexed)
+     * @minimum 1
+     */
+  lineNumber: number;
+  /**
+     * Disbursement Type ID
+     * @nullable
+     */
+  disbursementTypeId?: string | null;
+  /**
+     * Disbursement Type Snapshot
+     * @maxLength 250
+     * @nullable
+     */
+  disbursementTypeSnapshot?: string | null;
+  /**
+     * Account ID
+     * @nullable
+     */
+  accountId?: string | null;
+  /**
+     * Account Code
+     * @maxLength 80
+     * @nullable
+     */
+  accountCode?: string | null;
+  /**
+     * Account Title / Name
+     * @maxLength 255
+     * @nullable
+     */
+  accountTitle?: string | null;
+  /**
+     * Particulars
+     * @maxLength 500
+     * @nullable
+     */
+  particulars?: string | null;
+  /** Debit Amount */
+  debit?: number;
+  /** Credit Amount */
+  credit?: number;
+  /** Gross Amount */
+  grossAmount?: number;
+  /** Net of VAT Amount */
+  netOfVatAmount?: number;
+  /**
+     * VAT Type / Label
+     * @maxLength 80
+     * @nullable
+     */
+  vatType?: string | null;
+  /**
+     * Tax ID for INPUT VAT. Send the selected tax ID when VAT codes are shared by multiple tax records.
+     * @nullable
+     */
+  vatTypeId?: number | null;
+  /**
+     * Legacy VAT code fallback when vatTypeId is absent; resolved among Purchases INPUT VAT records
+     * @deprecated
+     * @maxLength 80
+     * @nullable
+     */
+  vatCode?: string | null;
+  /** VAT Percent */
+  vatPercent?: number;
+  /** VAT Amount */
+  vatAmount?: number;
+  /**
+     * ATC Code
+     * @maxLength 80
+     * @nullable
+     */
+  atcCode?: string | null;
+  /**
+     * Tax ID for EWT/CWT
+     * @nullable
+     */
+  atcId?: number | null;
+  atcTreatment?: CashVoucherDetailDtoAtcTreatment;
+  /** ATC Rate */
+  atcRate?: number;
+  /** ATC Amount */
+  atcAmount?: number;
+  /** Net Payable Amount */
+  netPayableAmount?: number;
+  /**
+     * Party ID
+     * @nullable
+     */
+  partyId?: string | null;
+  /**
+     * Party Code
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * Party Name
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Name / Snapshot
+     * @maxLength 150
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+}
+
+/**
+ * Purpose of the fund payment; required with fundId
+ * @nullable
+ */
+export type CreateCashVoucherDtoFundSourcePurpose = typeof CreateCashVoucherDtoFundSourcePurpose[keyof typeof CreateCashVoucherDtoFundSourcePurpose] | null;
+
+
+export const CreateCashVoucherDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
+} as const;
+
+/**
+ * Voucher Status
+ */
+export type CreateCashVoucherDtoStatus = typeof CreateCashVoucherDtoStatus[keyof typeof CreateCashVoucherDtoStatus];
+
+
+export const CreateCashVoucherDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CreateCashVoucherDto {
+  /**
+     * Branch Unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * Transaction / Voucher Sequence No
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  /**
+     * Voucher No (alias for transactionNo)
+     * @maxLength 80
+     * @nullable
+     */
+  voucherNo?: string | null;
+  /** Document Date in YYYY-MM-DD format */
+  documentDate?: string;
+  /** Payment Due Date in YYYY-MM-DD format */
+  paymentDueDate?: string;
+  /**
+     * Party Primary Key ID
+     * @maxLength 40
+     * @nullable
+     */
+  partyId?: string | null;
+  /**
+     * Party Code (Vendor/Employee/Customer)
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * Party Name
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * Party Address snapshot
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * Contact Person snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  contactPerson?: string | null;
+  /**
+     * Contact Number snapshot
+     * @maxLength 40
+     * @nullable
+     */
+  contactNo?: string | null;
+  /**
+     * Chart Account Primary Key ID (Cash/Bank Credit Account)
+     * @maxLength 40
+     * @nullable
+     */
+  creditAccountId?: string | null;
+  /**
+     * Credit Account Code
+     * @maxLength 80
+     */
+  creditAccountCode?: string;
+  /**
+     * Credit Account Title
+     * @maxLength 255
+     */
+  creditAccountTitle?: string;
+  /**
+     * Reference No Snapshot
+     * @maxLength 120
+     * @nullable
+     */
+  referenceNoSnapshot?: string | null;
+  /**
+     * Reference No (legacy snapshot alias)
+     * @maxLength 120
+     * @nullable
+     */
+  referenceNo?: string | null;
+  /**
+     * Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). Recorded as the REIMBURSEMENT settlement document.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  cashAdvanceReimbursementId?: string | null;
+  /**
+     * Fund this voucher establishes or increases (Copy From Fund). The payee must be the fund custodian and the lines debit the fund account.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment; required with fundId
+     * @nullable
+     */
+  fundSourcePurpose?: CreateCashVoucherDtoFundSourcePurpose;
+  /**
+     * Voucher Reference No
+     * @maxLength 120
+     * @nullable
+     */
+  voucherReferenceNo?: string | null;
+  /**
+     * Invoice Reference No
+     * @maxLength 120
+     * @nullable
+     */
+  invoiceReferenceNo?: string | null;
+  /**
+     * Payment Method (Payment Type name snapshot)
+     * @maxLength 50
+     * @nullable
+     */
+  paymentMethod?: string | null;
+  /**
+     * Payment Type ID. Must be classified Cash; defaults to the company Cash Payment Type.
+     * @maxLength 40
+     * @nullable
+     */
+  paymentTypeId?: string | null;
+  /**
+     * Project ID
+     * @maxLength 40
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @maxLength 80
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
+  /**
+     * Cost Center snapshot
+     * @maxLength 80
+     * @nullable
+     */
+  costCenter?: string | null;
+  /**
+     * Project Code
+     * @maxLength 80
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name
+     * @maxLength 255
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Prepared By Name
+     * @maxLength 255
+     * @nullable
+     */
+  preparedBy?: string | null;
+  /**
+     * Currency Code
+     * @maxLength 10
+     * @nullable
+     */
+  currency?: string | null;
+  /**
+     * Currency Code (alias)
+     * @maxLength 10
+     * @nullable
+     */
+  currencyCode?: string | null;
+  /**
+     * Exchange Rate
+     * @minimum 0.000001
+     */
+  exchangeRate?: number;
+  /** Total Voucher Amount */
+  amount?: number;
+  /**
+     * Remarks / Memo
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /** Voucher Status */
+  status?: CreateCashVoucherDtoStatus;
+  /** Voucher Line Entries / Details */
+  details?: CashVoucherDetailDto[];
+  /** Journal Entries */
+  journalEntries?: JournalEntryDto[];
+  /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
+  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
+}
+
+/**
+ * Purpose of the fund payment; required with fundId
+ * @nullable
+ */
+export type UpdateCashVoucherDtoFundSourcePurpose = typeof UpdateCashVoucherDtoFundSourcePurpose[keyof typeof UpdateCashVoucherDtoFundSourcePurpose] | null;
+
+
+export const UpdateCashVoucherDtoFundSourcePurpose = {
+  ESTABLISHMENT: 'ESTABLISHMENT',
+  INCREASE: 'INCREASE',
+} as const;
+
+/**
+ * Voucher Status
+ */
+export type UpdateCashVoucherDtoStatus = typeof UpdateCashVoucherDtoStatus[keyof typeof UpdateCashVoucherDtoStatus];
+
+
+export const UpdateCashVoucherDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  POSTED: 'POSTED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateCashVoucherDto {
+  /**
+     * Branch Unit ID
+     * @minimum 1
+     */
+  branchUnitId?: number;
+  /**
+     * Transaction / Voucher Sequence No
+     * @maxLength 80
+     * @nullable
+     */
+  transactionNo?: string | null;
+  /**
+     * Voucher No (alias for transactionNo)
+     * @maxLength 80
+     * @nullable
+     */
+  voucherNo?: string | null;
+  /** Document Date in YYYY-MM-DD format */
+  documentDate?: string;
+  /** Payment Due Date in YYYY-MM-DD format */
+  paymentDueDate?: string;
+  /**
+     * Party Primary Key ID
+     * @maxLength 40
+     * @nullable
+     */
+  partyId?: string | null;
+  /**
+     * Party Code (Vendor/Employee/Customer)
+     * @maxLength 80
+     * @nullable
+     */
+  partyCode?: string | null;
+  /**
+     * Party Name
+     * @maxLength 255
+     * @nullable
+     */
+  partyName?: string | null;
+  /**
+     * Party Address snapshot
+     * @maxLength 500
+     * @nullable
+     */
+  address?: string | null;
+  /**
+     * Contact Person snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  contactPerson?: string | null;
+  /**
+     * Contact Number snapshot
+     * @maxLength 40
+     * @nullable
+     */
+  contactNo?: string | null;
+  /**
+     * Chart Account Primary Key ID (Cash/Bank Credit Account)
+     * @maxLength 40
+     * @nullable
+     */
+  creditAccountId?: string | null;
+  /**
+     * Credit Account Code
+     * @maxLength 80
+     */
+  creditAccountCode?: string;
+  /**
+     * Credit Account Title
+     * @maxLength 255
+     */
+  creditAccountTitle?: string;
+  /**
+     * Reference No Snapshot
+     * @maxLength 120
+     * @nullable
+     */
+  referenceNoSnapshot?: string | null;
+  /**
+     * Reference No (legacy snapshot alias)
+     * @maxLength 120
+     * @nullable
+     */
+  referenceNo?: string | null;
+  /**
+     * Cash Advance this voucher reimburses (Cash Advance Reimbursement Copy From). Recorded as the REIMBURSEMENT settlement document.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  cashAdvanceReimbursementId?: string | null;
+  /**
+     * Fund this voucher establishes or increases (Copy From Fund). The payee must be the fund custodian and the lines debit the fund account.
+     * @nullable
+     * @pattern ^[1-9]\d*$
+     */
+  fundId?: string | null;
+  /**
+     * Purpose of the fund payment; required with fundId
+     * @nullable
+     */
+  fundSourcePurpose?: UpdateCashVoucherDtoFundSourcePurpose;
+  /**
+     * Voucher Reference No
+     * @maxLength 120
+     * @nullable
+     */
+  voucherReferenceNo?: string | null;
+  /**
+     * Invoice Reference No
+     * @maxLength 120
+     * @nullable
+     */
+  invoiceReferenceNo?: string | null;
+  /**
+     * Payment Method (Payment Type name snapshot)
+     * @maxLength 50
+     * @nullable
+     */
+  paymentMethod?: string | null;
+  /**
+     * Payment Type ID. Must be classified Cash; defaults to the company Cash Payment Type.
+     * @maxLength 40
+     * @nullable
+     */
+  paymentTypeId?: string | null;
+  /**
+     * Project ID
+     * @maxLength 40
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @maxLength 80
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @maxLength 255
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
+  /**
+     * Cost Center snapshot
+     * @maxLength 80
+     * @nullable
+     */
+  costCenter?: string | null;
+  /**
+     * Project Code
+     * @maxLength 80
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name
+     * @maxLength 255
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Prepared By Name
+     * @maxLength 255
+     * @nullable
+     */
+  preparedBy?: string | null;
+  /**
+     * Currency Code
+     * @maxLength 10
+     * @nullable
+     */
+  currency?: string | null;
+  /**
+     * Currency Code (alias)
+     * @maxLength 10
+     * @nullable
+     */
+  currencyCode?: string | null;
+  /**
+     * Exchange Rate
+     * @minimum 0.000001
+     */
+  exchangeRate?: number;
+  /** Total Voucher Amount */
+  amount?: number;
+  /**
+     * Remarks / Memo
+     * @maxLength 500
+     * @nullable
+     */
+  remarks?: string | null;
+  /** Voucher Status */
+  status?: UpdateCashVoucherDtoStatus;
+  /** Voucher Line Entries / Details */
+  details?: CashVoucherDetailDto[];
+  /** Journal Entries */
+  journalEntries?: JournalEntryDto[];
+  /** Required when an Employee Advance already has another active release; confirms this is an intentional installment. */
+  cashAdvanceReleaseConfirmation?: CashAdvanceReleaseConfirmationDto;
+}
+
+export interface UpdateCashVoucherStatusDto {
+  /** New voucher status */
+  status: string;
+  /** Reason for status transition */
+  reason?: string;
+}
+
+export type CashAndCheckReleaseRecordDtoVoucherType = typeof CashAndCheckReleaseRecordDtoVoucherType[keyof typeof CashAndCheckReleaseRecordDtoVoucherType];
+
+
+export const CashAndCheckReleaseRecordDtoVoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
+export type CashAndCheckReleaseRecordDtoReleaseStatus = typeof CashAndCheckReleaseRecordDtoReleaseStatus[keyof typeof CashAndCheckReleaseRecordDtoReleaseStatus];
+
+
+export const CashAndCheckReleaseRecordDtoReleaseStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+  CLEARED: 'CLEARED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type CashAndCheckReleaseRecordDtoAllowedStatusesItem = typeof CashAndCheckReleaseRecordDtoAllowedStatusesItem[keyof typeof CashAndCheckReleaseRecordDtoAllowedStatusesItem];
+
+
+export const CashAndCheckReleaseRecordDtoAllowedStatusesItem = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+  CLEARED: 'CLEARED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface CashAndCheckReleaseRecordDto {
+  /** Row key: CV:<id> for cash, DV:<id>:<check number> for a check. */
+  id: string;
+  voucherType: CashAndCheckReleaseRecordDtoVoucherType;
+  voucherId: string;
+  voucherNo: string;
+  voucherStatus: string;
+  /** @nullable */
+  branchUnitId?: number | null;
+  /** Voucher document date (YYYY-MM-DD). */
+  documentDate: string;
+  /** Check number; empty for cash. */
+  checkNo: string;
+  /**
+     * Check date; null for cash.
+     * @nullable
+     */
+  checkDate?: string | null;
+  /** Bank name; empty for cash. */
+  bankName: string;
+  payee: string;
+  amount: number;
+  releaseStatus: CashAndCheckReleaseRecordDtoReleaseStatus;
+  allowedStatuses: CashAndCheckReleaseRecordDtoAllowedStatusesItem[];
+  /** @nullable */
+  releasedAt?: string | null;
+  /** @nullable */
+  releasedTo?: string | null;
+  /** @nullable */
+  clearedAt?: string | null;
+  /** @nullable */
+  cancelledAt?: string | null;
+  /** @nullable */
+  remarks?: string | null;
+  /** @nullable */
+  lastCorrectionReason?: string | null;
+  /** Cash Advances released or settled by this voucher. */
+  cashAdvanceNos: string[];
+}
+
+export interface CashAndCheckReleasePaginationDto {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface CashAndCheckReleaseStatusCountsDto {
+  UNRELEASED: number;
+  RELEASED: number;
+  CLEARED: number;
+  CANCELLED: number;
+}
+
+export interface CashAndCheckReleaseListResponseDto {
+  records: CashAndCheckReleaseRecordDto[];
+  pagination: CashAndCheckReleasePaginationDto;
+  /** Row counts per status for the current filters (ignoring the status filter). */
+  statusCounts: CashAndCheckReleaseStatusCountsDto;
+}
+
+export type SetCashAndCheckReleaseStatusDtoVoucherType = typeof SetCashAndCheckReleaseStatusDtoVoucherType[keyof typeof SetCashAndCheckReleaseStatusDtoVoucherType];
+
+
+export const SetCashAndCheckReleaseStatusDtoVoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
+/**
+ * RELEASED records or corrects a release; UNRELEASED undoes it (correction). Checks only: CLEARED marks a released check as encashed; CANCELLED voids the check.
+ */
+export type SetCashAndCheckReleaseStatusDtoStatus = typeof SetCashAndCheckReleaseStatusDtoStatus[keyof typeof SetCashAndCheckReleaseStatusDtoStatus];
+
+
+export const SetCashAndCheckReleaseStatusDtoStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+  CLEARED: 'CLEARED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface SetCashAndCheckReleaseStatusDto {
+  voucherType: SetCashAndCheckReleaseStatusDtoVoucherType;
+  /** Cash Voucher or Disbursement Voucher ID. */
+  voucherId: string;
+  /**
+     * Check number on the Disbursement Voucher. Required for DV; ignored for CV.
+     * @maxLength 80
+     */
+  checkNo?: string;
+  /** RELEASED records or corrects a release; UNRELEASED undoes it (correction). Checks only: CLEARED marks a released check as encashed; CANCELLED voids the check. */
+  status: SetCashAndCheckReleaseStatusDtoStatus;
+  /** Release date and time (ISO; without an offset it is Manila time, a date alone means 00:00). Required when status is RELEASED. */
+  releasedAt?: string;
+  /** Date and time the check cleared at the bank (same format). Required when status is CLEARED. */
+  clearedAt?: string;
+  /**
+     * Person the cash or check was released to. Required when status is RELEASED.
+     * @maxLength 255
+     */
+  releasedTo?: string;
+  /** @maxLength 500 */
+  remarks?: string;
+  /**
+     * Required when changing or undoing a release, and when cancelling a check.
+     * @maxLength 500
+     */
+  correctionReason?: string;
+}
+
+export interface FundVoucherReleaseJournalDto {
+  /** Journal entry number */
+  jeno: string;
+  /** Journal status */
+  status: string;
+}
+
+export type PettyCashVoucherDetailDtoAtcTreatment = typeof PettyCashVoucherDetailDtoAtcTreatment[keyof typeof PettyCashVoucherDetailDtoAtcTreatment];
+
+
+export const PettyCashVoucherDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Gross_Up: 'Gross Up',
+  None: 'None',
+} as const;
+
+export interface PettyCashVoucherDetailDto {
+  /** Line ID */
+  id?: string;
+  /**
+     * Line Number
+     * @minimum 1
+     */
+  lineNumber?: number;
+  /** Receipt/Disbursement Date */
+  date?: string;
+  /** Receipt/Disbursement Date alias */
+  itemDate?: string;
+  /** Supplier / Party ID */
+  partyId?: string;
+  /** Copy From: source Request for Payment ID */
+  requestForPaymentId?: string;
+  /** Copy From: source Request for Payment line ID */
+  requestForPaymentDetailId?: string;
+  /** Copy From: source Accounts Payable Voucher ID */
+  accountsPayableVoucherId?: string;
+  /** Copy From: source Accounts Payable Voucher line ID */
+  accountsPayableVoucherDetailId?: string;
+  /**
+     * Party Code Snapshot
+     * @maxLength 80
+     */
+  partyCodeSnapshot?: string;
+  /**
+     * Party Name Snapshot
+     * @maxLength 255
+     */
+  partyNameSnapshot?: string;
+  /**
+     * Supplier Code alias
+     * @maxLength 80
+     */
+  supplierCode?: string;
+  /**
+     * Supplier Name alias
+     * @maxLength 255
+     */
+  supplierName?: string;
+  /**
+     * Particulars
+     * @maxLength 500
+     */
+  particulars?: string;
+  /** Gross Amount */
+  grossAmount?: number;
+  /**
+     * Tax ID for input VAT
+     * @nullable
+     */
+  vatTypeId?: number | null;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
+  vatType?: string;
+  /** VAT Percent */
+  vatPercent?: number;
+  /** VAT Amount */
+  vatAmount?: number;
+  /** Amount excluding VAT (gross amount less VAT) */
+  netOfVatAmount?: number;
+  /**
+     * Tax ID for ATC/CWT
+     * @nullable
+     */
+  atcId?: number | null;
+  atcTreatment?: PettyCashVoucherDetailDtoAtcTreatment;
+  /**
+     * ATC Code
+     * @maxLength 80
+     */
+  atcCode?: string;
+  /** ATC Percent */
+  atcRate?: number;
+  /** ATC Amount */
+  atcAmount?: number;
+  /** Net Amount Payable (gross amount less ATC/CWT) */
+  netPayableAmount?: number;
+  /** Default disbursement type ID */
+  disbursementTypeId?: string;
+  /** Disbursement type name snapshot */
+  disbursementTypeSnapshot?: string;
+  /** Linked chart account ID */
+  disbursementAccountId?: string;
+  /** Account code snapshot */
+  accountCodeSnapshot?: string;
+  /** Account title snapshot */
+  accountTitleSnapshot?: string;
+  /**
+     * Disbursement type display name
+     * @maxLength 250
+     */
+  disbursementType?: string;
+  /** Responsibility Center ID */
+  responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
+  responsibilityCenterCodeSnapshot?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
+  responsibilityCenterSnapshot?: string;
+  /**
+     * Responsibility Center Code alias
+     * @maxLength 80
+     */
+  responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name alias
+     * @maxLength 150
+     */
+  responsibilityCenter?: string;
+}
+
+/**
+ * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
+ * @nullable
+ */
+export type PettyCashVoucherResponseDtoOpeningSource = typeof PettyCashVoucherResponseDtoOpeningSource[keyof typeof PettyCashVoucherResponseDtoOpeningSource] | null;
+
+
+export const PettyCashVoucherResponseDtoOpeningSource = {
+  APP_VOUCHER: 'APP_VOUCHER',
+  EXTERNAL: 'EXTERNAL',
+} as const;
+
+/**
+ * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
+ * @nullable
+ */
+export type PettyCashVoucherResponseDtoFundAccountingMethod = typeof PettyCashVoucherResponseDtoFundAccountingMethod[keyof typeof PettyCashVoucherResponseDtoFundAccountingMethod] | null;
+
+
+export const PettyCashVoucherResponseDtoFundAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
+
+/**
+ * Status
+ */
+export type PettyCashVoucherResponseDtoStatus = typeof PettyCashVoucherResponseDtoStatus[keyof typeof PettyCashVoucherResponseDtoStatus];
+
+
+export const PettyCashVoucherResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface PettyCashVoucherResponseDto {
+  /** ID */
+  id: string;
+  /** Company ID */
+  companyId: number;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
+  branchUnitId?: number | null;
+  /** Transaction Number */
+  transactionNo: string;
+  /**
+     * Temporary transaction number while in draft
+     * @nullable
+     */
+  temporaryTransactionNo?: string | null;
+  /** Document Date */
+  documentDate: string;
+  /**
+     * Party ID
+     * @nullable
+     */
+  partyId?: string | null;
+  /** Party Code Snapshot */
+  partyCodeSnapshot: string;
+  /** Party Name Snapshot */
+  partyNameSnapshot: string;
+  /** Party Code alias */
+  partyCode?: string;
+  /** Party Name alias */
+  partyName?: string;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Code Snapshot
+     * @nullable
+     */
+  responsibilityCenterCodeSnapshot?: string | null;
+  /**
+     * Responsibility Center Snapshot
+     * @nullable
+     */
+  responsibilityCenterSnapshot?: string | null;
+  /**
+     * Responsibility Center Code alias
+     * @nullable
+     */
+  responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility Center Name alias
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
+  projectName?: string | null;
+  /** Currency Code */
+  currencyCode: string;
+  /** Currency Code alias */
+  currency?: string;
+  /** Exchange Rate */
+  exchangeRate: number;
+  /** Cash Released (legacy amount field) */
+  amount: number;
+  /** Total Gross Amount from voucher detail lines */
+  grossAmount: number;
+  /** Total VAT Amount from voucher detail lines */
+  vatAmount: number;
+  /** Total ATC Amount from voucher detail lines */
+  atcAmount: number;
+  /** Cash Released: total gross amount less total ATC amount */
+  cashReleased: number;
+  /**
+     * Fund the voucher is paid from
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Fund code snapshot
+     * @nullable
+     */
+  fundCode?: string | null;
+  /**
+     * Fund name snapshot
+     * @nullable
+     */
+  fundName?: string | null;
+  /**
+     * Accountable custodian of the fund (snapshot)
+     * @nullable
+     */
+  custodianPartyId?: string | null;
+  /**
+     * Custodian code snapshot
+     * @nullable
+     */
+  custodianCode?: string | null;
+  /**
+     * Custodian name snapshot
+     * @nullable
+     */
+  custodianName?: string | null;
+  /**
+     * When the custodian released the cash (Release Cash). Only released vouchers reduce the fund.
+     * @nullable
+     */
+  releasedAt?: string | null;
+  /**
+     * Set when the voucher is fully replenished
+     * @nullable
+     */
+  closedAt?: string | null;
+  /**
+     * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
+     * @nullable
+     */
+  openingSource?: PettyCashVoucherResponseDtoOpeningSource;
+  /**
+     * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
+     * @nullable
+     */
+  fundAccountingMethod?: PettyCashVoucherResponseDtoFundAccountingMethod;
+  /**
+     * Release Cash journal of a fluctuating fund voucher
+     * @nullable
+     */
+  releaseJournal?: FundVoucherReleaseJournalDto | null;
+  /**
+     * Historical voucher number of an EXTERNAL opening voucher
+     * @nullable
+     */
+  externalReferenceNo?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
+  remarks?: string | null;
+  /** Status */
+  status: PettyCashVoucherResponseDtoStatus;
+  /** Fund Details */
+  details?: PettyCashVoucherDetailDto[];
+  /** Created At */
+  createdAt: string;
+  /** Updated At */
+  updatedAt: string;
+}
+
+export interface PettyCashVoucherPaginationMetaDto {
+  /** Current page number */
+  page: number;
+  /** Items per page */
+  limit: number;
+  /** Total item count */
+  total: number;
+  /** Total pages count */
+  totalPages: number;
+  /** Has next page */
+  hasNextPage: boolean;
+  /** Has previous page */
+  hasPreviousPage: boolean;
+}
+
+export interface PettyCashVoucherListResponseDto {
+  items: PettyCashVoucherResponseDto[];
+  meta: PettyCashVoucherPaginationMetaDto;
+}
+
+/**
+ * Initial Status
+ */
+export type CreatePettyCashVoucherDtoStatus = typeof CreatePettyCashVoucherDtoStatus[keyof typeof CreatePettyCashVoucherDtoStatus];
+
+
+export const CreatePettyCashVoucherDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CreatePettyCashVoucherDto {
+  /** Branch Unit ID */
+  branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
+  transactionNo?: string;
+  /** Document Date */
+  documentDate: string;
+  /** Party ID (Custodian / Employee) */
+  partyId?: string;
+  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
+  fundId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
+  partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
+  partyName?: string;
+  /** Responsibility Center ID */
+  responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
+  responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
+  responsibilityCenter?: string;
+  /** Project ID */
+  projectId?: string;
+  /**
+     * Project Code
+     * @maxLength 80
+     */
+  projectCode?: string;
+  /**
+     * Project Name
+     * @maxLength 255
+     */
+  projectName?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
+  currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
+  currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
+  exchangeRate?: number;
+  /** Cash Released (legacy amount field) */
+  amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
+  remarks?: string;
+  /** Initial Status */
+  status?: CreatePettyCashVoucherDtoStatus;
+  /** Petty Cash Voucher Details */
+  details?: PettyCashVoucherDetailDto[];
+}
+
+/**
+ * Initial Status
+ */
+export type UpdatePettyCashVoucherDtoStatus = typeof UpdatePettyCashVoucherDtoStatus[keyof typeof UpdatePettyCashVoucherDtoStatus];
+
+
+export const UpdatePettyCashVoucherDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdatePettyCashVoucherDto {
+  /** Branch Unit ID */
+  branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
+  transactionNo?: string;
+  /** Document Date */
+  documentDate?: string;
+  /** Party ID (Custodian / Employee) */
+  partyId?: string;
+  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
+  fundId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
+  partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
+  partyName?: string;
+  /** Responsibility Center ID */
+  responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
+  responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
+  responsibilityCenter?: string;
+  /** Project ID */
+  projectId?: string;
+  /**
+     * Project Code
+     * @maxLength 80
+     */
+  projectCode?: string;
+  /**
+     * Project Name
+     * @maxLength 255
+     */
+  projectName?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
+  currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
+  currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
+  exchangeRate?: number;
+  /** Cash Released (legacy amount field) */
+  amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
+  remarks?: string;
+  /** Initial Status */
+  status?: UpdatePettyCashVoucherDtoStatus;
+  /** Petty Cash Voucher Details */
+  details?: PettyCashVoucherDetailDto[];
+}
+
+export interface ReleaseFundVoucherDto {
+  /** When the cash was handed out (ISO date-time; without an offset it is Manila time). Defaults to now. */
+  releasedAt?: string;
+}
+
+export interface UndoFundVoucherReleaseDto {
+  /**
+     * Why the release is undone
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+/**
+ * Target Petty Cash Voucher status
+ */
+export type UpdatePettyCashVoucherStatusDtoStatus = typeof UpdatePettyCashVoucherStatusDtoStatus[keyof typeof UpdatePettyCashVoucherStatusDtoStatus];
+
+
+export const UpdatePettyCashVoucherStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdatePettyCashVoucherStatusDto {
+  /** Target Petty Cash Voucher status */
+  status: UpdatePettyCashVoucherStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
+}
+
+export type PcfRfCountSheetSuggestionResponseDtoInputMode = typeof PcfRfCountSheetSuggestionResponseDtoInputMode[keyof typeof PcfRfCountSheetSuggestionResponseDtoInputMode];
+
+
+export const PcfRfCountSheetSuggestionResponseDtoInputMode = {
+  AUTO: 'AUTO',
+  MANUAL: 'MANUAL',
+} as const;
+
+export interface PcfRfCountSheetSuggestionResponseDto {
+  sheetNo: string;
+  temporarySheetNo: string;
+  branchUnitId: number;
+  inputMode: PcfRfCountSheetSuggestionResponseDtoInputMode;
+}
+
+export interface PcfRfCountSheetCustodianDefaultResponseDto {
+  /**
+     * Employee party linked to the logged-in user, if any.
+     * @nullable
+     */
+  partyId?: string | null;
+  /** @nullable */
+  partyCode?: string | null;
+  /** @nullable */
+  partyName?: string | null;
+}
+
+/**
+ * UNRELEASED is shown only; a RELEASED check counts when it is on hand
+ */
+export type PcfRfFundCheckDtoStatus = typeof PcfRfFundCheckDtoStatus[keyof typeof PcfRfFundCheckDtoStatus];
+
+
+export const PcfRfFundCheckDtoStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface PcfRfFundCheckDto {
+  /** dvId:checkNo, sent back in onHandCheckKeys to mark a released check as on hand */
+  key: string;
+  dvId: string;
+  dvNo: string;
+  /** @nullable */
+  date?: string | null;
+  bankName: string;
+  checkNo: string;
+  payee: string;
+  amount: number;
+  /** UNRELEASED is shown only; a RELEASED check counts when it is on hand */
+  status: PcfRfFundCheckDtoStatus;
+  /**
+     * When the check was released to the custodian
+     * @nullable
+     */
+  releasedAt?: string | null;
+  /** Earlier approved counts of this fund that reported this check on hand */
+  priorOnHandCount: number;
+}
+
+export type PcfRfOutstandingVoucherDtoSourceModule = typeof PcfRfOutstandingVoucherDtoSourceModule[keyof typeof PcfRfOutstandingVoucherDtoSourceModule];
+
+
+export const PcfRfOutstandingVoucherDtoSourceModule = {
+  PCV: 'PCV',
+  RF: 'RF',
+} as const;
+
+export interface PcfRfOutstandingVoucherDto {
+  sourceModule: PcfRfOutstandingVoucherDtoSourceModule;
+  id: string;
+  voucherNo: string;
+  date: string;
+  payee: string;
+  particulars: string;
+  amount: number;
+}
+
+export interface PcfRfCountSheetSourcesResponseDto {
+  /** Funding received by the custodian as of the cutoff */
+  authorizedAmount: number;
+  /** Net posted fund settlements at the count cutoff */
+  settlementAdjustmentAmount: number;
+  currencyCode: string;
+  /** Count cutoff (ISO date-time) */
+  countedAt: string;
+  checks: PcfRfFundCheckDto[];
+  vouchers: PcfRfOutstandingVoucherDto[];
+  unreleasedCheckTotal: number;
+  outstandingVoucherTotal: number;
+}
+
+export type PcfRfCountSheetDuplicateDtoStatus = typeof PcfRfCountSheetDuplicateDtoStatus[keyof typeof PcfRfCountSheetDuplicateDtoStatus];
+
+
+export const PcfRfCountSheetDuplicateDtoStatus = {
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+} as const;
+
+export interface PcfRfCountSheetDuplicateDto {
+  id: string;
+  sheetNo: string;
+  countTime: string;
+  status: PcfRfCountSheetDuplicateDtoStatus;
+}
+
+export interface PcfRfCountSheetDuplicatesResponseDto {
+  /** Submitted sheets for the same fund type, custodian and date */
+  records: PcfRfCountSheetDuplicateDto[];
+}
+
+export type PcfRfCountSheetSettlementDocumentDtoType = typeof PcfRfCountSheetSettlementDocumentDtoType[keyof typeof PcfRfCountSheetSettlementDocumentDtoType];
+
+
+export const PcfRfCountSheetSettlementDocumentDtoType = {
+  OR: 'OR',
+  CR: 'CR',
+  AR: 'AR',
+  JV: 'JV',
+} as const;
+
+export interface PcfRfCountSheetSettlementDocumentDto {
+  type: PcfRfCountSheetSettlementDocumentDtoType;
+  module: string;
+  id: string;
+  documentNo: string;
+  status: string;
+  amount: number;
+}
+
+/**
+ * @nullable
+ */
+export type PcfRfCountSheetDenominationDtoKind = typeof PcfRfCountSheetDenominationDtoKind[keyof typeof PcfRfCountSheetDenominationDtoKind] | null;
+
+
+export const PcfRfCountSheetDenominationDtoKind = {
+  BILL: 'BILL',
+  COIN: 'COIN',
+} as const;
+
+export interface PcfRfCountSheetDenominationDto {
+  id: string;
+  denomination: number;
+  /** @nullable */
+  kind?: PcfRfCountSheetDenominationDtoKind;
+  quantity: number;
+  amount: number;
+  sortOrder: number;
+}
+
+/**
+ * @nullable
+ */
+export type PcfRfCountSheetCheckDtoCheckStatus = typeof PcfRfCountSheetCheckDtoCheckStatus[keyof typeof PcfRfCountSheetCheckDtoCheckStatus] | null;
+
+
+export const PcfRfCountSheetCheckDtoCheckStatus = {
+  UNRELEASED: 'UNRELEASED',
+  RELEASED: 'RELEASED',
+} as const;
+
+export interface PcfRfCountSheetCheckDto {
+  /** @nullable */
+  id?: string | null;
+  /** @nullable */
+  dvId?: string | null;
+  /** @nullable */
+  dvNo?: string | null;
+  /** @nullable */
+  checkDate?: string | null;
+  bankName: string;
+  checkNo: string;
+  payee: string;
+  /** Combined Bank / Payee text kept for rows saved before the DV pull. */
+  bankPayee: string;
+  amount: number;
+  /** Released check found on hand (counts toward the fund) */
+  isOnHand: boolean;
+  /** @nullable */
+  checkStatus?: PcfRfCountSheetCheckDtoCheckStatus;
+}
+
+export type PcfRfCountSheetVoucherDtoSourceModule = typeof PcfRfCountSheetVoucherDtoSourceModule[keyof typeof PcfRfCountSheetVoucherDtoSourceModule];
+
+
+export const PcfRfCountSheetVoucherDtoSourceModule = {
+  PCV: 'PCV',
+  RF: 'RF',
+} as const;
+
+export interface PcfRfCountSheetVoucherDto {
+  /** @nullable */
+  id?: string | null;
+  sourceModule: PcfRfCountSheetVoucherDtoSourceModule;
+  /** @nullable */
+  sourceId?: string | null;
+  voucherNo: string;
+  /** @nullable */
+  date?: string | null;
+  payee: string;
+  particulars: string;
+  amount: number;
+}
+
+export type PcfRfCountSheetResponseDtoFundType = typeof PcfRfCountSheetResponseDtoFundType[keyof typeof PcfRfCountSheetResponseDtoFundType];
+
+
+export const PcfRfCountSheetResponseDtoFundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+export type PcfRfCountSheetResponseDtoAttachmentsItem = { [key: string]: unknown };
+
+/**
+ * Fund accounting method; the method is locked once the fund is funded, so it matches the count
+ * @nullable
+ */
+export type PcfRfCountSheetResponseDtoFundAccountingMethod = typeof PcfRfCountSheetResponseDtoFundAccountingMethod[keyof typeof PcfRfCountSheetResponseDtoFundAccountingMethod] | null;
+
+
+export const PcfRfCountSheetResponseDtoFundAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PcfRfCountSheetResponseDtoCountResult = typeof PcfRfCountSheetResponseDtoCountResult[keyof typeof PcfRfCountSheetResponseDtoCountResult] | null;
+
+
+export const PcfRfCountSheetResponseDtoCountResult = {
+  BALANCED: 'BALANCED',
+  SHORTAGE: 'SHORTAGE',
+  OVERAGE: 'OVERAGE',
+} as const;
+
+export type PcfRfCountSheetResponseDtoCountPurpose = typeof PcfRfCountSheetResponseDtoCountPurpose[keyof typeof PcfRfCountSheetResponseDtoCountPurpose];
+
+
+export const PcfRfCountSheetResponseDtoCountPurpose = {
+  REGULAR: 'REGULAR',
+  SURPRISE: 'SURPRISE',
+  TURNOVER: 'TURNOVER',
+  CLOSURE: 'CLOSURE',
+} as const;
+
+/**
+ * Derived from the posted documents linked to this sheet (never stored); the count result itself never changes.
+ */
+export type PcfRfCountSheetResponseDtoSettlementStatus = typeof PcfRfCountSheetResponseDtoSettlementStatus[keyof typeof PcfRfCountSheetResponseDtoSettlementStatus];
+
+
+export const PcfRfCountSheetResponseDtoSettlementStatus = {
+  NOT_REQUIRED: 'NOT_REQUIRED',
+  UNSETTLED: 'UNSETTLED',
+  PARTIAL: 'PARTIAL',
+  SETTLED: 'SETTLED',
+} as const;
+
+export type PcfRfCountSheetResponseDtoStatus = typeof PcfRfCountSheetResponseDtoStatus[keyof typeof PcfRfCountSheetResponseDtoStatus];
+
+
+export const PcfRfCountSheetResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface PcfRfCountSheetResponseDto {
+  id: string;
+  sheetNo: string;
+  /** @nullable */
+  temporarySheetNo?: string | null;
+  /** @nullable */
+  branchUnitId?: number | null;
+  countDate: string;
+  countTime: string;
+  fundType: PcfRfCountSheetResponseDtoFundType;
+  /** @nullable */
+  custodianPartyId?: string | null;
+  /**
+     * Custodian party code at the time of the last save
+     * @nullable
+     */
+  custodianCodeSnapshot?: string | null;
+  /** Custodian name at the time of the last save */
+  custodianNameSnapshot: string;
+  /** @nullable */
+  responsibilityCenterId?: string | null;
+  /** @nullable */
+  responsibilityCenterCode?: string | null;
+  /** @nullable */
+  responsibilityCenterName?: string | null;
+  attachments: PcfRfCountSheetResponseDtoAttachmentsItem[];
+  remarks: string;
+  totalCashOnHand: number;
+  totalUnreleasedChecks: number;
+  totalCashAndChecks: number;
+  totalOutstandingPcvs: number;
+  actualPettyCashOnHand: number;
+  authorizedFundAmount: number;
+  /** Net posted settlements before the count cutoff, snapshotted for reconciliation */
+  settlementAdjustmentAmount: number;
+  overShortAmount: number;
+  /** @nullable */
+  fundId?: string | null;
+  /** @nullable */
+  fundCode?: string | null;
+  /** @nullable */
+  fundName?: string | null;
+  /**
+     * Fund accounting method; the method is locked once the fund is funded, so it matches the count
+     * @nullable
+     */
+  fundAccountingMethod?: PcfRfCountSheetResponseDtoFundAccountingMethod;
+  /** @nullable */
+  currencyCode?: string | null;
+  /**
+     * Count cutoff (date and time of count, Manila time)
+     * @nullable
+     */
+  countedAt?: string | null;
+  /** Released checks found on hand */
+  totalEligibleItems: number;
+  /** Cash on hand + outstanding vouchers + checks on hand */
+  totalFundAccountedFor: number;
+  /** @nullable */
+  countResult?: PcfRfCountSheetResponseDtoCountResult;
+  countPurpose: PcfRfCountSheetResponseDtoCountPurpose;
+  /**
+     * TURNOVER only: the incoming custodian
+     * @nullable
+     */
+  incomingCustodianPartyId?: string | null;
+  /** @nullable */
+  incomingCustodianCode?: string | null;
+  /** @nullable */
+  incomingCustodianName?: string | null;
+  /** Derived from the posted documents linked to this sheet (never stored); the count result itself never changes. */
+  settlementStatus: PcfRfCountSheetResponseDtoSettlementStatus;
+  /** Posted write-off (shortage) or recognition (overage) on the fund account */
+  settledAmount: number;
+  settlementDocuments: PcfRfCountSheetSettlementDocumentDto[];
+  /** Posted documents in the opposite direction: shortage recovered into the fund or overage excess returned */
+  restoredAmount: number;
+  /** Recognized overage kept in the fund by an authorized funding adjustment */
+  retainedAmount: number;
+  /** Recognized overage neither returned nor retained (excess pending disposition) */
+  remainingExcessAmount: number;
+  /** @nullable */
+  retainedAt?: string | null;
+  /** @nullable */
+  retainedBy?: string | null;
+  /** @nullable */
+  retentionRemarks?: string | null;
+  status: PcfRfCountSheetResponseDtoStatus;
+  /** @nullable */
+  createdByUserId?: number | null;
+  /** @nullable */
+  updatedByUserId?: number | null;
+  /** @nullable */
+  createdBy?: string | null;
+  /** @nullable */
+  updatedBy?: string | null;
+  /** @nullable */
+  approvedByUserId?: number | null;
+  /** @nullable */
+  approvedBy?: string | null;
+  /** @nullable */
+  approvedAt?: string | null;
+  /** @nullable */
+  disapprovedAt?: string | null;
+  /** @nullable */
+  cancelledAt?: string | null;
+  denominations: PcfRfCountSheetDenominationDto[];
+  checks: PcfRfCountSheetCheckDto[];
+  vouchers: PcfRfCountSheetVoucherDto[];
+  createdAt: string;
+  /** @nullable */
+  updatedAt?: string | null;
+}
+
+export interface PcfRfCountSheetPaginationDto {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PcfRfCountSheetListResponseDto {
+  records: PcfRfCountSheetResponseDto[];
+  pagination: PcfRfCountSheetPaginationDto;
+}
+
+/**
+ * Bill or coin (the same value can exist as both).
+ */
+export type PcfRfCountSheetDenominationItemDtoKind = typeof PcfRfCountSheetDenominationItemDtoKind[keyof typeof PcfRfCountSheetDenominationItemDtoKind];
+
+
+export const PcfRfCountSheetDenominationItemDtoKind = {
+  BILL: 'BILL',
+  COIN: 'COIN',
+} as const;
+
+export interface PcfRfCountSheetDenominationItemDto {
+  /**
+     * Denomination value
+     * @minimum 0.01
+     */
+  denomination: number;
+  /** Bill or coin (the same value can exist as both). */
+  kind?: PcfRfCountSheetDenominationItemDtoKind;
+  /**
+     * Whole-number quantity counted
+     * @minimum 0
+     * @maximum 1000000
+     */
+  quantity: number;
+}
+
+/**
+ * Chosen from the New PCF/RF Count Sheet menu.
+ */
+export type CreatePcfRfCountSheetDtoFundType = typeof CreatePcfRfCountSheetDtoFundType[keyof typeof CreatePcfRfCountSheetDtoFundType];
+
+
+export const CreatePcfRfCountSheetDtoFundType = {
+  PETTY_CASH: 'PETTY_CASH',
+  REVOLVING_FUND: 'REVOLVING_FUND',
+} as const;
+
+/**
+ * Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed.
+ */
+export type CreatePcfRfCountSheetDtoCountPurpose = typeof CreatePcfRfCountSheetDtoCountPurpose[keyof typeof CreatePcfRfCountSheetDtoCountPurpose];
+
+
+export const CreatePcfRfCountSheetDtoCountPurpose = {
+  REGULAR: 'REGULAR',
+  SURPRISE: 'SURPRISE',
+  TURNOVER: 'TURNOVER',
+  CLOSURE: 'CLOSURE',
+} as const;
+
+export type CreatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
+
+export type CreatePcfRfCountSheetDtoStatus = typeof CreatePcfRfCountSheetDtoStatus[keyof typeof CreatePcfRfCountSheetDtoStatus];
+
+
+export const CreatePcfRfCountSheetDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+} as const;
+
+export interface CreatePcfRfCountSheetDto {
+  /** Chosen from the New PCF/RF Count Sheet menu. */
+  fundType: CreatePcfRfCountSheetDtoFundType;
+  /** Branch Unit ID */
+  branchUnitId?: number;
+  /**
+     * Sheet number. Drafts use a temporary number; submission assigns the final number.
+     * @maxLength 80
+     */
+  sheetNo?: string;
+  /** Date of Count (when the physical cash count took place) */
+  countDate: string;
+  /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
+  countTime: string;
+  /**
+     * Fund counted. Its custodian, responsibility center and currency are used (decision 2026-11-28).
+     * @pattern ^[1-9]\d*$
+     */
+  fundId: string;
+  /** Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed. */
+  countPurpose?: CreatePcfRfCountSheetDtoCountPurpose;
+  /**
+     * TURNOVER only: the employee party who takes over the fund.
+     * @maxLength 40
+     * @nullable
+     */
+  incomingCustodianPartyId?: string | null;
+  /** Ignored: the custodian comes from the fund. */
+  custodianPartyId?: string;
+  /**
+     * Released checks found on hand, as `dvId:checkNo` keys from the sources endpoint. They count toward the fund.
+     * @maxItems 200
+     */
+  onHandCheckKeys?: string[];
+  /** The preparer confirms the checks marked on hand are physically held. Required to submit with checks on hand. */
+  onHandChecksConfirmed?: boolean;
+  /**
+     * Ignored: the responsibility center comes from the fund.
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Ignored: the authorized amount is the funding received as of the count cutoff.
+     * @minimum 0
+     */
+  authorizedFundAmount?: number;
+  /** Remarks / Findings */
+  remarks?: string;
+  /**
+     * Attachment metadata (OCR scan-and-store)
+     * @maxItems 50
+     * @nullable
+     */
+  attachments?: CreatePcfRfCountSheetDtoAttachmentsItem[] | null;
+  status?: CreatePcfRfCountSheetDtoStatus;
+  /**
+     * Denominations counted
+     * @maxItems 100
+     */
+  denominations: PcfRfCountSheetDenominationItemDto[];
+}
+
+/**
+ * Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed.
+ */
+export type UpdatePcfRfCountSheetDtoCountPurpose = typeof UpdatePcfRfCountSheetDtoCountPurpose[keyof typeof UpdatePcfRfCountSheetDtoCountPurpose];
+
+
+export const UpdatePcfRfCountSheetDtoCountPurpose = {
+  REGULAR: 'REGULAR',
+  SURPRISE: 'SURPRISE',
+  TURNOVER: 'TURNOVER',
+  CLOSURE: 'CLOSURE',
+} as const;
+
+export type UpdatePcfRfCountSheetDtoAttachmentsItem = { [key: string]: unknown };
+
+export type UpdatePcfRfCountSheetDtoStatus = typeof UpdatePcfRfCountSheetDtoStatus[keyof typeof UpdatePcfRfCountSheetDtoStatus];
+
+
+export const UpdatePcfRfCountSheetDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+} as const;
+
+export interface UpdatePcfRfCountSheetDto {
+  /** Branch Unit ID */
+  branchUnitId?: number;
+  /**
+     * Sheet number. Drafts use a temporary number; submission assigns the final number.
+     * @maxLength 80
+     */
+  sheetNo?: string;
+  /** Date of Count (when the physical cash count took place) */
+  countDate?: string;
+  /** Time of Count, 24-hour HH:mm. New sheets default to 08:00. */
+  countTime?: string;
+  /**
+     * Fund counted. Its custodian, responsibility center and currency are used (decision 2026-11-28).
+     * @pattern ^[1-9]\d*$
+     */
+  fundId?: string;
+  /** Why the count is made. TURNOVER hands the fund to the incoming custodian once approved and settled; CLOSURE is the final count of a fund being closed. */
+  countPurpose?: UpdatePcfRfCountSheetDtoCountPurpose;
+  /**
+     * TURNOVER only: the employee party who takes over the fund.
+     * @maxLength 40
+     * @nullable
+     */
+  incomingCustodianPartyId?: string | null;
+  /** Ignored: the custodian comes from the fund. */
+  custodianPartyId?: string;
+  /**
+     * Released checks found on hand, as `dvId:checkNo` keys from the sources endpoint. They count toward the fund.
+     * @maxItems 200
+     */
+  onHandCheckKeys?: string[];
+  /** The preparer confirms the checks marked on hand are physically held. Required to submit with checks on hand. */
+  onHandChecksConfirmed?: boolean;
+  /**
+     * Ignored: the responsibility center comes from the fund.
+     * @maxLength 40
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Ignored: the authorized amount is the funding received as of the count cutoff.
+     * @minimum 0
+     */
+  authorizedFundAmount?: number;
+  /** Remarks / Findings */
+  remarks?: string;
+  /**
+     * Attachment metadata (OCR scan-and-store)
+     * @maxItems 50
+     * @nullable
+     */
+  attachments?: UpdatePcfRfCountSheetDtoAttachmentsItem[] | null;
+  status?: UpdatePcfRfCountSheetDtoStatus;
+  /**
+     * Denominations counted
+     * @maxItems 100
+     */
+  denominations?: PcfRfCountSheetDenominationItemDto[];
+}
+
+/**
+ * DRAFT recalls a For Approval or Disapproved sheet, or uncancels a Cancelled one (back to Draft for re-approval). CANCELLED cancels.
+ */
+export type UpdatePcfRfCountSheetStatusDtoStatus = typeof UpdatePcfRfCountSheetStatusDtoStatus[keyof typeof UpdatePcfRfCountSheetStatusDtoStatus];
+
+
+export const UpdatePcfRfCountSheetStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export interface UpdatePcfRfCountSheetStatusDto {
+  /** DRAFT recalls a For Approval or Disapproved sheet, or uncancels a Cancelled one (back to Draft for re-approval). CANCELLED cancels. */
+  status: UpdatePcfRfCountSheetStatusDtoStatus;
+}
+
+export interface RetainPcfRfCountSheetExcessDto {
+  /**
+     * Total recognized excess kept in the fund (0 reverses the retention)
+     * @minimum 0
+     */
+  amount: number;
+  /**
+     * Authorization reference or reason
+     * @maxLength 500
+     */
+  remarks?: string;
+}
+
+export interface PcfRfCountSheetDeleteResponseDto {
+  message: string;
+}
+
+export type RevolvingFundDetailDtoAtcTreatment = typeof RevolvingFundDetailDtoAtcTreatment[keyof typeof RevolvingFundDetailDtoAtcTreatment];
+
+
+export const RevolvingFundDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Gross_Up: 'Gross Up',
+  None: 'None',
+} as const;
+
+export interface RevolvingFundDetailDto {
+  /** Line ID */
+  id?: string;
+  /**
+     * Line Number
+     * @minimum 1
+     */
+  lineNumber?: number;
+  /** Receipt/Disbursement Date */
+  date?: string;
+  /** Receipt/Disbursement Date alias */
+  itemDate?: string;
+  /** Supplier / Party ID */
+  partyId?: string;
+  /**
+     * Supplier Code Snapshot
+     * @maxLength 80
+     */
+  partyCodeSnapshot?: string;
+  /**
+     * Supplier Name Snapshot
+     * @maxLength 255
+     */
+  partyNameSnapshot?: string;
+  /**
+     * Supplier Code alias
+     * @maxLength 80
+     */
+  supplierCode?: string;
+  /**
+     * Supplier Name alias
+     * @maxLength 255
+     */
+  supplierName?: string;
+  /** Disbursement Type ID */
+  disbursementTypeId?: string;
+  /** Disbursement Account ID */
+  disbursementAccountId?: string;
+  /** Disbursement Type Snapshot */
+  disbursementTypeSnapshot?: string;
+  /** Account Code Snapshot */
+  accountCodeSnapshot?: string;
+  /** Account Title Snapshot */
+  accountTitleSnapshot?: string;
+  /** Disbursement Type alias */
+  disbursementType?: string;
+  /**
+     * Particulars
+     * @maxLength 500
+     */
+  particulars?: string;
+  /** Gross Amount */
+  grossAmount?: number;
+  /** Net Payable Amount */
+  netPayableAmount?: number;
+  /** Amount excluding VAT (gross amount less VAT) */
+  netOfVatAmount?: number;
+  /**
+     * Tax ID for input VAT
+     * @nullable
+     */
+  vatTypeId?: number | null;
+  /**
+     * VAT Type
+     * @maxLength 80
+     */
+  vatType?: string;
+  /** VAT Percent */
+  vatPercent?: number;
+  /** VAT Amount */
+  vatAmount?: number;
+  /**
+     * Tax ID for ATC/CWT
+     * @nullable
+     */
+  atcId?: number | null;
+  /**
+     * ATC Code
+     * @maxLength 80
+     */
+  atcCode?: string;
+  atcTreatment?: RevolvingFundDetailDtoAtcTreatment;
+  /** ATC Percent */
+  atcRate?: number;
+  /** ATC Amount */
+  atcAmount?: number;
+  /** Responsibility Center ID */
+  responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
+  responsibilityCenterCodeSnapshot?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
+  responsibilityCenterSnapshot?: string;
+  /**
+     * Responsibility Center Code alias
+     * @maxLength 80
+     */
+  responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name alias
+     * @maxLength 150
+     */
+  responsibilityCenter?: string;
+}
+
+/**
+ * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
+ * @nullable
+ */
+export type RevolvingFundResponseDtoOpeningSource = typeof RevolvingFundResponseDtoOpeningSource[keyof typeof RevolvingFundResponseDtoOpeningSource] | null;
+
+
+export const RevolvingFundResponseDtoOpeningSource = {
+  APP_VOUCHER: 'APP_VOUCHER',
+  EXTERNAL: 'EXTERNAL',
+} as const;
+
+/**
+ * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
+ * @nullable
+ */
+export type RevolvingFundResponseDtoFundAccountingMethod = typeof RevolvingFundResponseDtoFundAccountingMethod[keyof typeof RevolvingFundResponseDtoFundAccountingMethod] | null;
+
+
+export const RevolvingFundResponseDtoFundAccountingMethod = {
+  IMPREST: 'IMPREST',
+  FLUCTUATING: 'FLUCTUATING',
+} as const;
+
+/**
+ * Status
+ */
+export type RevolvingFundResponseDtoStatus = typeof RevolvingFundResponseDtoStatus[keyof typeof RevolvingFundResponseDtoStatus];
+
+
+export const RevolvingFundResponseDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface RevolvingFundResponseDto {
+  /** ID */
+  id: string;
+  /** Company ID */
+  companyId: number;
+  /**
+     * Branch Unit ID
+     * @nullable
+     */
+  branchUnitId?: number | null;
+  /** Transaction Number */
+  transactionNo: string;
+  /** @nullable */
+  temporaryTransactionNo?: string | null;
+  /** Document Date */
+  documentDate: string;
+  /**
+     * Party ID
+     * @nullable
+     */
+  partyId?: string | null;
+  /** Party Code Snapshot */
+  partyCodeSnapshot: string;
+  /** Party Name Snapshot */
+  partyNameSnapshot: string;
+  /** Party Code alias */
+  partyCode?: string;
+  /** Party Name alias */
+  partyName?: string;
+  /**
+     * Responsibility Center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility Center Code Snapshot
+     * @nullable
+     */
+  responsibilityCenterCodeSnapshot?: string | null;
+  /**
+     * Responsibility Center Snapshot
+     * @nullable
+     */
+  responsibilityCenterSnapshot?: string | null;
+  /**
+     * Responsibility Center Code alias
+     * @nullable
+     */
+  responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility Center Name alias
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project Code Snapshot
+     * @nullable
+     */
+  projectCodeSnapshot?: string | null;
+  /**
+     * Project Name Snapshot
+     * @nullable
+     */
+  projectNameSnapshot?: string | null;
+  /**
+     * Project Code
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project Name
+     * @nullable
+     */
+  projectName?: string | null;
+  /** Currency Code */
+  currencyCode: string;
+  /** Currency Code alias */
+  currency?: string;
+  /** Exchange Rate */
+  exchangeRate: number;
+  /** Amount */
+  amount: number;
+  /** Disburse Amount */
+  disburseAmount: number;
+  /**
+     * Fund the voucher is paid from
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Fund code snapshot
+     * @nullable
+     */
+  fundCode?: string | null;
+  /**
+     * Fund name snapshot
+     * @nullable
+     */
+  fundName?: string | null;
+  /**
+     * Accountable custodian of the fund (snapshot)
+     * @nullable
+     */
+  custodianPartyId?: string | null;
+  /**
+     * Custodian code snapshot
+     * @nullable
+     */
+  custodianCode?: string | null;
+  /**
+     * Custodian name snapshot
+     * @nullable
+     */
+  custodianName?: string | null;
+  /**
+     * When the custodian released the cash (Release Cash). Only released vouchers reduce the fund.
+     * @nullable
+     */
+  releasedAt?: string | null;
+  /**
+     * Set when the voucher is fully replenished
+     * @nullable
+     */
+  closedAt?: string | null;
+  /**
+     * Fund opening voucher: APP_VOUCHER (adopted) or EXTERNAL (historical, already booked). Changes only through the fund opening.
+     * @nullable
+     */
+  openingSource?: RevolvingFundResponseDtoOpeningSource;
+  /**
+     * Accounting method of the fund: IMPREST keeps the voucher memo only; FLUCTUATING posts its journal on Release Cash
+     * @nullable
+     */
+  fundAccountingMethod?: RevolvingFundResponseDtoFundAccountingMethod;
+  /**
+     * Release Cash journal of a fluctuating fund voucher
+     * @nullable
+     */
+  releaseJournal?: FundVoucherReleaseJournalDto | null;
+  /**
+     * Historical voucher number of an EXTERNAL opening voucher
+     * @nullable
+     */
+  externalReferenceNo?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
+  remarks?: string | null;
+  /** Status */
+  status: RevolvingFundResponseDtoStatus;
+  /** Fund Details */
+  details?: RevolvingFundDetailDto[];
+  /** Created At */
+  createdAt: string;
+  /** Updated At */
+  updatedAt: string;
+}
+
+export interface RevolvingFundPaginationMetaDto {
+  /** Current page number */
+  page: number;
+  /** Items per page */
+  limit: number;
+  /** Total item count */
+  total: number;
+  /** Total pages count */
+  totalPages: number;
+  /** Has next page */
+  hasNextPage: boolean;
+  /** Has previous page */
+  hasPreviousPage: boolean;
+}
+
+export interface RevolvingFundListResponseDto {
+  items: RevolvingFundResponseDto[];
+  meta: RevolvingFundPaginationMetaDto;
+}
+
+export type RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = typeof RevolvingFundCopyFromCandidateDetailDtoAtcTreatment[keyof typeof RevolvingFundCopyFromCandidateDetailDtoAtcTreatment];
+
+
+export const RevolvingFundCopyFromCandidateDetailDtoAtcTreatment = {
+  Inclusive: 'Inclusive',
+  Gross_Up: 'Gross Up',
+  None: 'None',
+} as const;
+
+export interface RevolvingFundCopyFromCandidateDetailDto {
+  /** Revolving Fund detail line ID */
+  id: string;
+  /** Source line number */
+  lineNumber: number;
+  /**
+     * Revolving fund line date
+     * @nullable
+     */
+  date?: string | null;
+  /**
+     * Supplier Party ID
+     * @nullable
+     */
+  supplierPartyId?: string | null;
+  /**
+     * Supplier code snapshot
+     * @nullable
+     */
+  supplierCode?: string | null;
+  /**
+     * Supplier name snapshot
+     * @nullable
+     */
+  supplierName?: string | null;
+  /** Gross amount */
+  grossAmount: number;
+  /** Gross amount already copied to active Revolving Fund Replenishments for this detail line */
+  consumedGrossAmount: number;
+  /** Remaining gross amount available to copy for this detail line */
+  availableGrossAmount: number;
+  /** Net amount */
+  netAmount: number;
+  /**
+     * VAT type/code
+     * @nullable
+     */
+  vatType?: string | null;
+  /**
+     * Input VAT tax ID
+     * @nullable
+     */
+  vatTypeId?: number | null;
+  /** VAT percent */
+  vatPercent: number;
+  /** VAT amount */
+  vatAmount: number;
+  /**
+     * EWT code
+     * @nullable
+     */
+  ewtCode?: string | null;
+  atcTreatment?: RevolvingFundCopyFromCandidateDetailDtoAtcTreatment;
+  /**
+     * EWT tax ID
+     * @nullable
+     */
+  ewtId?: number | null;
+  /** EWT percent */
+  ewtPercent: number;
+  /** EWT amount */
+  ewtAmount: number;
+  /** Disburse amount */
+  disburseAmount: number;
+  /** Disburse amount already copied to active Revolving Fund Replenishments for this detail line */
+  consumedAmount: number;
+  /** Remaining disburse amount available to copy for this detail line */
+  availableAmount: number;
+  /**
+     * Particulars
+     * @nullable
+     */
+  particulars?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
+  remarks?: string | null;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center code
+     * @nullable
+     */
+  responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility center name
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * Disbursement type name
+     * @nullable
+     */
+  disbursementType?: string | null;
+  /**
+     * Disbursement Type ID
+     * @nullable
+     */
+  disbursementTypeId?: string | null;
+  /**
+     * Disbursement Account ID
+     * @nullable
+     */
+  disbursementAccountId?: string | null;
+}
+
+export interface RevolvingFundCopyFromCandidateDto {
+  /** Revolving Fund ID */
+  id: string;
+  /** Revolving Fund transaction number */
+  transactionNo: string;
+  /** The expense is already booked (historical opening or fluctuating release): its lines are replenished to the fund account with no tax */
+  expenseRecognized: boolean;
+  /** Document date in YYYY-MM-DD format */
+  documentDate: string;
+  /**
+     * Fund the voucher is paid from
+     * @nullable
+     */
+  fundId?: string | null;
+  /**
+     * Party primary key ID
+     * @nullable
+     */
+  partyId?: string | null;
+  /** Party code snapshot */
+  partyCode: string;
+  /** Party name snapshot */
+  partyName: string;
+  /** Currency code */
+  currency: string;
+  /** Exchange rate */
+  exchangeRate: number;
+  /** Original gross amount */
+  amount: number;
+  /** Gross amount already copied to active Revolving Fund Replenishments */
+  consumedGrossAmount: number;
+  /** Remaining gross amount available to copy */
+  availableGrossAmount: number;
+  /** Original disburse amount */
+  disburseAmount: number;
+  /** Disburse amount already copied to active Revolving Fund Replenishments */
+  consumedAmount: number;
+  /** Remaining disburse amount available to copy */
+  availableAmount: number;
+  /**
+     * Responsibility center ID
+     * @nullable
+     */
+  responsibilityCenterId?: string | null;
+  /**
+     * Responsibility center code
+     * @nullable
+     */
+  responsibilityCenterCode?: string | null;
+  /**
+     * Responsibility center name
+     * @nullable
+     */
+  responsibilityCenter?: string | null;
+  /**
+     * Project code
+     * @nullable
+     */
+  projectCode?: string | null;
+  /**
+     * Project ID
+     * @nullable
+     */
+  projectId?: string | null;
+  /**
+     * Project name
+     * @nullable
+     */
+  projectName?: string | null;
+  /**
+     * Remarks
+     * @nullable
+     */
+  remarks?: string | null;
+  /** RF detail lines to copy into Revolving Fund Replenishment */
+  details: RevolvingFundCopyFromCandidateDetailDto[];
+  /** Source module display name */
+  source: string;
+  /** Source transaction number */
+  sourceNo: string;
+}
+
+export interface RevolvingFundCopyFromCandidatesResponseDto {
+  /** Available RF records */
+  records: RevolvingFundCopyFromCandidateDto[];
+  /** Pagination metadata */
+  pagination: PaginationMetaDto;
+}
+
+/**
+ * Initial Status
+ */
+export type CreateRevolvingFundDtoStatus = typeof CreateRevolvingFundDtoStatus[keyof typeof CreateRevolvingFundDtoStatus];
+
+
+export const CreateRevolvingFundDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface CreateRevolvingFundDto {
+  /** Branch Unit ID */
+  branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
+  transactionNo?: string;
+  /** Document Date */
+  documentDate: string;
+  /** Party ID (Custodian / Employee) */
+  partyId?: string;
+  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
+  fundId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
+  partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
+  partyName?: string;
+  /** Responsibility Center ID */
+  responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
+  responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
+  responsibilityCenter?: string;
+  /** Project ID */
+  projectId?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
+  currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
+  currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
+  exchangeRate?: number;
+  /** Total Amount */
+  amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
+  remarks?: string;
+  /** Initial Status */
+  status?: CreateRevolvingFundDtoStatus;
+  /** Revolving Fund Details */
+  details?: RevolvingFundDetailDto[];
+}
+
+/**
+ * Initial Status
+ */
+export type UpdateRevolvingFundDtoStatus = typeof UpdateRevolvingFundDtoStatus[keyof typeof UpdateRevolvingFundDtoStatus];
+
+
+export const UpdateRevolvingFundDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateRevolvingFundDto {
+  /** Branch Unit ID */
+  branchUnitId?: number;
+  /**
+     * Transaction Number
+     * @maxLength 80
+     */
+  transactionNo?: string;
+  /** Document Date */
+  documentDate?: string;
+  /** Party ID (Custodian / Employee) */
+  partyId?: string;
+  /** Fund the voucher is paid from (required on submission). The custodian comes from the fund. */
+  fundId?: string;
+  /**
+     * Party Code
+     * @maxLength 80
+     */
+  partyCode?: string;
+  /**
+     * Party Name (Custodian)
+     * @maxLength 255
+     */
+  partyName?: string;
+  /** Responsibility Center ID */
+  responsibilityCenterId?: string;
+  /**
+     * Responsibility Center Code
+     * @maxLength 80
+     */
+  responsibilityCenterCode?: string;
+  /**
+     * Responsibility Center Name
+     * @maxLength 150
+     */
+  responsibilityCenter?: string;
+  /** Project ID */
+  projectId?: string;
+  /**
+     * Currency code
+     * @maxLength 10
+     */
+  currencyCode?: string;
+  /**
+     * Currency alias
+     * @maxLength 10
+     */
+  currency?: string;
+  /**
+     * Exchange Rate
+     * @minimum 0
+     */
+  exchangeRate?: number;
+  /** Total Amount */
+  amount?: number;
+  /**
+     * Remarks
+     * @maxLength 500
+     */
+  remarks?: string;
+  /** Initial Status */
+  status?: UpdateRevolvingFundDtoStatus;
+  /** Revolving Fund Details */
+  details?: RevolvingFundDetailDto[];
+}
+
+/**
+ * Target Revolving Fund status
+ */
+export type UpdateRevolvingFundStatusDtoStatus = typeof UpdateRevolvingFundStatusDtoStatus[keyof typeof UpdateRevolvingFundStatusDtoStatus];
+
+
+export const UpdateRevolvingFundStatusDtoStatus = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export interface UpdateRevolvingFundStatusDto {
+  /** Target Revolving Fund status */
+  status: UpdateRevolvingFundStatusDtoStatus;
+  /** Reason for status transition */
+  reason?: string;
+}
+
 export interface AnalyzePurchaseRequestImportDto {
   /**
      * Spreadsheet headers only; detail rows are not sent to AI.
@@ -29320,6 +29433,7 @@ cityMunicipalityCode?: string;
  */
 limit?: number;
 };
+
 export type FormSignatoriesControllerResolveV1Params = {
 unitId: number;
 moduleCodes: string;
@@ -31695,6 +31809,10 @@ page?: number;
  */
 limit?: number;
 search?: string;
+/**
+ * Lists only approvers who can also access this transaction module.
+ */
+moduleCode?: string;
 };
 
 export type ApproverSetupsControllerFindAllV1Params = {
@@ -34214,6 +34332,22 @@ export const ProvisionalReceiptControllerFindOneV1SortDirection = {
   desc: 'desc',
 } as const;
 
+export type BankReconciliationControllerListV1Params = {
+branchUnitId: string;
+};
+
+export type BankReconciliationControllerBookBalanceV1Params = {
+branchUnitId: string;
+bankAccountId: string;
+endingDate: string;
+};
+
+export type BankReconciliationControllerReleasedChecksV1Params = {
+branchUnitId: string;
+bankAccountId: string;
+endingDate: string;
+};
+
 export type PostDatedCheckControllerListV1Params = {
 branchUnitId: number;
 };
@@ -34253,6 +34387,212 @@ partyId: string;
  * Draft release being edited; its own checks stay listed.
  */
 excludeRegistryId?: string;
+};
+
+export type DisbursementVoucherControllerFindAllV1Params = {
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Items per page
+ * @minimum 1
+ */
+limit?: number;
+/**
+ * Branch Unit ID filter
+ */
+branchUnitId?: number;
+/**
+ * Free-text search (voucherNo, partyName, partyCode, remarks)
+ */
+search?: string;
+/**
+ * Filter by Status (DRAFT, FOR_APPROVAL, POSTED, DISAPPROVED, CANCELLED)
+ */
+status?: string;
+/**
+ * Filter by Party Code
+ */
+partyCode?: string;
+/**
+ * Start Date (YYYY-MM-DD)
+ */
+startDate?: string;
+/**
+ * End Date (YYYY-MM-DD)
+ */
+endDate?: string;
+/**
+ * Document Date From (alias for startDate)
+ */
+documentDateFrom?: string;
+/**
+ * Document Date To (alias for endDate)
+ */
+documentDateTo?: string;
+/**
+ * Minimum Amount
+ */
+amountFrom?: number;
+/**
+ * Maximum Amount
+ */
+amountTo?: number;
+/**
+ * Field to sort by
+ */
+sortBy?: DisbursementVoucherControllerFindAllV1SortBy;
+/**
+ * Sort direction
+ */
+sortOrder?: DisbursementVoucherControllerFindAllV1SortOrder;
+/**
+ * Sort direction alias
+ */
+sortDirection?: DisbursementVoucherControllerFindAllV1SortDirection;
+};
+
+export type DisbursementVoucherControllerFindAllV1SortBy = typeof DisbursementVoucherControllerFindAllV1SortBy[keyof typeof DisbursementVoucherControllerFindAllV1SortBy];
+
+
+export const DisbursementVoucherControllerFindAllV1SortBy = {
+  documentDate: 'documentDate',
+  transactionNo: 'transactionNo',
+  voucherNo: 'voucherNo',
+  partyName: 'partyName',
+  partyCode: 'partyCode',
+  currency: 'currency',
+  amount: 'amount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  status: 'status',
+} as const;
+
+export type DisbursementVoucherControllerFindAllV1SortOrder = typeof DisbursementVoucherControllerFindAllV1SortOrder[keyof typeof DisbursementVoucherControllerFindAllV1SortOrder];
+
+
+export const DisbursementVoucherControllerFindAllV1SortOrder = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DisbursementVoucherControllerFindAllV1SortDirection = typeof DisbursementVoucherControllerFindAllV1SortDirection[keyof typeof DisbursementVoucherControllerFindAllV1SortDirection];
+
+
+export const DisbursementVoucherControllerFindAllV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DisbursementVoucherControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type DisbursementVoucherControllerRecordViewV1Params = {
+mode?: string;
+};
+
+export type DisbursementVoucherControllerFindOneV1Params = {
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Items per page
+ * @minimum 1
+ */
+limit?: number;
+/**
+ * Branch Unit ID filter
+ */
+branchUnitId?: number;
+/**
+ * Free-text search (voucherNo, partyName, partyCode, remarks)
+ */
+search?: string;
+/**
+ * Filter by Status (DRAFT, FOR_APPROVAL, POSTED, DISAPPROVED, CANCELLED)
+ */
+status?: string;
+/**
+ * Filter by Party Code
+ */
+partyCode?: string;
+/**
+ * Start Date (YYYY-MM-DD)
+ */
+startDate?: string;
+/**
+ * End Date (YYYY-MM-DD)
+ */
+endDate?: string;
+/**
+ * Document Date From (alias for startDate)
+ */
+documentDateFrom?: string;
+/**
+ * Document Date To (alias for endDate)
+ */
+documentDateTo?: string;
+/**
+ * Minimum Amount
+ */
+amountFrom?: number;
+/**
+ * Maximum Amount
+ */
+amountTo?: number;
+/**
+ * Field to sort by
+ */
+sortBy?: DisbursementVoucherControllerFindOneV1SortBy;
+/**
+ * Sort direction
+ */
+sortOrder?: DisbursementVoucherControllerFindOneV1SortOrder;
+/**
+ * Sort direction alias
+ */
+sortDirection?: DisbursementVoucherControllerFindOneV1SortDirection;
+};
+
+export type DisbursementVoucherControllerFindOneV1SortBy = typeof DisbursementVoucherControllerFindOneV1SortBy[keyof typeof DisbursementVoucherControllerFindOneV1SortBy];
+
+
+export const DisbursementVoucherControllerFindOneV1SortBy = {
+  documentDate: 'documentDate',
+  transactionNo: 'transactionNo',
+  voucherNo: 'voucherNo',
+  partyName: 'partyName',
+  partyCode: 'partyCode',
+  currency: 'currency',
+  amount: 'amount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  status: 'status',
+} as const;
+
+export type DisbursementVoucherControllerFindOneV1SortOrder = typeof DisbursementVoucherControllerFindOneV1SortOrder[keyof typeof DisbursementVoucherControllerFindOneV1SortOrder];
+
+
+export const DisbursementVoucherControllerFindOneV1SortOrder = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DisbursementVoucherControllerFindOneV1SortDirection = typeof DisbursementVoucherControllerFindOneV1SortDirection[keyof typeof DisbursementVoucherControllerFindOneV1SortDirection];
+
+
+export const DisbursementVoucherControllerFindOneV1SortDirection = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type DisbursementVoucherControllerRemoveV1200 = {
+  message?: string;
 };
 
 export type AdvancesToSuppliersControllerFindAllV1Params = {
@@ -34328,6 +34668,399 @@ all?: string;
 };
 
 export type AdvancesToSuppliersControllerRecordViewV1Params = {
+mode?: string;
+};
+
+export type PettyCashReplenishmentControllerFindAllV1Params = {
+/**
+ * Petty Cash Voucher source ID
+ * @maxLength 40
+ */
+sourcePcvId?: string;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Limit per page
+ * @minimum 1
+ */
+limit?: number;
+/**
+ * Search term
+ */
+search?: string;
+/**
+ * Status filter
+ */
+status?: PettyCashReplenishmentControllerFindAllV1Status;
+/**
+ * Party code filter
+ */
+partyCode?: string;
+/**
+ * Start date filter (YYYY-MM-DD)
+ */
+startDate?: string;
+/**
+ * End date filter (YYYY-MM-DD)
+ */
+endDate?: string;
+/**
+ * Minimum amount filter
+ */
+amountFrom?: number;
+/**
+ * Maximum amount filter
+ */
+amountTo?: number;
+/**
+ * Branch Unit ID filter
+ */
+branchUnitId?: number;
+/**
+ * Sort column
+ */
+sortBy?: string;
+/**
+ * Sort direction
+ */
+sortOrder?: PettyCashReplenishmentControllerFindAllV1SortOrder;
+};
+
+export type PettyCashReplenishmentControllerFindAllV1Status = typeof PettyCashReplenishmentControllerFindAllV1Status[keyof typeof PettyCashReplenishmentControllerFindAllV1Status];
+
+
+export const PettyCashReplenishmentControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export type PettyCashReplenishmentControllerFindAllV1SortOrder = typeof PettyCashReplenishmentControllerFindAllV1SortOrder[keyof typeof PettyCashReplenishmentControllerFindAllV1SortOrder];
+
+
+export const PettyCashReplenishmentControllerFindAllV1SortOrder = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type PettyCashReplenishmentControllerFindCopyFromCandidatesV1Params = {
+/**
+ * Source Petty Cash Replenishment ID
+ * @maxLength 40
+ */
+sourceId?: string;
+/**
+ * Target voucher type
+ */
+target: PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target;
+/**
+ * Search term across transaction number, party, or remarks
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID filter
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Party primary key ID
+ * @maxLength 40
+ */
+partyId?: string;
+/**
+ * Party code filter
+ * @maxLength 80
+ */
+partyCode?: string;
+/**
+ * Party name filter
+ * @maxLength 160
+ */
+partyName?: string;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Limit per page
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target = typeof PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target[keyof typeof PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target];
+
+
+export const PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target = {
+  'cash-voucher': 'cash-voucher',
+  'disbursement-voucher': 'disbursement-voucher',
+} as const;
+
+export type PettyCashReplenishmentControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type PettyCashReplenishmentControllerRecordViewV1Params = {
+mode?: string;
+};
+
+export type RevolvingFundReplenishmentControllerFindAllV1Params = {
+/**
+ * Revolving Fund source ID
+ * @maxLength 40
+ */
+sourceRfId?: string;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Limit per page
+ * @minimum 1
+ */
+limit?: number;
+/**
+ * Search term
+ */
+search?: string;
+/**
+ * Status filter
+ */
+status?: RevolvingFundReplenishmentControllerFindAllV1Status;
+/**
+ * Party code filter
+ */
+partyCode?: string;
+/**
+ * Start date filter (YYYY-MM-DD)
+ */
+startDate?: string;
+/**
+ * End date filter (YYYY-MM-DD)
+ */
+endDate?: string;
+/**
+ * Minimum amount filter
+ */
+amountFrom?: number;
+/**
+ * Maximum amount filter
+ */
+amountTo?: number;
+/**
+ * Branch Unit ID filter
+ */
+branchUnitId?: number;
+/**
+ * Sort column
+ */
+sortBy?: string;
+/**
+ * Sort direction
+ */
+sortOrder?: RevolvingFundReplenishmentControllerFindAllV1SortOrder;
+};
+
+export type RevolvingFundReplenishmentControllerFindAllV1Status = typeof RevolvingFundReplenishmentControllerFindAllV1Status[keyof typeof RevolvingFundReplenishmentControllerFindAllV1Status];
+
+
+export const RevolvingFundReplenishmentControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export type RevolvingFundReplenishmentControllerFindAllV1SortOrder = typeof RevolvingFundReplenishmentControllerFindAllV1SortOrder[keyof typeof RevolvingFundReplenishmentControllerFindAllV1SortOrder];
+
+
+export const RevolvingFundReplenishmentControllerFindAllV1SortOrder = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Params = {
+/**
+ * Target voucher type
+ */
+target: RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target;
+/**
+ * Search term across transaction number, party, or remarks
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID filter
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Party primary key ID
+ * @maxLength 40
+ */
+partyId?: string;
+/**
+ * Party code filter
+ * @maxLength 80
+ */
+partyCode?: string;
+/**
+ * Party name filter
+ * @maxLength 160
+ */
+partyName?: string;
+/**
+ * Page number
+ * @minimum 1
+ */
+page?: number;
+/**
+ * Limit per page
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target = typeof RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target[keyof typeof RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target];
+
+
+export const RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target = {
+  'cash-voucher': 'cash-voucher',
+  'disbursement-voucher': 'disbursement-voucher',
+} as const;
+
+export type RevolvingFundReplenishmentControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type RevolvingFundReplenishmentControllerRecordViewV1Params = {
+mode?: string;
+};
+
+export type RequestForPaymentControllerFindAllV1Params = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ */
+limit?: number;
+search?: string;
+status?: RequestForPaymentControllerFindAllV1Status;
+startDate?: string;
+endDate?: string;
+amountFrom?: number;
+amountTo?: number;
+branchUnitId?: number;
+/**
+ * Only requests with a line copied from this AP Voucher
+ * @pattern ^\d{1,18}$
+ */
+sourceApvId?: string;
+/**
+ * Only requests with a line copied from this Purchase Order
+ * @pattern ^\d{1,18}$
+ */
+sourcePurchaseOrderId?: string;
+};
+
+export type RequestForPaymentControllerFindAllV1Status = typeof RequestForPaymentControllerFindAllV1Status[keyof typeof RequestForPaymentControllerFindAllV1Status];
+
+
+export const RequestForPaymentControllerFindAllV1Status = {
+  DRAFT: 'DRAFT',
+  FOR_APPROVAL: 'FOR_APPROVAL',
+  APPROVED: 'APPROVED',
+  DISAPPROVED: 'DISAPPROVED',
+  CANCELLED: 'CANCELLED',
+  CLOSED: 'CLOSED',
+} as const;
+
+export type RequestForPaymentControllerFindCopyFromCandidatesV1Params = {
+/**
+ * Branch unit ID
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 500
+ */
+limit?: number;
+};
+
+export type RequestForPaymentControllerFindVoucherSourceCandidatesV1Params = {
+/**
+ * Voucher that will pay the request
+ */
+voucherType: RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType;
+/**
+ * Search across RFP number, payee, payment method or remarks
+ * @maxLength 120
+ */
+search?: string;
+/**
+ * Branch unit ID filter
+ * @minimum 1
+ */
+branchUnitId?: number;
+/**
+ * Payee (party) ID filter
+ * @maxLength 40
+ */
+partyId?: string;
+/**
+ * Request for Payment ID, to load one request (process flow hand-off)
+ * @maxLength 40
+ */
+requestForPaymentId?: string;
+/**
+ * Voucher being edited; its own allocations stay available to it
+ * @maxLength 40
+ */
+currentTargetId?: string;
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
+
+export type RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType = typeof RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType[keyof typeof RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType];
+
+
+export const RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType = {
+  CV: 'CV',
+  DV: 'DV',
+} as const;
+
+export type RequestForPaymentControllerGetAuditTrailV1Params = {
+all?: string;
+};
+
+export type RequestForPaymentControllerRecordViewV1Params = {
 mode?: string;
 };
 
@@ -34614,212 +35347,6 @@ export const CashAndCheckReleaseControllerFindAllV1SortOrder = {
   desc: 'desc',
 } as const;
 
-export type DisbursementVoucherControllerFindAllV1Params = {
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Items per page
- * @minimum 1
- */
-limit?: number;
-/**
- * Branch Unit ID filter
- */
-branchUnitId?: number;
-/**
- * Free-text search (voucherNo, partyName, partyCode, remarks)
- */
-search?: string;
-/**
- * Filter by Status (DRAFT, FOR_APPROVAL, POSTED, DISAPPROVED, CANCELLED)
- */
-status?: string;
-/**
- * Filter by Party Code
- */
-partyCode?: string;
-/**
- * Start Date (YYYY-MM-DD)
- */
-startDate?: string;
-/**
- * End Date (YYYY-MM-DD)
- */
-endDate?: string;
-/**
- * Document Date From (alias for startDate)
- */
-documentDateFrom?: string;
-/**
- * Document Date To (alias for endDate)
- */
-documentDateTo?: string;
-/**
- * Minimum Amount
- */
-amountFrom?: number;
-/**
- * Maximum Amount
- */
-amountTo?: number;
-/**
- * Field to sort by
- */
-sortBy?: DisbursementVoucherControllerFindAllV1SortBy;
-/**
- * Sort direction
- */
-sortOrder?: DisbursementVoucherControllerFindAllV1SortOrder;
-/**
- * Sort direction alias
- */
-sortDirection?: DisbursementVoucherControllerFindAllV1SortDirection;
-};
-
-export type DisbursementVoucherControllerFindAllV1SortBy = typeof DisbursementVoucherControllerFindAllV1SortBy[keyof typeof DisbursementVoucherControllerFindAllV1SortBy];
-
-
-export const DisbursementVoucherControllerFindAllV1SortBy = {
-  documentDate: 'documentDate',
-  transactionNo: 'transactionNo',
-  voucherNo: 'voucherNo',
-  partyName: 'partyName',
-  partyCode: 'partyCode',
-  currency: 'currency',
-  amount: 'amount',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  status: 'status',
-} as const;
-
-export type DisbursementVoucherControllerFindAllV1SortOrder = typeof DisbursementVoucherControllerFindAllV1SortOrder[keyof typeof DisbursementVoucherControllerFindAllV1SortOrder];
-
-
-export const DisbursementVoucherControllerFindAllV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type DisbursementVoucherControllerFindAllV1SortDirection = typeof DisbursementVoucherControllerFindAllV1SortDirection[keyof typeof DisbursementVoucherControllerFindAllV1SortDirection];
-
-
-export const DisbursementVoucherControllerFindAllV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type DisbursementVoucherControllerGetAuditTrailV1Params = {
-all?: string;
-};
-
-export type DisbursementVoucherControllerRecordViewV1Params = {
-mode?: string;
-};
-
-export type DisbursementVoucherControllerFindOneV1Params = {
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Items per page
- * @minimum 1
- */
-limit?: number;
-/**
- * Branch Unit ID filter
- */
-branchUnitId?: number;
-/**
- * Free-text search (voucherNo, partyName, partyCode, remarks)
- */
-search?: string;
-/**
- * Filter by Status (DRAFT, FOR_APPROVAL, POSTED, DISAPPROVED, CANCELLED)
- */
-status?: string;
-/**
- * Filter by Party Code
- */
-partyCode?: string;
-/**
- * Start Date (YYYY-MM-DD)
- */
-startDate?: string;
-/**
- * End Date (YYYY-MM-DD)
- */
-endDate?: string;
-/**
- * Document Date From (alias for startDate)
- */
-documentDateFrom?: string;
-/**
- * Document Date To (alias for endDate)
- */
-documentDateTo?: string;
-/**
- * Minimum Amount
- */
-amountFrom?: number;
-/**
- * Maximum Amount
- */
-amountTo?: number;
-/**
- * Field to sort by
- */
-sortBy?: DisbursementVoucherControllerFindOneV1SortBy;
-/**
- * Sort direction
- */
-sortOrder?: DisbursementVoucherControllerFindOneV1SortOrder;
-/**
- * Sort direction alias
- */
-sortDirection?: DisbursementVoucherControllerFindOneV1SortDirection;
-};
-
-export type DisbursementVoucherControllerFindOneV1SortBy = typeof DisbursementVoucherControllerFindOneV1SortBy[keyof typeof DisbursementVoucherControllerFindOneV1SortBy];
-
-
-export const DisbursementVoucherControllerFindOneV1SortBy = {
-  documentDate: 'documentDate',
-  transactionNo: 'transactionNo',
-  voucherNo: 'voucherNo',
-  partyName: 'partyName',
-  partyCode: 'partyCode',
-  currency: 'currency',
-  amount: 'amount',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  status: 'status',
-} as const;
-
-export type DisbursementVoucherControllerFindOneV1SortOrder = typeof DisbursementVoucherControllerFindOneV1SortOrder[keyof typeof DisbursementVoucherControllerFindOneV1SortOrder];
-
-
-export const DisbursementVoucherControllerFindOneV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type DisbursementVoucherControllerFindOneV1SortDirection = typeof DisbursementVoucherControllerFindOneV1SortDirection[keyof typeof DisbursementVoucherControllerFindOneV1SortDirection];
-
-
-export const DisbursementVoucherControllerFindOneV1SortDirection = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type DisbursementVoucherControllerRemoveV1200 = {
-  message?: string;
-};
-
 export type PettyCashVoucherControllerFindAllV1Params = {
 /**
  * Page number
@@ -34942,148 +35469,6 @@ all?: string;
 };
 
 export type PettyCashVoucherControllerRecordViewV1Params = {
-mode?: string;
-};
-
-export type PettyCashReplenishmentControllerFindAllV1Params = {
-/**
- * Petty Cash Voucher source ID
- * @maxLength 40
- */
-sourcePcvId?: string;
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Limit per page
- * @minimum 1
- */
-limit?: number;
-/**
- * Search term
- */
-search?: string;
-/**
- * Status filter
- */
-status?: PettyCashReplenishmentControllerFindAllV1Status;
-/**
- * Party code filter
- */
-partyCode?: string;
-/**
- * Start date filter (YYYY-MM-DD)
- */
-startDate?: string;
-/**
- * End date filter (YYYY-MM-DD)
- */
-endDate?: string;
-/**
- * Minimum amount filter
- */
-amountFrom?: number;
-/**
- * Maximum amount filter
- */
-amountTo?: number;
-/**
- * Branch Unit ID filter
- */
-branchUnitId?: number;
-/**
- * Sort column
- */
-sortBy?: string;
-/**
- * Sort direction
- */
-sortOrder?: PettyCashReplenishmentControllerFindAllV1SortOrder;
-};
-
-export type PettyCashReplenishmentControllerFindAllV1Status = typeof PettyCashReplenishmentControllerFindAllV1Status[keyof typeof PettyCashReplenishmentControllerFindAllV1Status];
-
-
-export const PettyCashReplenishmentControllerFindAllV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export type PettyCashReplenishmentControllerFindAllV1SortOrder = typeof PettyCashReplenishmentControllerFindAllV1SortOrder[keyof typeof PettyCashReplenishmentControllerFindAllV1SortOrder];
-
-
-export const PettyCashReplenishmentControllerFindAllV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type PettyCashReplenishmentControllerFindCopyFromCandidatesV1Params = {
-/**
- * Source Petty Cash Replenishment ID
- * @maxLength 40
- */
-sourceId?: string;
-/**
- * Target voucher type
- */
-target: PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target;
-/**
- * Search term across transaction number, party, or remarks
- * @maxLength 120
- */
-search?: string;
-/**
- * Branch unit ID filter
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * Party primary key ID
- * @maxLength 40
- */
-partyId?: string;
-/**
- * Party code filter
- * @maxLength 80
- */
-partyCode?: string;
-/**
- * Party name filter
- * @maxLength 160
- */
-partyName?: string;
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Limit per page
- * @minimum 1
- * @maximum 500
- */
-limit?: number;
-};
-
-export type PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target = typeof PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target[keyof typeof PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target];
-
-
-export const PettyCashReplenishmentControllerFindCopyFromCandidatesV1Target = {
-  'cash-voucher': 'cash-voucher',
-  'disbursement-voucher': 'disbursement-voucher',
-} as const;
-
-export type PettyCashReplenishmentControllerGetAuditTrailV1Params = {
-all?: string;
-};
-
-export type PettyCashReplenishmentControllerRecordViewV1Params = {
 mode?: string;
 };
 
@@ -35318,257 +35703,6 @@ all?: string;
 };
 
 export type RevolvingFundControllerRecordViewV1Params = {
-mode?: string;
-};
-
-export type RevolvingFundReplenishmentControllerFindAllV1Params = {
-/**
- * Revolving Fund source ID
- * @maxLength 40
- */
-sourceRfId?: string;
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Limit per page
- * @minimum 1
- */
-limit?: number;
-/**
- * Search term
- */
-search?: string;
-/**
- * Status filter
- */
-status?: RevolvingFundReplenishmentControllerFindAllV1Status;
-/**
- * Party code filter
- */
-partyCode?: string;
-/**
- * Start date filter (YYYY-MM-DD)
- */
-startDate?: string;
-/**
- * End date filter (YYYY-MM-DD)
- */
-endDate?: string;
-/**
- * Minimum amount filter
- */
-amountFrom?: number;
-/**
- * Maximum amount filter
- */
-amountTo?: number;
-/**
- * Branch Unit ID filter
- */
-branchUnitId?: number;
-/**
- * Sort column
- */
-sortBy?: string;
-/**
- * Sort direction
- */
-sortOrder?: RevolvingFundReplenishmentControllerFindAllV1SortOrder;
-};
-
-export type RevolvingFundReplenishmentControllerFindAllV1Status = typeof RevolvingFundReplenishmentControllerFindAllV1Status[keyof typeof RevolvingFundReplenishmentControllerFindAllV1Status];
-
-
-export const RevolvingFundReplenishmentControllerFindAllV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export type RevolvingFundReplenishmentControllerFindAllV1SortOrder = typeof RevolvingFundReplenishmentControllerFindAllV1SortOrder[keyof typeof RevolvingFundReplenishmentControllerFindAllV1SortOrder];
-
-
-export const RevolvingFundReplenishmentControllerFindAllV1SortOrder = {
-  asc: 'asc',
-  desc: 'desc',
-} as const;
-
-export type RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Params = {
-/**
- * Target voucher type
- */
-target: RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target;
-/**
- * Search term across transaction number, party, or remarks
- * @maxLength 120
- */
-search?: string;
-/**
- * Branch unit ID filter
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * Party primary key ID
- * @maxLength 40
- */
-partyId?: string;
-/**
- * Party code filter
- * @maxLength 80
- */
-partyCode?: string;
-/**
- * Party name filter
- * @maxLength 160
- */
-partyName?: string;
-/**
- * Page number
- * @minimum 1
- */
-page?: number;
-/**
- * Limit per page
- * @minimum 1
- * @maximum 500
- */
-limit?: number;
-};
-
-export type RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target = typeof RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target[keyof typeof RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target];
-
-
-export const RevolvingFundReplenishmentControllerFindCopyFromCandidatesV1Target = {
-  'cash-voucher': 'cash-voucher',
-  'disbursement-voucher': 'disbursement-voucher',
-} as const;
-
-export type RevolvingFundReplenishmentControllerGetAuditTrailV1Params = {
-all?: string;
-};
-
-export type RevolvingFundReplenishmentControllerRecordViewV1Params = {
-mode?: string;
-};
-
-export type RequestForPaymentControllerFindAllV1Params = {
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- */
-limit?: number;
-search?: string;
-status?: RequestForPaymentControllerFindAllV1Status;
-startDate?: string;
-endDate?: string;
-amountFrom?: number;
-amountTo?: number;
-branchUnitId?: number;
-/**
- * Only requests with a line copied from this AP Voucher
- * @pattern ^\d{1,18}$
- */
-sourceApvId?: string;
-/**
- * Only requests with a line copied from this Purchase Order
- * @pattern ^\d{1,18}$
- */
-sourcePurchaseOrderId?: string;
-};
-
-export type RequestForPaymentControllerFindAllV1Status = typeof RequestForPaymentControllerFindAllV1Status[keyof typeof RequestForPaymentControllerFindAllV1Status];
-
-
-export const RequestForPaymentControllerFindAllV1Status = {
-  DRAFT: 'DRAFT',
-  FOR_APPROVAL: 'FOR_APPROVAL',
-  APPROVED: 'APPROVED',
-  DISAPPROVED: 'DISAPPROVED',
-  CANCELLED: 'CANCELLED',
-  CLOSED: 'CLOSED',
-} as const;
-
-export type RequestForPaymentControllerFindCopyFromCandidatesV1Params = {
-/**
- * Branch unit ID
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 500
- */
-limit?: number;
-};
-
-export type RequestForPaymentControllerFindVoucherSourceCandidatesV1Params = {
-/**
- * Voucher that will pay the request
- */
-voucherType: RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType;
-/**
- * Search across RFP number, payee, payment method or remarks
- * @maxLength 120
- */
-search?: string;
-/**
- * Branch unit ID filter
- * @minimum 1
- */
-branchUnitId?: number;
-/**
- * Payee (party) ID filter
- * @maxLength 40
- */
-partyId?: string;
-/**
- * Request for Payment ID, to load one request (process flow hand-off)
- * @maxLength 40
- */
-requestForPaymentId?: string;
-/**
- * Voucher being edited; its own allocations stay available to it
- * @maxLength 40
- */
-currentTargetId?: string;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-limit?: number;
-};
-
-export type RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType = typeof RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType[keyof typeof RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType];
-
-
-export const RequestForPaymentControllerFindVoucherSourceCandidatesV1VoucherType = {
-  CV: 'CV',
-  DV: 'DV',
-} as const;
-
-export type RequestForPaymentControllerGetAuditTrailV1Params = {
-all?: string;
-};
-
-export type RequestForPaymentControllerRecordViewV1Params = {
 mode?: string;
 };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -220,9 +221,12 @@ export function AccountDefaultsForm({
     }
   }
 
-  async function applyAllNewSuggestions() {
+  const suggestionsIn = (section: string) =>
+    openSuggestions.filter((item) => roles.find((role) => roleKey(role) === item.role)?.section === section);
+
+  async function applyAllNewSuggestions(items = openSuggestions) {
     let created = 0;
-    for (const item of openSuggestions) if (await applyNewSuggestion(item)) created += 1;
+    for (const item of items) if (await applyNewSuggestion(item)) created += 1;
     if (created > 0) toast.success(`${created} account${created === 1 ? "" : "s"} set. Save this step to keep them.`);
   }
 
@@ -380,6 +384,16 @@ export function AccountDefaultsForm({
                 ) : (
                   <span className="bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">Required accounts complete</span>
                 ))}
+              {!isReadonly && suggestionsIn(section).length > 0 && (
+                <button
+                  type="button"
+                  className={joinClasses(moduleHeaderActionClassNames.secondary, "ml-auto")}
+                  disabled={creatingRoles.length > 0}
+                  onClick={() => void applyAllNewSuggestions(suggestionsIn(section))}
+                >
+                  <Sparkles aria-hidden className="size-4" /> Create Account Title Suggestions ({suggestionsIn(section).length})
+                </button>
+              )}
             </div>
             {groupsOf(section).map((group, index) => (
               <div key={group.title} className={joinClasses(index > 0 && "mt-5 border-t border-black/10 pt-4")}>

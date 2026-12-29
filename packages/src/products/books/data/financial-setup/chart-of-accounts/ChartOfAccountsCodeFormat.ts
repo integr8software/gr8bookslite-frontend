@@ -2,7 +2,6 @@ import { AccountLevels } from "@gr8books/frontend/products/books/constants/finan
 import type { ChartOfAccountsSettings } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsCodeSettingsTypes";
 import type { AccountLevel } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 
-/** Same defaults as the backend (`DefaultChartCodeSettings`): the standard 10-digit chart. */
 export const DefaultChartOfAccountsSettings: ChartOfAccountsSettings = {
   codeMode: "STRUCTURED",
   segmentDigits: { MAJOR: 1, SUB1: 2, SUB2: 2, SUB3: 2, SPECIFIC: 3 },
@@ -12,9 +11,9 @@ export const DefaultChartOfAccountsSettings: ChartOfAccountsSettings = {
   allowCodeOverride: false,
   numberingStep: 1,
   reuseGaps: true,
+  codePatterns: {},
 };
 
-/** Min and max digits per level, as the backend checks them. */
 export const SegmentDigitLimits: Record<AccountLevel, { min: number; max: number }> = {
   MAJOR: { min: 1, max: 2 },
   SUB1: { min: 1, max: 4 },
@@ -32,6 +31,7 @@ export function toChartOfAccountsSettings(value: Partial<ChartOfAccountsSettings
     segmentDigits: { ...defaults.segmentDigits, ...value?.segmentDigits },
     typePrefixes: { ...defaults.typePrefixes, ...value?.typePrefixes },
     subGroups: value?.subGroups ?? [],
+    codePatterns: value?.codePatterns ?? {},
   };
 }
 
@@ -43,7 +43,6 @@ export function isCodeEditable(settings: Pick<ChartOfAccountsSettings, "codeMode
   return settings.codeMode === "CUSTOM" || settings.allowCodeOverride;
 }
 
-/** Inserts the display separator between segments, e.g. 1010100001 -> 1-01-01-00-001. Other codes are shown as stored. */
 export function formatAccountCode(code: string, settings: Pick<ChartOfAccountsSettings, "segmentDigits" | "separator"> | undefined) {
   if (!settings?.separator || !/^\d+$/.test(code) || code.length !== getCodeLength(settings)) {
     return code;
@@ -59,7 +58,6 @@ export function formatAccountCode(code: string, settings: Pick<ChartOfAccountsSe
   return parts.join(settings.separator);
 }
 
-/** A sample code for the settings preview, e.g. 1-01-01-01-001. */
 export function getSampleAccountCode(settings: ChartOfAccountsSettings) {
   const sample = AccountLevels.map((level) => (settings.segmentDigits[level] > 0 ? "1".padStart(settings.segmentDigits[level], "0") : "")).join("");
   return formatAccountCode(sample, { ...settings, separator: settings.separator || "-" });

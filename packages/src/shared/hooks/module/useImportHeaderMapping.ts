@@ -19,6 +19,7 @@ export type ImportHeaderMappingOptions = {
   requiredFields?: readonly string[];
   aliases?: ImportHeaderAliases;
   isOpen: boolean;
+  startInPreview?: boolean;
   onMappedFile: (file: File, originalFileName: string) => Promise<void> | void;
   onBackToMapping?: () => void;
 };
@@ -33,12 +34,13 @@ export function useImportHeaderMapping({
   requiredFields = [],
   aliases = EmptyImportHeaderAliases,
   isOpen,
+  startInPreview = false,
   onMappedFile,
   onBackToMapping,
 }: ImportHeaderMappingOptions) {
   const [source, setSource] = useState<ImportHeaderSource | null>(null);
   const [lastSource, setLastSource] = useState<ImportHeaderSource | null>(null);
-  const [isMapping, setIsMapping] = useState(true);
+  const [isMapping, setIsMapping] = useState(!startInPreview);
   const [pasteText, setPasteTextState] = useState("");
   const [hasHeader, setHasHeader] = useState(true);
   const [savedMappings, setSavedMappings] = useState<SavedMapping[]>([]);

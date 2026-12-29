@@ -135,6 +135,7 @@ export function CompanyManagementAction() {
 			<AppDialog
 				isOpen={isEditConfirmOpen}
 				isPending={form.isMutating}
+				iconTone="save"
 				title="Save company changes?"
 				description={`This will update ${
 					form.values.companyName || "this company"

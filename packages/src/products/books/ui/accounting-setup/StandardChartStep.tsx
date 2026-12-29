@@ -29,7 +29,6 @@ import { SetupLoadError } from "@gr8books/frontend/products/books/ui/accounting-
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 
 const control = "h-9 min-w-0 rounded-none border border-black/15 bg-white px-2 text-sm";
-/** Bordered cells, so each account line reads on its own (decision 2026-12-16). */
 const cell = "border border-black/10 px-2 py-1.5";
 
 const flatten = (accounts: ChartAccount[], depth = 0): Array<{ account: ChartAccount; depth: number }> =>
@@ -38,11 +37,6 @@ const flatten = (accounts: ChartAccount[], depth = 0): Array<{ account: ChartAcc
 type Filter = { type: string; group: string; issues: boolean };
 type Pending = { kind: "delete" | "status"; account: ChartAccount } | null;
 
-/**
- * Step 1 once a chart is saved, on both paths: the saved chart as a tree with search and filters (code and title, group, account
- * type, issues). Accounts can be added, edited, moved to another group, deactivated or deleted through the Chart of Accounts module,
- * which refuses changes that would break a mapping or a record. Default Accounts and setup rows are checked again after each change.
- */
 export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard }) {
   const queryClient = useQueryClient();
   const companyId = useAppStore((state) => state.activeCompanyId);
@@ -55,14 +49,12 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
   const [editing, setEditing] = useState<{ account: ChartAccount | null; parent: ChartAccount | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
-  // Drag and drop (decision 2026-12-16): a posting account dropped on a group moves under it, saved like "Edit or move".
   const [dragging, setDragging] = useState<ChartAccount | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const canMove = (target: ChartAccount) =>
     Boolean(dragging) && !target.isPostingAccount && target.id !== dragging?.parentId && target.accountType === dragging?.accountType;
   const all = useMemo(() => flatten(treeQuery.data ?? []), [treeQuery.data]);
 
-  // Issues: an account a Default Accounts role uses but that no longer fits it, with the reason and a fix.
   const issueById = useMemo(() => {
     const map = new Map<string, string>();
     wizard.setupRoles.forEach((role) => {
@@ -115,7 +107,6 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
       await SaveChartAccount({ ...accountToFormValues(account), parentId: group.id }, account);
       await afterChange(`${account.accountName} moved under ${group.accountName}.`);
     } catch (error) {
-      // The Chart of Accounts module refuses a move that would break a mapping or a record; nothing changes.
       toast.error(getApiErrorMessage(error, "Could not move the account."));
     } finally {
       setSaving(false);
@@ -131,7 +122,6 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
       setPending(null);
       await afterChange(pending.kind === "delete" ? "Account deleted." : "Account status changed.");
     } catch (error) {
-      // The Chart of Accounts module refuses an account that a mapping, record or transaction uses; nothing changes.
       toast.error(getApiErrorMessage(error, "Could not change the account."));
     } finally {
       setSaving(false);
@@ -169,7 +159,6 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
             </option>
           ))}
         </select>
-        {/* Same h-9 box as the search and selects, so the toolbar reads as one aligned line. */}
         <label
           data-spotlight-id={issueById.size > 0 ? "accounting-setup-step-problem" : undefined}
           className="inline-flex h-9 cursor-pointer items-center gap-2 border border-black/15 bg-white px-2"
@@ -219,7 +208,6 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
             <tbody>
               {rows.map(({ account, depth }) => {
                 const issue = issueById.get(account.id);
-                // Only posting accounts move by drag; groups move with Edit or move, which checks their whole branch.
                 const draggable = can("update") && account.isPostingAccount && !saving;
                 return (
                   <tr
@@ -277,7 +265,6 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
                             <Power aria-hidden className="size-4" />
                           </button>
                         )}
-                        {/* Chart of Accounts delete needs COA:update; master files have no delete action. */}
                         {can("update") && (
                           <button type="button" className="text-red-700" aria-label={`Delete ${account.accountName}`} title="Delete" onClick={() => setPending({ kind: "delete", account })}>
                             <Trash2 aria-hidden className="size-4" />
@@ -316,6 +303,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
         isOpen={pending !== null}
         isPending={saving}
         tone={pending?.kind === "delete" ? "danger" : undefined}
+        iconTone={pending?.kind === "delete" ? "cancel" : pending?.account.status === "Active" ? "deactivate" : "activate"}
         title={pending?.kind === "delete" ? "Delete this account?" : pending?.account.status === "Active" ? "Deactivate this account?" : "Activate this account?"}
         description={
           pending?.kind === "delete"

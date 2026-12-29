@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Upload } from "lucide-react";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 import { AccountingSetupStepCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { AccountLevelLabels, AccountLevels } from "@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartOfAccountsConstants";
 import { downloadChartAccountImportTemplate } from "@gr8books/frontend/products/books/data/accounting-setup/ChartAccountImportData";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
@@ -14,10 +15,18 @@ import { ChartOfAccountsSettingsPanel } from "@gr8books/frontend/products/books/
 export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
   const [dragging, setDragging] = useState(false);
   const [showFormat, setShowFormat] = useState(false);
-  // Codes that break the structured code format (accounting-setup.service.ts findCodeFormatFailures).
   const formatIssues = wizard.codeFormatFailureCount;
-  const formatIssue = formatIssues > 0;
   const reading = wizard.busy === "workbook";
+  const settling = reading || wizard.busy === "preview";
+  const formatIssue = formatIssues > 0 && !settling;
+  const patternText = AccountLevels.flatMap((level) => {
+    const masks = wizard.codePatterns?.[level] ?? [];
+    return masks.length > 0 ? [`${AccountLevelLabels[level]} ${masks.join(" or ")}`] : [];
+  }).join(" · ");
+  const changeFormat = () => {
+    setShowFormat(true);
+    wizard.stopKeepingOwnCodes();
+  };
   const pick = (file: File | undefined) => {
     if (file && !wizard.busy) void wizard.uploadWorkbook(file);
   };
@@ -75,9 +84,7 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
         </p>
       )}
 
-      {/* Module Settings is closed until setup is finished, so its code format is offered here when the uploaded codes do not fit it. */}
-      {/* One click keeps the file's codes (QA 2026-12-17: switching the format in the panel below was too hard to find). */}
-      {formatIssue && (
+      {formatIssue ? (
         <div data-spotlight-id="accounting-setup-code-format" className="mt-4 flex flex-wrap items-center gap-3 border border-amber-300 bg-amber-50 p-3">
           <p className="min-w-0 flex-1 text-sm text-amber-900">
             <span className="font-semibold">
@@ -89,11 +96,27 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
             {wizard.busy === "codes" ? "Saving..." : "Keep my own codes"}
           </button>
           {!showFormat && (
-            <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => setShowFormat(true)}>
+            <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={changeFormat}>
               Change the format
             </button>
           )}
         </div>
+      ) : (
+        patternText &&
+        !settling &&
+        wizard.chartRows.length > 0 && (
+          <div data-spotlight-id="accounting-setup-code-format" className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-darknavy/15 bg-offwhite p-3">
+            <p className="min-w-0 flex-1 text-sm">
+              <span className="font-semibold">Your own account codes are kept.</span>{" "}
+              {`Pattern ${wizard.codePatternSource === "SHAPES" ? "read from your codes" : "found by AI"}: ${patternText} (9 = digit, A = letter). New accounts follow it.`}
+            </p>
+            {!showFormat && (
+              <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={changeFormat}>
+                Change the format
+              </button>
+            )}
+          </div>
+        )
       )}
       {showFormat && (
         <div className="mt-4 grid gap-2 border border-amber-300 bg-amber-50 p-3">
@@ -101,9 +124,9 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
           <ChartOfAccountsSettingsPanel />
         </div>
       )}
-      {!formatIssue && !showFormat && wizard.chartRows.length > 0 && (
+      {!settling && !formatIssue && !patternText && !showFormat && wizard.chartRows.length > 0 && (
         <p className="mt-2 text-xs text-darknavy/60">
-          <button type="button" className="underline" onClick={() => setShowFormat(true)}>
+          <button type="button" className="underline" onClick={changeFormat}>
             Change the code format
           </button>{" "}
           if your codes follow another layout.

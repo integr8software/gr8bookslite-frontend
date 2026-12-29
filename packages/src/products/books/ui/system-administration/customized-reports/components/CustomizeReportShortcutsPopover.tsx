@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 const CustomizeReportShortcuts = [
   { action: "Select an item", keys: "Click" },
-  { action: "Select more than one", keys: "Shift + Click" },
+  { action: "Select more than one", keys: "Ctrl or Shift + Click" },
   { action: "Select an area", keys: "Drag on an empty spot" },
   { action: "Type inside a text item", keys: "Double-click" },
   { action: "Move a little", keys: "Arrow keys" },

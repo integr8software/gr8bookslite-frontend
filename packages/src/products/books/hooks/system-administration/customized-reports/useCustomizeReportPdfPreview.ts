@@ -7,6 +7,8 @@ import type {
 } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 
 const CustomizeReportPreviewErrorMessage = "Unable to generate PDF preview.";
+const PreviewLoadingHtml =
+  '<!doctype html><title>Generating PDF preview...</title><body style="margin:0;display:flex;height:100vh;align-items:center;justify-content:center;font-family:Arial,sans-serif;color:#475569;background:#f8fafc">Generating PDF preview...</body>';
 
 type UseCustomizeReportPdfPreviewParams = {
   pageSetup: CustomizeReportPageSetup;
@@ -32,6 +34,8 @@ export function useCustomizeReportPdfPreview({
     }
 
     const previewWindow = window.open("", "_blank");
+    // Show something in the new tab while the PDF renders instead of a blank about:blank page.
+    previewWindow?.document.write(PreviewLoadingHtml);
 
     try {
       const pdfBlob = await previewMutation.mutateAsync({
@@ -52,8 +56,6 @@ export function useCustomizeReportPdfPreview({
       } else {
         window.location.href = pdfUrl;
       }
-
-      toast.success("PDF preview generated.");
     } catch (error) {
       previewWindow?.close();
       toast.error(error instanceof Error ? error.message : CustomizeReportPreviewErrorMessage);

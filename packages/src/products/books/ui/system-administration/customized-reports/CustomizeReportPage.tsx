@@ -28,11 +28,25 @@ export function CustomizeReportPage() {
     deleteTargetType,
     fields,
     gridSize,
+    groupAutoLayout,
+    handleApplyGroupAutoLayout,
+    handleFillSelectedItemWidth,
+    handleRenameElement,
+    handleEnterGroup,
+    handleMoveToGroup,
+    handleRenameGroup,
+    handleResizeSelection,
+    selectionBounds,
+    handleSetSelectedVisibility,
+    handleConfirmDeleteSelection,
+    handleUngroupGroup,
+    isDeleteSelectionPending,
+    setIsDeleteSelectionPending,
     handleAddLine,
+    handleAddShape,
     handleAccentColorChange,
     handleAddStaticText,
     handleAddTableColumn,
-    handleAlignDistributeSelected,
     handleCanvasPointerDown,
     handleCanvasPointerMove,
     handleCanvasPointerUp,
@@ -42,6 +56,7 @@ export function CustomizeReportPage() {
     handleFieldInlineEditStart,
     handleFitZoom,
     handleListElementSelect,
+    handleListGroupSelect,
     handleSelectTable,
     handleToggleSelectedVisibility,
     handleGroupSelectedElements,
@@ -112,6 +127,7 @@ export function CustomizeReportPage() {
     return <CustomizedReportNotFound />;
   }
 
+  const accentColor = tableSetup.headerBackgroundColor || "#174d7d";
   const pendingTemplateName =
     getCustomizeReportPresetTemplates(selectedReportId).find((template) => template.id === selectedPresetTemplateId)?.name ||
     "the selected template";
@@ -138,7 +154,17 @@ export function CustomizeReportPage() {
           };
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 text-slate-900 md:p-6">
+    <main
+      className="min-h-screen bg-slate-50 p-4 text-slate-900 md:p-6"
+      onContextMenu={(event) => {
+        // No browser right-click menu in the designer; text boxes keep it for copy and paste.
+        const target = event.target as HTMLElement;
+
+        if (!target.closest("input, textarea, select, [contenteditable='true']")) {
+          event.preventDefault();
+        }
+      }}
+    >
       <AppDialog
         confirmLabel="Delete"
         description="This removes the selected item from the report layout. You can undo with Ctrl+Z."
@@ -147,6 +173,16 @@ export function CustomizeReportPage() {
         onCancel={() => setDeleteTargetType(null)}
         onConfirm={handleConfirmDeleteSelectedElement}
         title="Delete selected item?"
+        tone="danger"
+      />
+      <AppDialog
+        confirmLabel="Delete all"
+        description="This removes every selected item from the report layout. Locked items are kept. You can undo with Ctrl+Z."
+        iconTone="error"
+        isOpen={isDeleteSelectionPending}
+        onCancel={() => setIsDeleteSelectionPending(false)}
+        onConfirm={handleConfirmDeleteSelection}
+        title="Delete selected items?"
         tone="danger"
       />
       <AppDialog
@@ -160,22 +196,11 @@ export function CustomizeReportPage() {
         tone={pendingConfirmDialog.tone}
       />
       <CustomizeReportDesignerHeader
-        canRedo={canRedo}
-        canUndo={canUndo}
         hasUnsavedChanges={hasUnsavedChanges}
-        accentColor={tableSetup.headerBackgroundColor || "#174d7d"}
         isRendering={isRendering}
-        onOpenPageSetup={() => setIsPageSetupDialogOpen(true)}
-        onAccentColorChange={handleAccentColorChange}
-        onPresetTemplateApply={requestApplyPresetTemplate}
         onPreviewPdf={handlePreviewPdf}
-        onRedoLayout={handleRedoLayout}
-        onResetLayout={requestResetLayout}
         onSaveLayout={handleSaveLayout}
-        onSelectedPresetTemplateIdChange={setSelectedPresetTemplateId}
         onSelectedReportIdChange={requestSelectedReportChange}
-        onUndoLayout={handleUndoLayout}
-        selectedPresetTemplateId={selectedPresetTemplateId}
         selectedReport={selectedReport}
         selectedReportId={selectedReportId}
       />
@@ -197,36 +222,77 @@ export function CustomizeReportPage() {
         pageSetup={pageSetup}
       />
       <section
-        className={`grid gap-4 ${
+        className={`grid gap-4 xl:h-[calc(100vh-10rem)] xl:min-h-[32rem] ${
           isElementsPanelOpen ? "xl:grid-cols-[240px_minmax(0,1fr)_290px]" : "xl:grid-cols-[48px_minmax(0,1fr)_290px]"
         }`}
       >
         <CustomizeReportElementsPanel
+          actions={{
+            onDeleteItem: setDeleteTargetType,
+            onDeleteSelection: () => setIsDeleteSelectionPending(true),
+            onDuplicate: handleDuplicateSelectedElement,
+            onGroup: handleGroupSelectedElements,
+            onLayer: handleLayerSelectedElement,
+            onRenameGroup: handleRenameGroup,
+            onSetSelectionVisibility: handleSetSelectedVisibility,
+            onToggleLock: handleToggleSelectedLock,
+            onUngroupGroup: handleUngroupGroup,
+          }}
           fields={fields}
           isOpen={isElementsPanelOpen}
           isTableSelected={selectedElementType === "table"}
           lines={lines}
           onElementSelect={handleListElementSelect}
+          onGroupSelect={handleListGroupSelect}
+            onMoveToGroup={handleMoveToGroup}
+          onRename={handleRenameElement}
           onOpenChange={setIsElementsPanelOpen}
           onTableSelect={handleSelectTable}
           onToggleFieldVisibility={handleToggleFieldVisibility}
           onToggleLineVisibility={handleToggleLineVisibility}
           selectedElementSet={selectedElementSet}
+          tableY={tableSetup.y}
         />
-        <div className="min-w-0">
+        <div className="min-w-0 xl:flex xl:h-full xl:min-h-0 xl:flex-col">
           {isTipVisible ? <CustomizeReportTipBar onDismiss={dismissTip} /> : null}
           <CustomizeReportCanvasToolbar
+            accentColor={accentColor}
+            canRedo={canRedo}
+            canUndo={canUndo}
+            onRedo={handleRedoLayout}
+            onReset={requestResetLayout}
+            onUndo={handleUndoLayout}
+            onAccentColorChange={handleAccentColorChange}
             onAddLine={handleAddLine}
+            onAddShape={handleAddShape}
             onAddText={handleAddStaticText}
+            onApplyTemplate={(templateId) => {
+              setSelectedPresetTemplateId(templateId);
+              requestApplyPresetTemplate();
+            }}
             onFitZoom={handleFitZoom}
             onLogoUpload={handleLogoUpload}
             onOpenGridSettings={() => setIsToolsDialogOpen(true)}
+            onOpenPageSetup={() => setIsPageSetupDialogOpen(true)}
             onSnapToGridChange={setSnapToGrid}
             onZoomChange={setZoom}
+            selectedReportId={selectedReportId}
             snapToGrid={snapToGrid}
             zoom={zoom}
           />
           <CustomizeReportDesignerCanvas
+            actions={{
+              onDeleteItem: setDeleteTargetType,
+              onDeleteSelection: () => setIsDeleteSelectionPending(true),
+              onDuplicate: handleDuplicateSelectedElement,
+              onGroup: handleGroupSelectedElements,
+              onLayer: handleLayerSelectedElement,
+              onSetSelectionVisibility: handleSetSelectedVisibility,
+              onToggleLock: handleToggleSelectedLock,
+              onUngroupSelection: handleUngroupSelectedElements,
+            }}
+            onEnterGroup={handleEnterGroup}
+            onResizeSelection={handleResizeSelection}
             alignmentGuides={alignmentGuides}
             canvasScrollRef={canvasScrollRef}
             canvasSelectionRect={canvasSelectionRect}
@@ -264,14 +330,19 @@ export function CustomizeReportPage() {
           hasMultiSelection={hasMultiSelection}
           canGroupSelection={canGroupSelection}
           canUngroupSelection={canUngroupSelection}
+          groupAutoLayout={groupAutoLayout}
+          onResizeSelection={handleResizeSelection}
+          selectionBounds={selectionBounds}
           marginSetup={marginSetup}
           onAddTableColumn={handleAddTableColumn}
-          onAlignDistribute={handleAlignDistributeSelected}
+          onApplyGroupAutoLayout={handleApplyGroupAutoLayout}
           onDeleteField={() => setDeleteTargetType("field")}
           onDeleteLine={() => setDeleteTargetType("line")}
           onDuplicate={handleDuplicateSelectedElement}
+          onFillSelectedItemWidth={handleFillSelectedItemWidth}
           onGroup={handleGroupSelectedElements}
           onLayer={handleLayerSelectedElement}
+          onOpenPageSetup={() => setIsPageSetupDialogOpen(true)}
           onRemoveTableColumn={handleRemoveTableColumn}
           onReplaceImage={handleLogoFileDrop}
           onToggleLock={handleToggleSelectedLock}

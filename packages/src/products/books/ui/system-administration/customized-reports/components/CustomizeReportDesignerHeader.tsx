@@ -1,202 +1,78 @@
-import { FileText, FileCog, LayoutTemplate, Redo2, RefreshCcw, Save, Undo2 } from "lucide-react";
+import { FileText, Save } from "lucide-react";
+import { CustomizeReportSwitcher } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/components/CustomizeReportSwitcher";
 import {
-  CustomizeReportModuleCategories,
   PrimaryButtonClassName,
-  ReportToolbarSelectClassName,
   ToolbarButtonClassName,
 } from "@gr8books/frontend/products/books/ui/system-administration/customized-reports/constants/CustomizeReportDesignerConstants";
-import {
-  CustomizeReportModuleOptions,
-  getCustomizeReportPresetTemplates,
-} from "@gr8books/frontend/products/books/data/system-administration/customized-reports/CustomizeReportData";
 import type { CustomizeReportModuleOption } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 import { ModuleHeader } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 type CustomizeReportDesignerHeaderProps = {
-  accentColor: string;
-  canRedo: boolean;
-  canUndo: boolean;
   hasUnsavedChanges: boolean;
   isRendering: boolean;
-  selectedPresetTemplateId: string;
   selectedReport: CustomizeReportModuleOption;
   selectedReportId: string;
-  onAccentColorChange: (color: string) => void;
-  onOpenPageSetup: () => void;
-  onPresetTemplateApply: () => void;
   onPreviewPdf: () => void;
-  onRedoLayout: () => void;
-  onResetLayout: () => void;
   onSaveLayout: () => void;
-  onSelectedPresetTemplateIdChange: (templateId: string) => void;
   onSelectedReportIdChange: (reportId: string) => void;
-  onUndoLayout: () => void;
 };
 
 export function CustomizeReportDesignerHeader({
-  accentColor,
-  canRedo,
-  canUndo,
   hasUnsavedChanges,
   isRendering,
-  onAccentColorChange,
-  onOpenPageSetup,
-  onPresetTemplateApply,
   onPreviewPdf,
-  onRedoLayout,
-  onResetLayout,
   onSaveLayout,
-  onSelectedPresetTemplateIdChange,
   onSelectedReportIdChange,
-  onUndoLayout,
-  selectedPresetTemplateId,
   selectedReport,
   selectedReportId,
 }: CustomizeReportDesignerHeaderProps) {
-  const availablePresetTemplates = getCustomizeReportPresetTemplates(selectedReportId);
-  const activePresetTemplateId = availablePresetTemplates.some((template) => template.id === selectedPresetTemplateId)
-    ? selectedPresetTemplateId
-    : availablePresetTemplates[0]?.id ?? "";
-
   return (
-    <section className="mb-4 rounded-md border border-slate-200 bg-white shadow-sm">
-      <div className="grid gap-4 p-4 lg:grid-cols-[minmax(220px,1fr)_auto] lg:items-start">
+    <section className="mb-3 flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="min-w-0 flex-1">
         <ModuleHeader
-          description="Click an item on the page to edit it. Drag to move it. Save when done, then Preview PDF to check the result."
+          className="min-w-0"
+          description="Design how this report looks when printed. Click the title to switch reports."
           eyebrow="Report Layout Designer"
-          title={`${selectedReport.label} Report`}
+          title={
+            <CustomizeReportSwitcher
+              onSelectedReportIdChange={onSelectedReportIdChange}
+              selectedReport={selectedReport}
+              selectedReportId={selectedReportId}
+            />
+          }
           titleAs="h1"
         />
-
-        <div className="flex flex-wrap items-center justify-start gap-2 lg:justify-end">
-          <button
-            className={`${ToolbarButtonClassName} px-2.5`}
-            disabled={!canUndo}
-            onClick={onUndoLayout}
-            title="Undo (Ctrl+Z)"
-            type="button"
-          >
-            <Undo2 className="h-4 w-4" />
-            <span className="sr-only">Undo</span>
-          </button>
-          <button
-            className={`${ToolbarButtonClassName} px-2.5`}
-            disabled={!canRedo}
-            onClick={onRedoLayout}
-            title="Redo (Ctrl+Y)"
-            type="button"
-          >
-            <Redo2 className="h-4 w-4" />
-            <span className="sr-only">Redo</span>
-          </button>
-          <button
-            className={ToolbarButtonClassName}
-            onClick={onOpenPageSetup}
-            title="Paper size, orientation, and margins"
-            type="button"
-          >
-            <FileCog className="h-4 w-4" />
-            Page Setup
-          </button>
-          <button
-            className={ToolbarButtonClassName}
-            onClick={onResetLayout}
-            title="Restore the original layout for this report"
-            type="button"
-          >
-            <RefreshCcw className="h-4 w-4" />
-            Reset
-          </button>
-          <span
-            aria-live="polite"
-            className={`inline-flex h-9 items-center rounded-md px-2.5 text-xs font-semibold ${
-              hasUnsavedChanges ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200" : "text-slate-500"
-            }`}
-          >
-            {hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}
-          </span>
-          <button
-            className={hasUnsavedChanges ? PrimaryButtonClassName : ToolbarButtonClassName}
-            onClick={onSaveLayout}
-            title="Save this layout so it is used when printing this report"
-            type="button"
-          >
-            <Save className="h-4 w-4" />
-            Save Layout
-          </button>
-          <button
-            className={hasUnsavedChanges ? ToolbarButtonClassName : PrimaryButtonClassName}
-            disabled={isRendering}
-            onClick={onPreviewPdf}
-            title="Open a PDF preview with sample data"
-            type="button"
-          >
-            <FileText className="h-4 w-4" />
-            {isRendering ? "Rendering..." : "Preview PDF"}
-          </button>
-        </div>
       </div>
 
-      <div className="grid gap-3 border-t border-slate-100 bg-slate-50/70 px-4 py-3 sm:grid-cols-3">
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs font-semibold uppercase text-slate-500">Report</span>
-          <select
-            className={`${ReportToolbarSelectClassName} w-full`}
-            onChange={(event) => onSelectedReportIdChange(event.target.value)}
-            value={selectedReportId}
-          >
-            {CustomizeReportModuleCategories.map((category) => (
-              <optgroup key={category} label={category}>
-                {CustomizeReportModuleOptions.filter((report) => report.category === category).map((report) => (
-                  <option key={report.id} value={report.id}>
-                    {report.label} ({report.moduleCode})
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs font-semibold uppercase text-slate-500">Start from a template</span>
-          <span className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
-            <select
-              className={`${ReportToolbarSelectClassName} w-full`}
-              onChange={(event) => onSelectedPresetTemplateIdChange(event.target.value)}
-              value={activePresetTemplateId}
-            >
-              {availablePresetTemplates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.name}
-                </option>
-              ))}
-            </select>
-            <button
-              className={`${ToolbarButtonClassName} px-2.5`}
-              onClick={onPresetTemplateApply}
-              title={
-                availablePresetTemplates.find((template) => template.id === activePresetTemplateId)?.description ||
-                "Apply preset template"
-              }
-              type="button"
-            >
-              <LayoutTemplate className="h-4 w-4" />
-              Use template
-            </button>
-          </span>
-        </label>
-        <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-xs font-semibold uppercase text-slate-500">Theme Color</span>
-          <span className="flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-2 shadow-sm">
-            <input
-              aria-label="Report accent color"
-              className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0"
-              onChange={(event) => onAccentColorChange(event.target.value)}
-              type="color"
-              value={accentColor}
-            />
-            <span className="font-mono text-xs uppercase text-slate-600">{accentColor}</span>
-          </span>
-        </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          aria-live="polite"
+          className={`inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold ${
+            hasUnsavedChanges ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200" : "text-emerald-700"
+          }`}
+        >
+          <span className={`h-2 w-2 rounded-full ${hasUnsavedChanges ? "bg-amber-500" : "bg-emerald-500"}`} />
+          {hasUnsavedChanges ? "Unsaved changes" : "All changes saved"}
+        </span>
+        <button
+          className={hasUnsavedChanges ? PrimaryButtonClassName : ToolbarButtonClassName}
+          onClick={onSaveLayout}
+          title="Save this layout so it is used when printing this report"
+          type="button"
+        >
+          <Save className="h-4 w-4" />
+          Save Layout
+        </button>
+        <button
+          className={hasUnsavedChanges ? ToolbarButtonClassName : PrimaryButtonClassName}
+          disabled={isRendering}
+          onClick={onPreviewPdf}
+          title="Open a PDF preview with sample data"
+          type="button"
+        >
+          <FileText className="h-4 w-4" />
+          {isRendering ? "Rendering..." : "Preview PDF"}
+        </button>
       </div>
     </section>
   );

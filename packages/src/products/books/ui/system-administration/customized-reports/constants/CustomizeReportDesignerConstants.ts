@@ -5,6 +5,8 @@ import type {
   CustomizeReportTableSetup,
 } from "@gr8books/frontend/products/books/types/system-administration/customized-reports/CustomizeReportTypes";
 export const AlignmentGuideThreshold = 6;
+/** How long alignment and distance guides stay visible after the last arrow-key move. */
+export const NudgeGuidesVisibleMs = 900;
 export const MaxLayoutHistoryLength = 50;
 export const DefaultGridSize = 10;
 export const MinFieldWidth = 40;
@@ -86,3 +88,6 @@ export const CustomizeReportModuleCategories = [
 ];
 
 export const CustomizeReportTipDismissedStorageKey = "customize-report-tip-dismissed";
+
+/** Auto layout id prefix for a plain multi-selection (not one whole group). */
+export const SelectionAutoLayoutPrefix = "selection:";

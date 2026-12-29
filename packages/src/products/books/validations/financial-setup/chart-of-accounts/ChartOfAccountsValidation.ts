@@ -21,7 +21,7 @@ const ChartOfAccountsAccountInformationSchema = z.object({
   statementSection: RequiredStringSchema.max(250),
   parentId: z.string().nullable(),
   accountNumber: RequiredStringSchema,
-  accountName: RequiredStringSchema.max(250),
+  accountTitle: RequiredStringSchema.max(250),
   accountLevel: RequiredStringSchema,
   normalBalance: RequiredStringSchema,
   status: RequiredStringSchema,
@@ -29,25 +29,25 @@ const ChartOfAccountsAccountInformationSchema = z.object({
   reportAlias: z.string().trim().max(250),
 });
 
-export function getDuplicateAccountNameError(accounts: ChartAccount[], values: ChartAccountFormValues, account: ChartAccount | null) {
-  const accountName = normalizeAccountTitle(values.accountName);
+export function getDuplicateAccountTitleError(accounts: ChartAccount[], values: ChartAccountFormValues, account: ChartAccount | null) {
+  const accountTitle = normalizeAccountTitle(values.accountTitle);
 
-  if (!accountName || !values.parentId) {
+  if (!accountTitle || !values.parentId) {
     return undefined;
   }
 
   const duplicateAccount = flattenAccountTree(accounts).find(
-    (item) => item.id !== account?.id && item.parentId === values.parentId && normalizeAccountTitle(item.accountName) === accountName,
+    (item) => item.id !== account?.id && item.parentId === values.parentId && normalizeAccountTitle(item.accountTitle) === accountTitle,
   );
 
   return duplicateAccount ? "An account with this title already exists under the selected parent." : undefined;
 }
 
 export function getTitleUsedInChartError(accounts: ChartAccount[], values: ChartAccountFormValues, account: ChartAccount | null) {
-  const accountName = normalizeAccountTitle(values.accountName);
-  if (!accountName) return undefined;
-  const used = flattenAccountTree(accounts).find((item) => item.id !== account?.id && normalizeAccountTitle(item.accountName) === accountName);
-  return used ? `An account named ${used.accountName} already exists (${used.accountNumber}). Use it, or change the name.` : undefined;
+  const accountTitle = normalizeAccountTitle(values.accountTitle);
+  if (!accountTitle) return undefined;
+  const used = flattenAccountTree(accounts).find((item) => item.id !== account?.id && normalizeAccountTitle(item.accountTitle) === accountTitle);
+  return used ? `An account titled ${used.accountTitle} already exists (${used.accountNumber}). Use it, or change the title.` : undefined;
 }
 
 export function isAccountInformationIncomplete(props: ChartOfAccountsFormProps) {
@@ -80,11 +80,11 @@ function validateChartAccountInformation(props: ChartOfAccountsFormProps) {
       });
     }
 
-    if (props.accountNameError) {
+    if (props.accountTitleError) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: props.accountNameError,
-        path: ["accountName"],
+        message: props.accountTitleError,
+        path: ["accountTitle"],
       });
     }
   });

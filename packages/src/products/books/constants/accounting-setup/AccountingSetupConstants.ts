@@ -1,5 +1,5 @@
 import { StandardRecordGroupDtoGroup as RecordGroup } from "@gr8books/frontend/shared/generated/api/gR8BooksNeoAPI.schemas";
-import type { ChartGroupOptions, ItemCategoryAccountField, SetupRecordKind, SetupRowResultStatus, SetupStepId, StandardRecordGroup, WorkbookSheetKind } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import type { ItemCategoryAccountField, SetupRecordKind, SetupRowResultStatus, SetupStepId, StandardRecordGroup, WorkbookSheetKind } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 /** Where a finished setup sends users; the setup page is closed once setup is complete. */
 export const DashboardHref = "/books/dashboard";
@@ -257,5 +257,3 @@ export const ChartPreviewOptions = {
   status: ["ACTIVE", "INACTIVE"],
 } as const;
 
-
-export const DefaultChartGroupOptions: ChartGroupOptions = { titleTemplate: "{title} - General", codeMode: "NEXT_FREE", codeSuffix: "-G" };

@@ -11,7 +11,7 @@ export function canParentChartAccountImportLevel(parentLevel: string, childLevel
 }
 
 /** Retain the first account for each source code or title and redirect references to skipped rows. */
-export function uniqueChartAccountImportRows<T extends { sourceAccountCode: string; accountName: string; parentAccount?: string }>(rows: T[]): T[] {
+export function uniqueChartAccountImportRows<T extends { sourceAccountCode: string; accountTitle: string; parentAccount?: string }>(rows: T[]): T[] {
   const key = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
   const byCode = new Map<string, T>();
   const byName = new Map<string, T>();
@@ -19,10 +19,10 @@ export function uniqueChartAccountImportRows<T extends { sourceAccountCode: stri
   const kept: T[] = [];
   for (const row of rows) {
     const code = key(row.sourceAccountCode);
-    const name = key(row.accountName);
+    const name = key(row.accountTitle);
     const first = (code && byCode.get(code)) || (name && byName.get(name));
     if (first) {
-      const reference = first.sourceAccountCode.trim() || first.accountName.trim();
+      const reference = first.sourceAccountCode.trim() || first.accountTitle.trim();
       if (code) { byCode.set(code, first); aliases.set(code, reference); }
       if (name) { byName.set(name, first); aliases.set(name, reference); }
       continue;
@@ -72,7 +72,7 @@ export function inferChartAccountImportLevels(rows: ChartAccountImportRow[]) {
     if (row.accountLevel.trim()) { resolved.push(row); continue; }
     const reference = normalized(row.parentAccount);
     const parent = reference ? resolved.find((candidate) =>
-      normalized(candidate.sourceAccountCode) === reference || normalized(candidate.accountName) === reference) : undefined;
+      normalized(candidate.sourceAccountCode) === reference || normalized(candidate.accountTitle) === reference) : undefined;
     const nextGroupingLevel: Record<string, string> = { MAJOR: 'SUB1', SUB1: 'SUB2', SUB2: 'SUB3' };
     const groupingFromParent = parent && row.isPostingAccount === 'No' ? nextGroupingLevel[parent.accountLevel] ?? '' : '';
     const onlyChildLevel = parent && row.isPostingAccount !== 'No' ?
@@ -82,7 +82,7 @@ export function inferChartAccountImportLevels(rows: ChartAccountImportRow[]) {
       ASSET: ['asset', 'assets'], LIABILITY: ['liability', 'liabilities'], EQUITY: ['equity'],
       REVENUE: ['revenue', 'revenues', 'income'], EXPENSE: ['expense', 'expenses'],
     };
-    const namedMajor = !reference && majorNames[row.accountType]?.includes(normalized(row.accountName));
+    const namedMajor = !reference && majorNames[row.accountType]?.includes(normalized(row.accountTitle));
     const accountLevel = row.isPostingAccount === 'Yes' ? 'SPECIFIC'
       : levelFromSourceCode(row.sourceAccountCode) || groupingFromParent || onlyChildLevel || (namedMajor ? 'MAJOR' : '') ||
         (!reference && !resolved.some((candidate) => candidate.accountType === row.accountType) && row.isPostingAccount === 'No' ? 'MAJOR' : '');
@@ -98,7 +98,7 @@ export function inferChartAccountImportParents(rows: ChartAccountImportRow[]) {
     if (!['SUB1', 'SUB2', 'SUB3', 'SPECIFIC'].includes(row.accountLevel)) return row;
     const candidates = rows.slice(0, index).reverse().filter((candidate) =>
       canParentChartAccountImportLevel(candidate.accountLevel, row.accountLevel) && candidate.accountType === row.accountType &&
-      candidate.accountName.trim() && candidate.isPostingAccount !== 'Yes');
+      candidate.accountTitle.trim() && candidate.isPostingAccount !== 'Yes');
     const sourceCode = row.sourceAccountCode.trim();
     const codedParents = candidates.filter((candidate) => {
       const code = candidate.sourceAccountCode.trim();
@@ -108,6 +108,6 @@ export function inferChartAccountImportParents(rows: ChartAccountImportRow[]) {
     });
     const parent = codedParents.sort((left, right) =>
       right.sourceAccountCode.trim().replace(/0+$/, '').length - left.sourceAccountCode.trim().replace(/0+$/, '').length)[0] ?? candidates[0];
-    return parent ? { ...row, parentAccount: parent.sourceAccountCode.trim() || parent.accountName.trim() } : row;
+    return parent ? { ...row, parentAccount: parent.sourceAccountCode.trim() || parent.accountTitle.trim() } : row;
   });
 }

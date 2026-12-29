@@ -273,7 +273,7 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
   }
   function addBlankRow() {
     if (busy.current) return;
-    append([{ projectCode: "", projectName: "", projectBudget: "", address: "", description: "", status: "Active" }]);
+    append([{ projectCode: "", projectName: "", projectBudget: "", address: "", projectManager: "", description: "", status: "Active" }]);
     setPage(Math.ceil((rows.length + 1) / ProjectImportPageSize));
   }
   function toggleSelected(id: string, checked: boolean) {

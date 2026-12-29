@@ -1,4 +1,8 @@
-import { ItemCategoryAccountFields, LegacySetupStepIds, SetupStepIds } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import {
+  ItemCategoryAccountFields,
+  LegacySetupStepIds,
+  SetupStepIds,
+} from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import type {
   AccountingSetupDraft,
   LegacyCategoryEdits,
@@ -24,8 +28,6 @@ export const EmptyAccountingSetupDraft: AccountingSetupDraft = {
   chartSuggestions: [],
   mappingSuggestions: [],
   editedRows: [],
-  addedRowNumbers: [],
-  groupOptions: null,
   uploadedRecords: [],
   suggestedRecords: null,
   recordOverrides: {},
@@ -64,7 +66,9 @@ function toStepId(value: Record<string, unknown>): SetupStepId | null {
 /** Opened steps; a draft saved before they were kept counts every step up to its own step as opened. */
 function toVisitedStepIds(value: Record<string, unknown>): SetupStepId[] {
   if (Array.isArray(value.visitedStepIds)) {
-    return value.visitedStepIds.filter((id): id is SetupStepId => typeof id === "string" && (SetupStepIds as readonly string[]).includes(id));
+    return value.visitedStepIds.filter(
+      (id): id is SetupStepId => typeof id === "string" && (SetupStepIds as readonly string[]).includes(id),
+    );
   }
   const step = toStepId(value);
   return step ? SetupStepIds.slice(0, SetupStepIds.indexOf(step) + 1) : [];
@@ -77,7 +81,8 @@ function toCategoryNodes(value: unknown): SetupItemCategoryNode[] {
     .map((node) => ({
       key: String(node.key),
       name: String(node.name),
-      seedPath: Array.isArray(node.seedPath) && node.seedPath.every((index) => Number.isInteger(index)) ? (node.seedPath as number[]) : undefined,
+      seedPath:
+        Array.isArray(node.seedPath) && node.seedPath.every((index) => Number.isInteger(index)) ? (node.seedPath as number[]) : undefined,
       basedOn: strings(node.basedOn),
       source: node.source === "standard" || node.source === "suggested" || node.source === "file" ? node.source : "added",
       children: toCategoryNodes(node.children),
@@ -92,7 +97,11 @@ function toCategoryAccounts(value: unknown): AccountingSetupDraft["categoryAccou
       .filter((entry): entry is [string, Record<string, unknown>] => isObject(entry[1]))
       .map(([key, picks]) => [
         key,
-        Object.fromEntries(ItemCategoryAccountFields.filter((field) => typeof picks[field] === "string" && /^\d+$/.test(picks[field] as string)).map((field) => [field, picks[field] as string])),
+        Object.fromEntries(
+          ItemCategoryAccountFields.filter((field) => typeof picks[field] === "string" && /^\d+$/.test(picks[field] as string)).map(
+            (field) => [field, picks[field] as string],
+          ),
+        ),
       ]),
   );
 }
@@ -108,12 +117,17 @@ function toLegacyCategories(value: Record<string, unknown>): LegacyCategoryEdits
     if (override.selected === false) edits.excluded.push(index);
   }
   for (const item of arrayOf<unknown>(value.uploadedRecords, [])) {
-    if (isObject(item) && item.kind === "itemCategories" && typeof item.name === "string" && item.name.trim() && item.selected !== false) edits.added.push(item.name);
+    if (isObject(item) && item.kind === "itemCategories" && typeof item.name === "string" && item.name.trim() && item.selected !== false)
+      edits.added.push(item.name);
   }
   return Object.keys(edits.renames).length > 0 || edits.excluded.length > 0 || edits.added.length > 0 ? edits : undefined;
 }
 
 /** Reads a stored draft; any field with the wrong shape falls back to its empty value, so a bad draft never breaks the page. */
+/** A draft from an older build may miss a text field; the steps call trim() on these, so they must be strings. */
+const text = (value: unknown) => (typeof value === "string" ? value : "");
+const recordText = (item: SetupRecordItem) => ({ name: text(item.name), accountId: text(item.accountId) });
+
 export function fromAccountingSetupDraft(value: unknown): AccountingSetupDraft | null {
   if (!isObject(value)) return null;
   const empty = EmptyAccountingSetupDraft;
@@ -137,15 +151,17 @@ export function fromAccountingSetupDraft(value: unknown): AccountingSetupDraft |
     chartSuggestions: arrayOf(value.chartSuggestions, empty.chartSuggestions),
     mappingSuggestions: arrayOf(value.mappingSuggestions, empty.mappingSuggestions),
     editedRows: arrayOf<number>(value.editedRows, []).filter((row) => typeof row === "number"),
-    addedRowNumbers: arrayOf<number>(value.addedRowNumbers, []).filter((row) => typeof row === "number"),
-    groupOptions: isObject(value.groupOptions) ? (value.groupOptions as AccountingSetupDraft["groupOptions"]) : null,
     // Rows saved before records had a source came from the user's file or the suggestions. Item categories moved to the tree
     // (decision 2026-12-15): their old flat rows leave this list and come back as legacyCategories, applied once to the tree.
     uploadedRecords: arrayOf<SetupRecordItem & { fromFile?: boolean }>(value.uploadedRecords, empty.uploadedRecords)
-      .filter(isObject)
+      .filter((item) => isObject(item) && typeof item.key === "string")
       .filter((item) => item.kind !== "itemCategories")
-      .map(({ fromFile, ...item }) => ({ ...item, source: item.source ?? (fromFile ? "file" : "suggested") })),
-    suggestedRecords: Array.isArray(value.suggestedRecords) ? arrayOf<SetupRecordItem>(value.suggestedRecords, []).filter(isObject) : null,
+      .map(({ fromFile, ...item }) => ({ ...item, ...recordText(item), source: item.source ?? (fromFile ? "file" : "suggested") })),
+    suggestedRecords: Array.isArray(value.suggestedRecords)
+      ? arrayOf<SetupRecordItem>(value.suggestedRecords, [])
+          .filter((item) => isObject(item) && typeof item.key === "string")
+          .map((item) => ({ ...item, ...recordText(item) }))
+      : null,
     recordOverrides: isObject(value.recordOverrides) ? (value.recordOverrides as AccountingSetupDraft["recordOverrides"]) : {},
     importedCounts: {
       banks: typeof counts.banks === "number" ? counts.banks : 0,
@@ -159,10 +175,16 @@ export function fromAccountingSetupDraft(value: unknown): AccountingSetupDraft |
       .filter((row) => isObject(row) && typeof row.key === "string")
       .map((row) => ({
         ...row,
-        accountType: typeof row.accountType === "string" ? row.accountType : "",
-        seriesStart: typeof row.seriesStart === "string" ? row.seriesStart : "",
-        seriesEnd: typeof row.seriesEnd === "string" ? row.seriesEnd : "",
-        seriesDigits: typeof row.seriesDigits === "string" ? row.seriesDigits : "",
+        accountId: text(row.accountId),
+        bankName: text(row.bankName),
+        branch: text(row.branch),
+        accountNumber: text(row.accountNumber),
+        accountName: text(row.accountName),
+        accountType: text(row.accountType),
+        seriesStart: text(row.seriesStart),
+        seriesEnd: text(row.seriesEnd),
+        seriesDigits: text(row.seriesDigits),
+        currencyCode: text(row.currencyCode),
       })),
     skipKeys: strings(value.skipKeys),
     legacyCategories: Array.isArray(value.categoryTree) ? undefined : toLegacyCategories(value),

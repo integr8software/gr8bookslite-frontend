@@ -117,7 +117,7 @@ export type DisbursementTypeTableColumnKey =
   | "description"
   | "type"
   | "accountCode"
-  | "accountName"
+  | "accountTitle"
   | "status"
   | "createdBy"
   | "createdAt"

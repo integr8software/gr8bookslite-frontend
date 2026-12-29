@@ -24,56 +24,73 @@ export const ProjectMaintenanceTableColumns = [
   {
     key: "projectCode",
     label: "Project Code",
-    className: "w-[14%]",
+    size: 150,
+    className: "",
   },
   {
     key: "projectName",
     label: "Project Name",
-    className: "w-[22%]",
+    size: 260,
+    className: "",
   },
   {
     key: "projectBudget",
     label: "Project Budget",
-    className: "w-[16%]",
+    size: 170,
+    className: "",
   },
   {
     key: "address",
     label: "Address",
-    className: "w-[22%]",
+    size: 260,
+    className: "",
+  },
+  {
+    key: "projectManager",
+    label: "Project Manager",
+    size: 200,
+    className: "",
   },
   {
     key: "description",
     label: "Description",
-    className: "w-[28%]",
+    size: 280,
+    className: "",
   },
   {
     key: "createdBy",
     label: "Created By",
-    className: "w-[14%]",
+    size: 160,
+    className: "",
   },
   {
     key: "createdAt",
     label: "Date Created",
-    className: "w-[16%]",
+    size: 220,
+    className: "",
   },
   {
     key: "updatedBy",
     label: "Updated By",
-    className: "w-[14%]",
+    size: 160,
+    className: "",
   },
   {
     key: "updatedAt",
     label: "Date Modified",
-    className: "w-[16%]",
+    size: 220,
+    className: "",
   },
   {
     key: "status",
     label: "Status",
-    className: "w-[12%] text-center",
+    size: 140,
+    className: "text-center",
   },
   {
     label: "Action",
-    className: "w-[16%] text-center",
+    size: 168,
+    className: "text-center",
   },
 ] as const;
 
@@ -83,6 +100,7 @@ export const ProjectMaintenanceDefaultColumnOrder = ProjectMaintenanceTableColum
   "key" in column ? column.key : "actions",
 );
 export const ProjectMaintenanceDefaultColumnVisibility: VisibilityState = {
+  projectManager: false,
   description: false,
   createdBy: false,
   createdAt: false,

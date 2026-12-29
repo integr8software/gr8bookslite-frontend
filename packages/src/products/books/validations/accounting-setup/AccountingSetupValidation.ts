@@ -1,27 +1,43 @@
 import { z } from "zod";
-import { DiscountAccountTypes, RecordAccountTypes } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import {
+  DiscountAccountTypes,
+  RecordAccountTypes,
+} from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
+import { DiscountsMaxPercentage } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
 import { BankAccountsAccountTypeOptions } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
+import { getBankImportCurrencyDefaults } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankImportCurrencyDefaults";
 import { validateBankImportValues } from "@gr8books/frontend/products/books/validations/financial-setup/bank-accounts/BankAccountsValidation";
-import type { SetupBankRow, SetupItemCategoryNode, SetupRecordItem } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import type {
+  SetupBankRow,
+  SetupItemCategoryNode,
+  SetupRecordItem,
+} from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 /** An account the wizard can offer: id plus the fields its rules need. */
 type SetupAccountOption = { accountId: string; accountType?: string };
 
 const name = z.string().trim().min(1, "Enter a name.").max(250, "Use at most 250 characters.");
+// Services, Cash Advance Types and Discounts take at most 150 characters.
+const shortName = z.string().trim().min(1, "Enter a name.").max(150, "Use at most 150 characters.");
 const account = z.string().min(1, "Choose an account.");
 
 /** What each record kind needs before Finish can create it; each module checks the same again when it saves. */
 const RecordSchemas: Record<SetupRecordItem["kind"], z.ZodType> = {
   disbursementTypes: z.object({ name, accountId: account }),
   collectionTypes: z.object({ name, accountId: account }),
-  services: z.object({ name, accountId: account }),
-  cashAdvanceTypes: z.object({ name, accountId: account }),
-  discounts: z.object({
-    name,
-    discountType: z.enum(["SALES", "PURCHASES"], { message: "Choose Sales or Purchases." }),
-    valueType: z.enum(["PERCENTAGE", "FIXED"], { message: "Choose a value type." }),
-    value: z.number({ message: "Enter a value." }).min(0, "Enter 0 or more."),
-  }),
+  services: z.object({ name: shortName, accountId: account }),
+  cashAdvanceTypes: z.object({ name: shortName, accountId: account }),
+  discounts: z
+    .object({
+      name: shortName,
+      discountType: z.enum(["SALES", "PURCHASES"], { message: "Choose Sales or Purchases." }),
+      valueType: z.enum(["PERCENTAGE", "FIXED"], { message: "Choose a value type." }),
+      value: z.number({ message: "Enter a value." }).min(0, "Enter 0 or more."),
+    })
+    .refine((discount) => discount.valueType !== "PERCENTAGE" || discount.value <= DiscountsMaxPercentage, {
+      message: `Use at most ${DiscountsMaxPercentage}%.`,
+      path: ["value"],
+    }),
   creditDebitTypes: z.object({
     name,
     memoKind: z.enum(["CREDIT", "DEBIT"], { message: "Choose Credit or Debit." }),
@@ -43,7 +59,12 @@ export function validateSetupRecord(item: SetupRecordItem, postingAccounts?: rea
   }
   // An account removed from the chart, deactivated or of the wrong type after a chart change is flagged again.
   // A discount's account is optional (empty: the Discounts module creates one); a picked one must fit the discount's group.
-  if (!errors.accountId && item.accountId && postingAccounts && (item.kind in RecordAccountTypes || item.kind === "creditDebitTypes" || item.kind === "discounts")) {
+  if (
+    !errors.accountId &&
+    item.accountId &&
+    postingAccounts &&
+    (item.kind in RecordAccountTypes || item.kind === "creditDebitTypes" || item.kind === "discounts")
+  ) {
     const match = postingAccounts.find((option) => option.accountId === item.accountId);
     const type = item.kind === "discounts" ? DiscountAccountTypes[item.discountType ?? "SALES"] : RecordAccountTypes[item.kind];
     if (!match) errors.accountId = "This account is no longer an active posting account. Choose another.";
@@ -71,7 +92,8 @@ export function validateSetupBankRow(row: SetupBankRow): Record<string, string> 
     accountNumber: row.accountNumber,
     accountType: row.accountType as (typeof BankAccountsAccountTypeOptions)[number],
     currencyCode: row.currencyCode,
-    currencyExchangeRate: "1",
+    // The setup row has no rate; check the rate the import will really get (only PHP gets 1.00).
+    currencyExchangeRate: getBankImportCurrencyDefaults(row.currencyCode, "").currencyExchangeRate,
     isDefault: false,
     seriesStart: row.seriesStart,
     seriesEnd: row.seriesEnd,
@@ -88,6 +110,8 @@ export function validateSetupBankRow(row: SetupBankRow): Record<string, string> 
   if (!row.seriesEnd.trim()) errors.seriesEnd = "Enter the last number.";
   if (!/^\d+$/.test(row.seriesDigits.trim()) || Number(row.seriesDigits) < 1) errors.seriesDigits = "Enter the number of digits.";
   if (!row.currencyCode.trim()) errors.currencyCode = "Choose a currency.";
+  else if (moduleErrors.currencyExchangeRate)
+    errors.currencyCode = "A foreign-currency bank needs an exchange rate. Untick this row and add it later in Bank Accounts.";
   // The wizard's own message wins for a missing value; the module's rule shows for a value that is there but wrong.
   for (const [field, message] of Object.entries(moduleErrors)) {
     if (message && !errors[field]) errors[field] = message;

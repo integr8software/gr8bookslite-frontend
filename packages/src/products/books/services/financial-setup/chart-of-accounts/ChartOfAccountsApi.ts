@@ -120,7 +120,7 @@ function CreateSaveChartAccountPayload(
   const payload: UpdateChartAccountDto = {
     accountGroup: values.accountGroup ?? account?.accountGroup ?? "",
     accountNature: values.normalBalance || undefined,
-    accountTitle: values.accountName,
+    accountTitle: values.accountTitle,
     accountType: values.accountType || undefined,
     description: values.description || undefined,
     isPostingAccount: values.isPostingAccount,
@@ -149,7 +149,7 @@ function MapChartAccount(account: ChartAccountResponseDto | ChartAccountTreeNode
   return {
     accountLevel: account.accountLevel,
     accountGroup: account.accountGroup ?? "",
-    accountName: account.accountTitle,
+    accountTitle: account.accountTitle,
     accountNumber: account.accountCode,
     accountType: account.accountType ?? "ASSET",
     children: "children" in account ? account.children.map(MapChartAccount) : undefined,

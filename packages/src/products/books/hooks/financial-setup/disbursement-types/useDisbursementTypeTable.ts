@@ -99,7 +99,7 @@ function createDisbursementTypeColumn(
     };
   }
 
-  if (key === "accountName") {
+  if (key === "accountTitle") {
     return {
       id: key,
       accessorFn: (row) => row.generatedAccounts.map((account) => account.accountTitle).join(" "),

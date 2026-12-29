@@ -56,6 +56,17 @@ export function ProjectMaintenanceFields({
         />
       </FormField>
 
+      <FormField label="Project Manager" error={errors.projectManager} className="lg:col-span-4">
+        <input
+          name="projectManager"
+          maxLength={150}
+          value={values.projectManager}
+          onChange={onInputChange}
+          readOnly={isReadonly}
+          placeholder="Enter Project Manager..."
+        />
+      </FormField>
+
       <FormField label="Description" error={errors.description} className="lg:col-span-4">
         <AppLimitedTextarea
           name="description"

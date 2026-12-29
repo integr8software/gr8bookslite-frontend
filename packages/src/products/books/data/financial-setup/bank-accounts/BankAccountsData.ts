@@ -384,11 +384,3 @@ export function waitForNextBatch() {
   return new Promise<void>((resolve) => window.setTimeout(resolve, 0));
 }
 
-export function getBankAccountsTableMinWidthClassName(visibleColumnCount: number) {
-  if (visibleColumnCount >= 10) return "min-w-[136rem]";
-  if (visibleColumnCount === 9) return "min-w-[122rem]";
-  if (visibleColumnCount === 8) return "min-w-[108rem]";
-  if (visibleColumnCount === 7) return "min-w-[94rem]";
-  if (visibleColumnCount === 6) return "min-w-[80rem]";
-  return "min-w-[64rem]";
-}

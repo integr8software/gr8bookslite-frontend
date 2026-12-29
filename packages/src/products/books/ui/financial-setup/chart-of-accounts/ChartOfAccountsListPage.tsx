@@ -144,12 +144,12 @@ function getStatusChangeDescription(account: ChartAccount) {
     const childCount = countDescendants(account, (child) => child.status === "Active");
     const childWarning = childCount ? ` Its ${childCount} child account${childCount === 1 ? "" : "s"} will also be deactivated.` : "";
 
-    return `${account.accountName} (${account.accountNumber}) will be inactive while keeping accounting history intact.${childWarning}`;
+    return `${account.accountTitle} (${account.accountNumber}) will be inactive while keeping accounting history intact.${childWarning}`;
   }
 
   const childNote = countDescendants(account, () => true) ? " Inactive child accounts stay inactive until you activate them." : "";
 
-  return `${account.accountName} will be available for normal selection again.${childNote}`;
+  return `${account.accountTitle} will be available for normal selection again.${childNote}`;
 }
 
 function countDescendants(account: ChartAccount, isCounted: (child: ChartAccount) => boolean): number {

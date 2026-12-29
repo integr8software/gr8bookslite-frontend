@@ -489,7 +489,7 @@ export type PartyAccountingAccountField =
 export type PartyAccountingAccountOption = {
   id: string;
   accountNumber: string;
-  accountName: string;
+  accountTitle: string;
   accountType: string;
   statementGroup: string;
   statementSection: string;

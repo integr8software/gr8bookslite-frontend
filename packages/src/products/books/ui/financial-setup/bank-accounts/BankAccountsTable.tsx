@@ -2,7 +2,6 @@
 
 import { Search } from "lucide-react";
 import { BankAccountsTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
-import { getBankAccountsTableMinWidthClassName } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankAccountsData";
 import { useBankAccountsTable } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccountsTable";
 import type { BankAccountsTableProps } from "@gr8books/frontend/products/books/types/financial-setup/bank-accounts/BankAccountsTypes";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
@@ -28,7 +27,6 @@ export function BankAccountsTable({
   onViewBank,
 }: BankAccountsTableProps) {
   const table = useBankAccountsTable(filteredBanks);
-  const tableMinWidthClassName = getBankAccountsTableMinWidthClassName(table.getVisibleLeafColumns().length);
 
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
@@ -41,7 +39,11 @@ export function BankAccountsTable({
         isLoading={isLoading}
         isSyncing={isRefreshing}
         lastSyncedAt={lastSyncedAt}
-        minWidthClassName={`${tableMinWidthClassName} table-fixed`}
+        minWidthClassName="min-w-0"
+        useColumnSizing
+        fitColumnsToContainer
+        maxHeightClassName=""
+        scrollContainerClassName="overflow-x-auto"
         paginationStorageKey={BankAccountsTablePaginationStorageKey}
         table={table}
         tableTitle="Bank Accounts"

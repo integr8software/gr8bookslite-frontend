@@ -16,7 +16,7 @@ export type StatementGroup = "Balance Sheet" | "Income Statement" | "Cash Flows"
 export type ChartAccount = {
   id: string;
   accountNumber: string;
-  accountName: string;
+  accountTitle: string;
   accountLevel: AccountLevel;
   accountGroup: string | string[];
   parentId: string | null;
@@ -88,7 +88,7 @@ export type ChartOfAccountsFormProps = {
   account: ChartAccount | null;
   accounts: ChartAccount[];
   accountCodeError?: string;
-  accountNameError?: string;
+  accountTitleError?: string;
   availableAccountLevels: AccountLevel[];
   isAccountCodeLoading?: boolean;
   /** The user may edit the code: CUSTOM codes, or override allowed in Module Settings. */
@@ -107,7 +107,7 @@ export type ChartOfAccountsAccountFieldsProps = ChartOfAccountsFormProps;
 
 export type ChartOfAccountsTableColumnKey =
   | "accountNumber"
-  | "accountName"
+  | "accountTitle"
   | "accountLevel"
   | "accountType"
   | "parentPath"

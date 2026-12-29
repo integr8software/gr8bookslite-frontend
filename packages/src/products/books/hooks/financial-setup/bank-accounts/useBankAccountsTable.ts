@@ -48,12 +48,15 @@ export function useBankAccountsTable(banks: BankAccounts[]) {
           return {
             id: "actions",
             header: column.label,
+            size: column.size,
+            minSize: column.size,
             enableSorting: false,
-            meta,
+            enableHiding: false,
+            meta: { ...meta, preserveWidth: true },
           };
         }
 
-        return createBankAccountsColumn(column.key, column.label, meta);
+        return { ...createBankAccountsColumn(column.key, column.label, meta), size: column.size };
       }),
     [],
   );

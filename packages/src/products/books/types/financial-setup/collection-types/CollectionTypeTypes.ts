@@ -110,7 +110,7 @@ export type CollectionTypeStoreOptions = {
 export type CollectionTypeStatusFilter = "" | CollectionTypeStatus;
 
 export type CollectionTypeTableColumnKey =
-  "collectionTypeName" | "description" | "accountCode" | "accountName" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
+  "collectionTypeName" | "description" | "accountCode" | "accountTitle" | "status" | "createdBy" | "createdAt" | "updatedBy" | "updatedAt";
 
 export type CollectionTypeColumnMeta = {
   className: string;

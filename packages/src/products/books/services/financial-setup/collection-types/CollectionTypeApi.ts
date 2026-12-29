@@ -111,7 +111,7 @@ function mapApiAccountOption(account: CollectionTypeAccountOptionResponseDto): M
   return {
     id: account.id,
     accountNumber: account.accountNumber,
-    accountName: account.accountName,
+    accountName: account.accountTitle,
     accountType: account.accountType,
     statementGroup: account.statementGroup,
     statementSection: account.statementSection,

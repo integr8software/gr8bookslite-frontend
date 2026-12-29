@@ -70,7 +70,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
   }, [all, filter.group]);
   const term = search.trim().toLowerCase();
   const rows = all.filter(({ account }) => {
-    if (term && !`${account.accountNumber} ${account.accountName}`.toLowerCase().includes(term)) return false;
+    if (term && !`${account.accountNumber} ${account.accountTitle}`.toLowerCase().includes(term)) return false;
     if (filter.type && account.accountType !== filter.type) return false;
     if (groupMembers && !groupMembers.has(account.id)) return false;
     return !filter.issues || issueById.has(account.id);
@@ -99,13 +99,13 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
     setDragging(null);
     setDropTargetId(null);
     if (group.accountType !== account.accountType) {
-      toast.error(`${account.accountName} is ${account.accountType.toLowerCase()}; move it under a ${account.accountType.toLowerCase()} group.`);
+      toast.error(`${account.accountTitle} is ${account.accountType.toLowerCase()}; move it under a ${account.accountType.toLowerCase()} group.`);
       return;
     }
     setSaving(true);
     try {
       await SaveChartAccount({ ...accountToFormValues(account), parentId: group.id }, account);
-      await afterChange(`${account.accountName} moved under ${group.accountName}.`);
+      await afterChange(`${account.accountTitle} moved under ${group.accountTitle}.`);
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Could not move the account."));
     } finally {
@@ -147,7 +147,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
           {groups.map(({ account, depth }) => (
             <option key={account.id} value={account.id}>
               {" ".repeat(depth * 2)}
-              {account.accountNumber} {account.accountName}
+              {account.accountNumber} {account.accountTitle}
             </option>
           ))}
         </select>
@@ -242,8 +242,8 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
                       {draggable && <GripVertical aria-hidden className="size-4" />}
                     </td>
                     <td className={`${cell} font-mono text-xs`}>{account.accountNumber}</td>
-                    <td className={joinClasses(cell, "truncate", !account.isPostingAccount && "font-semibold")} style={{ paddingLeft: `${0.5 + depth}rem` }} title={account.accountName}>
-                      {account.accountName}
+                    <td className={joinClasses(cell, "truncate", !account.isPostingAccount && "font-semibold")} style={{ paddingLeft: `${0.5 + depth}rem` }} title={account.accountTitle}>
+                      {account.accountTitle}
                     </td>
                     <td className={`${cell} text-xs`}>{account.accountType}</td>
                     <td className={`${cell} text-xs`}>{account.status}</td>
@@ -251,22 +251,22 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
                     <td className={cell}>
                       <div className="flex items-center gap-2">
                         {can("update") && (
-                          <button type="button" aria-label={`Edit or move ${account.accountName}`} title="Edit or move" onClick={() => setEditing({ account, parent: null })}>
+                          <button type="button" aria-label={`Edit or move ${account.accountTitle}`} title="Edit or move" onClick={() => setEditing({ account, parent: null })}>
                             <Pencil aria-hidden className="size-4" />
                           </button>
                         )}
                         {can("create") && !account.isPostingAccount && (
-                          <button type="button" aria-label={`Add an account under ${account.accountName}`} title="Add under" onClick={() => setEditing({ account: null, parent: account })}>
+                          <button type="button" aria-label={`Add an account under ${account.accountTitle}`} title="Add under" onClick={() => setEditing({ account: null, parent: account })}>
                             <Plus aria-hidden className="size-4" />
                           </button>
                         )}
                         {can("update") && (
-                          <button type="button" aria-label={`${account.status === "Active" ? "Deactivate" : "Activate"} ${account.accountName}`} title={account.status === "Active" ? "Deactivate" : "Activate"} onClick={() => setPending({ kind: "status", account })}>
+                          <button type="button" aria-label={`${account.status === "Active" ? "Deactivate" : "Activate"} ${account.accountTitle}`} title={account.status === "Active" ? "Deactivate" : "Activate"} onClick={() => setPending({ kind: "status", account })}>
                             <Power aria-hidden className="size-4" />
                           </button>
                         )}
                         {can("update") && (
-                          <button type="button" className="text-red-700" aria-label={`Delete ${account.accountName}`} title="Delete" onClick={() => setPending({ kind: "delete", account })}>
+                          <button type="button" className="text-red-700" aria-label={`Delete ${account.accountTitle}`} title="Delete" onClick={() => setPending({ kind: "delete", account })}>
                             <Trash2 aria-hidden className="size-4" />
                           </button>
                         )}
@@ -307,7 +307,7 @@ export function StandardChartStep({ wizard }: { wizard: AccountingSetupWizard })
         title={pending?.kind === "delete" ? "Delete this account?" : pending?.account.status === "Active" ? "Deactivate this account?" : "Activate this account?"}
         description={
           pending?.kind === "delete"
-            ? `${pending.account.accountNumber} ${pending.account.accountName} is removed from the chart. An account that a Default Account, record or transaction uses is not deleted.`
+            ? `${pending.account.accountNumber} ${pending.account.accountTitle} is removed from the chart. An account that a Default Account, record or transaction uses is not deleted.`
             : "Modules stop offering an inactive account. A required Default Account cannot be deactivated."
         }
         confirmLabel={pending?.kind === "delete" ? "Delete" : pending?.account.status === "Active" ? "Deactivate" : "Activate"}

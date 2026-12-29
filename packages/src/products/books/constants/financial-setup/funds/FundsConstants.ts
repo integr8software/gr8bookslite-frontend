@@ -54,10 +54,11 @@ export const FundClassificationFilterOptions = [{ label: "All", value: "" }, ...
 export const FundsTableColumns: ColumnDef<Fund>[] = [
   { accessorKey: "fundCode", header: "Fund Code", size: 150, meta: { label: "Fund Code" } },
   { accessorKey: "fundName", header: "Fund Name", size: 260, meta: { label: "Fund Name" } },
+  { id: "accountCode", accessorFn: (fund) => fund.fundAccount.code, header: "Account Code", size: 150, meta: { label: "Account Code" } },
+  { id: "accountTitle", accessorFn: (fund) => fund.fundAccount.title, header: "Account Title", size: 240, meta: { label: "Account Title" } },
   { id: "classification", accessorFn: (fund) => FundClassificationLabels[fund.classification], header: "Fund Type", size: 150, meta: { label: "Fund Type" } },
   { id: "custodian", accessorFn: (fund) => fund.custodian.name, header: "Custodian Name", size: 220, meta: { label: "Custodian Name" } },
   { id: "responsibilityCenter", accessorFn: (fund) => fund.responsibilityCenter.name, header: "Responsibility Center", size: 220, meta: { label: "Responsibility Center" } },
-  { id: "fundAccount", accessorFn: (fund) => `${fund.fundAccount.code} ${fund.fundAccount.title}`, header: "Fund Account", size: 240, meta: { label: "Fund Account" } },
   { accessorKey: "currencyCode", header: "Currency", size: 110, meta: { label: "Currency" } },
   { accessorKey: "authorizedAmount", header: "Authorized Fund Amount", size: 190, enableSorting: false, meta: { label: "Authorized Fund Amount", className: "text-right" } },
   { accessorKey: "availableAmount", header: "Available Fund Balance", size: 190, enableSorting: false, meta: { label: "Available Fund Balance", className: "text-right" } },
@@ -83,7 +84,6 @@ export const FundsDefaultColumnOrder = FundsTableColumns.map((column) =>
 export const FundsDefaultColumnVisibility: VisibilityState = {
   fundCode: false,
   responsibilityCenter: false,
-  fundAccount: false,
   currencyCode: false,
   createdBy: false,
   createdAt: false,

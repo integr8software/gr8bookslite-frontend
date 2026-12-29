@@ -42,12 +42,15 @@ export function useProjectMaintenanceTable(projects: ProjectMaintenance[]) {
           return {
             id: "actions",
             header: column.label,
+            size: column.size,
+            minSize: column.size,
             enableSorting: false,
-            meta: { className: column.className, label: column.label },
+            enableHiding: false,
+            meta: { className: column.className, label: column.label, preserveWidth: true },
           };
         }
 
-        return createProjectMaintenanceColumn(column.key, column.label, column.className);
+        return { ...createProjectMaintenanceColumn(column.key, column.label, column.className), size: column.size };
       }),
     [],
   );

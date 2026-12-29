@@ -72,7 +72,7 @@ function BankAccountsCellContent({
       return <span>{formatDateTime(bank.updatedAt, { emptyValue: "", locale: "en-US" })}</span>;
     case "actions":
       return (
-        <ModuleTableActions className="w-full !justify-center">
+        <ModuleTableActions className="w-full min-w-max flex-nowrap !justify-center">
           <ModuleTableActionButton variant="view" onClick={() => onViewBank(bank)} label={`View ${bank.bankName}`} />
           {permissions.canUpdate ? (
             <>

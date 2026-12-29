@@ -20,7 +20,7 @@ const FieldOptions: Partial<Record<ChartAccountImportField, readonly string[]>> 
 };
 type StatementTab = 'Balance Sheet' | 'Income Statement' | 'Unassigned';
 const statementTab = (row: ChartAccountImportRow): StatementTab => row.statementSection === 'Balance Sheet' || row.statementSection === 'Income Statement' ? row.statementSection : 'Unassigned';
-const fieldWidth = (field: ChartAccountImportField) => field === 'accountName' || field === 'description' ? 280
+const fieldWidth = (field: ChartAccountImportField) => field === 'accountTitle' || field === 'description' ? 280
   : field === 'parentAccount' || field === 'reportAlias' ? 220
   : field === 'sourceAccountCode' ? 170
   : field === 'status' || field === 'isPostingAccount' || field === 'showInReports' ? 145 : 180;
@@ -87,10 +87,10 @@ export function ChartsOfAccountsImportPreviewGrid({ rows, reviews, fields, accou
             const excluded = excludedRows.has(index);
             const errors = reviews[index].errors;
             const background = selectedRows.has(index) ? 'bg-skyblue/10' : excluded ? 'bg-darknavy/5' : Object.keys(errors).length ? 'bg-coralpink/[0.025]' : 'bg-white';
-            const parentSuggestions = [...possibleParents.filter((account) => account.accountType === row.accountType && canParentChartAccountImportLevel(account.accountLevel, row.accountLevel)).map((account) => ({ value: account.accountNumber, label: `${account.accountNumber} — ${account.accountName}` })),
+            const parentSuggestions = [...possibleParents.filter((account) => account.accountType === row.accountType && canParentChartAccountImportLevel(account.accountLevel, row.accountLevel)).map((account) => ({ value: account.accountNumber, label: `${account.accountNumber} — ${account.accountTitle}` })),
               ...rows.slice(0, index).filter((candidate, candidateIndex) => !excludedRows.has(candidateIndex) && candidate.accountType === row.accountType && canParentChartAccountImportLevel(candidate.accountLevel, row.accountLevel)).flatMap((candidate) => [
-              { value: candidate.sourceAccountCode, label: `${candidate.sourceAccountCode} — ${candidate.accountName}` },
-              { value: candidate.accountName, label: candidate.accountName },
+              { value: candidate.sourceAccountCode, label: `${candidate.sourceAccountCode} — ${candidate.accountTitle}` },
+              { value: candidate.accountTitle, label: candidate.accountTitle },
             ]).filter((item) => item.value.trim())];
             return <Fragment key={index}>
               <tr className={background}>

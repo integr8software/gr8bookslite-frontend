@@ -22,7 +22,7 @@ import { SetupHelp } from "@gr8books/frontend/products/books/ui/accounting-setup
 import { AiSuggestionStatus } from "@gr8books/frontend/products/books/ui/accounting-setup/AiSuggestionStatus";
 import { ChartOfAccountsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/chart-of-accounts/ChartOfAccountsDrawer";
 import { createSuggestedAccountFormValues } from "@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartOfAccountsFormHelpers";
-import { SaveChartAccount } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
+import { FetchNextChartAccountCode, SaveChartAccount } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
 import { ChartOfAccountsScope } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
 import { fetchNewAccountSuggestions } from "@gr8books/frontend/products/books/services/accounting-setup/AccountingSetupApi";
 import type { NewAccountSuggestion } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
@@ -199,10 +199,11 @@ export function AccountDefaultsForm({
     if (!item.parentId || !item.accountType || !item.accountLevel) return false;
     setCreatingRoles((current) => [...current, item.role]);
     try {
+      const freshCode = await FetchNextChartAccountCode({ accountLevel: item.accountLevel as AccountLevel, parentAccountId: item.parentId }).catch(() => "");
       const saved = await SaveChartAccount(
         createSuggestedAccountFormValues({
           parentId: item.parentId,
-          accountCode: item.accountCode,
+          accountCode: freshCode || item.accountCode,
           accountTitle: item.accountTitle,
           accountType: item.accountType as AccountType,
           accountLevel: item.accountLevel as AccountLevel,

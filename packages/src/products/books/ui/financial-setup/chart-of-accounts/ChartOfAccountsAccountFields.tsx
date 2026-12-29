@@ -27,7 +27,7 @@ export function ChartOfAccountsAccountFields({
   account,
   accounts,
   accountCodeError,
-  accountNameError,
+  accountTitleError,
   availableAccountLevels,
   isAccountCodeLoading = false,
   isAccountCodeTyped = false,
@@ -52,7 +52,7 @@ export function ChartOfAccountsAccountFields({
       !values.statementSection ||
       (requiresParentAccount && !values.parentId) ||
       !values.accountNumber ||
-      !values.accountName ||
+      !values.accountTitle ||
       !values.accountLevel ||
       !values.normalBalance ||
       !values.status);
@@ -166,14 +166,14 @@ export function ChartOfAccountsAccountFields({
       <RequiredTextField
         autoFocus={!isReadOnly && !account && Boolean(values.parentId)}
         className="sm:col-span-2"
-        error={accountNameError || (isInvalid && !values.accountName ? "Required" : undefined)}
-        label="Account Name"
+        error={accountTitleError || (isInvalid && !values.accountTitle ? "Required" : undefined)}
+        label="Account Title"
         placeholder="Enter Account Title..."
         readOnly={isReadOnly}
         required
         submitted={submitted}
-        value={values.accountName}
-        onChange={(value) => onFieldChange("accountName", value)}
+        value={values.accountTitle}
+        onChange={(value) => onFieldChange("accountTitle", value)}
       />
       <DescriptionField readOnly={isReadOnly} value={values.description} onChange={(value) => onFieldChange("description", value)} />
 
@@ -475,7 +475,7 @@ function createParentAccountOptions(
     .map((item) => ({
       description: item.description || AccountTypeLabels[item.accountType],
       label: item.accountNumber,
-      name: item.accountName,
+      name: item.accountTitle,
       value: item.id,
     }));
 }

@@ -29,13 +29,13 @@ export function AccountingSetupStepFooter({
   return createPortal(
     <div data-spotlight-id="accounting-setup-step-footer" className="flex flex-wrap items-center gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
       {onBack ? (
-        <button type="button" className={`${moduleHeaderActionClassNames.primary} lg:justify-self-start`} onClick={onBack}>
+        <button type="button" className={`${moduleHeaderActionClassNames.primary} sm:min-w-56 lg:justify-self-start`} onClick={onBack}>
           Back
         </button>
       ) : (
         <span aria-hidden className="max-lg:hidden" />
       )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 sm:[&>button]:min-w-36">
         <button
           type="button"
           className={moduleStatusActionClassNames.undo}
@@ -55,7 +55,7 @@ export function AccountingSetupStepFooter({
           </button>
         )}
       </div>
-      <div className="ml-auto flex flex-wrap items-center gap-3 lg:ml-0 lg:justify-self-end">
+      <div className="ml-auto flex flex-wrap items-center gap-3 sm:[&>button]:min-w-56 lg:ml-0 lg:justify-self-end">
         {onSkip && (
           <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={onSkip}>
             {skipLabel}

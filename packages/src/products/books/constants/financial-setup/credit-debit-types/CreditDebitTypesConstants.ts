@@ -20,16 +20,14 @@ export const CreditDebitTypesQueryKeys = {
 };
 export const CreditDebitMemoKindOptions = ["Debit", "Credit"] as const;
 export const CreditDebitTypesStatusOptions = ["Active", "Inactive"] as const;
-/** "Code - Title" of the default account, or blank when the type has none yet. */
-export const formatCreditDebitTypeAccount = (row: Pick<CreditDebitTypesRecord, "defaultCoaCode" | "defaultCoaTitle">) =>
-  [row.defaultCoaCode, row.defaultCoaTitle].filter(Boolean).join(" - ");
 export const CreditDebitTypesTableColumns: ColumnDef<CreditDebitTypesRecord>[] = [
-  { accessorKey: "name", header: "Memo Type", meta: { label: "Memo Type", className: "w-[20%]" } },
-  { accessorKey: "memoKind", header: "Memo Category", meta: { label: "Memo Category", className: "w-[10%]" } },
-  { accessorKey: "description", header: "Purpose", meta: { label: "Purpose", className: "w-[27%]" } },
-  { id: "defaultAccount", accessorFn: (row) => formatCreditDebitTypeAccount(row), header: "Default Account", meta: { label: "Default Account", className: "w-[25%]" } },
-  { accessorKey: "status", header: "Status", meta: { label: "Status", className: "w-[8%]" } },
-  { id: "actions", header: "Actions", enableSorting: false, enableHiding: false, meta: { label: "Actions", className: "w-[10%] text-center" } },
+  { accessorKey: "name", header: "Memo Type", size: 240, meta: { label: "Memo Type" } },
+  { id: "accountCode", accessorFn: (row) => row.defaultCoaCode ?? "", header: "Account Code", size: 150, meta: { label: "Account Code" } },
+  { id: "accountTitle", accessorFn: (row) => row.defaultCoaTitle ?? "", header: "Account Title", size: 240, meta: { label: "Account Title" } },
+  { accessorKey: "memoKind", header: "Memo Category", size: 150, meta: { label: "Memo Category" } },
+  { accessorKey: "description", header: "Purpose", size: 300, meta: { label: "Purpose" } },
+  { accessorKey: "status", header: "Status", size: 140, meta: { label: "Status", className: "text-center" } },
+  { id: "actions", header: "Action", size: 168, minSize: 168, enableSorting: false, enableHiding: false, meta: { label: "Action", className: "text-center", preserveWidth: true } },
 ];
 export const CreditDebitTypesExportColumns: ModuleTableExportColumn<CreditDebitTypesRecord>[] = [
   { id: "name", header: "Memo Type", value: (row) => row.name },

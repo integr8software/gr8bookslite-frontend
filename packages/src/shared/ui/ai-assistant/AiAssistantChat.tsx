@@ -1183,7 +1183,7 @@ export function AiAssistantChat() {
                       <option value="">{partyEmployeePayableAccountsLoading ? "Loading accounts…" : "Select an account"}</option>
                       {partyEmployeePayableAccountOptions.map((account) => (
                         <option key={account.id} value={account.id}>
-                          {account.accountNumber} – {account.accountName}
+                          {account.accountNumber} – {account.accountTitle}
                         </option>
                       ))}
                     </select>

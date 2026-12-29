@@ -115,7 +115,7 @@ function mapApiAccountOption(account: ServiceMaintenanceAccountOptionResponseDto
   return {
     id: account.id,
     accountNumber: account.accountNumber,
-    accountName: account.accountName,
+    accountName: account.accountTitle,
     accountType: account.accountType ?? "Revenue",
     statementGroup: account.statementGroup ?? "Income Statement",
     statementSection: account.statementSection ?? "Income Statement",

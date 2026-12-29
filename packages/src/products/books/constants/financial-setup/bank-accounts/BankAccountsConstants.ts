@@ -40,26 +40,25 @@ export const BankCheckTemplateInitialValues: BankCheckTemplateFormValues = {
 export const BankAccountsTablePaginationStorageKey = "maintenance:financial-management:bank-accounts";
 
 export const BankAccountsTableColumns = [
-  { key: "bankName", label: "Bank Name", className: "w-[16%]" },
-  { key: "branch", label: "Branch", className: "w-[16%]" },
-  { key: "accountNumber", label: "Account Number", className: "w-[16%]" },
-  { key: "accountCode", label: "Account Code", className: "w-[13%]" },
-  { key: "accountTitle", label: "Account Title", className: "w-[26%]" },
-  { key: "currencyCode", label: "Currency", className: "w-[10%]" },
-  { key: "isDefault", label: "Default", className: "w-[10%] text-center" },
-  { key: "createdBy", label: "Created By", className: "w-[14%]" },
-  { key: "createdAt", label: "Date Created", className: "w-[16%]" },
-  { key: "updatedBy", label: "Updated By", className: "w-[14%]" },
-  { key: "updatedAt", label: "Date Modified", className: "w-[16%]" },
-  { key: "status", label: "Status", className: "w-[11%] text-center" },
-  { label: "Action", className: "w-[16%] text-center" },
+  { key: "bankName", label: "Bank Name", size: 220, className: "" },
+  { key: "accountCode", label: "Account Code", size: 150, className: "" },
+  { key: "accountTitle", label: "Account Title", size: 240, className: "" },
+  { key: "branch", label: "Branch", size: 180, className: "" },
+  { key: "accountNumber", label: "Account Number", size: 180, className: "" },
+  { key: "currencyCode", label: "Currency", size: 110, className: "" },
+  { key: "isDefault", label: "Default", size: 110, className: "text-center" },
+  { key: "createdBy", label: "Created By", size: 160, className: "" },
+  { key: "createdAt", label: "Date Created", size: 220, className: "" },
+  { key: "updatedBy", label: "Updated By", size: 160, className: "" },
+  { key: "updatedAt", label: "Date Modified", size: 220, className: "" },
+  { key: "status", label: "Status", size: 140, className: "text-center" },
+  { label: "Action", size: 216, className: "text-center" },
 ] as const;
 
-export const BankAccountsTablePreferencesStorageKey = "gr8booksneo:bank-accounts:table-preferences";
-export const BankAccountsTablePreferencesModuleKey = "maintenance:bank-accounts";
+export const BankAccountsTablePreferencesStorageKey = "gr8booksneo:bank-accounts:table-preferences:v2";
+export const BankAccountsTablePreferencesModuleKey = "maintenance:bank-accounts:v2";
 export const BankAccountsDefaultColumnOrder = BankAccountsTableColumns.map((column) => ("key" in column ? column.key : "actions"));
 export const BankAccountsDefaultColumnVisibility: VisibilityState = {
-  accountCode: false,
   currencyCode: false,
   createdBy: false,
   createdAt: false,

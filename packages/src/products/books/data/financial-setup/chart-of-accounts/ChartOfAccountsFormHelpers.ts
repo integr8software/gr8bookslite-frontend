@@ -54,7 +54,7 @@ export function createSuggestedAccountFormValues(suggestion: {
   return {
     ...EmptyAccountFormValues,
     accountNumber: suggestion.accountCode,
-    accountName: suggestion.accountTitle,
+    accountTitle: suggestion.accountTitle,
     accountType: suggestion.accountType,
     accountLevel: suggestion.accountLevel,
     parentId: suggestion.parentId,

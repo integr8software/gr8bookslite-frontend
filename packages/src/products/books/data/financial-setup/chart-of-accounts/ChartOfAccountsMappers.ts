@@ -6,7 +6,7 @@ import type {
 export function accountToFormValues(account: ChartAccount): ChartAccountFormValues {
   return {
     accountNumber: account.accountNumber,
-    accountName: account.accountName,
+    accountTitle: account.accountTitle,
     accountLevel: account.accountLevel,
     parentId: account.parentId,
     accountType: account.accountType,

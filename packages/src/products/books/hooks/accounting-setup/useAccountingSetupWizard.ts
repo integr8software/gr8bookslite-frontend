@@ -25,14 +25,16 @@ import {
   suggestChartCodePatterns,
   suggestItemCategories,
 } from "@gr8books/frontend/products/books/services/accounting-setup/AccountingSetupApi";
-import { AccountDefaultsQueryKeys, fetchAccountDefaults } from "@gr8books/frontend/products/books/services/financial-setup/account-defaults/AccountDefaultsApi";
+import {
+  AccountDefaultsQueryKeys,
+  fetchAccountDefaults,
+} from "@gr8books/frontend/products/books/services/financial-setup/account-defaults/AccountDefaultsApi";
 import type { AccountDefaultRole } from "@gr8books/frontend/products/books/types/financial-setup/account-defaults/AccountDefaultsTypes";
 import { fetchPostingAccountLookupOptions } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsLookupApi";
 import { ChartOfAccountsScope } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsQueryKeys";
 import {
   AccountingSetupWelcomeStorageKey,
   adjacentSetupStep,
-  DefaultChartGroupOptions,
   MaintenanceStepIds,
   ChartRecordGroups,
   OwnSuggestionGroups,
@@ -43,20 +45,34 @@ import {
   UploadedRecordPageSize,
   SetupRowStatus,
 } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
-import { readSetupWorkbook, toWorkbookRows, toWorkbookSamples } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
+import {
+  readSetupWorkbook,
+  toWorkbookRows,
+  toWorkbookSamples,
+} from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
 import { isCodeFormatFailure } from "@gr8books/frontend/products/books/data/accounting-setup/ChartAccountImportData";
-import { fetchModuleSettings, saveChartOfAccountsSettings } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
+import {
+  fetchModuleSettings,
+  saveChartOfAccountsSettings,
+} from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsApi";
 import { ModuleSettingsQueryKeys } from "@gr8books/frontend/products/books/services/system-administration/module-settings/ModuleSettingsQueryKeys";
 import { isSetupBankRowIncluded } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import { toChartRecordItems } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupChartRecordsData";
-import { fromAccountingSetupDraft, toAccountingSetupDraft } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupDraftData";
+import {
+  fromAccountingSetupDraft,
+  toAccountingSetupDraft,
+} from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupDraftData";
 import {
   removeCategoryNode,
   toCategoryPayload,
   toStandardCategoryTree,
   updateCategoryNode,
 } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
-import { isRecordReady, validateCategoryTree, validateSetupBankRow } from "@gr8books/frontend/products/books/validations/accounting-setup/AccountingSetupValidation";
+import {
+  isRecordReady,
+  validateCategoryTree,
+  validateSetupBankRow,
+} from "@gr8books/frontend/products/books/validations/accounting-setup/AccountingSetupValidation";
 import type {
   AccountingSetupDraft,
   AccountingSetupPath,
@@ -64,7 +80,6 @@ import type {
   ChartMappingSuggestion,
   ChartRowSuggestion,
   ChartAccountImportRow,
-  ChartGroupOptions,
   CompleteAccountingSetupResult,
   LegacyCategoryEdits,
   ItemCategoryAccountField,
@@ -84,13 +99,23 @@ import type {
 } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 const accountIdOf = (kind: keyof SetupRecords, record: SetupRecords[keyof SetupRecords][number]) =>
-  kind === "disbursementTypes" ? (record as SetupRecords["disbursementTypes"][number]).expenseCoaId : (record as SetupRecords["services"][number]).revenueCoaId;
+  kind === "disbursementTypes"
+    ? (record as SetupRecords["disbursementTypes"][number]).expenseCoaId
+    : (record as SetupRecords["services"][number]).revenueCoaId;
 
 function toRecordItems(records: SetupRecords, prefix: string, source: SetupRecordSource): SetupRecordItem[] {
   return (Object.keys(records) as Array<keyof SetupRecords>).flatMap((kind) =>
     records[kind].map((record, index) => {
       const accountId = accountIdOf(kind, record);
-      return { key: `${prefix}:${kind}:${index}`, kind, name: record.name, accountId, selected: true, source, accountSource: accountId ? "suggested" : undefined };
+      return {
+        key: `${prefix}:${kind}:${index}`,
+        kind,
+        name: record.name,
+        accountId,
+        selected: true,
+        source,
+        accountSource: accountId ? "suggested" : undefined,
+      };
     }),
   );
 }
@@ -129,8 +154,6 @@ export function useAccountingSetupWizard() {
   const [chartSuggestions, setChartSuggestions] = useState<ChartRowSuggestion[]>([]);
   const [mappingSuggestions, setMappingSuggestions] = useState<ChartMappingSuggestion[]>([]);
   const [editedRows, setEditedRows] = useState<Set<number>>(new Set());
-  const [addedRowNumbers, setAddedRowNumbers] = useState<number[]>([]);
-  const [groupOptions, setGroupOptions] = useState<ChartGroupOptions>(DefaultChartGroupOptions);
   const [keepsOwnCodes, setKeepsOwnCodes] = useState(true);
   const [codePatternSource, setCodePatternSource] = useState<"AI" | "SHAPES" | null>(null);
 
@@ -179,7 +202,8 @@ export function useAccountingSetupWizard() {
       setChosenPath(path);
       setStepId(path === OwnSetupPath && !hasChart ? "chart" : draft.stepId);
       setVisitedStepIds(draft.visitedStepIds);
-      if (draft.workbook?.sheets) setWorkbook({ fileName: draft.workbook.fileName, source: draft.workbook.source, sheets: draft.workbook.sheets });
+      if (draft.workbook?.sheets)
+        setWorkbook({ fileName: draft.workbook.fileName, source: draft.workbook.source, sheets: draft.workbook.sheets });
       setDraftWithoutWorkbook(Boolean(draft.workbook && !draft.workbook.sheets));
       setMappings(draft.mappings);
       setChartRows(draft.chartRows);
@@ -187,8 +211,6 @@ export function useAccountingSetupWizard() {
       setChartSuggestions(draft.chartSuggestions);
       setMappingSuggestions(draft.mappingSuggestions);
       setEditedRows(new Set(draft.editedRows));
-      setAddedRowNumbers(draft.addedRowNumbers);
-      if (draft.groupOptions) setGroupOptions(draft.groupOptions);
       setUploadedRecords(draft.uploadedRecords);
       setSuggestedRecords(draft.suggestedRecords);
       setRecordOverrides(draft.recordOverrides);
@@ -215,8 +237,6 @@ export function useAccountingSetupWizard() {
       chartSuggestions,
       mappingSuggestions,
       editedRows: [...editedRows],
-      addedRowNumbers,
-      groupOptions,
       uploadedRecords,
       suggestedRecords,
       recordOverrides,
@@ -230,8 +250,10 @@ export function useAccountingSetupWizard() {
     });
   }
 
+  // A draft write that lands while Finish runs would reopen the finished setup; timers made before Finish read this ref.
+  const finishingRef = useRef(false);
   async function saveDraft(changes: Partial<AccountingSetupDraft> = {}, silent = true) {
-    if (!canKeepDraft) return;
+    if (!canKeepDraft || finishingRef.current) return;
     try {
       const draft = buildDraft(changes);
       const saved = await saveAccountingSetupDraft(draft);
@@ -250,7 +272,19 @@ export function useAccountingSetupWizard() {
     const timer = setTimeout(() => void saveDraft(), 1500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bankRows, recordOverrides, uploadedRecords, categoryTree, categoryAccounts, chartRows, editedRows, visitedStepIds]);
+  }, [
+    bankRows,
+    recordOverrides,
+    uploadedRecords,
+    categoryTree,
+    categoryAccounts,
+    chartRows,
+    editedRows,
+    visitedStepIds,
+    skipKeys,
+    excludedCategoryKeys,
+    mappings,
+  ]);
 
   const codeSettingsQuery = useQuery({
     queryKey: ModuleSettingsQueryKeys.settings(companyId, null),
@@ -276,12 +310,19 @@ export function useAccountingSetupWizard() {
       .filter((role) => ["CV:CASH_ON_HAND", "CD:PETTY_CASH_FUND", "CD:REVOLVING_FUND"].includes(`${role.moduleCode}:${role.accountRole}`))
       .flatMap((role) => (role.account?.id ? [role.account.id] : [])),
   );
-  const cashInBankGroupId = setupRolesQuery.data?.find((role) => role.moduleCode === "BM" && role.accountRole === "CASH_IN_BANK_PARENT" && !role.issue)?.account?.id ?? null;
+  const cashInBankGroupId =
+    setupRolesQuery.data?.find((role) => role.moduleCode === "BM" && role.accountRole === "CASH_IN_BANK_PARENT" && !role.issue)?.account
+      ?.id ?? null;
 
   const recommendationsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.recommendations(companyId),
     queryFn: fetchAccountingSetupRecommendations,
-    enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "defaultAccounts" || suggestedRecords === null) && currentStepId !== "chart",
+    enabled:
+      showOwnSteps &&
+      hasChart &&
+      draftApplied &&
+      (currentStepId === "defaultAccounts" || suggestedRecords === null) &&
+      currentStepId !== "chart",
     staleTime: Infinity,
   });
   const recommendations = recommendationsQuery.data;
@@ -301,7 +342,10 @@ export function useAccountingSetupWizard() {
     enabled: showSteps && hasChart,
   });
   const suggestedAccountIds = useMemo(
-    () => Object.fromEntries((recommendations?.mappings ?? []).map((mapping) => [`${mapping.moduleCode}:${mapping.accountRole}`, mapping.chartAccountId])),
+    () =>
+      Object.fromEntries(
+        (recommendations?.mappings ?? []).map((mapping) => [`${mapping.moduleCode}:${mapping.accountRole}`, mapping.chartAccountId]),
+      ),
     [recommendations],
   );
 
@@ -316,7 +360,9 @@ export function useAccountingSetupWizard() {
   const setupRoles = setupRolesQuery.data;
   const startingItems = useMemo(() => {
     if (showOwnSteps) {
-      const advanceId = setupRoles?.find((role) => role.moduleCode === "PM" && role.accountRole === "EMPLOYEE_ADVANCE_ACCOUNT" && !role.issue)?.account?.id;
+      const advanceId = setupRoles?.find(
+        (role) => role.moduleCode === "PM" && role.accountRole === "EMPLOYEE_ADVANCE_ACCOUNT" && !role.issue,
+      )?.account?.id;
       return toChartRecordItems(postingAccounts, advanceId);
     }
     const accountIdByCode = new Map(postingAccounts.map((account) => [account.accountCode, account.accountId]));
@@ -347,15 +393,21 @@ export function useAccountingSetupWizard() {
 
   const records = useMemo(
     () =>
-      [...(showOwnSteps ? (suggestedRecords ?? []) : []), ...startingItems, ...uploadedRecords].map((item) => ({ ...item, ...recordOverrides[item.key] })),
+      [...(showOwnSteps ? (suggestedRecords ?? []) : []), ...startingItems, ...uploadedRecords].map((item) => ({
+        ...item,
+        ...recordOverrides[item.key],
+      })),
     [suggestedRecords, showOwnSteps, startingItems, uploadedRecords, recordOverrides],
   );
   const accountsLoaded = postingAccountsQuery.isSuccess;
   const readyAccounts = accountsLoaded ? postingAccounts : undefined;
-  const isRowSelected = (item: SetupRecordItem) => (item.selected || item.source === "added" || item.source === "file") && canCreate(item.kind);
+  const isRowSelected = (item: SetupRecordItem) =>
+    (item.selected || item.source === "added" || item.source === "file") && canCreate(item.kind);
   const selectedRecords = records.filter((item) => isRowSelected(item) && isRecordReady(item, readyAccounts));
   const incompleteRecords = accountsLoaded
-    ? records.filter((item) => isRowSelected(item) && !isRecordReady(item, readyAccounts) && results[item.key]?.status !== SetupRowStatus.Saved)
+    ? records.filter(
+        (item) => isRowSelected(item) && !isRecordReady(item, readyAccounts) && results[item.key]?.status !== SetupRowStatus.Saved,
+      )
     : [];
   const recordsOf = (group: StandardRecordGroup) => records.filter((item) => item.kind === RecordKindByGroup[group]);
 
@@ -375,21 +427,45 @@ export function useAccountingSetupWizard() {
   const categorySuggestionsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.itemCategorySuggestions(companyId),
     queryFn: () => suggestItemCategories(),
-    enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "ITEM_CATEGORIES" || currentStepId === "review") && categoryTree === null,
+    enabled:
+      showOwnSteps &&
+      hasChart &&
+      draftApplied &&
+      (currentStepId === "ITEM_CATEGORIES" || currentStepId === "review") &&
+      categoryTree === null,
     staleTime: Infinity,
   });
   const suggestedCategoryTree = useMemo(
     () =>
       (categorySuggestionsQuery.isFetching ? [] : (categorySuggestionsQuery.data?.categories ?? [])).map(
-        (category, index): SetupItemCategoryNode => ({ key: `ai-cat:${index}`, name: category.name, basedOn: category.basedOn, source: "suggested", children: [] }),
+        (category, index): SetupItemCategoryNode => ({
+          key: `ai-cat:${index}`,
+          name: category.name,
+          basedOn: category.basedOn,
+          source: "suggested",
+          children: [],
+        }),
       ),
     [categorySuggestionsQuery.data, categorySuggestionsQuery.isFetching],
   );
-  const legacyBase = showOwnSteps ? (categorySuggestionsQuery.isFetched ? suggestedCategoryTree : null) : standardCategoryTree.length > 0 ? standardCategoryTree : null;
+  const legacyBase = showOwnSteps
+    ? categorySuggestionsQuery.isFetched
+      ? suggestedCategoryTree
+      : null
+    : standardCategoryTree.length > 0
+      ? standardCategoryTree
+      : null;
   if (legacyCategories && categoryTree === null && legacyBase) {
     const migrated = [
-      ...legacyBase.map((node, index) => (!showOwnSteps && legacyCategories.renames[index] ? { ...node, name: legacyCategories.renames[index] } : node)),
-      ...legacyCategories.added.map((name, index): SetupItemCategoryNode => ({ key: `legacy-cat-${index}`, name, source: "added", children: [] })),
+      ...legacyBase.map((node, index) =>
+        !showOwnSteps && legacyCategories.renames[index] ? { ...node, name: legacyCategories.renames[index] } : node,
+      ),
+      ...legacyCategories.added.map((name, index): SetupItemCategoryNode => ({
+        key: `legacy-cat-${index}`,
+        name,
+        source: "added",
+        children: [],
+      })),
     ];
     const excluded = showOwnSteps ? [] : legacyCategories.excluded.flatMap((index) => (legacyBase[index] ? [legacyBase[index].key] : []));
     const nextExcluded = [...new Set([...excludedCategoryKeys, ...excluded])];
@@ -398,7 +474,8 @@ export function useAccountingSetupWizard() {
     setExcludedCategoryKeys(nextExcluded);
     void saveDraft({ categoryTree: migrated, excludedCategoryKeys: nextExcluded });
   }
-  if (draftApplied && showOwnSteps && !legacyCategories && categoryTree === null && suggestedCategoryTree.length > 0) setCategoryTree(suggestedCategoryTree);
+  if (draftApplied && showOwnSteps && !legacyCategories && categoryTree === null && suggestedCategoryTree.length > 0)
+    setCategoryTree(suggestedCategoryTree);
   const canReplaceSuggestedCategories =
     categoryTree === null ||
     (categoryTree.length === suggestedCategoryTree.length &&
@@ -412,11 +489,16 @@ export function useAccountingSetupWizard() {
           !results[node.key],
       ));
   const effectiveCategoryTree = categoryTree ?? (showOwnSteps ? suggestedCategoryTree : standardCategoryTree);
-  const selectedCategoryRoots = effectiveCategoryTree.filter((node) => !excludedCategoryKeys.includes(node.key) && canCreate("itemCategories"));
+  const selectedCategoryRoots = effectiveCategoryTree.filter(
+    (node) => !excludedCategoryKeys.includes(node.key) && canCreate("itemCategories"),
+  );
   const categoryErrors = validateCategoryTree(selectedCategoryRoots);
-  const editCategories = (change: (tree: SetupItemCategoryNode[]) => SetupItemCategoryNode[]) => setCategoryTree(change(effectiveCategoryTree));
+  const editCategories = (change: (tree: SetupItemCategoryNode[]) => SetupItemCategoryNode[]) =>
+    setCategoryTree(change(effectiveCategoryTree));
 
-  const bankIssues = bankRows.filter((row) => isSetupBankRowIncluded(row) && !row.saved && Object.keys(validateSetupBankRow(row)).length > 0).length;
+  const bankIssues = bankRows.filter(
+    (row) => isSetupBankRowIncluded(row) && !row.saved && Object.keys(validateSetupBankRow(row)).length > 0,
+  ).length;
   const failedKeys = Object.entries(results)
     .filter(([key, value]) => value.status === SetupRowStatus.Failed && !skipKeys.includes(key))
     .map(([key]) => key);
@@ -426,7 +508,10 @@ export function useAccountingSetupWizard() {
     if (id === "defaultAccounts" && currentStepId === "defaultAccounts" && defaultAccountsLiveMissing !== null)
       return defaultAccountsLiveMissing > 0 ? `${defaultAccountsLiveMissing} required account(s) missing` : null;
     if (id === "chart") return showSteps && !hasChart ? "Chart not saved yet" : null;
-    if (id === "defaultAccounts") return missingDefaultAccounts && missingDefaultAccounts.length > 0 ? `${missingDefaultAccounts.length} required account(s) missing` : null;
+    if (id === "defaultAccounts")
+      return missingDefaultAccounts && missingDefaultAccounts.length > 0
+        ? `${missingDefaultAccounts.length} required account(s) missing`
+        : null;
     if (id === "ITEM_CATEGORIES") return Object.keys(categoryErrors).length > 0 ? "Some categories need a name" : null;
     if (id === "bankAccounts") return bankIssues > 0 ? `${bankIssues} row(s) to complete` : null;
     if (id === "review") return failedKeys.length > 0 ? `${failedKeys.length} row(s) failed` : null;
@@ -459,13 +544,23 @@ export function useAccountingSetupWizard() {
     else moveToStep(next);
   }
   const goToStepId = (id: SetupStepId) => goToStep(setupStepIndex(id));
-  if (stepId && !result && missingDefaultAccounts && missingDefaultAccounts.length > 0 && setupStepIndex(stepId) > setupStepIndex("defaultAccounts")) {
+  if (
+    stepId &&
+    !result &&
+    missingDefaultAccounts &&
+    missingDefaultAccounts.length > 0 &&
+    setupStepIndex(stepId) > setupStepIndex("defaultAccounts")
+  ) {
     setStepId("defaultAccounts");
   }
 
   async function continueAfterDefaultAccounts() {
     await Promise.all([refreshStatus(), queryClient.invalidateQueries({ queryKey: AccountingSetupQueryKeys.standardRecords(companyId) })]);
-    const roles = await queryClient.fetchQuery({ queryKey: AccountDefaultsQueryKeys.scope("setup"), queryFn: () => fetchAccountDefaults("setup"), staleTime: 0 });
+    const roles = await queryClient.fetchQuery({
+      queryKey: AccountDefaultsQueryKeys.scope("setup"),
+      queryFn: () => fetchAccountDefaults("setup"),
+      staleTime: 0,
+    });
     const missing = missingRequired(roles) ?? [];
     if (missing.length > 0) {
       toast.error(`Set the required accounts before you continue: ${missing.join(", ")}.`);
@@ -503,7 +598,6 @@ export function useAccountingSetupWizard() {
         setChartSuggestions([]);
         setMappingSuggestions([]);
         setEditedRows(new Set());
-        setAddedRowNumbers([]);
         setKeepsOwnCodes(true);
         setCodePatternSource(null);
         setUploadedRecords([]);
@@ -528,7 +622,11 @@ export function useAccountingSetupWizard() {
         setChosenPath(null);
         setStepId(null);
         setVisitedStepIds([]);
-        toast.success(hasChart ? "The saved chart was removed. Choose a chart to start again." : "The upload was cleared. Choose a chart to start again.");
+        toast.success(
+          hasChart
+            ? "The saved chart was removed. Choose a chart to start again."
+            : "The upload was cleared. Choose a chart to start again.",
+        );
       },
       "Could not start over.",
     ).finally(() => setPendingAction(null));
@@ -547,7 +645,7 @@ export function useAccountingSetupWizard() {
       "Could not create the standard Chart of Accounts.",
     );
 
-  async function loadChartPreview(sheets: WorkbookSheet[], nextMappings: WorkbookSheetMapping[], groups = groupOptions) {
+  async function loadChartPreview(sheets: WorkbookSheet[], nextMappings: WorkbookSheetMapping[]) {
     const mapping = nextMappings.find((item) => item.kind === "CHART_OF_ACCOUNTS");
     const sheet = mapping && sheets.find((item) => item.name === mapping.name);
     setEditedRows(new Set());
@@ -556,20 +654,20 @@ export function useAccountingSetupWizard() {
       setChartFailures([]);
       setChartSuggestions([]);
       setMappingSuggestions([]);
-      setAddedRowNumbers([]);
       return;
     }
-    const preview = await previewChartWorkbook(toWorkbookRows(sheet), mapping, groups);
+    const preview = await previewChartWorkbook(toWorkbookRows(sheet), mapping);
     setChartRows(preview.rows);
     setChartFailures(preview.failures);
     setChartSuggestions(preview.suggestions ?? []);
     setMappingSuggestions(preview.mappingSuggestions ?? []);
-    setAddedRowNumbers(preview.addedRowNumbers);
     if (keepsOwnCodes) await applyOwnCodePatterns(preview.rows);
   }
 
   async function applyOwnCodePatterns(rows: ChartAccountImportRow[]) {
-    const coded = rows.flatMap((row) => (row.accountCode?.trim() && row.accountLevel ? [{ accountCode: row.accountCode.trim(), accountLevel: row.accountLevel }] : []));
+    const coded = rows.flatMap((row) =>
+      row.accountCode?.trim() && row.accountLevel ? [{ accountCode: row.accountCode.trim(), accountLevel: row.accountLevel }] : [],
+    );
     if (coded.length === 0) return;
     try {
       const { patterns, source } = await suggestChartCodePatterns(coded);
@@ -610,18 +708,14 @@ export function useAccountingSetupWizard() {
     );
   }
 
-  const applyGroupOptions = (options: ChartGroupOptions) => {
-    setGroupOptions(options);
-    return run("preview", () => (workbook ? loadChartPreview(workbook.sheets, mappings, options) : Promise.resolve()), "Could not preview the chart.");
-  };
-
   const applyMappingSuggestion = (suggestion: ChartMappingSuggestion) => {
     const next = mappings.map((mapping) =>
       mapping.kind === "CHART_OF_ACCOUNTS"
         ? {
             ...mapping,
             columns: { ...mapping.columns, [suggestion.field]: suggestion.header },
-            values: Object.keys(suggestion.values).length > 0 ? { ...mapping.values, [suggestion.field]: suggestion.values } : mapping.values,
+            values:
+              Object.keys(suggestion.values).length > 0 ? { ...mapping.values, [suggestion.field]: suggestion.values } : mapping.values,
           }
         : mapping,
     );
@@ -630,17 +724,22 @@ export function useAccountingSetupWizard() {
   };
 
   function applyChartSuggestion(suggestion: ChartRowSuggestion) {
-    Object.entries(suggestion.changes).forEach(([field, value]) => updateChartRow(suggestion.row, field as keyof ChartAccountImportRow, value));
+    Object.entries(suggestion.changes).forEach(([field, value]) =>
+      updateChartRow(suggestion.row, field as keyof ChartAccountImportRow, value),
+    );
     dismissChartSuggestion(suggestion);
   }
 
   function applyAllChartSuggestions(scope: "all" | "fixes" | "suggestions" = "all") {
     const problemRows = new Set(chartFailures.map((failure) => failure.row));
     const applicable = chartSuggestions.filter(
-      (suggestion) => Object.keys(suggestion.changes).length > 0 && (scope === "all" || problemRows.has(suggestion.row) === (scope === "fixes")),
+      (suggestion) =>
+        Object.keys(suggestion.changes).length > 0 && (scope === "all" || problemRows.has(suggestion.row) === (scope === "fixes")),
     );
     applicable.forEach((suggestion) =>
-      Object.entries(suggestion.changes).forEach(([field, value]) => updateChartRow(suggestion.row, field as keyof ChartAccountImportRow, value)),
+      Object.entries(suggestion.changes).forEach(([field, value]) =>
+        updateChartRow(suggestion.row, field as keyof ChartAccountImportRow, value),
+      ),
     );
     setChartSuggestions((current) => current.filter((item) => !applicable.includes(item)));
   }
@@ -659,7 +758,8 @@ export function useAccountingSetupWizard() {
       "Could not change the account code format.",
     );
 
-  const refreshChartPreview = () => run("preview", () => (workbook ? loadChartPreview(workbook.sheets, mappings) : Promise.resolve()), "Could not preview the chart.");
+  const refreshChartPreview = () =>
+    run("preview", () => (workbook ? loadChartPreview(workbook.sheets, mappings) : Promise.resolve()), "Could not preview the chart.");
 
   function updateChartRow(rowNumber: number, field: keyof ChartAccountImportRow, value: string) {
     const isMajor = chartRows.find((row) => row.rowNumber === rowNumber)?.accountLevel === "MAJOR";
@@ -681,7 +781,11 @@ export function useAccountingSetupWizard() {
       const removed = rows.find((row) => row.rowNumber === rowNumber);
       return rows
         .filter((row) => row.rowNumber !== rowNumber)
-        .map((row) => (removed?.accountCode && row.parentAccountCode === removed.accountCode ? { ...row, parentAccountCode: removed.parentAccountCode } : row));
+        .map((row) =>
+          removed?.accountCode && row.parentAccountCode === removed.accountCode
+            ? { ...row, parentAccountCode: removed.parentAccountCode }
+            : row,
+        );
     });
     setChartFailures((failures) => failures.filter((failure) => failure.row !== rowNumber));
     setChartSuggestions((suggestions) => suggestions.filter((suggestion) => suggestion.row !== rowNumber));
@@ -767,7 +871,10 @@ export function useAccountingSetupWizard() {
     );
 
   const updateRecord = (key: string, change: SetupRecordOverride) =>
-    setRecordOverrides((current) => ({ ...current, [key]: { ...current[key], ...change, ...(change.accountId !== undefined ? { accountSource: "manual" } : {}) } }));
+    setRecordOverrides((current) => ({
+      ...current,
+      [key]: { ...current[key], ...change, ...(change.accountId !== undefined ? { accountSource: "manual" } : {}) },
+    }));
 
   const selectRecords = (keys: readonly string[], selected: boolean) =>
     setRecordOverrides((current) => ({ ...current, ...Object.fromEntries(keys.map((key) => [key, { ...current[key], selected }])) }));
@@ -782,7 +889,15 @@ export function useAccountingSetupWizard() {
 
   function addRecord(group: StandardRecordGroup) {
     const kind = RecordKindByGroup[group];
-    const item: SetupRecordItem = { key: `added-${Date.now()}`, kind, name: "", accountId: "", selected: true, source: "added", ...AddedRecordDefaults[kind] };
+    const item: SetupRecordItem = {
+      key: `added-${Date.now()}`,
+      kind,
+      name: "",
+      accountId: "",
+      selected: true,
+      source: "added",
+      ...AddedRecordDefaults[kind],
+    };
     const next = [...uploadedRecords, item];
     setUploadedRecords(next);
     void saveDraft({ uploadedRecords: next });
@@ -794,67 +909,86 @@ export function useAccountingSetupWizard() {
     void saveDraft({ uploadedRecords: next });
   }
 
-  const toggleSkip = (key: string, skip: boolean) => setSkipKeys((current) => (skip ? [...new Set([...current, key])] : current.filter((item) => item !== key)));
+  const toggleSkip = (key: string, skip: boolean) =>
+    setSkipKeys((current) => (skip ? [...new Set([...current, key])] : current.filter((item) => item !== key)));
 
   const finish = () =>
     run(
       "finish",
       async () => {
-        const byKind = (kind: SetupRecordKind) => selectedRecords.filter((item) => item.kind === kind);
-        const response = await completeAccountingSetup(
-          {
-            disbursementTypes: byKind("disbursementTypes").map((item) => ({ key: item.key, name: item.name.trim(), expenseCoaId: item.accountId })),
-            collectionTypes: byKind("collectionTypes").map((item) => ({ key: item.key, name: item.name.trim(), revenueCoaId: item.accountId })),
-            services: byKind("services").map((item) => ({ key: item.key, name: item.name.trim(), revenueCoaId: item.accountId })),
-            cashAdvanceTypes: byKind("cashAdvanceTypes").map((item) => ({ key: item.key, name: item.name.trim(), advanceAccountId: item.accountId })),
-            discounts: byKind("discounts").map((item) => ({
-              key: item.key,
-              name: item.name.trim(),
-              description: item.description,
-              type: item.discountType ?? "SALES",
-              valueType: item.valueType ?? "PERCENTAGE",
-              value: item.value ?? 0,
-              ...(item.accountId ? { chartAccountId: item.accountId } : {}),
-            })),
-            creditDebitTypes: byKind("creditDebitTypes").map((item) => ({
-              key: item.key,
-              memoKind: String(item.memoKind).toUpperCase() === "DEBIT" ? "DEBIT" : "CREDIT",
-              name: item.name.trim(),
-              description: item.description?.trim() ?? "",
-              defaultCoaId: item.accountId,
-            })),
-            itemCategories: selectedCategoryRoots.map((node) => ({
-              key: node.key,
-              ...toCategoryPayload(node),
-              ...categoryAccounts[node.key],
-              approveNewAccounts: true,
-            })),
-          },
-          skipKeys,
-        );
-        setResults(response.results);
-        if (!response.complete) {
-          toast.error(response.message);
-          void saveDraft();
-          return;
+        finishingRef.current = true;
+        try {
+          await finishSetup();
+        } finally {
+          finishingRef.current = false;
         }
-        setChosenPath(setupPath);
-        setResult(response);
-        queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.draft(companyId) });
-        setDraftSavedAt(null);
-        const outcomes = Object.values(response.results);
-        sessionStorage.setItem(
-          AccountingSetupWelcomeStorageKey,
-          JSON.stringify({
-            message: response.message,
-            saved: outcomes.filter((item) => item.status === SetupRowStatus.Saved).length,
-            skipped: outcomes.filter((item) => item.status === SetupRowStatus.Skipped).length,
-          }),
-        );
-        await refreshStatus();
       },
       "Could not finish accounting setup.",
     );
+
+  async function finishSetup() {
+    const byKind = (kind: SetupRecordKind) => selectedRecords.filter((item) => item.kind === kind);
+    const response = await completeAccountingSetup(
+      {
+        disbursementTypes: byKind("disbursementTypes").map((item) => ({
+          key: item.key,
+          name: item.name.trim(),
+          expenseCoaId: item.accountId,
+        })),
+        collectionTypes: byKind("collectionTypes").map((item) => ({ key: item.key, name: item.name.trim(), revenueCoaId: item.accountId })),
+        services: byKind("services").map((item) => ({ key: item.key, name: item.name.trim(), revenueCoaId: item.accountId })),
+        cashAdvanceTypes: byKind("cashAdvanceTypes").map((item) => ({
+          key: item.key,
+          name: item.name.trim(),
+          advanceAccountId: item.accountId,
+        })),
+        discounts: byKind("discounts").map((item) => ({
+          key: item.key,
+          name: item.name.trim(),
+          description: item.description,
+          type: item.discountType ?? "SALES",
+          valueType: item.valueType ?? "PERCENTAGE",
+          value: item.value ?? 0,
+          ...(item.accountId ? { chartAccountId: item.accountId } : {}),
+        })),
+        creditDebitTypes: byKind("creditDebitTypes").map((item) => ({
+          key: item.key,
+          memoKind: String(item.memoKind).toUpperCase() === "DEBIT" ? "DEBIT" : "CREDIT",
+          name: item.name.trim(),
+          description: item.description?.trim() ?? "",
+          defaultCoaId: item.accountId,
+        })),
+        itemCategories: selectedCategoryRoots.map((node) => ({
+          key: node.key,
+          ...toCategoryPayload(node),
+          ...categoryAccounts[node.key],
+          approveNewAccounts: true,
+        })),
+      },
+      skipKeys,
+    );
+    setResults(response.results);
+    if (!response.complete) {
+      toast.error(response.message);
+      finishingRef.current = false;
+      void saveDraft();
+      return;
+    }
+    setChosenPath(setupPath);
+    setResult(response);
+    queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.draft(companyId) });
+    setDraftSavedAt(null);
+    const outcomes = Object.values(response.results);
+    sessionStorage.setItem(
+      AccountingSetupWelcomeStorageKey,
+      JSON.stringify({
+        message: response.message,
+        saved: outcomes.filter((item) => item.status === SetupRowStatus.Saved).length,
+        skipped: outcomes.filter((item) => item.status === SetupRowStatus.Skipped).length,
+      }),
+    );
+    await refreshStatus();
+  }
 
   return {
     status,
@@ -909,7 +1043,8 @@ export function useAccountingSetupWizard() {
     standardRecordGroupsLoading: standardRecordsQuery.isPending,
     standardRecordGroupsError: standardRecordsQuery.error,
     retryStandardRecordGroups: () => void standardRecordsQuery.refetch(),
-    accountsLoadError: (postingAccountsQuery.data ? null : postingAccountsQuery.error) ?? (setupRolesQuery.data ? null : setupRolesQuery.error),
+    accountsLoadError:
+      (postingAccountsQuery.data ? null : postingAccountsQuery.error) ?? (setupRolesQuery.data ? null : setupRolesQuery.error),
     retryAccounts: () => {
       if (!postingAccountsQuery.data) void postingAccountsQuery.refetch();
       if (!setupRolesQuery.data) void setupRolesQuery.refetch();
@@ -935,7 +1070,8 @@ export function useAccountingSetupWizard() {
     refreshChartPreview,
     keepOwnCodes,
     stopKeepingOwnCodes: () => setKeepsOwnCodes(false),
-    codePatterns: codeSettingsQuery.data?.chartOfAccounts.codeMode === "CUSTOM" ? codeSettingsQuery.data.chartOfAccounts.codePatterns : null,
+    codePatterns:
+      codeSettingsQuery.data?.chartOfAccounts.codeMode === "CUSTOM" ? codeSettingsQuery.data.chartOfAccounts.codePatterns : null,
     codePatternSource,
     codeFormatFailureCount: chartFailures.filter(isCodeFormatFailure).length,
     chartRows,
@@ -949,9 +1085,6 @@ export function useAccountingSetupWizard() {
       setChartSuggestions((current) => current.filter((suggestion) => chartFailures.some((failure) => failure.row === suggestion.row))),
     applyMappingSuggestion,
     editedRows,
-    addedRowNumbers,
-    groupOptions,
-    applyGroupOptions,
     updateChartRow,
     removeChartRow,
     addChartRow,
@@ -1002,7 +1135,11 @@ export function useAccountingSetupWizard() {
     renameCategory: (key: string, name: string) => editCategories((tree) => updateCategoryNode(tree, key, (node) => ({ ...node, name }))),
     addCategory: (parentKey: string | null) => {
       const node: SetupItemCategoryNode = { key: `added-cat-${Date.now()}`, name: "", source: "added", children: [] };
-      editCategories((tree) => (parentKey ? updateCategoryNode(tree, parentKey, (parent) => ({ ...parent, children: [...parent.children, node] })) : [...tree, node]));
+      editCategories((tree) =>
+        parentKey
+          ? updateCategoryNode(tree, parentKey, (parent) => ({ ...parent, children: [...parent.children, node] }))
+          : [...tree, node],
+      );
     },
     removeCategory: (key: string) => editCategories((tree) => removeCategoryNode(tree, key)),
     toggleCategoryRoot: (key: string, selected: boolean) =>
@@ -1015,9 +1152,13 @@ export function useAccountingSetupWizard() {
           const [sheet] = sheets;
           const rows = sheet?.rows.slice(0, UploadedRecordPageSize) ?? [];
           const answer = await suggestItemCategories(sheet?.headers ?? [], rows);
-          const added = answer.categories.map(
-            (category, index): SetupItemCategoryNode => ({ key: `file-cat-${Date.now()}-${index}`, name: category.name, basedOn: category.basedOn, source: "file", children: [] }),
-          );
+          const added = answer.categories.map((category, index): SetupItemCategoryNode => ({
+            key: `file-cat-${Date.now()}-${index}`,
+            name: category.name,
+            basedOn: category.basedOn,
+            source: "file",
+            children: [],
+          }));
           editCategories((tree) => [...tree, ...added]);
           const cut = (sheet?.rows.length ?? 0) - rows.length;
           if (cut > 0) toast.error(`Only the first ${rows.length} rows were read; ${cut} more were not. Upload them as another file.`);

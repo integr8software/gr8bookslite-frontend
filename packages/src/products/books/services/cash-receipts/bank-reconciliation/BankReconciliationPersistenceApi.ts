@@ -12,6 +12,7 @@ export type SavedReconciliationSummary = {
   statementEndingBalance: number;
   statementFileName: string;
   lineCount: number;
+  clearedDepositIds?: string[];
   createdAt: string;
 };
 

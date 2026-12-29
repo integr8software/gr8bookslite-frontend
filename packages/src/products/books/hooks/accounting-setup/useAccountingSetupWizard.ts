@@ -22,6 +22,7 @@ import {
   previewChartWorkbook,
   resetAccountingSetup,
   saveAccountingSetupDraft,
+  suggestChartCodePatterns,
   suggestItemCategories,
 } from "@gr8books/frontend/products/books/services/accounting-setup/AccountingSetupApi";
 import { AccountDefaultsQueryKeys, fetchAccountDefaults } from "@gr8books/frontend/products/books/services/financial-setup/account-defaults/AccountDefaultsApi";
@@ -94,16 +95,13 @@ function toRecordItems(records: SetupRecords, prefix: string, source: SetupRecor
   );
 }
 
-/** Values a row added by the user starts with. */
 const AddedRecordDefaults: Partial<Record<SetupRecordKind, Partial<SetupRecordItem>>> = {
   discounts: { discountType: "SALES", valueType: "PERCENTAGE", value: 0 },
   creditDebitTypes: { memoKind: "CREDIT", description: "" },
 };
 
-/** A record list waiting for the user to accept its limits before it is read (more than one page, or more than one sheet). */
 type PendingRecordUpload = { fileName: string; sheet: WorkbookSheet; sheetCount: number; kind: SetupRecordKind };
 
-/** What the stepper is waiting to do after the user confirms: leave a step with unsaved changes, or start over. */
 type PendingAction = { kind: "leave"; stepId: SetupStepId } | { kind: "startOver" };
 
 const OwnSetupPath = AccountingSetupStatusResponseDtoSetupPath.OWN;
@@ -118,15 +116,12 @@ export function useAccountingSetupWizard() {
   const [chosenPath, setChosenPath] = useState<AccountingSetupPath | null>(null);
   const [stepId, setStepId] = useState<SetupStepId | null>(null);
   const [visitedStepIds, setVisitedStepIds] = useState<SetupStepId[]>([]);
-  /** Default Accounts form's live count of empty required roles, shown on its card while it is open. */
   const [defaultAccountsLiveMissing, setDefaultAccountsLiveMissing] = useState<number | null>(null);
 
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<CompleteAccountingSetupResult | null>(null);
-  /** Finish results by row key, from the server (decision 2026-12-15). */
   const [results, setResults] = useState<Record<string, SetupRowResult>>({});
 
-  // Workbook: kept in memory for the chart, bank and party steps.
   const [workbook, setWorkbook] = useState<{ fileName: string; sheets: WorkbookSheet[]; source: "AI" | "HEADERS" } | null>(null);
   const [mappings, setMappings] = useState<WorkbookSheetMapping[]>([]);
   const [chartRows, setChartRows] = useState<ChartAccountImportRow[]>([]);
@@ -136,13 +131,13 @@ export function useAccountingSetupWizard() {
   const [editedRows, setEditedRows] = useState<Set<number>>(new Set());
   const [addedRowNumbers, setAddedRowNumbers] = useState<number[]>([]);
   const [groupOptions, setGroupOptions] = useState<ChartGroupOptions>(DefaultChartGroupOptions);
+  const [keepsOwnCodes, setKeepsOwnCodes] = useState(true);
+  const [codePatternSource, setCodePatternSource] = useState<"AI" | "SHAPES" | null>(null);
 
-  // Records: AI suggestions and default lists, plus rows from the user's own lists or added by hand, with the user's edits on top.
   const [uploadedRecords, setUploadedRecords] = useState<SetupRecordItem[]>([]);
   const [suggestedRecords, setSuggestedRecords] = useState<SetupRecordItem[] | null>(null);
   const [recordOverrides, setRecordOverrides] = useState<Record<string, SetupRecordOverride>>({});
   const [importedCounts, setImportedCounts] = useState({ banks: 0, parties: 0 });
-  // Import batches report counts before a re-render, so the latest counts also live in a ref.
   const importedCountsRef = useRef(importedCounts);
   const setCounts = (next: typeof importedCounts) => {
     importedCountsRef.current = next;
@@ -154,21 +149,17 @@ export function useAccountingSetupWizard() {
   const [categoryAccounts, setCategoryAccounts] = useState<Record<string, SetupCategoryAccountPicks>>({});
   const [bankRows, setBankRows] = useState<SetupBankRow[]>([]);
   const [skipKeys, setSkipKeys] = useState<string[]>([]);
-  /** Item category edits of a draft from before the tree, waiting for the standard tree to load. */
   const [legacyCategories, setLegacyCategories] = useState<LegacyCategoryEdits | null>(null);
 
-  // Setup stays IN_PROGRESS until Finish; a reload resumes the chosen path. A chart saved before the path was stored counts as an own chart.
   const setupPath = chosenPath ?? status?.setupPath ?? (status?.status === "IN_PROGRESS" ? OwnSetupPath : null);
   const inWizard = chosenPath !== null || stepId !== null;
   const showOwnSteps = setupPath === OwnSetupPath;
   const showStandardSteps = setupPath === "STANDARD";
   const showSteps = showOwnSteps || showStandardSteps;
   const hasChart = (status?.chartAccountCount ?? 0) > 0;
-  // A company that already has accounts (uploaded earlier) continues at Default Accounts.
   const currentStepId: SetupStepId = stepId ?? (status?.status === "IN_PROGRESS" && hasChart ? "defaultAccounts" : "chart");
   const currentIndex = setupStepIndex(currentStepId);
 
-  // Draft (decision 2026-12-14): the wizard's unsaved work is kept on the server until Finish and restored once on load.
   const canKeepDraft = status?.canSetUp === true && status.status !== "COMPLETE";
   const draftQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.draft(companyId),
@@ -178,17 +169,13 @@ export function useAccountingSetupWizard() {
   });
   const [draftApplied, setDraftApplied] = useState(false);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
-  // Restored chart preview whose workbook sheets were too large to keep: changing sheet mappings needs the file again.
   const [draftWithoutWorkbook, setDraftWithoutWorkbook] = useState(false);
   if (!draftApplied && status && draftQuery.isFetched) {
     setDraftApplied(true);
     setResults(draftQuery.data?.results ?? {});
-    // Only before the user has moved; a draft is never applied over newer work.
     const draft = chosenPath === null && stepId === null ? fromAccountingSetupDraft(draftQuery.data?.draft) : null;
-    // A saved chart fixes the path; without one, only the own chart's upload can be resumed.
     const path = status.setupPath ?? (hasChart ? null : draft?.path === OwnSetupPath ? OwnSetupPath : null);
     if (draft && path) {
-      // The own chart's later steps open only once its chart is saved.
       setChosenPath(path);
       setStepId(path === OwnSetupPath && !hasChart ? "chart" : draft.stepId);
       setVisitedStepIds(draft.visitedStepIds);
@@ -216,7 +203,6 @@ export function useAccountingSetupWizard() {
     }
   }
 
-  /** The draft as it would be with the given changes applied (state updates are not visible until the next render). */
   function buildDraft(changes: Partial<AccountingSetupDraft> = {}) {
     return toAccountingSetupDraft({
       path: setupPath,
@@ -244,15 +230,12 @@ export function useAccountingSetupWizard() {
     });
   }
 
-  /** Saves the draft. Silent saves (on step changes) never interrupt the user; a failed one is retried on the next. */
   async function saveDraft(changes: Partial<AccountingSetupDraft> = {}, silent = true) {
     if (!canKeepDraft) return;
     try {
       const draft = buildDraft(changes);
       const saved = await saveAccountingSetupDraft(draft);
       setDraftSavedAt(saved.savedAt);
-      // The draft query never refetches (staleTime Infinity): a remounted wizard must restore this draft, not the one read on load,
-      // or its autosave writes the older state over this one (QA 2026-12-17: the workbook and chart preview were lost).
       queryClient.setQueryData(AccountingSetupQueryKeys.draft(companyId), (current: typeof draftQuery.data) =>
         current ? { ...current, draft, savedAt: saved.savedAt } : { draft, savedAt: saved.savedAt, results: {} },
       );
@@ -262,23 +245,24 @@ export function useAccountingSetupWizard() {
     }
   }
 
-  // Edits inside a step are kept too (QA 2026-12-16: bank rows added from the workbook were lost on reload): saved 1.5 s after
-  // the last change, silently, like the saves on step changes.
   useEffect(() => {
     if (!draftApplied || !setupPath) return;
     const timer = setTimeout(() => void saveDraft(), 1500);
     return () => clearTimeout(timer);
-    // saveDraft reads the latest state of this render; the list is what the user edits inside a step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bankRows, recordOverrides, uploadedRecords, categoryTree, categoryAccounts, chartRows, editedRows, visitedStepIds]);
 
+  const codeSettingsQuery = useQuery({
+    queryKey: ModuleSettingsQueryKeys.settings(companyId, null),
+    queryFn: () => fetchModuleSettings(null),
+    enabled: showOwnSteps && !hasChart,
+  });
   const standardRecordsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.standardRecords(companyId),
     queryFn: fetchStandardRecordGroups,
     enabled: showSteps,
     staleTime: Infinity,
   });
-  // Required accounts still unset; shown on the stepper and the review step.
   const setupRolesQuery = useQuery({
     queryKey: AccountDefaultsQueryKeys.scope("setup"),
     queryFn: () => fetchAccountDefaults("setup"),
@@ -286,10 +270,7 @@ export function useAccountingSetupWizard() {
   });
   const missingRequired = (roles: AccountDefaultRole[] | undefined) =>
     roles?.filter((role) => role.required && (!role.account || role.issue)).map((role) => role.label) ?? null;
-  // A disabled query keeps its last data (for example after Start over), so roles count only while a chart's steps are shown.
   const missingDefaultAccounts = showSteps && hasChart ? missingRequired(setupRolesQuery.data) : null;
-  /** The Cash in Bank Group account (BM:CASH_IN_BANK_PARENT), whose accounts the Bank Accounts step lists first. */
-  /** Accounts of Cash on Hand, Petty Cash Fund and Revolving Fund: never suggested as banks. */
   const cashFundAccountIds = new Set(
     (setupRolesQuery.data ?? [])
       .filter((role) => ["CV:CASH_ON_HAND", "CD:PETTY_CASH_FUND", "CD:REVOLVING_FUND"].includes(`${role.moduleCode}:${role.accountRole}`))
@@ -300,29 +281,23 @@ export function useAccountingSetupWizard() {
   const recommendationsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.recommendations(companyId),
     queryFn: fetchAccountingSetupRecommendations,
-    // Default Accounts reads the mapping suggestions; the record rows are asked for only once, then kept in the draft.
     enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "defaultAccounts" || suggestedRecords === null) && currentStepId !== "chart",
     staleTime: Infinity,
   });
   const recommendations = recommendationsQuery.data;
-  // The first suggested rows are frozen in the draft, so a reload or a new AI answer never swaps rows the user already edited.
-  // Only after the draft was applied (a later render), so the save never uses the state from before the draft was restored.
   if (draftApplied && showOwnSteps && recommendations && !recommendationsQuery.isFetching && suggestedRecords === null) {
     const frozen = toRecordItems(recommendations.records, "ai", "suggested");
     setSuggestedRecords(frozen);
     void saveDraft({ suggestedRecords: frozen });
   }
-  /** Asking again may replace the suggested rows only while the user has not edited, unticked or saved any of them. */
   const canReplaceSuggestedRecords = !(suggestedRecords ?? []).some((item) => recordOverrides[item.key] || results[item.key]);
   function retryRecommendations() {
     void recommendationsQuery.refetch();
-    // Cleared rows are frozen again from the new answer, or from the last one when this try fails too.
     if (canReplaceSuggestedRecords) setSuggestedRecords(null);
   }
   const postingAccountsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.postingAccounts(companyId),
     queryFn: () => fetchPostingAccountLookupOptions(),
-    // Loaded as soon as a chart is saved: default rows get their accounts from it, so the stepper never warns about them early.
     enabled: showSteps && hasChart,
   });
   const suggestedAccountIds = useMemo(
@@ -332,17 +307,12 @@ export function useAccountingSetupWizard() {
 
   const postingAccounts = useMemo(() => postingAccountsQuery.data ?? [], [postingAccountsQuery.data]);
   const standardRecordGroups = useMemo(() => standardRecordsQuery.data ?? [], [standardRecordsQuery.data]);
-  /** Own chart: these groups list its own suggested or uploaded rows instead of the default list. */
   const usesOwnSuggestions = (group: StandardRecordGroup) => showOwnSteps && OwnSuggestionGroups.includes(group);
-  /** Own chart: these groups list rows read from its own accounts (user decision 2026-12-22). */
   const usesChartRows = (group: StandardRecordGroup) => showOwnSteps && ChartRecordGroups.includes(group);
 
-  /** The target module's create permission; Admin and Super Admin always have it, as in the backend (each module checks again). */
   const canCreateModule = (moduleCode: string) => HasAuthProfileModulePermission(authProfileQuery.data, moduleCode, "create");
   const canCreate = (kind: SetupRecordKind) => canCreateModule(RecordModuleCodes[kind]);
 
-  // Starting rows. Own chart: read from its own accounts, never from the default lists. Standard chart: the default lists, whose account
-  // codes become this company's account ids once the posting accounts load. Item categories have their own tree.
   const setupRoles = setupRolesQuery.data;
   const startingItems = useMemo(() => {
     if (showOwnSteps) {
@@ -382,17 +352,13 @@ export function useAccountingSetupWizard() {
   );
   const accountsLoaded = postingAccountsQuery.isSuccess;
   const readyAccounts = accountsLoaded ? postingAccounts : undefined;
-  /** Ticked rows the user may create; rows of a module without create permission are never sent. */
-  // Added and file rows have no tick box (decision 2026-12-16): they are always in until deleted.
   const isRowSelected = (item: SetupRecordItem) => (item.selected || item.source === "added" || item.source === "file") && canCreate(item.kind);
   const selectedRecords = records.filter((item) => isRowSelected(item) && isRecordReady(item, readyAccounts));
-  /** Ticked rows that still miss something: they block Finish until completed or unticked, and are never dropped silently. */
   const incompleteRecords = accountsLoaded
     ? records.filter((item) => isRowSelected(item) && !isRecordReady(item, readyAccounts) && results[item.key]?.status !== SetupRowStatus.Saved)
     : [];
   const recordsOf = (group: StandardRecordGroup) => records.filter((item) => item.kind === RecordKindByGroup[group]);
 
-  /** How many of the group's rows Finish creates, out of how many are listed. */
   function groupSummary(group: StandardRecordGroup) {
     const kind = RecordKindByGroup[group];
     return {
@@ -402,7 +368,6 @@ export function useAccountingSetupWizard() {
     };
   }
 
-  // Item categories (decision 2026-12-15): standard starts from the default tree; own starts from suggestions on its chart, never the default list.
   const standardCategoryTree = useMemo(
     () => toStandardCategoryTree(standardRecordGroups.find((item) => item.group === "ITEM_CATEGORIES")?.records ?? []),
     [standardRecordGroups],
@@ -410,20 +375,16 @@ export function useAccountingSetupWizard() {
   const categorySuggestionsQuery = useQuery({
     queryKey: AccountingSetupQueryKeys.itemCategorySuggestions(companyId),
     queryFn: () => suggestItemCategories(),
-    // Review needs them too: the Item Categories list may never be opened (decision 2026-12-22).
     enabled: showOwnSteps && hasChart && draftApplied && (currentStepId === "ITEM_CATEGORIES" || currentStepId === "review") && categoryTree === null,
     staleTime: Infinity,
   });
   const suggestedCategoryTree = useMemo(
     () =>
-      // The last answer is hidden while a new one is on its way, so no edit lands on a row that is about to be replaced.
       (categorySuggestionsQuery.isFetching ? [] : (categorySuggestionsQuery.data?.categories ?? [])).map(
         (category, index): SetupItemCategoryNode => ({ key: `ai-cat:${index}`, name: category.name, basedOn: category.basedOn, source: "suggested", children: [] }),
       ),
     [categorySuggestionsQuery.data, categorySuggestionsQuery.isFetching],
   );
-  // An old draft's item category edits are applied once, then saved with the draft. Standard path: renames and unticks of the
-  // default list plus added names. Own path: added names on top of its suggestions; the standard list is never copied.
   const legacyBase = showOwnSteps ? (categorySuggestionsQuery.isFetched ? suggestedCategoryTree : null) : standardCategoryTree.length > 0 ? standardCategoryTree : null;
   if (legacyCategories && categoryTree === null && legacyBase) {
     const migrated = [
@@ -437,9 +398,7 @@ export function useAccountingSetupWizard() {
     setExcludedCategoryKeys(nextExcluded);
     void saveDraft({ categoryTree: migrated, excludedCategoryKeys: nextExcluded });
   }
-  // Frozen like suggestedRecords: account picks and unticks are kept by row key, so a new AI answer must not swap the rows. Autosave keeps it.
   if (draftApplied && showOwnSteps && !legacyCategories && categoryTree === null && suggestedCategoryTree.length > 0) setCategoryTree(suggestedCategoryTree);
-  /** Same rule as canReplaceSuggestedRecords: only a tree still equal to the last suggestions is replaced. */
   const canReplaceSuggestedCategories =
     categoryTree === null ||
     (categoryTree.length === suggestedCategoryTree.length &&
@@ -462,9 +421,7 @@ export function useAccountingSetupWizard() {
     .filter(([key, value]) => value.status === SetupRowStatus.Failed && !skipKeys.includes(key))
     .map(([key]) => key);
 
-  // Stepper: a step not open now shows what it still needs.
   const stepIssues: (string | null)[] = SetupStepIds.map((id) => {
-    // A step not opened yet shows nothing; its needs appear once the user gets there (decision 2026-12-16).
     if (id !== currentStepId && !visitedStepIds.includes(id)) return null;
     if (id === "defaultAccounts" && currentStepId === "defaultAccounts" && defaultAccountsLiveMissing !== null)
       return defaultAccountsLiveMissing > 0 ? `${defaultAccountsLiveMissing} required account(s) missing` : null;
@@ -478,10 +435,8 @@ export function useAccountingSetupWizard() {
     return incomplete > 0 ? `${incomplete} row(s) to complete` : null;
   });
 
-  /** Default Accounts cannot be skipped (decision 2026-12-16): later steps open once every required account is saved. */
   const defaultAccountsDone = missingDefaultAccounts !== null && missingDefaultAccounts.length === 0;
 
-  /** Steps up to Default Accounts open once a chart is saved (own chart); the steps after it open once Default Accounts is complete. */
   function canOpenStep(index: number) {
     if (index === currentIndex || !showSteps) return false;
     if (SetupStepIds[index] === "chart") return true;
@@ -489,11 +444,8 @@ export function useAccountingSetupWizard() {
     return index <= setupStepIndex("defaultAccounts") || defaultAccountsDone;
   }
 
-  // A step with unsaved changes (Default Accounts) asks before the stepper leaves it.
   const [isStepDirty, setStepDirty] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
-  /** Moves to a step; the step being left has nothing unsaved. */
-  // The step on screen counts as opened, whichever way it was reached.
   if (!visitedStepIds.includes(currentStepId)) setVisitedStepIds([...visitedStepIds, currentStepId]);
   const moveToStep = (next: SetupStepId) => {
     setStepDirty(false);
@@ -507,14 +459,11 @@ export function useAccountingSetupWizard() {
     else moveToStep(next);
   }
   const goToStepId = (id: SetupStepId) => goToStep(setupStepIndex(id));
-  // A draft or a later change may leave a step after Default Accounts open while required accounts are missing: go back to it.
   if (stepId && !result && missingDefaultAccounts && missingDefaultAccounts.length > 0 && setupStepIndex(stepId) > setupStepIndex("defaultAccounts")) {
     setStepId("defaultAccounts");
   }
 
-  /** After Default Accounts is saved: continue only when every required account is set; the saved accounts are read again first. */
   async function continueAfterDefaultAccounts() {
-    // The default lists read the saved Employee Advances account (Cash Advance Types), so they are read again (QA 2026-12-16).
     await Promise.all([refreshStatus(), queryClient.invalidateQueries({ queryKey: AccountingSetupQueryKeys.standardRecords(companyId) })]);
     const roles = await queryClient.fetchQuery({ queryKey: AccountDefaultsQueryKeys.scope("setup"), queryFn: () => fetchAccountDefaults("setup"), staleTime: 0 });
     const missing = missingRequired(roles) ?? [];
@@ -524,13 +473,11 @@ export function useAccountingSetupWizard() {
     }
     moveBy(1);
   }
-  /** Back or forward one of the four steps. */
   const moveBy = (offset: 1 | -1) => {
     const next = adjacentSetupStep(currentStepId, offset);
     if (next) moveToStep(next);
   };
 
-  // Status only: refetching recommendations would run the AI suggestions again.
   const refreshStatus = () => queryClient.invalidateQueries({ queryKey: AccountingSetupQueryKeys.status(companyId) });
 
   async function run(label: string, task: () => Promise<void>, failure: string) {
@@ -544,7 +491,6 @@ export function useAccountingSetupWizard() {
     }
   }
 
-  /** Start over: deletes the saved chart and its Default Accounts, which the backend refuses once other records use them. */
   const startOver = () =>
     run(
       "reset",
@@ -558,6 +504,8 @@ export function useAccountingSetupWizard() {
         setMappingSuggestions([]);
         setEditedRows(new Set());
         setAddedRowNumbers([]);
+        setKeepsOwnCodes(true);
+        setCodePatternSource(null);
         setUploadedRecords([]);
         setSuggestedRecords(null);
         setRecordOverrides({});
@@ -568,14 +516,11 @@ export function useAccountingSetupWizard() {
         setBankRows([]);
         setSkipKeys([]);
         setResults({});
-        // Start over is on every step, so it can run with unsaved Default Accounts edits.
         setStepDirty(false);
         setDefaultAccountsLiveMissing(null);
         queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.recommendations(companyId) });
         queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.itemCategorySuggestions(companyId) });
-        // The backend cleared the draft and the Finish results with the chart.
         queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.draft(companyId) });
-        // The old chart's Default Accounts checks would otherwise stay cached and warn on the chart choice screen.
         queryClient.removeQueries({ queryKey: AccountDefaultsQueryKeys.scope("setup") });
         setDraftSavedAt(null);
         setDraftWithoutWorkbook(false);
@@ -620,6 +565,22 @@ export function useAccountingSetupWizard() {
     setChartSuggestions(preview.suggestions ?? []);
     setMappingSuggestions(preview.mappingSuggestions ?? []);
     setAddedRowNumbers(preview.addedRowNumbers);
+    if (keepsOwnCodes) await applyOwnCodePatterns(preview.rows);
+  }
+
+  async function applyOwnCodePatterns(rows: ChartAccountImportRow[]) {
+    const coded = rows.flatMap((row) => (row.accountCode?.trim() && row.accountLevel ? [{ accountCode: row.accountCode.trim(), accountLevel: row.accountLevel }] : []));
+    if (coded.length === 0) return;
+    try {
+      const { patterns, source } = await suggestChartCodePatterns(coded);
+      const { chartOfAccounts } = await fetchModuleSettings(null);
+      await saveChartOfAccountsSettings({ ...chartOfAccounts, codeMode: "CUSTOM", codePatterns: patterns });
+      await queryClient.invalidateQueries({ queryKey: ModuleSettingsQueryKeys.all });
+      setChartFailures((failures) => failures.filter((failure) => !isCodeFormatFailure(failure)));
+      setCodePatternSource(source);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not keep your own account codes. Choose Keep my own codes to try again."));
+    }
   }
 
   const uploadWorkbook = (file: File) =>
@@ -642,7 +603,6 @@ export function useAccountingSetupWizard() {
     setMappings((current) =>
       current.map((mapping) => {
         if (mapping.name === name) return change(mapping);
-        // One sheet per kind: picking a kind for this sheet releases it from the others.
         const next = current.find((item) => item.name === name);
         const nextKind = next ? change(next).kind : null;
         return nextKind && nextKind !== "UNUSED" && mapping.kind === nextKind ? { ...mapping, kind: "UNUSED" } : mapping;
@@ -650,13 +610,11 @@ export function useAccountingSetupWizard() {
     );
   }
 
-  /** Rebuilds the preview with new naming and coding for added groups; edits made in the preview are replaced. */
   const applyGroupOptions = (options: ChartGroupOptions) => {
     setGroupOptions(options);
     return run("preview", () => (workbook ? loadChartPreview(workbook.sheets, mappings, options) : Promise.resolve()), "Could not preview the chart.");
   };
 
-  /** Uses a suggested column for the chart sheet, then rebuilds the preview; edits made in the preview are replaced. */
   const applyMappingSuggestion = (suggestion: ChartMappingSuggestion) => {
     const next = mappings.map((mapping) =>
       mapping.kind === "CHART_OF_ACCOUNTS"
@@ -671,15 +629,16 @@ export function useAccountingSetupWizard() {
     return run("preview", () => (workbook ? loadChartPreview(workbook.sheets, next) : Promise.resolve()), "Could not preview the chart.");
   };
 
-  /** Applies a row suggestion the user confirmed; the row is checked again when the chart is saved. */
   function applyChartSuggestion(suggestion: ChartRowSuggestion) {
     Object.entries(suggestion.changes).forEach(([field, value]) => updateChartRow(suggestion.row, field as keyof ChartAccountImportRow, value));
     dismissChartSuggestion(suggestion);
   }
 
-  /** "Apply all": every suggestion that changes something, in row order; hints without a change stay (QA 2026-12-16). */
-  function applyAllChartSuggestions() {
-    const applicable = chartSuggestions.filter((suggestion) => Object.keys(suggestion.changes).length > 0);
+  function applyAllChartSuggestions(scope: "all" | "fixes" | "suggestions" = "all") {
+    const problemRows = new Set(chartFailures.map((failure) => failure.row));
+    const applicable = chartSuggestions.filter(
+      (suggestion) => Object.keys(suggestion.changes).length > 0 && (scope === "all" || problemRows.has(suggestion.row) === (scope === "fixes")),
+    );
     applicable.forEach((suggestion) =>
       Object.entries(suggestion.changes).forEach(([field, value]) => updateChartRow(suggestion.row, field as keyof ChartAccountImportRow, value)),
     );
@@ -690,19 +649,12 @@ export function useAccountingSetupWizard() {
     setChartSuggestions((current) => current.filter((item) => item !== suggestion));
   }
 
-  /**
-   * One click for an uploaded chart whose codes break the structured format (QA 2026-12-17): the company switches to typed codes,
-   * like choosing them in Module Settings, and only the code format problems leave the preview; edits stay, Save chart checks all again.
-   */
   const keepOwnCodes = () =>
     run(
       "codes",
       async () => {
-        const { chartOfAccounts } = await fetchModuleSettings(null);
-        if (chartOfAccounts.codeMode !== "CUSTOM") await saveChartOfAccountsSettings({ ...chartOfAccounts, codeMode: "CUSTOM" });
-        await queryClient.invalidateQueries({ queryKey: ModuleSettingsQueryKeys.all });
-        setChartFailures((failures) => failures.filter((failure) => !isCodeFormatFailure(failure)));
-        toast.success("Your own account codes are kept. Choose Save chart to check and save the chart.");
+        setKeepsOwnCodes(true);
+        await applyOwnCodePatterns(chartRows);
       },
       "Could not change the account code format.",
     );
@@ -710,14 +662,12 @@ export function useAccountingSetupWizard() {
   const refreshChartPreview = () => run("preview", () => (workbook ? loadChartPreview(workbook.sheets, mappings) : Promise.resolve()), "Could not preview the chart.");
 
   function updateChartRow(rowNumber: number, field: keyof ChartAccountImportRow, value: string) {
-    // MAJOR accounts are the five fixed fundamentals (Assets, Liabilities, Equity, Revenue, Expenses): only their code can change, and no new MAJOR.
     const isMajor = chartRows.find((row) => row.rowNumber === rowNumber)?.accountLevel === "MAJOR";
     if ((isMajor && field !== "accountCode") || (field === "accountLevel" && value === "MAJOR")) return;
     setChartRows((rows) => {
       const oldCode = rows.find((row) => row.rowNumber === rowNumber)?.accountCode;
       return rows.map((row) => {
         if (row.rowNumber === rowNumber) return { ...row, [field]: value };
-        // A changed code carries its children along.
         if (field === "accountCode" && oldCode && row.parentAccountCode === oldCode) return { ...row, parentAccountCode: value };
         return row;
       });
@@ -725,7 +675,6 @@ export function useAccountingSetupWizard() {
     setEditedRows((current) => new Set(current).add(rowNumber));
   }
 
-  /** Removes a preview row before the chart is saved; its children move up to its parent so none is lost. */
   function removeChartRow(rowNumber: number) {
     if (chartRows.find((row) => row.rowNumber === rowNumber)?.accountLevel === "MAJOR") return;
     setChartRows((rows) => {
@@ -738,7 +687,6 @@ export function useAccountingSetupWizard() {
     setChartSuggestions((suggestions) => suggestions.filter((suggestion) => suggestion.row !== rowNumber));
   }
 
-  /** Adds an empty preview row, filled in by the user before the chart is saved. */
   function addChartRow() {
     const rowNumber = Math.max(1, ...chartRows.map((row) => row.rowNumber)) + 1;
     setChartRows((rows) => [...rows, { rowNumber, accountCode: "", accountTitle: "", isPostingAccount: "Yes", status: "ACTIVE" }]);
@@ -749,6 +697,7 @@ export function useAccountingSetupWizard() {
     run(
       "chart",
       async () => {
+        if (keepsOwnCodes && editedRows.size > 0) await applyOwnCodePatterns(chartRows);
         const response = await importChartOfAccounts(chartRows);
         setEditedRows(new Set());
         if (response.failures.length > 0) {
@@ -757,7 +706,6 @@ export function useAccountingSetupWizard() {
           return;
         }
         toast.success(`${response.importedCount} accounts saved.`);
-        // Account lists cached before the chart existed (their keys carry no company) would leave Default Accounts empty.
         await Promise.all([
           refreshStatus(),
           queryClient.invalidateQueries({ queryKey: ChartOfAccountsScope }),
@@ -770,7 +718,6 @@ export function useAccountingSetupWizard() {
       "Could not save the Chart of Accounts.",
     );
 
-  /** Step upload of the user's own list. A list with more than one page or sheet waits for the user to accept the limits first. */
   async function uploadRecordList(file: File, kind: SetupRecordKind) {
     try {
       const sheets = await readSetupWorkbook(file);
@@ -787,7 +734,6 @@ export function useAccountingSetupWizard() {
     }
   }
 
-  /** Reads every row in parts of 100. A part that fails stops the upload and says how many rows were read; nothing is cut silently. */
   const readRecordList = ({ fileName, sheet, kind }: PendingRecordUpload) =>
     run(
       "records",
@@ -809,7 +755,6 @@ export function useAccountingSetupWizard() {
         }
         const nextUploaded = [...uploadedRecords, ...items];
         setUploadedRecords(nextUploaded);
-        // Uploaded rows are kept in the draft at once, so a reload never loses them.
         void saveDraft({ uploadedRecords: nextUploaded });
         const missing = items.filter((item) => !item.accountId).length;
         if (read === sheet.rows.length) {
@@ -821,15 +766,12 @@ export function useAccountingSetupWizard() {
       "Could not read the record list.",
     );
 
-  /** An edit by the user; a changed account counts as the user's own choice. */
   const updateRecord = (key: string, change: SetupRecordOverride) =>
     setRecordOverrides((current) => ({ ...current, [key]: { ...current[key], ...change, ...(change.accountId !== undefined ? { accountSource: "manual" } : {}) } }));
 
-  /** Ticks or unticks the given rows; unticked rows stay listed, they are just not created. */
   const selectRecords = (keys: readonly string[], selected: boolean) =>
     setRecordOverrides((current) => ({ ...current, ...Object.fromEntries(keys.map((key) => [key, { ...current[key], selected }])) }));
 
-  /** Skip on a record group screen: add none of the group, then open the next Maintenance list, or Review after the last. */
   function skipGroup(group: StandardRecordGroup) {
     selectRecords(
       recordsOf(group).map((item) => item.key),
@@ -838,7 +780,6 @@ export function useAccountingSetupWizard() {
     moveToStep(MaintenanceStepIds[MaintenanceStepIds.indexOf(group) + 1] ?? "review");
   }
 
-  /** Adds an empty row to the group, ticked; it is created at Finish once it has what its kind needs. */
   function addRecord(group: StandardRecordGroup) {
     const kind = RecordKindByGroup[group];
     const item: SetupRecordItem = { key: `added-${Date.now()}`, kind, name: "", accountId: "", selected: true, source: "added", ...AddedRecordDefaults[kind] };
@@ -847,14 +788,12 @@ export function useAccountingSetupWizard() {
     void saveDraft({ uploadedRecords: next });
   }
 
-  /** Removes draft rows the user added or uploaded; default and suggested rows can only be unticked. Saved rows stay. */
   function removeRecords(keys: readonly string[]) {
     const next = uploadedRecords.filter((item) => !keys.includes(item.key) || results[item.key]?.status === SetupRowStatus.Saved);
     setUploadedRecords(next);
     void saveDraft({ uploadedRecords: next });
   }
 
-  /** Marks failed optional rows as skipped (or no longer skipped) for the next Finish. */
   const toggleSkip = (key: string, skip: boolean) => setSkipKeys((current) => (skip ? [...new Set([...current, key])] : current.filter((item) => item !== key)));
 
   const finish = () =>
@@ -875,12 +814,10 @@ export function useAccountingSetupWizard() {
               type: item.discountType ?? "SALES",
               valueType: item.valueType ?? "PERCENTAGE",
               value: item.value ?? 0,
-              // No account picked: the Discounts module creates one named after the discount.
               ...(item.accountId ? { chartAccountId: item.accountId } : {}),
             })),
             creditDebitTypes: byKind("creditDebitTypes").map((item) => ({
               key: item.key,
-              // Drafts saved before 2026-12-14 hold "Credit" / "Debit".
               memoKind: String(item.memoKind).toUpperCase() === "DEBIT" ? "DEBIT" : "CREDIT",
               name: item.name.trim(),
               description: item.description?.trim() ?? "",
@@ -890,7 +827,6 @@ export function useAccountingSetupWizard() {
               key: node.key,
               ...toCategoryPayload(node),
               ...categoryAccounts[node.key],
-              // Ticking a category approves its new accounts (user decision 2026-12-22).
               approveNewAccounts: true,
             })),
           },
@@ -898,18 +834,14 @@ export function useAccountingSetupWizard() {
         );
         setResults(response.results);
         if (!response.complete) {
-          // Setup stays open: saved rows are kept on the server, the draft stays, and the failed rows show their reasons.
           toast.error(response.message);
           void saveDraft();
           return;
         }
-        // Status turns COMPLETE (setupPath null) after Finish; keep the path so the result shows on its step.
         setChosenPath(setupPath);
         setResult(response);
-        // The backend cleared the draft on Finish.
         queryClient.removeQueries({ queryKey: AccountingSetupQueryKeys.draft(companyId) });
         setDraftSavedAt(null);
-        // The dashboard greets the user with this once; the COMPLETE status then sends the setup page there (AccountingSetupGuard).
         const outcomes = Object.values(response.results);
         sessionStorage.setItem(
           AccountingSetupWelcomeStorageKey,
@@ -927,7 +859,6 @@ export function useAccountingSetupWizard() {
   return {
     status,
     statusQuery,
-    /** Status loaded and the saved draft restored (when one can be kept), so the wizard opens on its real step without a jump. */
     ready: Boolean(status) && (!canKeepDraft || draftApplied),
     continueAfterDefaultAccounts,
     result,
@@ -939,7 +870,6 @@ export function useAccountingSetupWizard() {
     showSteps,
     hasChart,
     currentStepId,
-    // Navigation
     goToStepId,
     moveToStep,
     moveBy,
@@ -966,23 +896,19 @@ export function useAccountingSetupWizard() {
       setStepId("chart");
       void saveDraft({ path: OwnSetupPath, stepId: "chart" });
     },
-    /** Own chart before it is saved: nothing is saved yet, so the user can still pick the standard chart. */
     backToChartChoice: () => {
       setChosenPath(null);
       setStepId(null);
       void saveDraft({ path: null, stepId: null });
     },
-    // Draft
     draftSavedAt,
     draftWithoutWorkbook,
     savingDraftAllowed: canKeepDraft && setupPath !== null && !result,
     saveDraftNow: () => void saveDraft({}, false),
     chooseStandardChart,
-    // Record steps
     standardRecordGroupsLoading: standardRecordsQuery.isPending,
     standardRecordGroupsError: standardRecordsQuery.error,
     retryStandardRecordGroups: () => void standardRecordsQuery.refetch(),
-    /** Maintenance and Review wait for the accounts and Default Accounts; an error here is one they cannot continue without. */
     accountsLoadError: (postingAccountsQuery.data ? null : postingAccountsQuery.error) ?? (setupRolesQuery.data ? null : setupRolesQuery.error),
     retryAccounts: () => {
       if (!postingAccountsQuery.data) void postingAccountsQuery.refetch();
@@ -1000,17 +926,17 @@ export function useAccountingSetupWizard() {
     canCreateModule,
     isRowSelected,
     incompleteRecords,
-    /** Labels of required accounts still unset; null while loading. */
     missingDefaultAccounts,
-    /** Default Accounts roles with their accounts and issues (wizard scope). */
     setupRoles: setupRolesQuery.data ?? [],
-    // Chart
     workbook,
     mappings,
     updateMapping,
     uploadWorkbook,
     refreshChartPreview,
     keepOwnCodes,
+    stopKeepingOwnCodes: () => setKeepsOwnCodes(false),
+    codePatterns: codeSettingsQuery.data?.chartOfAccounts.codeMode === "CUSTOM" ? codeSettingsQuery.data.chartOfAccounts.codePatterns : null,
+    codePatternSource,
     codeFormatFailureCount: chartFailures.filter(isCodeFormatFailure).length,
     chartRows,
     chartFailures,
@@ -1019,6 +945,8 @@ export function useAccountingSetupWizard() {
     applyChartSuggestion,
     applyAllChartSuggestions,
     dismissChartSuggestion,
+    dismissAllChartSuggestions: () =>
+      setChartSuggestions((current) => current.filter((suggestion) => chartFailures.some((failure) => failure.row === suggestion.row))),
     applyMappingSuggestion,
     editedRows,
     addedRowNumbers,
@@ -1028,24 +956,20 @@ export function useAccountingSetupWizard() {
     removeChartRow,
     addChartRow,
     saveChart,
-    // Defaults
     recommendations,
     recommendationsLoading: recommendationsQuery.isFetching,
-    /** The request failed, or AI did not answer and the rows come from the account groups. */
     recommendationsFailed: Boolean(recommendationsQuery.error) || Boolean(recommendations?.aiFailed),
     recommendationsError: recommendationsQuery.error,
     canReplaceSuggestedRecords,
     retryRecommendations,
     suggestedAccountIds,
     refreshStatus,
-    /** Refreshes the Default Accounts checks and the account lists after the chart changed. */
     refreshAccounts: () =>
       Promise.all([
         refreshStatus(),
         queryClient.invalidateQueries({ queryKey: AccountDefaultsQueryKeys.all }),
         queryClient.invalidateQueries({ queryKey: AccountingSetupQueryKeys.postingAccounts(companyId) }),
       ]),
-    // Records
     records,
     selectedRecords,
     postingAccounts,
@@ -1056,7 +980,6 @@ export function useAccountingSetupWizard() {
     pendingRecordUpload,
     confirmRecordUpload: () => (pendingRecordUpload ? void readRecordList(pendingRecordUpload) : undefined),
     cancelRecordUpload: () => setPendingRecordUpload(null),
-    // Item categories
     categoryTree: effectiveCategoryTree,
     categoryErrors,
     categorySuggestions: {
@@ -1069,7 +992,6 @@ export function useAccountingSetupWizard() {
     selectedCategoryRoots,
     excludedCategoryKeys,
     categoryAccounts,
-    /** Picks an account for one role of a top-level category; an empty id goes back to the account found by title, or a new one. */
     pickCategoryAccount: (key: string, field: ItemCategoryAccountField, accountId: string) =>
       setCategoryAccounts((current) => {
         const picks = { ...current[key] };
@@ -1107,7 +1029,6 @@ export function useAccountingSetupWizard() {
       void categorySuggestionsQuery.refetch();
       if (canReplaceSuggestedCategories) setCategoryTree(null);
     },
-    // Banks and parties
     cashInBankGroupId,
     bankRows,
     setBankRows: (change: (rows: SetupBankRow[]) => SetupBankRow[]) => setBankRows((rows) => change(rows)),
@@ -1122,7 +1043,6 @@ export function useAccountingSetupWizard() {
       setCounts(next);
       void saveDraft({ importedCounts: next });
     },
-    // Finish
     skipKeys,
     toggleSkip,
     failedKeys,

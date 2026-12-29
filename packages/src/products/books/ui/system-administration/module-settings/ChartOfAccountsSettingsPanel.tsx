@@ -31,7 +31,7 @@ import type {
   ChartAccountCodeSeparator,
   ChartOfAccountsSettings,
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsCodeSettingsTypes";
-import type { AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
+import type { AccountLevel, AccountType } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 
 const card = "min-w-0 rounded-lg border border-darknavy/15 bg-white p-3 sm:p-5";
 const input = "w-full rounded-md border border-darknavy/25 px-3 py-2 text-sm";
@@ -57,14 +57,13 @@ const SeparatorOptions: Array<{ value: ChartAccountCodeSeparator; label: string 
 
 const StepOptions = [1, 5, 10];
 
-/** Chart of Accounts code format: company level only, no branch scope. */
 export function ChartOfAccountsSettingsPanel() {
   const companyId = useAppStore((state) => state.activeCompanyId);
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: ModuleSettingsQueryKeys.settings(companyId, null), queryFn: () => fetchModuleSettings(null) });
   const [draft, setDraft] = useState<ChartOfAccountsSettings | null>(null);
-  // Type numbers are typed as text ("5, 6") so a trailing comma is not lost while typing.
   const [prefixText, setPrefixText] = useState<Partial<Record<AccountType, string>>>({});
+  const [patternText, setPatternText] = useState<Partial<Record<AccountLevel, string>>>({});
   const [saving, setSaving] = useState(false);
 
   if (query.isPending) return <div className="p-6">Loading Chart of Accounts settings...</div>;
@@ -91,6 +90,7 @@ export function ChartOfAccountsSettingsPanel() {
       await queryClient.invalidateQueries({ queryKey: ModuleSettingsQueryKeys.all });
       setDraft(null);
       setPrefixText({});
+      setPatternText({});
       toast.success("Chart of Accounts settings saved.");
     } catch (cause) {
       toast.error(getApiErrorMessage(cause, "Could not save settings."));
@@ -278,7 +278,35 @@ export function ChartOfAccountsSettingsPanel() {
             </div>
           </div>
         </>
-      ) : null}
+      ) : (
+        <div className={card}>
+          <h3 className="font-semibold">Code patterns</h3>
+          <p className="mb-3 text-xs text-darknavy/60">
+            Optional. 9 is a digit, A is a letter, other characters are typed as shown, for example 9999-999. Separate several patterns with commas.
+            A new code must fit one pattern of its level, and the next code is suggested from it. Leave a level empty to accept any code.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-5">
+            {AccountLevels.map((level) => (
+              <label key={level} className="grid gap-1 text-sm">
+                <span>{AccountLevelLabels[level]}</span>
+                <input
+                  className={input}
+                  value={patternText[level] ?? (value.codePatterns[level] ?? []).join(", ")}
+                  onChange={(event) => {
+                    const text = event.target.value;
+                    setPatternText({ ...patternText, [level]: text });
+                    const masks = text
+                      .split(",")
+                      .map((part) => part.trim())
+                      .filter(Boolean);
+                    update({ codePatterns: { ...value.codePatterns, [level]: masks } });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
 
       {error ? <p className="text-sm text-coralpink">{error}</p> : null}
       <div className="flex justify-end">

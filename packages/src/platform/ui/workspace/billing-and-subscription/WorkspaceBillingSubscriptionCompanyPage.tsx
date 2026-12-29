@@ -157,7 +157,6 @@ type PaymentExecutionOptions = {
   newCardValues?: BillingPaymentFormValues;
 };
 
-
 type AddOnCancellationHandlers = {
   addOnPendingKeys: ReadonlySet<string>;
   onCancelAddOn: (target: WorkspaceBillingAddOnCancellationTarget, name: string) => Promise<void>;
@@ -221,7 +220,6 @@ export function ExpandedCompanyBilling({
   transactionQuery,
   transactionStatusFilter,
 }: ExpandedCompanyBillingProps) {
-  // Every paid invoice is a purchase; free add-ons are recorded as paid zero-amount invoices.
   const purchases = invoices.filter((invoice) => invoice.status === "PAID");
   const tabs = [
     { id: "overview", label: "Overview" },
@@ -330,7 +328,6 @@ export function CompanyOverviewTab({
 
   return (
     <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.75fr)]">
-      {/* Current Bill */}
       <section className="relative min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="px-5 pb-3 pt-5">
           <SectionTitle icon={ReceiptText} title="Current Bill" />
@@ -384,7 +381,6 @@ export function CompanyOverviewTab({
         <div className="h-1 bg-gradient-to-r from-skyblue to-skyblue/50" />
       </section>
 
-      {/* Billing Status */}
       <section className="min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="p-5">
           <SectionTitle icon={CalendarClock} title="Billing Status" />
@@ -435,7 +431,6 @@ export function CompanyOverviewTab({
         </div>
       </section>
 
-      {/* Usage */}
       <section className="min-w-0 overflow-hidden rounded-xl border border-darknavy/10 bg-white shadow-sm shadow-darknavy/[0.04]">
         <div className="p-5">
           <SectionTitle icon={GitBranch} title="Usage" />
@@ -920,7 +915,6 @@ export function CompanySubscriptionTab({
     <div className="grid min-w-0 gap-4">
       {activeSubView === "summary" ? (
         <>
-          {/* 1. Subscription Dates & Payment Method Summary */}
           <section className="min-w-0 rounded-xl border border-darknavy/10 bg-white p-4 shadow-sm shadow-darknavy/[0.04] sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-darknavy/10 pb-4">
               <div>
@@ -939,7 +933,6 @@ export function CompanySubscriptionTab({
               </span>
             </div>
 
-            {/* Subscription Start and End Date */}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="rounded-lg border border-darknavy/10 bg-offwhite/40 p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.1em] text-darknavy/45">
@@ -959,7 +952,6 @@ export function CompanySubscriptionTab({
               </div>
             </div>
 
-            {/* Subscription Payment Method Used */}
             <div className="mt-4 rounded-lg border border-darknavy/10 bg-white p-4">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1.5">
@@ -1029,7 +1021,6 @@ export function CompanySubscriptionTab({
             </div>
           </section>
 
-          {/* 2. Expired / Renewal Status & Action */}
           {isExpired || isCancelled ? (
             <section
               className={joinClasses(
@@ -1086,7 +1077,6 @@ export function CompanySubscriptionTab({
             onUndo={onUndoAddOn}
           />
 
-          {/* 3. Cancel Subscription Section */}
           {!isExpired ? (
             <section className="rounded-xl border border-coralpink/20 bg-coralpink/[0.03] p-5 shadow-sm shadow-darknavy/[0.04]">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1116,7 +1106,6 @@ export function CompanySubscriptionTab({
           ) : null}
         </>
       ) : (
-        /* Change Payment Method OR Pay Subscription View */
         <section className="rounded-xl border border-darknavy/10 bg-white p-5 shadow-sm shadow-darknavy/[0.04]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-darknavy/10 pb-4">
             <div>
@@ -1248,10 +1237,10 @@ export function CompanySubscriptionTab({
         </section>
       )}
 
-      {/* Save Billing Method Dialog */}
       <AppDialog
         isOpen={isConfirmDialogOpen}
         isPending={isSaving}
+        iconTone="save"
         title="Save payment method changes?"
         description={confirmDescription}
         confirmLabel={stagedBillingMode === "MANUAL" ? "Confirm & Set Manual" : "Confirm & Save Card"}
@@ -1259,9 +1248,9 @@ export function CompanySubscriptionTab({
         onConfirm={handleConfirmSave}
       />
 
-      {/* Unlink Card Dialog */}
       <AppDialog
         isOpen={isUnlinkDialogOpen}
+        iconTone="warning"
         title="Unlink card from subscription?"
         description={`This will remove ${activeCard?.brand ?? "your card"} ending in ${activeCard?.last4 ?? ""} from ${account.name} and switch the payment method to Manual Hosted Checkout. Automatic renewals will be disabled.`}
         confirmLabel="Unlink Card"
@@ -1269,10 +1258,10 @@ export function CompanySubscriptionTab({
         onConfirm={() => void handleConfirmUnlink()}
       />
 
-      {/* Pay / Renew Subscription Dialog */}
       <AppDialog
         isOpen={isRenewDialogOpen}
         isPending={isRenewing}
+        iconTone="question"
         title={`${isExpired ? "Renew" : "Pay"} subscription for ${account.name}?`}
         description={payConfirmDescription}
         confirmLabel={stagedBillingMode === AutoBillingMode ? "Confirm & Pay" : "Proceed to Hosted Checkout"}
@@ -1280,9 +1269,9 @@ export function CompanySubscriptionTab({
         onConfirm={handleConfirmRenew}
       />
 
-      {/* Cancel Subscription Dialog */}
       <AppDialog
         isOpen={isCancelDialogOpen}
+        iconTone="cancel"
         title={`Cancel subscription for ${account.name}?`}
         description={`Are you sure you want to cancel the subscription for ${account.name}? Your company will retain full access until the current billing period ends on ${formatWorkspaceBillingDate(account.subscriptionEndDate)}. After this date, company access will be suspended unless renewed.`}
         confirmLabel="Yes, Cancel Subscription"

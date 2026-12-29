@@ -6,6 +6,7 @@ import {
   FundOpeningCheckLimitation,
   FundOpeningSourceLabels,
   FundOpeningStatusLabels,
+  FundOpeningActionIconTones,
 } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
 import { useFundOpening } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundOpening";
 import type { Fund } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
@@ -417,6 +418,7 @@ export function FundOpeningPanel({ fund, canUpdate, onChanged }: { fund: Fund; c
 
       <AppDialog
         isOpen={state.pendingAction !== null}
+        iconTone={state.pendingAction ? FundOpeningActionIconTones[state.pendingAction] : undefined}
         title={state.pendingAction ? FundOpeningActionTitles[state.pendingAction] : ""}
         description={state.pendingAction ? descriptions[state.pendingAction] : ""}
         confirmLabel="Confirm"

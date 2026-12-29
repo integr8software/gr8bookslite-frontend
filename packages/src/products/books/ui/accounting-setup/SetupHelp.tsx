@@ -5,7 +5,6 @@ import { ModuleTooltip } from "@gr8books/frontend/shared/ui/modules/feedback/Mod
 import { UploadedRecordPageSize } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 
-/** The wizard's (?) help: an icon button with a named label that shows the details on hover or keyboard focus. */
 export function SetupHelp({ title, children }: { title: string; children: ReactNode }) {
   return (
     <ModuleTooltip title={title} description={children} align="start">
@@ -16,7 +15,6 @@ export function SetupHelp({ title, children }: { title: string; children: ReactN
   );
 }
 
-/** Before a long or multi-sheet list is read: says what is read and how, so nothing is cut off without the user knowing. */
 export function SetupRecordUploadDialog({ wizard }: { wizard: AccountingSetupWizard }) {
   const pending = wizard.pendingRecordUpload;
   const rowCount = pending?.sheet.rows.length ?? 0;
@@ -24,6 +22,7 @@ export function SetupRecordUploadDialog({ wizard }: { wizard: AccountingSetupWiz
   return (
     <AppDialog
       isOpen={pending !== null}
+      iconTone="question"
       title="Read this list?"
       description={
         pending ? (

@@ -217,7 +217,7 @@ export function useApproverSetupsControllerFindModulesV1<TData = Awaited<ReturnT
 
 
 /**
- * Returns users that belong to the active company context for approver checklist controls.
+ * Returns active company members who can open Approval Management (and the given transaction module) for approver checklist controls.
  * @summary List company users for approver setup
  */
 export const approverSetupsControllerFindCompanyUsersV1 = (

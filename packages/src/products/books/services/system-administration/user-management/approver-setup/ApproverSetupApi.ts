@@ -30,13 +30,14 @@ export async function FetchApproverSetupModules() {
 	}));
 }
 
-export async function FetchApproverSetupUsers(search = "") {
+export async function FetchApproverSetupUsers(search = "", moduleCode?: string) {
 	const users: ApproverSetupUser[] = [];
 	for (let page = 1; ; page += 1) {
 		const response = await approverSetupsControllerFindCompanyUsersV1({
 			page,
 			limit: 100,
 			search: search.trim() || undefined,
+			moduleCode,
 		});
 		users.push(...response.map<ApproverSetupUser>((user) => ({
 		id: String(user.id),
@@ -105,6 +106,7 @@ export function MapApproverSetupApiRecord(
 	return {
 		id: record.id,
 		approverUsers,
+		approverIdsWithoutAccess: (record.approversWithoutAccess ?? []).map(String),
 		assignmentType: (record.type || "Level-based") as ApproverAssignmentType,
 		condition: (record.approverCondition ||
 			"Any one approver") as ApproverCondition,

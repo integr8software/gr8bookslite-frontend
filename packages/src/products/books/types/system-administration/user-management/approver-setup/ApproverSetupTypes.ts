@@ -26,6 +26,8 @@ export type ApproverSetupRecord = {
 	id: string;
 	userIds: string[];
 	approverUsers?: ApproverSetupUser[];
+	/** Approvers who lost Approval Management or module access after the setup was saved. */
+	approverIdsWithoutAccess?: string[];
 	assignmentType: ApproverAssignmentType;
 	levelName: string;
 	moduleScope: string;

@@ -1,4 +1,4 @@
-import { CircleOff, Pencil, RefreshCcw, Trash2 } from "lucide-react";
+import { CircleOff, Pencil, RefreshCcw, Trash2, TriangleAlert } from "lucide-react";
 import {
   ApproverAssignmentToneByType,
   ApproverConditionLabels,
@@ -38,6 +38,9 @@ export function ApproverSetupTableRow({
   const userName = formatApproverListLabel(userNames);
   const coverageSignal = getApproverCoverageSignal(record);
   const isTemporary = record.assignmentType === ApproverSetupTemporaryType;
+  const usersWithoutAccess = users.filter((user) =>
+    record.approverIdsWithoutAccess?.includes(user.id),
+  );
 
   return (
     <tr className="module-table-row">
@@ -53,6 +56,17 @@ export function ApproverSetupTableRow({
                 ? `${record.userIds.length} approvers selected`
                 : firstUser?.email}
             </div>
+            {usersWithoutAccess.length > 0 ? (
+              <div
+                className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full border border-coralpink/40 bg-coralpink/10 px-2 py-0.5 text-xs font-semibold text-coralpink"
+                title="These approvers can no longer approve. Update their role or edit this setup."
+              >
+                <TriangleAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  No access: {usersWithoutAccess.map((user) => user.name).join(", ")}
+                </span>
+              </div>
+            ) : null}
           </div>
         </div>
       </td>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	getCoreRowModel,
 	getPaginationRowModel,
@@ -151,6 +151,26 @@ export function useApproverSetupPage() {
 		useState<ApproverSetupRecord | null>(null);
 	const [drawerError, setDrawerError] = useState("");
 	const approverUsers = approverUsersQuery.data ?? [];
+	const drawerModuleScopes = (
+		drawerState?.mode === "edit" ? [formValues.moduleScope] : selectedModuleScopes
+	).filter(Boolean);
+	const drawerModuleUserQueries = useQueries({
+		queries: drawerModuleScopes.map((moduleScope) => ({
+			queryKey: ApproverSetupQueryKeys.users(moduleScope),
+			queryFn: () => FetchApproverSetupUsers("", moduleScope),
+		})),
+	});
+	// Approvers must reach every selected module; with no scope yet, fall back to the Approval Management list.
+	const drawerApproverUsers =
+		drawerModuleScopes.length === 0
+			? approverUsers
+			: drawerModuleUserQueries.some((moduleQuery) => !moduleQuery.data)
+				? []
+				: approverUsers.filter((user) =>
+						drawerModuleUserQueries.every((moduleQuery) =>
+							moduleQuery.data!.some((moduleUser) => moduleUser.id === user.id),
+						),
+					);
 	const moduleOptions = useMemo(
 		() => approverModulesQuery.data ?? [],
 		[approverModulesQuery.data],
@@ -252,7 +272,7 @@ export function useApproverSetupPage() {
 	function saveAssignment() {
 		const validationMessage = getApproverSelectionError(
 			formValues,
-			approverUsers,
+			drawerApproverUsers,
 		);
 
 		if (validationMessage) {
@@ -405,6 +425,7 @@ export function useApproverSetupPage() {
 		activeCount,
 		approverUsers,
 		closeDrawer,
+		drawerApproverUsers,
 		deleteAssignment,
 		drawerError,
 		drawerState,

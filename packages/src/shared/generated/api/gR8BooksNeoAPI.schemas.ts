@@ -12041,6 +12041,8 @@ export interface ApproverSetupResponseDto {
   /** @nullable */
   validUntil: string | null;
   approvers: ApproverSetupUserResponseDto[];
+  /** Approver user ids who no longer have Approval Management or transaction-module access. */
+  approversWithoutAccess: number[];
   createdAt: string;
   updatedAt: string;
 }
@@ -31807,6 +31809,10 @@ page?: number;
  */
 limit?: number;
 search?: string;
+/**
+ * Lists only approvers who can also access this transaction module.
+ */
+moduleCode?: string;
 };
 
 export type ApproverSetupsControllerFindAllV1Params = {

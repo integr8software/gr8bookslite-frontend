@@ -1,5 +1,5 @@
 export const ChartAccountImportFields = [
-  { id: 'accountName', label: 'Account Name', required: true },
+  { id: 'accountTitle', label: 'Account Title', required: true },
   { id: 'sourceAccountCode', label: 'Account Code', required: true },
   { id: 'accountLevel', label: 'Account Level', required: false },
   { id: 'parentAccount', label: 'Parent Account', required: false },
@@ -17,7 +17,7 @@ export type ChartAccountImportField = (typeof ChartAccountImportFields)[number][
 export const ChartAccountImportRequiredFields: ChartAccountImportField[] = ChartAccountImportFields.filter((field) => field.required).map((field) => field.id);
 
 export const ChartAccountImportHeaderAliases: Partial<Record<ChartAccountImportField, string[]>> = {
-  accountName: ['title', 'name', 'account title', 'account name', 'accounttitle', 'accountname', 'acct title', 'acct name', 'accnt title', 'accnt name', 'gl account name', 'ledger account name'],
+  accountTitle: ['title', 'name', 'account title', 'account name', 'accounttitle', 'accountname', 'acct title', 'acct name', 'accnt title', 'accnt name', 'gl account name', 'ledger account name'],
   sourceAccountCode: ['account code', 'account number', 'code', 'old account code', 'accountcode', 'acct code', 'accnt code', 'source code'],
   accountLevel: ['level', 'hierarchy level', 'account hierarchy', 'acct level', 'account group', 'accountgroup', 'grouping level'],
   parentAccount: ['parent', 'parent code', 'parent account code', 'parent account name', 'parent title', 'parent account'],

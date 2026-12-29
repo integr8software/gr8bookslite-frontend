@@ -2,7 +2,6 @@
 
 import { Search } from "lucide-react";
 import { ProjectMaintenanceTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/financial-setup/project-maintenance/ProjectMaintenanceConstants";
-import { getProjectMaintenanceTableMinWidthClassName } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceData";
 import { useProjectMaintenanceTable } from "@gr8books/frontend/products/books/hooks/financial-setup/project-maintenance/useProjectMaintenanceTable";
 import type { ProjectMaintenanceTableProps } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
@@ -27,7 +26,6 @@ export function ProjectMaintenanceTable({
   onViewProject,
 }: ProjectMaintenanceTableProps) {
   const table = useProjectMaintenanceTable(filteredProjects);
-  const tableMinWidthClassName = getProjectMaintenanceTableMinWidthClassName(table.getVisibleLeafColumns().length);
 
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
@@ -40,7 +38,11 @@ export function ProjectMaintenanceTable({
         isLoading={isLoading}
         isSyncing={isRefreshing}
         lastSyncedAt={lastSyncedAt}
-        minWidthClassName={`${tableMinWidthClassName} table-fixed`}
+        minWidthClassName="min-w-0"
+        useColumnSizing
+        fitColumnsToContainer
+        maxHeightClassName=""
+        scrollContainerClassName="overflow-x-auto"
         paginationStorageKey={ProjectMaintenanceTablePaginationStorageKey}
         table={table}
         tableTitle="Project Records"

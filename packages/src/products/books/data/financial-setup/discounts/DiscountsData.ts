@@ -127,14 +127,6 @@ export function createDiscountsTableRecord(discount: Discount): DiscountsTableRe
   };
 }
 
-export function getDiscountsTableMinWidthClassName(visibleColumnCount: number) {
-  if (visibleColumnCount >= 9) return "min-w-[126rem]";
-  if (visibleColumnCount === 8) return "min-w-[112rem]";
-  if (visibleColumnCount === 7) return "min-w-[98rem]";
-  if (visibleColumnCount === 6) return "min-w-[84rem]";
-  return "min-w-[70rem]";
-}
-
 export function createExistingDiscountNameMap(discounts: Discount[]) {
   return new Map(discounts.map((discount) => [normalizeDiscountName(discount.name), discount.name]));
 }

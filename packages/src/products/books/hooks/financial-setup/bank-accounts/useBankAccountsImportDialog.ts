@@ -49,14 +49,15 @@ import { usePostingAccountLookup } from "@gr8books/frontend/products/books/hooks
 
 export function useBankAccountsImportDialog({
   existingBanks,
+  initialRows,
   isOpen,
   onClose,
   onImportBanks,
-}: Pick<BankAccountsImportDialogProps, "existingBanks" | "isOpen" | "onClose" | "onImportBanks">) {
+}: Pick<BankAccountsImportDialogProps, "existingBanks" | "initialRows" | "isOpen" | "onClose" | "onImportBanks">) {
   const audit = useModuleImportAudit("bank-masterfile");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
-  const [previewRows, setPreviewRows] = useState<BankImportPreviewRow[]>([]);
+  const [previewRows, setPreviewRows] = useState<BankImportPreviewRow[]>(() => (initialRows ? parseBankImportRows(initialRows) : []));
   const [previewPage, setPreviewPage] = useState(1);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const [pristineManualRowIds, setPristineManualRowIds] = useState<Set<string>>(() => new Set());

@@ -32,19 +32,19 @@ export const CollectionTypeTableColumns = [
     className: "w-[24%]",
   },
   {
-    key: "description",
-    label: "Description",
-    className: "w-[24%]",
-  },
-  {
     key: "accountCode",
     label: "Account Code",
     className: "w-[16%]",
   },
   {
-    key: "accountName",
-    label: "Account Name",
+    key: "accountTitle",
+    label: "Account Title",
     className: "w-[30%]",
+  },
+  {
+    key: "description",
+    label: "Description",
+    className: "w-[24%]",
   },
   { key: "createdBy", label: "Created By", className: "w-[14%]" },
   { key: "createdAt", label: "Date Created", className: "w-[16%]" },
@@ -61,12 +61,11 @@ export const CollectionTypeTableColumns = [
   },
 ] as const;
 
-export const CollectionTypeTablePreferencesStorageKey = "gr8booksneo:collection-type:table-preferences";
-export const CollectionTypeTablePreferencesModuleKey = "maintenance:collection-type";
+export const CollectionTypeTablePreferencesStorageKey = "gr8booksneo:collection-type:table-preferences:v2";
+export const CollectionTypeTablePreferencesModuleKey = "maintenance:collection-type:v2";
 export const CollectionTypeDefaultColumnOrder = CollectionTypeTableColumns.map((column) => ("key" in column ? column.key : "actions"));
 export const CollectionTypeDefaultColumnVisibility: VisibilityState = {
   description: false,
-  accountCode: false,
   createdBy: false,
   createdAt: false,
   updatedBy: false,
@@ -171,8 +170,8 @@ export const CollectionTypeExportColumns: ModuleTableExportColumn<CollectionType
     value: (row) => row.generatedAccounts.map((account) => account.accountCode).join("; "),
   },
   {
-    header: "Account Name",
-    id: "accountName",
+    header: "Account Title",
+    id: "accountTitle",
     value: (row) => row.generatedAccounts.map((account) => account.accountTitle).join("; "),
   },
 ];

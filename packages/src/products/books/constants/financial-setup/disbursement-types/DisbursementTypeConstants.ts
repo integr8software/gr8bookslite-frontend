@@ -32,19 +32,19 @@ export const DisbursementTypeTableColumns = [
     className: "w-[24%]",
   },
   {
-    key: "description",
-    label: "Description",
-    className: "w-[24%]",
-  },
-  {
     key: "accountCode",
     label: "Account Code",
     className: "w-[16%]",
   },
   {
-    key: "accountName",
-    label: "Account Name",
+    key: "accountTitle",
+    label: "Account Title",
     className: "w-[30%]",
+  },
+  {
+    key: "description",
+    label: "Description",
+    className: "w-[24%]",
   },
   { key: "createdBy", label: "Created By", className: "w-[14%]" },
   { key: "createdAt", label: "Date Created", className: "w-[16%]" },
@@ -61,12 +61,11 @@ export const DisbursementTypeTableColumns = [
   },
 ] as const;
 
-export const DisbursementTypeTablePreferencesStorageKey = "gr8booksneo:disbursement-type:table-preferences";
-export const DisbursementTypeTablePreferencesModuleKey = "maintenance:disbursement-type";
+export const DisbursementTypeTablePreferencesStorageKey = "gr8booksneo:disbursement-type:table-preferences:v2";
+export const DisbursementTypeTablePreferencesModuleKey = "maintenance:disbursement-type:v2";
 export const DisbursementTypeDefaultColumnOrder = DisbursementTypeTableColumns.map((column) => ("key" in column ? column.key : "actions"));
 export const DisbursementTypeDefaultColumnVisibility: VisibilityState = {
   description: false,
-  accountCode: false,
   createdBy: false,
   createdAt: false,
   updatedBy: false,
@@ -168,8 +167,8 @@ export const DisbursementTypeExportColumns: ModuleTableExportColumn<Disbursement
     value: (row) => row.generatedAccounts.map((account) => account.accountCode).join("; "),
   },
   {
-    header: "Account Name",
-    id: "accountName",
+    header: "Account Title",
+    id: "accountTitle",
     value: (row) => row.generatedAccounts.map((account) => account.accountTitle).join("; "),
   },
 ];

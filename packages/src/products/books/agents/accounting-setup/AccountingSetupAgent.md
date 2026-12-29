@@ -110,7 +110,7 @@ Removing a draft row never deletes saved data. Start over is the only path that 
 ## Chart preview suggestions (decision 2026-12-15)
 
 - `POST /accounting-setup/chart/preview` also returns `suggestions` (per row) and `mappingSuggestions` (unused columns). Nothing changes until the user chooses Apply or Use column.
-- A non-Major row with no parent stays a blocking failure. Its suggestion names a parent: the AI's pick among same-type groups that may hold it, else an added General group.
+- A non-Major row with no parent stays a blocking failure. Its suggestion names a parent: the AI's pick among same-type groups that may hold it, else a fitting group below a Major. The preview keeps the chart as uploaded and never adds a group the file does not have (user decision 2026-12-29).
 - Non-blocking: contra assets (Allowance, Accumulated) with the usual nature, nature against type, AI title typos and AI type checks (for example "Cost of Services" typed REVENUE).
 - A column whose values are account levels (Account Type, Sub Account...) can be used as Account Level: rows the file marks Major then stay top-level even when their code starts with another major's.
 - The code format check runs in the preview even when other rows fail, so a format problem shows before Save chart (found in the browser test 2026-12-15).
@@ -171,7 +171,7 @@ The Tax Account Defaults module (`TAD`) was removed. Its `TXM` roles are the Tax
 
 ## QA fixes with the client chart Extracted.xlsx (user decisions 2026-12-16)
 
-- Chart: an account must have its parent's type, as in Chart of Accounts maintenance. The backend `validateChartAccountImport` rejects a mismatch with `Account type must match the parent account (<TYPE>).`. `suggestChartFixes` moves a row retyped by AI, or a row already mismatched, under a group of its own type: an added General group first. "Apply all (N)" applies every suggestion that changes something.
+- Chart: an account must have its parent's type, as in Chart of Accounts maintenance. The backend `validateChartAccountImport` rejects a mismatch with `Account type must match the parent account (<TYPE>).`. `suggestChartFixes` moves a row retyped by AI, or a row already mismatched, under a group of its own type, below a Major when one fits. "Apply all (N)" applies every suggestion that changes something.
 - Chart: Report Alias is a mapped column (`reportAlias`, header aliases `alias`, `reportalias`) and is saved with each account.
 - Default Accounts: group roles also offer Add Account Title. The drawer opens as a group of the role's type (no level chosen) with the typed search text as its name (`ChartOfAccountsDrawer` `prefill`). The AI prompt prefers the most specific group (Accounts Receivable, not Current Assets) and matches posting roles by meaning.
 - Cash Advance Types: the default list is read again after Default Accounts is saved, so the rows get the saved Employee Advances account.
@@ -202,7 +202,7 @@ The Tax Account Defaults module (`TAD`) was removed. Its `TXM` roles are the Tax
 - Tour ids: `start` (chart choice), `chartUpload`, `chartPreview` (after a file is read), `chart`, `defaultAccounts`, `records`, `bankAccounts`, `parties`, `itemCategories`, `review`. The six record group steps share `records` (same grid, shown once).
 - Storage: `gr8booksneo.spotlightTutorial./books/accounting-setup` for `start` (the key of the first tour), and the same key plus `:<tourId>` for the others. With an own chart, every tour from `chart` on also ends in `:own`, so starting over with the other chart shows its tour. No version in the keys.
 - Anchors on each step: `accounting-setup-step-intro`, `accounting-setup-step-actions`, `accounting-setup-step-table`, and `accounting-setup-step-footer` (on `AccountingSetupStepFooter`). The Maintenance side list has `accounting-setup-maintenance-lists`, shown in the `records` tour. Only one step renders at a time, so the ids are shared. A card whose anchor is not on the page is left out when the tour opens.
-- `chartPreview` (user decision 2026-12-23) opens when a file has been read. Its cards follow the order of work (code format, sheets and columns, added groups, suggested fixes, rows, Save chart), and a card shows only when its notice is on the page.
+- `chartPreview` (user decision 2026-12-23) opens when a file has been read. Its cards follow the order of work (code format, sheets and columns, suggested fixes, rows, Save chart), and a card shows only when its notice is on the page.
 - Every screen's tour after the chart choice, except `chartPreview`, has an "If something goes wrong" card (user decision 2026-12-23), before the button bar card. It points at the control its text is about, never at the button bar. A notice that something failed or is blocked has `data-spotlight-id="accounting-setup-step-problem"`; when one is on the page, the tour opens on it. Give new problem notices the same id.
 - A list that cannot load always offers Try again (`SetupLoadError`).
 - The AI assistant chat is hidden on Accounting Setup for now (`AppShell`, user decision 2026-12-23).

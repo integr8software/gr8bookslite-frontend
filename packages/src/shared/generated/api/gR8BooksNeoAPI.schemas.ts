@@ -4124,13 +4124,13 @@ export type AnalyzeChartAccountImportResponseDtoMappingItem = typeof AnalyzeChar
 export const AnalyzeChartAccountImportResponseDtoMappingItem = {
   description: 'description',
   status: 'status',
+  accountTitle: 'accountTitle',
   accountLevel: 'accountLevel',
   accountType: 'accountType',
   statementSection: 'statementSection',
   reportAlias: 'reportAlias',
   isPostingAccount: 'isPostingAccount',
   parentAccount: 'parentAccount',
-  accountName: 'accountName',
   sourceAccountCode: 'sourceAccountCode',
   normalBalance: 'normalBalance',
   showInReports: 'showInReports',
@@ -4197,7 +4197,7 @@ export interface ReplacementChartAccountRowDto {
      */
   accountCode: string;
   /** @maxLength 250 */
-  accountName: string;
+  accountTitle: string;
   accountLevel: ReplacementChartAccountRowDtoAccountLevel;
   /**
      * @minimum 0
@@ -5145,29 +5145,9 @@ export interface WorkbookRowDto {
   rowNumber: number;
 }
 
-export type ChartGroupOptionsDtoCodeMode = typeof ChartGroupOptionsDtoCodeMode[keyof typeof ChartGroupOptionsDtoCodeMode];
-
-
-export const ChartGroupOptionsDtoCodeMode = {
-  NEXT_FREE: 'NEXT_FREE',
-  SUFFIX: 'SUFFIX',
-} as const;
-
-export interface ChartGroupOptionsDto {
-  /**
-     * {title} is replaced by the major account title.
-     * @maxLength 100
-     */
-  titleTemplate: string;
-  codeMode: ChartGroupOptionsDtoCodeMode;
-  /** @maxLength 10 */
-  codeSuffix: string;
-}
-
 export interface PreviewChartWorkbookDto {
   /** @minItems 1 */
   rows: WorkbookRowDto[];
-  groups?: ChartGroupOptionsDto;
   mapping: WorkbookSheetMappingDto;
 }
 
@@ -5234,7 +5214,6 @@ export interface ChartMappingSuggestionDto {
 
 export interface PreviewChartWorkbookResponseDto {
   rows: ChartAccountImportRowDto[];
-  addedRowNumbers: number[];
   failures: ChartAccountImportFailureDto[];
   suggestions: ChartRowSuggestionDto[];
   mappingSuggestions: ChartMappingSuggestionDto[];
@@ -6001,6 +5980,8 @@ export interface ProjectMaintenanceResponseDto {
   /** @nullable */
   address: string | null;
   /** @nullable */
+  projectManager: string | null;
+  /** @nullable */
   description: string | null;
   status: ProjectMaintenanceResponseDtoStatus;
   /** @nullable */
@@ -6131,6 +6112,8 @@ export interface CreateProjectMaintenanceDto {
   projectBudget?: number;
   /** @maxLength 500 */
   address?: string;
+  /** @maxLength 150 */
+  projectManager?: string;
   /** @maxLength 500 */
   description?: string;
   status?: CreateProjectMaintenanceDtoStatus;
@@ -6161,6 +6144,8 @@ export interface UpdateProjectMaintenanceDto {
   projectBudget?: number;
   /** @maxLength 500 */
   address?: string;
+  /** @maxLength 150 */
+  projectManager?: string;
   /** @maxLength 500 */
   description?: string;
   status?: UpdateProjectMaintenanceDtoStatus;
@@ -7481,7 +7466,7 @@ export const PartyAccountingAccountOptionResponseDtoStatus = {
 export interface PartyAccountingAccountOptionResponseDto {
   id: string;
   accountNumber: string;
-  accountName: string;
+  accountTitle: string;
   accountType: string;
   statementGroup: string;
   statementSection: string;
@@ -9953,7 +9938,7 @@ export interface DisbursementTypeOptionsResponseDto {
 export interface DisbursementTypeAccountOptionResponseDto {
   id: string;
   accountNumber: string;
-  accountName: string;
+  accountTitle: string;
   accountType: string;
   statementGroup: string;
   statementSection: string;
@@ -10228,7 +10213,7 @@ export interface CollectionTypeOptionsResponseDto {
 export interface CollectionTypeAccountOptionResponseDto {
   id: string;
   accountNumber: string;
-  accountName: string;
+  accountTitle: string;
   accountType: string;
   statementGroup: string;
   statementSection: string;
@@ -10467,7 +10452,7 @@ export const ServiceMaintenanceAccountOptionResponseDtoStatus = {
 export interface ServiceMaintenanceAccountOptionResponseDto {
   id: string;
   accountNumber: string;
-  accountName: string;
+  accountTitle: string;
   /** @nullable */
   description?: string | null;
   /** @nullable */
@@ -12396,9 +12381,9 @@ export type OcrModuleConfigResponseDtoReviewPolicy = typeof OcrModuleConfigRespo
 
 
 export const OcrModuleConfigResponseDtoReviewPolicy = {
+  Standard_Review: 'Standard Review',
   Always_Require_Review: 'Always Require Review',
   'Review_Low-Confidence_Fields': 'Review Low-Confidence Fields',
-  Standard_Review: 'Standard Review',
 } as const;
 
 export interface OcrModuleConfigResponseDto {

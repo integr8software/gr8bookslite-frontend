@@ -2,7 +2,7 @@ import type { ChartAccountFormValues } from "@gr8books/frontend/products/books/t
 
 export const EmptyAccountFormValues: ChartAccountFormValues = {
   accountNumber: "",
-  accountName: "",
+  accountTitle: "",
   accountLevel: "SPECIFIC",
   parentId: null,
   accountType: "",

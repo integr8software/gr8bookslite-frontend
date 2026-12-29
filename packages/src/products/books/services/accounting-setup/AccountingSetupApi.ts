@@ -4,7 +4,6 @@ import type {
   PartyAddressParts,
   AccountingSetupDraft,
   AccountingSetupStatus,
-  ChartGroupOptions,
   ChartWorkbookPreview,
   ChartAccountImportFailure,
   ChartAccountImportRow,
@@ -55,9 +54,8 @@ export async function analyzeSetupWorkbook(sheets: Array<{ name: string; headers
 export async function previewChartWorkbook(
   rows: Array<{ rowNumber: number; cells: Record<string, string> }>,
   mapping: WorkbookSheetMapping,
-  groups: ChartGroupOptions,
 ) {
-  return (await ApiClient.post<ChartWorkbookPreview>(`${BasePath}/chart/preview`, { rows, mapping, groups }, AiRequestConfig)).data;
+  return (await ApiClient.post<ChartWorkbookPreview>(`${BasePath}/chart/preview`, { rows, mapping }, AiRequestConfig)).data;
 }
 
 export async function suggestChartCodePatterns(rows: Array<{ accountCode: string; accountLevel: string }>) {

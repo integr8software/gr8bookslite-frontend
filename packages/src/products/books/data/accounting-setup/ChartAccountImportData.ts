@@ -1,4 +1,7 @@
-import type { ChartAccountImportFailure, ChartAccountImportRow } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
+import type {
+  ChartAccountImportFailure,
+  ChartAccountImportRow,
+} from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 export const ChartAccountImportMaxRows = 2000;
 
@@ -34,9 +37,9 @@ const ListValidations: Partial<Record<ImportField, string>> = {
 };
 
 const SampleRows = [
-  ["1000", "Assets", "", "MAJOR", "ASSET", "DEBIT", "Balance Sheet", "No", "No", "Yes", "ACTIVE"],
-  ["1100", "Cash", "1000", "SUB1", "ASSET", "DEBIT", "Balance Sheet", "No", "No", "No", "ACTIVE"],
-  ["1101", "Cash on Hand", "1100", "SPECIFIC", "ASSET", "DEBIT", "Balance Sheet", "Yes", "No", "No", "ACTIVE"],
+  ["1000", "Assets", "", "MAJOR", "ASSET", "DEBIT", "Balance Sheet", "", "No", "No", "Yes", "ACTIVE"],
+  ["1100", "Cash", "1000", "SUB1", "ASSET", "DEBIT", "Balance Sheet", "", "No", "No", "No", "ACTIVE"],
+  ["1101", "Cash on Hand", "1100", "SPECIFIC", "ASSET", "DEBIT", "Balance Sheet", "", "Yes", "No", "No", "ACTIVE"],
 ];
 
 export async function downloadChartAccountImportTemplate() {

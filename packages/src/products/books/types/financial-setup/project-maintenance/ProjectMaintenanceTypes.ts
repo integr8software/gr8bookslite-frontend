@@ -11,6 +11,7 @@ export type ProjectMaintenance = {
   projectName: string;
   projectBudget: number;
   address: string;
+  projectManager: string;
   description: string;
   status: ProjectMaintenanceStatus;
   createdBy?: string;
@@ -37,6 +38,7 @@ export type ProjectMaintenanceFormValues = {
   projectName: string;
   projectBudget: string;
   address: string;
+  projectManager: string;
   description: string;
   status: ProjectMaintenanceStatus;
 };
@@ -86,6 +88,7 @@ export type ProjectMaintenanceTableColumnKey =
   | "projectName"
   | "projectBudget"
   | "address"
+  | "projectManager"
   | "description"
   | "status"
   | "createdBy"

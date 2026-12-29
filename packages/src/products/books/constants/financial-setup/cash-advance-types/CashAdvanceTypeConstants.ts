@@ -14,10 +14,10 @@ export const CashAdvanceTypeCashDisbursementMethod = "CASH" as const;
 export const CashAdvanceTypeCashDisbursementMethodName = "Cash";
 
 export const CashAdvanceTypeTableColumns: ColumnDef<CashAdvanceType>[] = [
-  { accessorKey: "advanceAccountTitle", header: "Account Title", size: 240, meta: { label: "Account Title" } },
-  { accessorKey: "advanceAccountCode", header: "Account Code", size: 160, meta: { label: "Account Code" } },
   { accessorKey: "code", header: "CA Type Code", size: 150, meta: { label: "CA Type Code" } },
   { accessorKey: "name", header: "Cash Advance Type Name", size: 280, meta: { label: "Cash Advance Type Name" } },
+  { accessorKey: "advanceAccountCode", header: "Account Code", size: 160, meta: { label: "Account Code" } },
+  { accessorKey: "advanceAccountTitle", header: "Account Title", size: 240, meta: { label: "Account Title" } },
   { accessorKey: "liquidationTermName", header: "Liquidation Term", size: 220, meta: { label: "Liquidation Term" } },
   { accessorKey: "dueDateBasis", header: "Due Basis", size: 180, meta: { label: "Due Basis" } },
   { accessorKey: "defaultPaymentTypeName", header: "Default Disbursement Method", size: 220, meta: { label: "Default Disbursement Method" } },

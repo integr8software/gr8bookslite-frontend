@@ -49,7 +49,7 @@ export function mapChartAccountImportSource(source: ChartAccountImportSource): C
   const mapped = source.rows.filter((row) => row.some((cell) => cell?.trim())).map((cells) => {
     const row = Object.fromEntries(ChartAccountImportFields.map((field) => [field.id, ''])) as ChartAccountImportRow;
     source.mapping.forEach((field, index) => { if (field) row[field] = cells[index]?.trim() ?? ''; });
-    row.accountName = normalizeChartAccountImportName(row.accountName);
+    row.accountTitle = normalizeChartAccountImportName(row.accountTitle);
     row.accountLevel = normalizeChartAccountImportLevel(row.accountLevel);
     row.accountType = normalizeChartAccountImportType(row.accountType);
     row.normalBalance = row.normalBalance.trim().toUpperCase();

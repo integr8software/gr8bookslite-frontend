@@ -13,6 +13,7 @@ import type {
   PartyAccountingFieldsProps,
   PartyAccountingInformationTabProps,
 } from "@gr8books/frontend/products/books/types/parties/PartyInformationTabsTypes";
+import type { PartyAccountingAccountOption } from "@gr8books/frontend/products/books/types/parties/PartiesTypes";
 import { Field } from "@gr8books/frontend/products/books/ui/parties/forms/PartyInformationField";
 import { AppAdvancedDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/AppAdvancedDropdown";
 import { ChartAccountDropdown } from "@gr8books/frontend/shared/ui/form-controls/advanced-dropdown/ChartAccountDropdown";
@@ -108,7 +109,7 @@ function AccountFields({
               isAccountingDisabled,
               onAddAccountTitle,
             )}
-            accounts={accountOptions.defaultReceivableAccount}
+            accounts={toDropdownAccounts(accountOptions.defaultReceivableAccount)}
             disabled={isAccountingDisabled}
             valueField="id"
             value={values.defaultReceivableAccount}
@@ -130,7 +131,7 @@ function AccountFields({
               isAccountingDisabled,
               onAddAccountTitle,
             )}
-            accounts={accountOptions.customerAdvanceAccount}
+            accounts={toDropdownAccounts(accountOptions.customerAdvanceAccount)}
             disabled={isAccountingDisabled}
             valueField="id"
             value={values.customerAdvanceAccount}
@@ -150,7 +151,7 @@ function AccountFields({
               isAccountingDisabled,
               onAddAccountTitle,
             )}
-            accounts={accountOptions.defaultPayableAccount}
+            accounts={toDropdownAccounts(accountOptions.defaultPayableAccount)}
             disabled={isAccountingDisabled}
             valueField="id"
             value={values.defaultPayableAccount}
@@ -170,7 +171,7 @@ function AccountFields({
               isAccountingDisabled,
               onAddAccountTitle,
             )}
-            accounts={accountOptions.vendorAdvanceAccount}
+            accounts={toDropdownAccounts(accountOptions.vendorAdvanceAccount)}
             disabled={isAccountingDisabled}
             valueField="id"
             value={values.vendorAdvanceAccount}
@@ -211,7 +212,7 @@ function AccountFields({
             addAction={canAddDisbursementType && onAddDisbursementType
               ? { disabled: isAccountingDisabled, label: "Add Disbursement Type", onClick: () => onAddDisbursementType("employeePayableAccount") }
               : undefined}
-            accounts={accountOptions.employeePayableAccount}
+            accounts={toDropdownAccounts(accountOptions.employeePayableAccount)}
             disabled={isAccountingDisabled}
             valueField="id"
             value={values.employeePayableAccount}
@@ -285,4 +286,9 @@ function AccountFields({
       ) : null}
     </div>
   );
+}
+
+// The shared account dropdown labels options by accountName.
+function toDropdownAccounts(options: PartyAccountingAccountOption[]) {
+  return options.map((option) => ({ ...option, accountName: option.accountTitle }));
 }

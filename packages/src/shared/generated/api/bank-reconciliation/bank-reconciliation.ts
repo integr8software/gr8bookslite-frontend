@@ -490,6 +490,67 @@ export const useBankReconciliationControllerSaveStatementV1 = <TError = unknown,
       return useMutation(getBankReconciliationControllerSaveStatementV1MutationOptions(options), queryClient);
     }
     /**
+ * @summary Extract statement table rows from a PDF or image for user review
+ */
+export const bankReconciliationControllerExtractStatementV1 = (
+
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<void>(
+      {url: `/api/v1/cash-receipts/bank-reconciliation/statement/extract`, method: 'POST', signal
+    },
+      options);
+    }
+
+
+
+export const getBankReconciliationControllerExtractStatementV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bankReconciliationControllerExtractStatementV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof bankReconciliationControllerExtractStatementV1>>, TError,void, TContext> => {
+
+const mutationKey = ['bankReconciliationControllerExtractStatementV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bankReconciliationControllerExtractStatementV1>>, void> = () => {
+
+
+          return  bankReconciliationControllerExtractStatementV1(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BankReconciliationControllerExtractStatementV1MutationResult = NonNullable<Awaited<ReturnType<typeof bankReconciliationControllerExtractStatementV1>>>
+
+    export type BankReconciliationControllerExtractStatementV1MutationError = unknown
+
+    /**
+ * @summary Extract statement table rows from a PDF or image for user review
+ */
+export const useBankReconciliationControllerExtractStatementV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bankReconciliationControllerExtractStatementV1>>, TError,void, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bankReconciliationControllerExtractStatementV1>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getBankReconciliationControllerExtractStatementV1MutationOptions(options), queryClient);
+    }
+    /**
  * @summary Manually clear a bank statement credit against a posted deposit
  */
 export const bankReconciliationControllerClearV1 = (

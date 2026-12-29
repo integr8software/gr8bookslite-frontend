@@ -32,7 +32,7 @@ export function ChartAccountQuickAddDialog({
   onSaved,
 }: ChartAccountQuickAddDialogProps) {
   const [accountCode, setAccountCode] = useState("");
-  const [accountName, setAccountName] = useState("");
+  const [accountTitle, setAccountTitle] = useState("");
   const [error, setError] = useState("");
   const [isCodeLoading, setIsCodeLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -43,7 +43,7 @@ export function ChartAccountQuickAddDialog({
     let isCurrent = true;
     const timeoutId = window.setTimeout(() => {
       setAccountCode("");
-      setAccountName("");
+      setAccountTitle("");
       setError("");
       setIsCodeLoading(true);
       FetchNextChartAccountCode({ accountLevel: "SPECIFIC", parentAccountId: parentAccount.id })
@@ -64,7 +64,7 @@ export function ChartAccountQuickAddDialog({
   }, [isOpen, parentAccount]);
 
   const handleSave = useCallback(async () => {
-    const trimmedName = accountName.trim();
+    const trimmedName = accountTitle.trim();
     if (!trimmedName) {
       setError("Account title is required.");
       return;
@@ -81,13 +81,13 @@ export function ChartAccountQuickAddDialog({
         createAccountTitleValues({
           accountCode,
           accountGroup,
-          accountName: trimmedName,
+          accountTitle: trimmedName,
           parentAccount,
         }),
       );
       onSaved(savedAccount.id);
       const savedCode = savedAccount.accountNumber?.trim();
-      const savedTitle = savedAccount.accountName?.trim();
+      const savedTitle = savedAccount.accountTitle?.trim();
       toast.success(
         savedCode
           ? `Account title saved. Saved with Account Code - Account Title: ${savedCode} - ${savedTitle}.`
@@ -98,7 +98,7 @@ export function ChartAccountQuickAddDialog({
     } finally {
       setIsSaving(false);
     }
-  }, [accountCode, accountGroup, accountName, onSaved, parentAccount]);
+  }, [accountCode, accountGroup, accountTitle, onSaved, parentAccount]);
 
   return (
     <QuickAddDialog
@@ -116,10 +116,10 @@ export function ChartAccountQuickAddDialog({
           <ModuleFieldRequiredMark className="text-coralpink" fallbackRequired label={`${accountLabel} Title`} leadingSpace />
         </span>
         <input
-          value={accountName}
+          value={accountTitle}
           disabled={isPending}
           onChange={(event) => {
-            setAccountName(event.target.value);
+            setAccountTitle(event.target.value);
             setError("");
           }}
           className="h-11 rounded-md border border-darknavy/10 bg-white px-3 text-sm font-medium text-darknavy outline-none transition placeholder:text-darknavy/35 focus:border-skyblue focus:ring-4 focus:ring-skyblue/15 disabled:cursor-not-allowed disabled:bg-darknavy/5"
@@ -131,18 +131,18 @@ export function ChartAccountQuickAddDialog({
 
 function createAccountTitleValues({
   accountCode,
-  accountName,
+  accountTitle,
   parentAccount,
   accountGroup,
 }: {
   accountCode: string;
-  accountName: string;
+  accountTitle: string;
   parentAccount: ChartAccount;
   accountGroup?: string | string[];
 }): ChartAccountFormValues & { accountGroup?: string | string[] } {
   return {
     accountNumber: accountCode,
-    accountName,
+    accountTitle,
     accountLevel: "SPECIFIC",
     accountType: parentAccount.accountType,
     parentId: parentAccount.id,

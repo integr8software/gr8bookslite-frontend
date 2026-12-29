@@ -1146,14 +1146,14 @@ export function findPartyImportAccountOption(value: string, options: PartyAccoun
   if (!normalizedValue) return undefined;
 
   return options.find((option) =>
-    [option.id, option.accountNumber, option.accountName, `${option.accountNumber} ${option.accountName}`, formatPartyImportAccountOption(option)].some(
+    [option.id, option.accountNumber, option.accountTitle, `${option.accountNumber} ${option.accountTitle}`, formatPartyImportAccountOption(option)].some(
       (candidate) => normalizeAccountLookupValue(candidate) === normalizedValue,
     ),
   );
 }
 
 export function formatPartyImportAccountOption(option: PartyAccountingAccountOption) {
-  return `${option.accountNumber} - ${option.accountName}`;
+  return `${option.accountNumber} - ${option.accountTitle}`;
 }
 
 function normalizeAccountLookupValue(value: string) {

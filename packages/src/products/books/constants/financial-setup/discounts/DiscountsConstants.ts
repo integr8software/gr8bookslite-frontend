@@ -34,62 +34,70 @@ export const DiscountsTableColumns = [
   {
     key: "name",
     label: "Discount Name",
-    className: "w-[18%]",
-  },
-  {
-    key: "description",
-    label: "Description",
-    className: "w-[24%]",
-  },
-  {
-    key: "type",
-    label: "Type",
-    className: "w-[12%] text-center",
-  },
-  {
-    key: "discountType",
-    label: "Discount Type",
-    className: "w-[14%] text-center",
-  },
-  {
-    key: "amount",
-    label: "Value",
-    className: "w-[12%] text-center",
+    size: 240,
+    className: "",
   },
   {
     key: "accountCode",
     label: "Account Code",
-    className: "w-[14%]",
+    size: 150,
+    className: "",
   },
   {
     key: "accountTitle",
     label: "Account Title",
-    className: "w-[22%]",
+    size: 260,
+    className: "",
   },
-  { key: "createdBy", label: "Created By", className: "w-[14%]" },
-  { key: "createdAt", label: "Date Created", className: "w-[16%]" },
-  { key: "updatedBy", label: "Updated By", className: "w-[14%]" },
-  { key: "updatedAt", label: "Date Modified", className: "w-[16%]" },
+  {
+    key: "description",
+    label: "Description",
+    size: 280,
+    className: "",
+  },
+  {
+    key: "type",
+    label: "Type",
+    size: 130,
+    className: "text-center",
+  },
+  {
+    key: "discountType",
+    label: "Discount Type",
+    size: 150,
+    className: "text-center",
+  },
+  {
+    key: "amount",
+    label: "Value",
+    size: 120,
+    className: "text-center",
+  },
+  { key: "createdBy", label: "Created By", size: 160, className: "" },
+  { key: "createdAt", label: "Date Created", size: 220, className: "" },
+  { key: "updatedBy", label: "Updated By", size: 160, className: "" },
+  { key: "updatedAt", label: "Date Modified", size: 220, className: "" },
   {
     key: "status",
     label: "Status",
-    className: "w-[12%] text-center",
+    size: 140,
+    className: "text-center",
   },
   {
     label: "Action",
-    className: "w-[16%] text-center",
+    size: 168,
+    className: "text-center",
   },
 ] as const;
 
-export const DiscountsTablePreferencesStorageKey = "gr8booksneo:discounts:table-preferences";
-export const DiscountsTablePreferencesModuleKey = "maintenance:discounts";
+export const DiscountsTablePreferencesStorageKey = "gr8booksneo:discounts:table-preferences:v2";
+export const DiscountsTablePreferencesModuleKey = "maintenance:discounts:v2";
 export const DiscountsDefaultColumnOrder = DiscountsTableColumns.map((column) =>
   "key" in column ? column.key : "actions",
 );
 export const DiscountsDefaultColumnVisibility: VisibilityState = {
   description: false,
   discountType: false,
-  accountCode: false,
   createdBy: false,
   createdAt: false,
   updatedBy: false,

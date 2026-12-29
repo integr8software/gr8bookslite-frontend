@@ -12,7 +12,7 @@ const cellInput = "w-full min-w-0 rounded border border-transparent bg-transpare
 const SelectFields = Object.keys(ChartPreviewOptions) as Array<keyof typeof ChartPreviewOptions>;
 
 export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard }) {
-  const { chartRows, chartFailures, chartSuggestions, editedRows, addedRowNumbers } = wizard;
+  const { chartRows, chartFailures, chartSuggestions, editedRows } = wizard;
   const [issueFilter, setIssueFilter] = useState<"" | "issues" | "fix" | "suggestions">("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -201,7 +201,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
               return (
                 <tr key={row.rowNumber} className={`border-t border-darknavy/10 ${problems && !edited ? "bg-red-50" : suggestions ? "bg-amber-50" : row.status === "INACTIVE" ? "text-darknavy/50" : ""}`}>
                   <td className="border border-black/10 px-2 py-1 tabular-nums text-darknavy/60">
-                    {addedRowNumbers.includes(row.rowNumber) ? <span className="rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-800">Added</span> : row.rowNumber}
+                    {row.rowNumber}
                   </td>
                   <td className="border border-black/10 px-2 py-1">
                     <input

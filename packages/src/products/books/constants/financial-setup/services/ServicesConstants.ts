@@ -33,15 +33,15 @@ export const ServicesAccountSetupModeOptions = [
 ] as const satisfies readonly ServicesAccountSetupMode[];
 
 export const ServicesTablePaginationStorageKey = "maintenance:financial-management:services";
-export const ServicesTablePreferencesStorageKey = "gr8booksneo:services:table-preferences";
-export const ServicesTablePreferencesModuleKey = "maintenance:services";
+export const ServicesTablePreferencesStorageKey = "gr8booksneo:services:table-preferences:v2";
+export const ServicesTablePreferencesModuleKey = "maintenance:services:v2";
 
 export const ServicesTableColumns = [
   { key: "serviceName", label: "Service Name", className: "w-[18%]" },
-  { key: "serviceType", label: "Type of Service", className: "w-[14%]" },
-  { key: "description", label: "Description", className: "w-[20%]" },
   { key: "revenueAccountCode", label: "Account Code", className: "w-[12%]" },
   { key: "revenueAccountTitle", label: "Account Title", className: "w-[20%]" },
+  { key: "serviceType", label: "Type of Service", className: "w-[14%]" },
+  { key: "description", label: "Description", className: "w-[20%]" },
   { key: "createdBy", label: "Created By", className: "w-[14%]" },
   { key: "createdAt", label: "Date Created", className: "w-[16%]" },
   { key: "updatedBy", label: "Updated By", className: "w-[14%]" },
@@ -55,7 +55,6 @@ export const ServicesDefaultColumnOrder = ServicesTableColumns.map((column) =>
 );
 export const ServicesDefaultColumnVisibility: VisibilityState = {
   description: false,
-  revenueAccountCode: false,
   createdBy: false,
   createdAt: false,
   updatedBy: false,

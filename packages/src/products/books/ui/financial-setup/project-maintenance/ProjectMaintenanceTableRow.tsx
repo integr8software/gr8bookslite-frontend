@@ -67,6 +67,12 @@ function ProjectMaintenanceCellContent({
           {project.address}
         </span>
       );
+    case "projectManager":
+      return (
+        <span className="block truncate text-darknavy/75" title={project.projectManager}>
+          {project.projectManager}
+        </span>
+      );
     case "description":
       return (
         <span className="block truncate text-darknavy/75" title={project.description}>
@@ -85,7 +91,7 @@ function ProjectMaintenanceCellContent({
       return <span>{formatDateTime(project.updatedAt, { emptyValue: "", locale: "en-US" })}</span>;
     case "actions":
       return (
-        <ModuleTableActions data-spotlight-id="maintenance-record-actions" className="w-full !justify-center">
+        <ModuleTableActions data-spotlight-id="maintenance-record-actions" className="w-full min-w-max flex-nowrap !justify-center">
           <ModuleTableActionButton
             variant="view"
             onClick={() => onViewProject(project)}

@@ -325,7 +325,7 @@ function CategoryAccountsGrid({ wizard, node, preview, locked }: { wizard: Accou
           account={null}
           accounts={quickAdd.accountTree}
           postingAccountType={adding.accountType as AccountType}
-          prefill={{ accountName: adding.name }}
+          prefill={{ accountTitle: adding.name }}
           requireUniqueTitle
           isOpen
           isSaving={quickAdd.isSaving}

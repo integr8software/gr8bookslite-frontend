@@ -7,7 +7,6 @@ import { AccountLevelLabels, AccountLevels } from "@gr8books/frontend/products/b
 import { downloadChartAccountImportTemplate } from "@gr8books/frontend/products/books/data/accounting-setup/ChartAccountImportData";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import { AccountingSetupStepFooter } from "@gr8books/frontend/products/books/ui/accounting-setup/AccountingSetupStepFooter";
-import { ChartGroupOptionsPanel } from "@gr8books/frontend/products/books/ui/accounting-setup/ChartGroupOptionsPanel";
 import { ChartPreviewTable } from "@gr8books/frontend/products/books/ui/accounting-setup/ChartPreviewTable";
 import { WorkbookMappingPanel } from "@gr8books/frontend/products/books/ui/accounting-setup/WorkbookMappingPanel";
 import { ChartOfAccountsSettingsPanel } from "@gr8books/frontend/products/books/ui/system-administration/module-settings/ChartOfAccountsSettingsPanel";
@@ -147,7 +146,6 @@ export function ChartUploadStep({ wizard }: { wizard: AccountingSetupWizard }) {
           </button>
         </div>
       ))}
-      <ChartGroupOptionsPanel wizard={wizard} />
       <ChartPreviewTable wizard={wizard} />
 
       <AccountingSetupStepFooter wizard={wizard} onBack={wizard.backToChartChoice}>

@@ -92,7 +92,7 @@ function DiscountsCellContent({
       return <span>{formatDateTime(discount.updatedAt)}</span>;
     case "actions":
       return (
-        <ModuleTableActions data-spotlight-id="maintenance-record-actions" className="w-full !justify-center">
+        <ModuleTableActions data-spotlight-id="maintenance-record-actions" className="w-full min-w-max flex-nowrap !justify-center">
           <ModuleTableActionButton
             variant="view"
             onClick={() => onViewDiscount(discount)}

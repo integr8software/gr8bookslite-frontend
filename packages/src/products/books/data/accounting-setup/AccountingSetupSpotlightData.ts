@@ -132,12 +132,6 @@ export const accountingSetupSpotlightTours = (ownChart: boolean): Record<Account
       selectors: ["[data-spotlight-id='accounting-setup-column-suggestion']"],
     },
     {
-      key: "groups",
-      title: "Groups were added for you",
-      description: "Posting accounts cannot sit directly under a Major account, so these groups were added. Keep them, or change their title and code here before you edit rows.",
-      selectors: ["[data-spotlight-id='accounting-setup-added-groups']"],
-    },
-    {
       key: "suggestedFixes",
       title: "Use the suggested fixes",
       description: "Apply all accepts every suggested change. Apply fixes changes only rows with a problem, Apply suggestions only the other rows, and Dismiss all clears the suggestions on rows without a problem; fixes for red rows stay. To decide one by one, use Apply or Dismiss in the row. Nothing changes until you apply.",

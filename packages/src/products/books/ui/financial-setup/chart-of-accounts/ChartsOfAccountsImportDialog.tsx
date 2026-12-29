@@ -187,7 +187,7 @@ export function ChartsOfAccountsImportDialog({ isOpen, onClose }: { isOpen: bool
     setIsPreviewReady(true);
     setError('');
     const skippedDuplicates = current.rows.filter((row) => row.some((cell) => cell?.trim())).length - mapped.length;
-    setNotice(`Review the uploaded account hierarchy before importing. Correct invalid cells or remove rows.${skippedDuplicates ? ` Skipped ${skippedDuplicates} later row${skippedDuplicates === 1 ? '' : 's'} with a duplicate Account Code or Account Name; the first account was retained.` : ''}`);
+    setNotice(`Review the uploaded account hierarchy before importing. Correct invalid cells or remove rows.${skippedDuplicates ? ` Skipped ${skippedDuplicates} later row${skippedDuplicates === 1 ? '' : 's'} with a duplicate Account Code or Account Title; the first account was retained.` : ''}`);
   }
 
   function updateRow(index: number, field: ChartAccountImportField, value: string) {
@@ -227,7 +227,7 @@ export function ChartsOfAccountsImportDialog({ isOpen, onClose }: { isOpen: bool
       const row = rows[index];
       const parentIndex = reviews[index].parentRowIndex;
       return {
-        accountName: row.accountName.trim(), accountCode: row.sourceAccountCode.trim(), accountLevel: row.accountLevel, parentRowIndex: parentIndex === null ? null : replacementIndexes.get(parentIndex),
+        accountTitle: row.accountTitle.trim(), accountCode: row.sourceAccountCode.trim(), accountLevel: row.accountLevel, parentRowIndex: parentIndex === null ? null : replacementIndexes.get(parentIndex),
         accountType: row.accountType, accountNature: row.normalBalance, statementSection: row.statementSection.trim(),
         reportAlias: row.reportAlias.trim(), description: row.description.trim(), status: /^inactive$/i.test(row.status.trim()) ? 'INACTIVE' : 'ACTIVE',
         isPostingAccount: yes(row.isPostingAccount), showTotal: yes(row.showInReports),

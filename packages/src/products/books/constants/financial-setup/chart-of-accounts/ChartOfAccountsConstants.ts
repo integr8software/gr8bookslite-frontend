@@ -15,7 +15,7 @@ import type { ModuleTableExportColumn } from "@gr8books/frontend/shared/ui/modul
 export const ChartOfAccountsModuleCode = "COA";
 export const ChartOfAccountsRealtimeScope = "chart-of-accounts";
 export const ChartOfAccountsHref = getModuleRoute(ChartOfAccountsModuleCode);
-export const ChartOfAccountsAccountNamePlaceholder = `${BankAccountsCashInBankAccountTitle} - Bank Name`;
+export const ChartOfAccountsAccountTitlePlaceholder = `${BankAccountsCashInBankAccountTitle} - Bank Name`;
 
 export const ChartOfAccountsAccountTitleSeparators = ["-", "/", "&"] as const;
 
@@ -79,7 +79,7 @@ export const ChartOfAccountsTableColumns: Array<{
   sortable?: boolean;
 }> = [
   { label: "Account Code", key: "accountNumber", className: "text-left", size: 150, minSize: 120 },
-  { label: "Account Name", key: "accountName", className: "text-left", size: 450, minSize: 190 },
+  { label: "Account Title", key: "accountTitle", className: "text-left", size: 450, minSize: 190 },
   { label: "Parent", key: "parentPath", className: "text-left", size: 320, minSize: 200 },
   { label: "Account Type", key: "accountType", className: "text-center", size: 140, minSize: 120 },
   { label: "Account Level", key: "accountLevel", className: "text-center", size: 150, minSize: 120 },
@@ -122,9 +122,9 @@ export const ChartOfAccountsExportColumns: ModuleTableExportColumn<FlattenedChar
   },
   { header: "Parent", id: "parent", value: (row) => row.parentPath },
   {
-    header: "Account Name",
-    id: "accountName",
-    value: (row) => row.account.accountName,
+    header: "Account Title",
+    id: "accountTitle",
+    value: (row) => row.account.accountTitle,
   },
   {
     header: "Account Level",

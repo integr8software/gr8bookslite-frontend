@@ -139,7 +139,7 @@ export function useChartOfAccounts() {
       toast.success(
         drawerAccount
           ? "Chart account updated."
-          : `Chart account created. Saved with Account Code - Account Title: ${account.accountNumber} - ${account.accountName}.`,
+          : `Chart account created. Saved with Account Code - Account Title: ${account.accountNumber} - ${account.accountTitle}.`,
       );
     },
     onError: (error) => {
@@ -179,7 +179,7 @@ export function useChartOfAccounts() {
   const flatAccounts = useMemo(() => flattenAccounts(accounts), [accounts]);
   const parentIdByAccountId = useMemo(() => new Map(flatAccounts.map(({ account }) => [account.id, account.parentId])), [flatAccounts]);
   const searchableTextByAccountId = useMemo(
-    () => new Map(flatAccounts.map(({ account }) => [account.id, `${account.accountName} ${account.accountNumber}`.toLowerCase()])),
+    () => new Map(flatAccounts.map(({ account }) => [account.id, `${account.accountTitle} ${account.accountNumber}`.toLowerCase()])),
     [flatAccounts],
   );
   const normalizedSearchQuery = useMemo(() => deferredSearchQuery.trim().toLowerCase(), [deferredSearchQuery]);

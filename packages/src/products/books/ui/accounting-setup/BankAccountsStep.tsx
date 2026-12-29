@@ -9,8 +9,16 @@ import { useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 import { useBankAccountsStore } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccounts";
 import { AccountingSetupStepCardClassName } from "@gr8books/frontend/products/books/constants/accounting-setup/AccountingSetupConstants";
-import { BankAccountsAccountTypeOptions, BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
-import { isSetupBankRowIncluded, suggestBankName, suggestSeriesDigits, toBankImportRowsFromSetup } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
+import {
+  BankAccountsAccountTypeOptions,
+  BankImportTemplateHeaders,
+} from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
+import {
+  isSetupBankRowIncluded,
+  suggestBankName,
+  suggestSeriesDigits,
+  toBankImportRowsFromSetup,
+} from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupTreeData";
 import { toBankImportRows } from "@gr8books/frontend/products/books/data/accounting-setup/AccountingSetupWorkbookData";
 import type { AccountingSetupWizard } from "@gr8books/frontend/products/books/hooks/accounting-setup/useAccountingSetupWizard";
 import { FetchChartAccountsTree } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsApi";
@@ -56,9 +64,13 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
   const { banks, addBanks } = useBankAccountsStore();
   const { baseCurrencyCode, currencyOptions } = useTransactionCurrency();
   const [dialogRows, setDialogRows] = useState<string[][] | null>(null);
+  const [dialogKey, setDialogKey] = useState(0);
   const [savingKeys, setSavingKeys] = useState<string[]>([]);
   const treeQuery = useQuery({ queryKey: ChartOfAccountsQueryKeys.tree(companyId), queryFn: FetchChartAccountsTree });
-  const groupIds = useMemo(() => postingDescendants(treeQuery.data ?? [], wizard.cashInBankGroupId), [treeQuery.data, wizard.cashInBankGroupId]);
+  const groupIds = useMemo(
+    () => postingDescendants(treeQuery.data ?? [], wizard.cashInBankGroupId),
+    [treeQuery.data, wizard.cashInBankGroupId],
+  );
   const accounts = wizard.postingAccounts;
   const codeById = useMemo(() => new Map(accounts.map((account) => [account.accountId, account.accountCode])), [accounts]);
   // Bank Accounts create permission; the Bank Accounts module checks it again when it saves.
@@ -108,14 +120,18 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
     }));
   const rows = [...wizard.bankRows, ...suggestions];
   // Decision 2026-12-16: only suggested rows have a tick box; file and added rows are always in until removed.
-  const ready = wizard.bankRows.filter((row) => isSetupBankRowIncluded(row) && !row.saved && Object.keys(validateSetupBankRow(row)).length === 0);
+  const ready = wizard.bankRows.filter(
+    (row) => isSetupBankRowIncluded(row) && !row.saved && Object.keys(validateSetupBankRow(row)).length === 0,
+  );
   const withoutNumber = wizard.bankRows.filter((row) => isSetupBankRowIncluded(row) && !row.saved && !row.accountNumber.trim()).length;
 
   // Editing a field of an unsaved row ticks it (decision 2026-12-16); a change to the checkbox itself still wins.
   const upsert = (row: SetupBankRow, change: Partial<SetupBankRow>) => {
     const next = { ...(row.saved || "selected" in change ? {} : { selected: true }), ...change };
     wizard.setBankRows((current) =>
-      current.some((item) => item.key === row.key) ? current.map((item) => (item.key === row.key ? { ...item, ...next } : item)) : [...current, { ...row, ...next }],
+      current.some((item) => item.key === row.key)
+        ? current.map((item) => (item.key === row.key ? { ...item, ...next } : item))
+        : [...current, { ...row, ...next }],
     );
   };
   // Add Account Title from a row's account list (QA 2026-12-16): a file code that is not in the chart can be created here.
@@ -147,7 +163,21 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
   const addRow = () =>
     wizard.setBankRows((current) => [
       ...current,
-      { key: `bank-added:${Date.now()}`, accountId: "", bankName: "", branch: "", accountNumber: "", accountName: "", accountType: "", seriesStart: "", seriesEnd: "", seriesDigits: "", currencyCode: baseCurrencyCode, selected: true, source: "added" },
+      {
+        key: `bank-added:${Date.now()}`,
+        accountId: "",
+        bankName: "",
+        branch: "",
+        accountNumber: "",
+        accountName: "",
+        accountType: "",
+        seriesStart: "",
+        seriesEnd: "",
+        seriesDigits: "",
+        currencyCode: baseCurrencyCode,
+        selected: true,
+        source: "added",
+      },
     ]);
 
   /** Workbook rows matched to the chart by account code, then by a unique title that names the bank. Numbers come only from the file. */
@@ -166,7 +196,9 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
         branch: cells[at("Branch")] ?? "",
         accountNumber: cells[at("Account Number")] ?? "",
         accountName: "",
-        accountType: (BankAccountsAccountTypeOptions as readonly string[]).includes(cells[at("Account Type")] ?? "") ? cells[at("Account Type")] : "",
+        accountType: (BankAccountsAccountTypeOptions as readonly string[]).includes(cells[at("Account Type")] ?? "")
+          ? cells[at("Account Type")]
+          : "",
         seriesStart: cells[at("Series Start")] ?? "",
         seriesEnd: cells[at("Series End")] ?? "",
         seriesDigits: cells[at("Series Digits")] ?? "",
@@ -177,7 +209,12 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
         source: "file",
       };
     });
-    wizard.setBankRows((current) => [...current, ...fileRows]);
+    // A second click, or a restored draft, already holds these rows; adding them again would import duplicates.
+    const bankKey = (row: SetupBankRow) => `${row.bankName.trim().toLowerCase()}|${row.accountNumber.trim()}`;
+    wizard.setBankRows((current) => {
+      const present = new Set(current.map(bankKey));
+      return [...current, ...fileRows.filter((row) => !present.has(bankKey(row)))];
+    });
   }
 
   return (
@@ -185,22 +222,36 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
       <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">Bank Accounts</h2>
         <SetupHelp title="Bank Accounts">
-          Accounts of your Cash in Bank Group are listed first, with a bank name taken from each title. You can link a bank to any active posting
-          account, and several banks to one account. Enter each account number; a row without one is not saved. You can skip this step.
+          Accounts of your Cash in Bank Group are listed first, with a bank name taken from each title. You can link a bank to any active
+          posting account, and several banks to one account. Enter each account number; a row without one is not saved. You can skip this
+          step.
         </SetupHelp>
         <span className="ml-auto bg-black/5 px-3 py-1 text-xs font-semibold text-black/70">{wizard.importedCounts.banks} saved</span>
       </div>
       {/* Banks are activated only when complete (decision 2026-12-16): the user sees this before entering any row. */}
       <p className="mt-3 border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-950">
-        Only complete rows are saved, with the status your file gives them (<span className="font-semibold">Active</span> when it gives none). An incomplete row is
-        not saved: complete it, or remove it (untick a suggested row). Point at an icon in a row to see what it needs. You can add banks later in Bank Accounts.
+        Only complete rows are saved, with the status your file gives them (<span className="font-semibold">Active</span> when it gives
+        none). An incomplete row is not saved: complete it, or remove it (untick a suggested row). Point at an icon in a row to see what it
+        needs. You can add banks later in Bank Accounts.
       </p>
-      {!canCreate && <p data-spotlight-id="accounting-setup-step-problem" className="mt-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">You do not have permission to add Bank Accounts. Ask your administrator, or skip this step.</p>}
+      {!canCreate && (
+        <p
+          data-spotlight-id="accounting-setup-step-problem"
+          className="mt-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
+          You do not have permission to add Bank Accounts. Ask your administrator, or skip this step.
+        </p>
+      )}
       {!wizard.cashInBankGroupId && (
-        <p className="mt-2 text-sm text-black/70">No Cash in Bank Group is set in Default Accounts, so no accounts are suggested. Add rows by hand.</p>
+        <p className="mt-2 text-sm text-black/70">
+          No Cash in Bank Group is set in Default Accounts, so no accounts are suggested. Add rows by hand.
+        </p>
       )}
 
-      <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
+      <div
+        data-spotlight-id="accounting-setup-step-actions"
+        className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm"
+      >
         <span className="px-1 text-black/70">
           {ready.length} ready to save{withoutNumber > 0 ? ` · ${withoutNumber} without a number` : ""}
         </span>
@@ -287,7 +338,11 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                   : "";
               // A message is an icon with a tooltip and the row is tinted, so each row keeps one height (user decision 2026-12-16).
               const issue = (error?: string, note?: string) =>
-                error ? <SetupCellIssue message={note ? `${error} ${note}` : error} /> : note ? <SetupCellIssue message={note} tone="info" /> : null;
+                error ? (
+                  <SetupCellIssue message={note ? `${error} ${note}` : error} />
+                ) : note ? (
+                  <SetupCellIssue message={note} tone="info" />
+                ) : null;
               const missing = Object.keys(problems).length;
               const hasErrors = Object.keys(errors).length > 0;
               const hasNotes = Boolean(fileCodeNote || row.status === "Inactive" || suggestedDigits);
@@ -303,7 +358,13 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                   {showChoice && (
                     <td className="border border-black/10 p-0 text-center align-middle">
                       {row.source === "suggested" && !row.saved && (
-                        <input type="checkbox" className="size-4 align-middle accent-black" aria-label={`Save ${label}`} checked={row.selected} onChange={(event) => set({ selected: event.target.checked })} />
+                        <input
+                          type="checkbox"
+                          className="size-4 align-middle accent-black"
+                          aria-label={`Save ${label}`}
+                          checked={row.selected}
+                          onChange={(event) => set({ selected: event.target.checked })}
+                        />
                       )}
                     </td>
                   )}
@@ -342,7 +403,13 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                     {issue(errors.accountId, fileCodeNote)}
                   </td>
                   <td className={`${cell} relative`}>
-                    <input aria-label={`Bank name of row ${label}`} className={control} disabled={row.saved} value={row.bankName} onChange={(event) => set({ bankName: event.target.value })} />
+                    <input
+                      aria-label={`Bank name of row ${label}`}
+                      className={control}
+                      disabled={row.saved}
+                      value={row.bankName}
+                      onChange={(event) => set({ bankName: event.target.value })}
+                    />
                     {issue(errors.bankName, row.status === "Inactive" ? "Inactive in your file; saved as inactive." : "")}
                   </td>
                   <td className={`${cell} relative`}>
@@ -358,7 +425,14 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                     {issue(errors.accountNumber)}
                   </td>
                   <td className={`${cell} relative`}>
-                    <select aria-label={`Account type of ${label}`} aria-invalid={Boolean(errors.accountType)} className={control} disabled={row.saved} value={row.accountType} onChange={(event) => set({ accountType: event.target.value })}>
+                    <select
+                      aria-label={`Account type of ${label}`}
+                      aria-invalid={Boolean(errors.accountType)}
+                      className={control}
+                      disabled={row.saved}
+                      value={row.accountType}
+                      onChange={(event) => set({ accountType: event.target.value })}
+                    >
                       <option value="">Choose</option>
                       {BankAccountsAccountTypeOptions.map((type) => (
                         <option key={type} value={type}>
@@ -369,15 +443,39 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                     {issue(errors.accountType)}
                   </td>
                   <td className={`${cell} relative`}>
-                    <input aria-label={`Series start of ${label}`} className={control} disabled={row.saved} inputMode="numeric" value={row.seriesStart} placeholder="e.g. 000001" onChange={(event) => set({ seriesStart: event.target.value })} />
+                    <input
+                      aria-label={`Series start of ${label}`}
+                      className={control}
+                      disabled={row.saved}
+                      inputMode="numeric"
+                      value={row.seriesStart}
+                      placeholder="e.g. 000001"
+                      onChange={(event) => set({ seriesStart: event.target.value })}
+                    />
                     {issue(errors.seriesStart)}
                   </td>
                   <td className={`${cell} relative`}>
-                    <input aria-label={`Series end of ${label}`} className={control} disabled={row.saved} inputMode="numeric" value={row.seriesEnd} placeholder="e.g. 999999" onChange={(event) => set({ seriesEnd: event.target.value })} />
+                    <input
+                      aria-label={`Series end of ${label}`}
+                      className={control}
+                      disabled={row.saved}
+                      inputMode="numeric"
+                      value={row.seriesEnd}
+                      placeholder="e.g. 999999"
+                      onChange={(event) => set({ seriesEnd: event.target.value })}
+                    />
                     {issue(errors.seriesEnd)}
                   </td>
                   <td className={`${cell} relative`}>
-                    <input aria-label={`Series digits of ${label}`} title={errors.seriesDigits} className={`${control} pr-12`} disabled={row.saved} inputMode="numeric" value={row.seriesDigits} onChange={(event) => set({ seriesDigits: event.target.value })} />
+                    <input
+                      aria-label={`Series digits of ${label}`}
+                      title={errors.seriesDigits}
+                      className={`${control} pr-12`}
+                      disabled={row.saved}
+                      inputMode="numeric"
+                      value={row.seriesDigits}
+                      onChange={(event) => set({ seriesDigits: event.target.value })}
+                    />
                     {/* The fix sits on the same line as the value, so the row keeps one height. */}
                     {!row.saved && suggestedDigits && (
                       <button
@@ -392,7 +490,14 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                     {!suggestedDigits && issue(errors.seriesDigits)}
                   </td>
                   <td className={cell}>
-                    <input aria-label={`Branch of ${label}`} className={control} disabled={row.saved} value={row.branch} placeholder="Optional" onChange={(event) => set({ branch: event.target.value })} />
+                    <input
+                      aria-label={`Branch of ${label}`}
+                      className={control}
+                      disabled={row.saved}
+                      value={row.branch}
+                      placeholder="Optional"
+                      onChange={(event) => set({ branch: event.target.value })}
+                    />
                   </td>
                   <td className={cell}>
                     <AppAdvancedDropdown
@@ -416,11 +521,17 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                     {row.saved ? (
                       <span className="m-1 inline-block bg-emerald-50 px-2 py-1 font-semibold text-emerald-800">Saved</span>
                     ) : missing > 0 ? (
-                      <span className="m-1 inline-block bg-amber-50 px-2 py-1 font-semibold text-amber-900" title={Object.values(problems).join(" ")}>
+                      <span
+                        className="m-1 inline-block bg-amber-50 px-2 py-1 font-semibold text-amber-900"
+                        title={Object.values(problems).join(" ")}
+                      >
                         Incomplete
                       </span>
                     ) : (
-                      <span className="m-1 inline-block bg-emerald-50 px-2 py-1 font-semibold text-emerald-800" title={`Saved as ${row.status === "Inactive" ? "Inactive" : "Active"} when you review and save`}>
+                      <span
+                        className="m-1 inline-block bg-emerald-50 px-2 py-1 font-semibold text-emerald-800"
+                        title={`Saved as ${row.status === "Inactive" ? "Inactive" : "Active"} when you review and save`}
+                      >
                         Complete
                       </span>
                     )}
@@ -428,7 +539,12 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
                   {showActions && (
                     <td className={`${cell} text-xs`}>
                       {!row.saved && row.source !== "suggested" && (
-                        <button type="button" className="m-1 inline-flex items-center gap-1 text-red-700 underline" aria-label={`Remove ${label}`} onClick={() => wizard.setBankRows((current) => current.filter((item) => item.key !== row.key))}>
+                        <button
+                          type="button"
+                          className="m-1 inline-flex items-center gap-1 text-red-700 underline"
+                          aria-label={`Remove ${label}`}
+                          onClick={() => wizard.setBankRows((current) => current.filter((item) => item.key !== row.key))}
+                        >
                           <Trash2 aria-hidden className="size-3.5" /> Remove
                         </button>
                       )}
@@ -443,6 +559,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
 
       {dialogRows && (
         <BankAccountsImportDialog
+          key={dialogKey}
           existingBanks={banks}
           initialRows={dialogRows.length > 0 ? dialogRows : undefined}
           isOpen
@@ -453,7 +570,11 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
           onImportBanks={async (rowsToSave) => {
             const saved = await addBanks(rowsToSave);
             const savedNumbers = new Set(saved.map((bank) => bank.accountNumber.trim()));
-            wizard.setBankRows((current) => current.map((row) => (savingKeys.includes(row.key) && savedNumbers.has(row.accountNumber.trim()) ? { ...row, saved: true } : row)));
+            wizard.setBankRows((current) =>
+              current.map((row) =>
+                savingKeys.includes(row.key) && savedNumbers.has(row.accountNumber.trim()) ? { ...row, saved: true } : row,
+              ),
+            );
             wizard.addImported("banks", saved.length);
             return saved;
           }}
@@ -486,6 +607,7 @@ export function BankAccountsStep({ wizard }: { wizard: AccountingSetupWizard }) 
           disabled={!canCreate || ready.length === 0}
           onClick={() => {
             setSavingKeys(ready.map((row) => row.key));
+            setDialogKey((key) => key + 1);
             setDialogRows(toBankImportRowsFromSetup(ready, codeById));
           }}
         >

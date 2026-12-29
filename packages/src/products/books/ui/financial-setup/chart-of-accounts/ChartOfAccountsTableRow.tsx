@@ -132,15 +132,15 @@ function ChartOfAccountsTableRowView({
       case "accountNumber":
         return (
           <td key={columnId} className="relative px-5 py-4 font-semibold text-darknavy">
-            {showDropIndicator ? <DropPlacementIndicator mode={dropMode} accountName={account.accountName} /> : null}
+            {showDropIndicator ? <DropPlacementIndicator mode={dropMode} accountTitle={account.accountTitle} /> : null}
             {formatAccountCode(account.accountNumber, codeSettings)}
           </td>
         );
-      case "accountName":
+      case "accountTitle":
         return (
           <td key={columnId} className="relative px-5 py-4">
-            {showDropIndicator ? <DropPlacementIndicator mode={dropMode} accountName={account.accountName} /> : null}
-            <AccountNameCell
+            {showDropIndicator ? <DropPlacementIndicator mode={dropMode} accountTitle={account.accountTitle} /> : null}
+            <AccountTitleCell
               account={account}
               canDrag={canDragRows && accountIsSpecific}
               expandedIds={expandedIds}
@@ -252,7 +252,7 @@ function ChartOfAccountsTableRowView({
   );
 }
 
-function DropPlacementIndicator({ accountName, mode }: { accountName: string; mode: "before" | "inside" | "after" }) {
+function DropPlacementIndicator({ accountTitle, mode }: { accountTitle: string; mode: "before" | "inside" | "after" }) {
   if (mode === "inside") {
     return (
       <span
@@ -260,7 +260,7 @@ function DropPlacementIndicator({ accountName, mode }: { accountName: string; mo
         aria-hidden="true"
       >
         <span className="h-2 w-2 rounded-full bg-skyblue" />
-        Place inside {accountName}
+        Place inside {accountTitle}
       </span>
     );
   }
@@ -275,13 +275,13 @@ function DropPlacementIndicator({ accountName, mode }: { accountName: string; mo
     >
       <span className="absolute left-3 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-white bg-skyblue shadow-sm" />
       <span className="absolute left-8 top-1/2 -translate-y-1/2 rounded-full border border-skyblue/30 bg-white px-2.5 py-1 text-[11px] font-bold uppercase text-skyblue shadow-[0_8px_24px_rgba(14,165,233,0.18)]">
-        Place {mode} {accountName}
+        Place {mode} {accountTitle}
       </span>
     </span>
   );
 }
 
-function AccountNameCell({
+function AccountTitleCell({
   account,
   canDrag,
   expandedIds,
@@ -325,7 +325,7 @@ function AccountNameCell({
       {canDrag ? (
         <button
           type="button"
-          aria-label={`Drag ${account.accountName}`}
+          aria-label={`Drag ${account.accountTitle}`}
           className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-darknavy/40 transition hover:bg-skyblue/10 hover:text-darknavy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skyblue/30"
           {...dragAttributes}
           {...dragListeners}
@@ -338,7 +338,7 @@ function AccountNameCell({
           type="button"
           onClick={() => onToggleExpanded(account.id)}
           aria-expanded={expandedIds.has(account.id)}
-          aria-label={`${expandedIds.has(account.id) ? "Collapse" : "Expand"} ${account.accountName}`}
+          aria-label={`${expandedIds.has(account.id) ? "Collapse" : "Expand"} ${account.accountTitle}`}
           className="flex h-7 w-7 items-center justify-center rounded-md text-darknavy/50 transition hover:bg-white hover:text-skyblue"
         >
           <ChevronRight className={joinClasses("h-4 w-4 transition", expandedIds.has(account.id) && "rotate-90")} aria-hidden="true" />
@@ -349,7 +349,7 @@ function AccountNameCell({
         </span>
       )}
       <div className="flex min-h-9 min-w-0 flex-1 flex-col justify-center">
-        <p className="truncate font-semibold text-darknavy">{account.accountName}</p>
+        <p className="truncate font-semibold text-darknavy">{account.accountTitle}</p>
         {account.description ? <p className="truncate text-sm text-darknavy/60">{account.description}</p> : null}
       </div>
     </div>
@@ -363,7 +363,7 @@ function AddAccountTitleButton({
   parentAccount: ChartAccount;
   onAddChild: (account: ChartAccount) => void;
 }) {
-  const addTitleLabel = `Add account title under ${parentAccount.accountName}`;
+  const addTitleLabel = `Add account title under ${parentAccount.accountTitle}`;
 
   return (
     <button
@@ -403,17 +403,17 @@ function RowActions({
   return (
     <ModuleTableActions className="w-full !justify-center">
       {permissions.canView ? (
-        <ModuleTableActionButton variant="view" label={`View ${account.accountName}`} onClick={() => onView(account)} />
+        <ModuleTableActionButton variant="view" label={`View ${account.accountTitle}`} onClick={() => onView(account)} />
       ) : null}
       {canManageAccount ? (
         <>
-          <ModuleTableActionButton variant="edit" label={`Edit ${account.accountName}`} onClick={() => onEdit(account)} />
+          <ModuleTableActionButton variant="edit" label={`Edit ${account.accountTitle}`} onClick={() => onEdit(account)} />
           <ModuleTableActionButton
             variant={nextStatus === AccountStatuses.Inactive ? "inactive" : "active"}
-            label={`${nextStatus === AccountStatuses.Inactive ? "Deactivate" : "Activate"} ${account.accountName}`}
+            label={`${nextStatus === AccountStatuses.Inactive ? "Deactivate" : "Activate"} ${account.accountTitle}`}
             onClick={() => onStatusChange(account)}
           />
-          <ModuleTableActionButton variant="delete" label={`Delete ${account.accountName}`} onClick={() => onDelete(account)} />
+          <ModuleTableActionButton variant="delete" label={`Delete ${account.accountTitle}`} onClick={() => onDelete(account)} />
         </>
       ) : null}
     </ModuleTableActions>

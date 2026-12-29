@@ -25,7 +25,7 @@ import type {
   ChartOfAccountsDrawerProps,
 } from "@gr8books/frontend/products/books/types/financial-setup/chart-of-accounts/ChartOfAccountsTypes";
 import {
-  getDuplicateAccountNameError,
+  getDuplicateAccountTitleError,
   getTitleUsedInChartError,
   getTypedAccountCodeError,
   isAccountInformationIncomplete,
@@ -110,7 +110,7 @@ function DrawerPanel({
   const isCodeTyped = codeSettings ? isCodeEditable(codeSettings) : false;
   const segmentDigits = codeSettings?.segmentDigits;
   const accountCodeError =
-    accountCodeFetchError || (isCodeTyped && codeSettings ? getTypedAccountCodeError(values.accountNumber, codeSettings, values.accountLevel as AccountLevel) : undefined) || "";
+    mode === "view" ? "" : accountCodeFetchError || (isCodeTyped && codeSettings ? getTypedAccountCodeError(values.accountNumber, codeSettings, values.accountLevel as AccountLevel) : undefined) || "";
   const subGroupOptions =
     values.accountLevel === Sub1AccountLevel && codeSettings
       ? codeSettings.subGroups.filter((group) => group.accountType === values.accountType).map((group) => group.name)
@@ -124,8 +124,8 @@ function DrawerPanel({
     [accounts, values.parentId, segmentDigits],
   );
   const savePendingLabel = getModuleSavePendingLabel(mode);
-  const accountNameError =
-    getDuplicateAccountNameError(accounts, values, account) ?? (requireUniqueTitle && !account ? getTitleUsedInChartError(accounts, values, account) : undefined);
+  const accountTitleError =
+    getDuplicateAccountTitleError(accounts, values, account) ?? (requireUniqueTitle && !account ? getTitleUsedInChartError(accounts, values, account) : undefined);
 
   const draft = useModuleDraft({
     enabled: isOpen && mode !== "view",
@@ -341,7 +341,7 @@ function DrawerPanel({
         account,
         accounts,
         accountCodeError,
-        accountNameError,
+        accountTitleError,
         availableAccountLevels,
         isAccountCodeLoading,
         isReadOnly: false,
@@ -415,7 +415,7 @@ function DrawerPanel({
             isAccountCodeTyped={isCodeTyped}
             subGroupOptions={subGroupOptions}
             accountCodeError={accountCodeError}
-            accountNameError={accountNameError}
+            accountTitleError={accountTitleError}
             isReadOnly={mode === "view"}
             parentAccountError={
               isInvalidPostingParent
@@ -458,7 +458,7 @@ function getDrawerEyebrow(account: ChartAccount | null, parentAccount: ChartAcco
   }
 
   if (parentAccount) {
-    return `Add under ${parentAccount.accountName}`;
+    return `Add under ${parentAccount.accountTitle}`;
   }
 
   return "Create ledger account";
@@ -470,7 +470,7 @@ function getDrawerTitle(mode: ChartOfAccountsDrawerMode, account: ChartAccount |
   }
 
   if (account) {
-    return account.accountName;
+    return account.accountTitle;
   }
 
   if (parentAccount) {
@@ -496,7 +496,7 @@ function getDefaultChildAccountLevel(parentAccount: ChartAccount): AccountLevel 
 
 function getDrawerDescription(parentAccount: ChartAccount | null) {
   if (parentAccount) {
-    return "Parent, type, statement section, nature, and account code are prefilled. Provide the account name to create the child account.";
+    return "Parent, type, statement section, nature, and account code are prefilled. Provide the account title to create the child account.";
   }
 
   return "Configure reporting and hierarchy.";

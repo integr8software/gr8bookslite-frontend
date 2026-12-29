@@ -2,10 +2,7 @@
 
 import { Search } from "lucide-react";
 import { DiscountsTablePaginationStorageKey } from "@gr8books/frontend/products/books/constants/financial-setup/discounts/DiscountsConstants";
-import {
-  createDiscountsTableRecord,
-  getDiscountsTableMinWidthClassName,
-} from "@gr8books/frontend/products/books/data/financial-setup/discounts/DiscountsData";
+import { createDiscountsTableRecord } from "@gr8books/frontend/products/books/data/financial-setup/discounts/DiscountsData";
 import { useDiscountsTable } from "@gr8books/frontend/products/books/hooks/financial-setup/discounts/useDiscountsTable";
 import type { DiscountsTableProps } from "@gr8books/frontend/products/books/types/financial-setup/discounts/DiscountsTypes";
 import { ModuleTable } from "@gr8books/frontend/shared/ui/modules/record-list-tables/ModuleTable";
@@ -36,7 +33,6 @@ export function DiscountsTable({
   const table = useDiscountsTable(filteredDiscounts);
   const exportAllRows = discounts.map(createDiscountsTableRecord);
   const exportFilteredRows = filteredDiscounts.map(createDiscountsTableRecord);
-  const tableMinWidthClassName = getDiscountsTableMinWidthClassName(table.getVisibleLeafColumns().length);
 
   return (
     <div className="overflow-hidden rounded-lg border border-darknavy/10 bg-white shadow-sm">
@@ -48,7 +44,11 @@ export function DiscountsTable({
         emptyTitle="No Discount Records Found"
         isLoading={isLoading}
         isSyncing={isRefreshing}
-        minWidthClassName={`${tableMinWidthClassName} table-fixed`}
+        minWidthClassName="min-w-0"
+        useColumnSizing
+        fitColumnsToContainer
+        maxHeightClassName=""
+        scrollContainerClassName="overflow-x-auto"
         paginationStorageKey={DiscountsTablePaginationStorageKey}
         lastSyncedAt={lastSyncedAt}
         table={table}

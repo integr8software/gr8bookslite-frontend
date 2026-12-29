@@ -83,6 +83,7 @@ function mapApiProject(project: ProjectMaintenanceResponseDto): ProjectMaintenan
     projectName: project.projectName,
     projectBudget: project.projectBudget,
     address: project.address ?? "",
+    projectManager: project.projectManager ?? "",
     description: project.description ?? "",
     status: mapStatusFromApi(project.status),
     createdBy: project.createdBy ?? "-",
@@ -98,6 +99,7 @@ function toApiProjectPayload(project: ProjectMaintenance | ProjectMaintenanceFor
     projectName: project.projectName.trim(),
     projectBudget: Number(project.projectBudget),
     address: project.address.trim(),
+    projectManager: project.projectManager.trim(),
     description: project.description.trim(),
     status: mapStatusToApi(project.status),
   };

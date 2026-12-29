@@ -82,7 +82,7 @@ function CollectionTypeCellContent({
           ))}
         </div>
       );
-    case "accountName":
+    case "accountTitle":
       return (
         <div className="grid gap-1.5">
           {collectionType.generatedAccounts.map((generated) => (

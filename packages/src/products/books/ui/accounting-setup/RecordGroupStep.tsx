@@ -43,7 +43,12 @@ const dropdownStyle = { height: "2rem", minHeight: "2rem", borderRadius: 0, bord
 const cell = "border border-black/10 p-0 align-top";
 const headCell = "border border-black/10 bg-offwhite px-2 py-1.5 align-middle";
 
-const SourceLabels: Record<SetupRecordItem["source"], string> = { suggested: "Suggested", file: "From your file", standard: "Default", added: "Added" };
+const SourceLabels: Record<SetupRecordItem["source"], string> = {
+  suggested: "Suggested",
+  file: "From your file",
+  standard: "Default",
+  added: "Added",
+};
 
 type Filter = "all" | "attention" | "ticked" | "unticked" | SetupRecordItem["source"];
 const FilterLabels: Record<Filter, string> = {
@@ -91,6 +96,8 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [addingAccountFor, setAddingAccountFor] = useState<string | null>(null);
+  // A discount row's account type follows its discount type, so the new account must match the row it was added for.
+  const [addingAccountType, setAddingAccountType] = useState<string | null>(null);
   const accountType = RecordAccountTypes[kind];
   // Discounts may use an existing account instead of the one the Discounts module creates (decision 2026-12-16).
   const hasAccount = kind in RecordAccountTypes || kind === "creditDebitTypes" || kind === "discounts";
@@ -98,17 +105,24 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
     () => (hasAccount ? wizard.postingAccounts.filter((account) => !accountType || account.accountType === accountType) : []),
     [hasAccount, accountType, wizard.postingAccounts],
   );
-  const loading = ownSuggestions ? wizard.recommendationsLoading : chartRows ? !wizard.postingAccountsLoaded : wizard.standardRecordGroupsLoading;
+  const loading = ownSuggestions
+    ? wizard.recommendationsLoading
+    : chartRows
+      ? !wizard.postingAccountsLoaded
+      : wizard.standardRecordGroupsLoading;
   const loadError = ownSuggestions || chartRows ? null : wizard.standardRecordGroupsError;
-  const errorsOf = (item: SetupRecordItem) => (wizard.postingAccountsLoaded ? validateSetupRecord(item, wizard.postingAccounts) : validateSetupRecord(item));
+  const errorsOf = (item: SetupRecordItem) =>
+    wizard.postingAccountsLoaded ? validateSetupRecord(item, wizard.postingAccounts) : validateSetupRecord(item);
 
   const columns = KindColumns[kind];
   const visibleRows = rows.filter((item) => {
     const term = search.trim().toLowerCase();
-    const accountTitle = wizard.postingAccounts.find((account) => account.accountId === item.accountId)?.accountTitle ?? item.accountTitle ?? "";
+    const accountTitle =
+      wizard.postingAccounts.find((account) => account.accountId === item.accountId)?.accountTitle ?? item.accountTitle ?? "";
     if (term && !`${item.name} ${accountTitle}`.toLowerCase().includes(term)) return false;
     const selected = wizard.isRowSelected(item);
-    if (filter === "attention") return (selected && Object.keys(errorsOf(item)).length > 0) || wizard.results[item.key]?.status === SetupRowStatus.Failed;
+    if (filter === "attention")
+      return (selected && Object.keys(errorsOf(item)).length > 0) || wizard.results[item.key]?.status === SetupRowStatus.Failed;
     if (filter === "ticked") return selected;
     if (filter === "unticked") return !selected;
     return filter === "all" || item.source === filter;
@@ -121,7 +135,9 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
   const showActions = visibleRows.some((item) => !isChoiceRow(item) || Boolean(wizard.results[item.key]));
   const columnCount = columns.length + 2 + Number(showChoice) + Number(showActions);
   const selectedVisible = visibleRows.filter((item) => wizard.isRowSelected(item));
-  const removable = selectedVisible.filter((item) => (item.source === "added" || item.source === "file") && wizard.results[item.key]?.status !== SetupRowStatus.Saved);
+  const removable = selectedVisible.filter(
+    (item) => (item.source === "added" || item.source === "file") && wizard.results[item.key]?.status !== SetupRowStatus.Saved,
+  );
 
   const [addingName, setAddingName] = useState("");
   const quickAdd = useChartAccountQuickAdd({
@@ -129,7 +145,7 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
     onSaved: async (accountId) => {
       const refreshed = await wizard.refetchPostingAccounts();
       const account = refreshed.data?.find((item) => item.accountId === accountId);
-      if (!addingAccountFor || !account || (accountType && account.accountType !== accountType)) {
+      if (!addingAccountFor || !account || (addingAccountType && account.accountType !== addingAccountType)) {
         toast.error("Account saved, but it cannot be used for this row.");
         return false;
       }
@@ -146,7 +162,8 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       <div data-spotlight-id="accounting-setup-step-intro" className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">{StandardRecordGroupLabels[group]}</h2>
         <SetupHelp title={StandardRecordGroupLabels[group]}>
-          {StandardRecordGroupHints[group]} {ownSuggestions || chartRows ? "Rows are suggested from your chart; check each one." : ""} Nothing is saved until Finish.
+          {StandardRecordGroupHints[group]} {ownSuggestions || chartRows ? "Rows are suggested from your chart; check each one." : ""}{" "}
+          Nothing is saved until Finish.
         </SetupHelp>
         <span className="ml-auto rounded-none bg-black/5 px-3 py-1 text-xs font-semibold text-black/70">
           {count} of {rows.length} will be created{incomplete > 0 ? ` · ${incomplete} to complete` : ""}
@@ -154,9 +171,13 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       </div>
 
       {!canCreate && (
-        <p data-spotlight-id="accounting-setup-step-problem" className="mt-3 flex items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p
+          data-spotlight-id="accounting-setup-step-problem"
+          className="mt-3 flex items-center gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+        >
           <Lock aria-hidden className="size-4 shrink-0" />
-          You do not have permission to add {StandardRecordGroupLabels[group]}. These rows are not created; ask your administrator for access.
+          You do not have permission to add {StandardRecordGroupLabels[group]}. These rows are not created; ask your administrator for
+          access.
         </p>
       )}
       {ownSuggestions && (
@@ -183,7 +204,10 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       ) : (
         <>
           {/* One toolbar for the whole list: search, filter, selection and list actions. */}
-          <div data-spotlight-id="accounting-setup-step-actions" className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm">
+          <div
+            data-spotlight-id="accounting-setup-step-actions"
+            className="mt-4 flex flex-wrap items-center gap-2 border border-black/10 bg-offwhite/60 p-2 text-sm"
+          >
             <input
               type="search"
               aria-label={`Search ${StandardRecordGroupLabels[group]}`}
@@ -192,7 +216,12 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-            <select aria-label="Filter rows" className={toolbarControl} value={filter} onChange={(event) => setFilter(event.target.value as Filter)}>
+            <select
+              aria-label="Filter rows"
+              className={toolbarControl}
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as Filter)}
+            >
               {(Object.keys(FilterLabels) as Filter[]).map((value) => (
                 <option key={value} value={value}>
                   {FilterLabels[value]}
@@ -204,7 +233,11 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
             </span>
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {removable.length > 0 && (
-                <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => wizard.removeRecords(removable.map((item) => item.key))}>
+                <button
+                  type="button"
+                  className={moduleHeaderActionClassNames.secondary}
+                  onClick={() => wizard.removeRecords(removable.map((item) => item.key))}
+                >
                   <Trash2 aria-hidden className="size-4" /> Remove {removable.length} added
                 </button>
               )}
@@ -235,7 +268,11 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
 
           {loading && rows.length === 0 ? (
             // Own suggestions already show their running notice above.
-            !ownSuggestions && <p className="mt-4 text-sm text-black/70">{chartRows ? "Getting suggestions from your chart..." : "Loading default records..."}</p>
+            !ownSuggestions && (
+              <p className="mt-4 text-sm text-black/70">
+                {chartRows ? "Getting suggestions from your chart..." : "Loading default records..."}
+              </p>
+            )
           ) : (
             <div data-spotlight-id="accounting-setup-step-table" className="mt-2 overflow-x-auto">
               <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-sm">
@@ -299,6 +336,9 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
                           quickAdd.canAdd
                             ? (searchText: string) => {
                                 setAddingAccountFor(item.key);
+                                setAddingAccountType(
+                                  item.kind === "discounts" ? DiscountAccountTypes[item.discountType ?? "SALES"] : (accountType ?? null),
+                                );
                                 setAddingName(searchText);
                                 quickAdd.openDialog();
                               }
@@ -318,8 +358,8 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
         <ChartOfAccountsDrawer
           account={null}
           accounts={quickAdd.accountTree}
-          postingAccountType={(accountType ?? undefined) as AccountType | undefined}
-          prefill={addingName ? { accountName: addingName } : undefined}
+          postingAccountType={(addingAccountType ?? undefined) as AccountType | undefined}
+          prefill={addingName ? { accountTitle: addingName } : undefined}
           requireUniqueTitle
           isOpen
           isSaving={quickAdd.isSaving}
@@ -330,7 +370,12 @@ export function RecordGroupStep({ wizard, group }: { wizard: AccountingSetupWiza
       )}
       <SetupRecordUploadDialog wizard={wizard} />
 
-      <AccountingSetupStepFooter wizard={wizard} onBack={() => wizard.moveBy(-1)} onSkip={() => wizard.skipGroup(group)} skipLabel="Skip, add none">
+      <AccountingSetupStepFooter
+        wizard={wizard}
+        onBack={() => wizard.moveBy(-1)}
+        onSkip={() => wizard.skipGroup(group)}
+        skipLabel="Skip, add none"
+      >
         <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => wizard.moveBy(1)}>
           Continue
         </button>
@@ -385,10 +430,19 @@ function RecordRow({
   const shown = selected && !saved ? errors : {};
   // A discount offers only accounts of its group's type: revenue for sales discounts, expense for purchase discounts.
   const discountAccountType = item.kind === "discounts" ? DiscountAccountTypes[item.discountType ?? "SALES"] : null;
-  const typedOptions = discountAccountType ? accountOptions.filter((option) => accountTypeById.get(option.value) === discountAccountType) : accountOptions;
+  const typedOptions = discountAccountType
+    ? accountOptions.filter((option) => accountTypeById.get(option.value) === discountAccountType)
+    : accountOptions;
   const options =
     item.accountId && !typedOptions.some((option) => option.value === item.accountId)
-      ? [{ value: item.accountId, name: accountOptions.find((option) => option.value === item.accountId)?.name || "Account no longer available", label: "" }, ...typedOptions]
+      ? [
+          {
+            value: item.accountId,
+            name: accountOptions.find((option) => option.value === item.accountId)?.name || "Account no longer available",
+            label: "",
+          },
+          ...typedOptions,
+        ]
       : typedOptions;
   const accountDropdown = (aria: string, placeholder = "Choose an account") => (
     <Field error={shown.accountId}>
@@ -434,7 +488,14 @@ function RecordRow({
       <td className={cell}>
         <Field error={shown.name ?? (result?.status === SetupRowStatus.Failed ? result.message : undefined)}>
           <div className="flex min-w-0 items-center gap-1">
-            <input aria-label={`Name of ${label}`} className={`${control} font-medium`} value={item.name} disabled={locked} placeholder="Name" onChange={(event) => update({ name: event.target.value })} />
+            <input
+              aria-label={`Name of ${label}`}
+              className={`${control} font-medium`}
+              value={item.name}
+              disabled={locked}
+              placeholder="Name"
+              onChange={(event) => update({ name: event.target.value })}
+            />
             {(item.details || item.description) && item.kind !== "creditDebitTypes" && (
               <SetupHelp title={item.name}>{[item.details, item.description].filter(Boolean).join(". ")}</SetupHelp>
             )}
@@ -480,7 +541,8 @@ function RowActions({ wizard, item, canCreate }: { wizard: AccountingSetupWizard
       </ModuleTooltip>
     );
   }
-  if (result?.status === SetupRowStatus.Saved) return <span className="m-1 inline-flex h-6 items-center bg-emerald-50 px-2 text-xs font-semibold text-emerald-800">Saved</span>;
+  if (result?.status === SetupRowStatus.Saved)
+    return <span className="m-1 inline-flex h-6 items-center bg-emerald-50 px-2 text-xs font-semibold text-emerald-800">Saved</span>;
   // Default and Suggested rows have no action before Finish: they are left out by unticking, never removed.
   if (result?.status !== SetupRowStatus.Failed && item.source !== "added" && item.source !== "file") {
     return null;
@@ -493,7 +555,12 @@ function RowActions({ wizard, item, canCreate }: { wizard: AccountingSetupWizard
         </button>
       )}
       {(item.source === "added" || item.source === "file") && (
-        <button type="button" className="inline-flex items-center gap-1 text-red-700 underline" aria-label={`Remove ${item.name || "this row"}`} onClick={() => wizard.removeRecords([item.key])}>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 text-red-700 underline"
+          aria-label={`Remove ${item.name || "this row"}`}
+          onClick={() => wizard.removeRecords([item.key])}
+        >
           <Trash2 aria-hidden className="size-3.5" /> Remove
         </button>
       )}
@@ -520,7 +587,13 @@ function KindCells({ item, locked, errors, update, accountDropdown }: KindCellsP
       <>
         <td className={cell}>
           <Field error={errors.discountType}>
-            <select aria-label={`Type of ${label}`} className={control} disabled={locked} value={item.discountType ?? "SALES"} onChange={(event) => update({ discountType: event.target.value as "SALES" | "PURCHASES" })}>
+            <select
+              aria-label={`Type of ${label}`}
+              className={control}
+              disabled={locked}
+              value={item.discountType ?? "SALES"}
+              onChange={(event) => update({ discountType: event.target.value as "SALES" | "PURCHASES" })}
+            >
               <option value="SALES">Sales</option>
               <option value="PURCHASES">Purchase</option>
             </select>
@@ -528,7 +601,13 @@ function KindCells({ item, locked, errors, update, accountDropdown }: KindCellsP
         </td>
         <td className={cell}>
           <Field error={errors.valueType}>
-            <select aria-label={`Value type of ${label}`} className={control} disabled={locked} value={item.valueType ?? "PERCENTAGE"} onChange={(event) => update({ valueType: event.target.value as "PERCENTAGE" | "FIXED" })}>
+            <select
+              aria-label={`Value type of ${label}`}
+              className={control}
+              disabled={locked}
+              value={item.valueType ?? "PERCENTAGE"}
+              onChange={(event) => update({ valueType: event.target.value as "PERCENTAGE" | "FIXED" })}
+            >
               <option value="PERCENTAGE">Percent</option>
               <option value="FIXED">Fixed amount</option>
             </select>
@@ -549,7 +628,9 @@ function KindCells({ item, locked, errors, update, accountDropdown }: KindCellsP
           </Field>
         </td>
         {/* Empty: the Discounts module creates the account named after the discount; the placeholder says which. */}
-        <td className={cell}>{accountDropdown(`Account for ${label}`, item.name.trim() ? `New: ${accountTitle}` : "New account named after the discount")}</td>
+        <td className={cell}>
+          {accountDropdown(`Account for ${label}`, item.name.trim() ? `New: ${accountTitle}` : "New account named after the discount")}
+        </td>
       </>
     );
   }
@@ -560,7 +641,13 @@ function KindCells({ item, locked, errors, update, accountDropdown }: KindCellsP
       <>
         <td className={cell}>
           <Field error={errors.memoKind}>
-            <select aria-label={`Memo kind of ${label}`} className={control} disabled={locked} value={memoKind} onChange={(event) => update({ memoKind: event.target.value as "CREDIT" | "DEBIT" })}>
+            <select
+              aria-label={`Memo kind of ${label}`}
+              className={control}
+              disabled={locked}
+              value={memoKind}
+              onChange={(event) => update({ memoKind: event.target.value as "CREDIT" | "DEBIT" })}
+            >
               <option value="CREDIT">Credit Memo Type</option>
               <option value="DEBIT">Debit Memo Type</option>
             </select>
@@ -568,7 +655,14 @@ function KindCells({ item, locked, errors, update, accountDropdown }: KindCellsP
         </td>
         <td className={cell}>
           <Field error={errors.description}>
-            <input aria-label={`Purpose of ${label}`} className={control} disabled={locked} value={item.description ?? ""} placeholder="What it is used for" onChange={(event) => update({ description: event.target.value })} />
+            <input
+              aria-label={`Purpose of ${label}`}
+              className={control}
+              disabled={locked}
+              value={item.description ?? ""}
+              placeholder="What it is used for"
+              onChange={(event) => update({ description: event.target.value })}
+            />
           </Field>
         </td>
         <td className={cell}>{accountDropdown(`Default account for ${label}`)}</td>

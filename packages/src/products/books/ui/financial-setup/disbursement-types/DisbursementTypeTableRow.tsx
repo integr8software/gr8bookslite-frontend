@@ -86,7 +86,7 @@ function DisbursementTypeCellContent({
           ))}
         </div>
       );
-    case "accountName":
+    case "accountTitle":
       return (
         <div className="grid gap-1.5">
           {disbursementType.generatedAccounts.map((generated) => (

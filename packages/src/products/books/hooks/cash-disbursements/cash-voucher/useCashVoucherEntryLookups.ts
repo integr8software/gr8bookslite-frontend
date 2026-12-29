@@ -208,7 +208,7 @@ function createSpecificChartAccountOptions(accounts: ChartAccount[]): ModuleChar
     return [
       {
         accountCategory: account.accountLevel,
-        accountName: account.accountName,
+        accountName: account.accountTitle,
         accountNumber: account.accountNumber,
         accountType: account.accountType,
         description: account.description || account.statementSection,

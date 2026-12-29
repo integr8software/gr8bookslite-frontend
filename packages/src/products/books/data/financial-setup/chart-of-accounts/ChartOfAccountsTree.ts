@@ -15,7 +15,7 @@ export function flattenAccounts(
 
   return accounts.flatMap((account) => [
     { account, level, parentAccountNumber, parentPath: currentParentPath },
-    ...flattenAccounts(account.children ?? [], level + 1, account.accountNumber, [...parentPath, account.accountName]),
+    ...flattenAccounts(account.children ?? [], level + 1, account.accountNumber, [...parentPath, account.accountTitle]),
   ]);
 }
 

@@ -1,6 +1,7 @@
 import type {
   CreateDisbursementTypeDto,
   CreateDisbursementTypeDtoStatus,
+  DisbursementTypeAccountOptionResponseDto,
   DisbursementTypeOptionResponseDto,
   DisbursementTypeResponseDto,
   DisbursementTypeResponseDtoStatus,
@@ -73,7 +74,12 @@ export async function createDisbursementType(
 export async function fetchDisbursementTypeAccountOptions(kind: DisbursementTypeMaintenanceKind): Promise<ModuleChartAccount[]> {
   const response = (await ApiClient.get<DisbursementTypeAccountOptionsApiResponse>(`${DisbursementTypeApiPaths[kind]}/account-options`)).data;
 
-  return response.accounts;
+  return response.accounts.map((account) => ({
+    ...account,
+    accountName: account.accountTitle,
+    normalBalance: account.normalBalance === "Debit" ? "Debit" : "Credit",
+    status: account.status === "Inactive" ? "Inactive" : "Active",
+  }));
 }
 
 export async function updateDisbursementType(account: DisbursementType, kind: DisbursementTypeMaintenanceKind): Promise<DisbursementType> {
@@ -147,7 +153,7 @@ type SaveDisbursementTypeApiResponse = {
 };
 
 type DisbursementTypeAccountOptionsApiResponse = {
-  accounts: ModuleChartAccount[];
+  accounts: DisbursementTypeAccountOptionResponseDto[];
 };
 
 type DisbursementTypeOptionApiResponse = {

@@ -142,14 +142,10 @@ export type WorkbookAnalysis = { source: "AI" | "HEADERS"; sheets: WorkbookSheet
 
 export type ChartWorkbookPreview = {
   rows: ChartAccountImportRow[];
-  addedRowNumbers: number[];
   failures: ChartAccountImportFailure[];
   suggestions: ChartRowSuggestion[];
   mappingSuggestions: ChartMappingSuggestion[];
 };
-
-/** How Sub Account 1 groups added under a Major are named and coded. `{title}` is the major's title. */
-export type ChartGroupOptions = { titleTemplate: string; codeMode: "NEXT_FREE" | "SUFFIX"; codeSuffix: string };
 
 /** The wizard's steps, in order (decision 2026-12-15). Record steps use their group as id. */
 export type SetupStepId =
@@ -287,8 +283,6 @@ export type AccountingSetupDraft = {
   chartSuggestions: ChartRowSuggestion[];
   mappingSuggestions: ChartMappingSuggestion[];
   editedRows: number[];
-  addedRowNumbers: number[];
-  groupOptions: ChartGroupOptions | null;
   uploadedRecords: SetupRecordItem[];
   /** Own chart: the suggested rows as first received, kept so a reload never swaps them for a new AI answer; null until received. */
   suggestedRecords: SetupRecordItem[] | null;

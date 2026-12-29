@@ -36,9 +36,10 @@ import type { BankAccountsImportDialogProps, BankImportColumnId } from "@gr8book
 import { BankImportRow } from "@gr8books/frontend/products/books/ui/financial-setup/bank-accounts/BankAccountsImportPreviewTableRow";
 import { downloadBankImportTemplate } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankAccountsData";
 
-export function BankAccountsImportDialog({ existingBanks, isOpen, onClose, onImportBanks }: BankAccountsImportDialogProps) {
+export function BankAccountsImportDialog({ existingBanks, initialRows, isOpen, onClose, onImportBanks }: BankAccountsImportDialogProps) {
   const importDialog = useBankAccountsImportDialog({
     existingBanks,
+    initialRows,
     isOpen,
     onClose,
     onImportBanks,
@@ -49,6 +50,7 @@ export function BankAccountsImportDialog({ existingBanks, isOpen, onClose, onImp
     fields: BankImportTemplateHeaders,
     aliases: BankImportHeaderAliases,
     isOpen,
+    startInPreview: Boolean(initialRows),
     onBackToMapping: importDialog.resetImportState,
     onMappedFile: (file, originalName) => importDialog.handleFileUpload(file, originalName),
   });

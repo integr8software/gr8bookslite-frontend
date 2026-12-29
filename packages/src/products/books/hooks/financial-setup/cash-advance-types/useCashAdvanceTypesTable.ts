@@ -20,8 +20,8 @@ export function useCashAdvanceTypesTable(types: CashAdvanceType[], query: string
     defaultColumnSizing: CashAdvanceTypeDefaultColumnSizing,
     defaultColumnVisibility: CashAdvanceTypeDefaultColumnVisibility,
     defaultSorting: CashAdvanceTypeDefaultSorting,
-    moduleKey: "system-administration:cash-advance-types:v4",
-    storageKey: "gr8booksneo:cash-advance-types:table-preferences:v3",
+    moduleKey: "system-administration:cash-advance-types:v5",
+    storageKey: "gr8booksneo:cash-advance-types:table-preferences:v4",
   });
   const filteredTypes = useMemo(() => {
     const minimum = amountRange.from ? parseMoneyNumberInput(amountRange.from) : null;

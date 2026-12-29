@@ -65,6 +65,7 @@ export function PartiesImportDialog({
     fields: importDialog.fieldMode === "basic" ? PartyImportBasicTemplateHeaders : PartyImportTemplateHeaders,
     aliases: PartyImportHeaderAliases,
     isOpen,
+    startInPreview: Boolean(initialRows),
     onBackToMapping: importDialog.resetImportState,
     onMappedFile: (file, originalName) => importDialog.handleFileUpload(file, originalName),
   });

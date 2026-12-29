@@ -21,6 +21,7 @@ import {
   ModuleImportRowNumberCell,
 } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls";
 import { joinClasses } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
+import { AlertCircle } from "lucide-react";
 
 export function PartiesImportPreviewTableRow({
   row,
@@ -52,7 +53,7 @@ export function PartiesImportPreviewTableRow({
 
   return (
     <>
-      <tr data-selected={isSelected || undefined} data-invalid={partyImportRowHasErrors(row) || undefined} className={isSelected ? "bg-skyblue/10" : partyImportRowHasErrors(row) ? "bg-coralpink/[0.025]" : undefined}>
+      <tr data-selected={isSelected || undefined} data-invalid={partyImportRowHasErrors(row) || undefined} data-has-issues={issueMessages.length > 0 || undefined} className={isSelected ? "bg-skyblue/10" : partyImportRowHasErrors(row) ? "bg-coralpink/[0.025]" : undefined}>
         <td className={joinClasses("module-import-selection-column sticky left-0 z-20 text-center", stickyCellBackground)}>
           <div className="flex items-center justify-center">
             <input
@@ -101,10 +102,11 @@ export function PartiesImportPreviewTableRow({
         ))}
       </tr>
       {issueMessages.length > 0 ? (
-        <tr className={isSelected ? "bg-skyblue/10" : "bg-coralpink/[0.025]"}>
-          <td colSpan={fields.length + 2} className="px-3 pb-2 text-xs font-semibold text-coralpink">
-            <div className="sticky left-2 max-w-[950px] whitespace-normal">
-              {issueMessages.join(" · ")}
+        <tr data-selected={isSelected || undefined} className="module-import-issue-row">
+          <td colSpan={fields.length + 2} className="module-import-issue-cell">
+            <div className="sticky left-3 flex w-fit max-w-[min(950px,80vw)] items-start gap-1.5 whitespace-normal">
+              <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{issueMessages.join(" · ")}</span>
             </div>
           </td>
         </tr>

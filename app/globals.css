@@ -51,6 +51,11 @@
     -webkit-text-fill-color: var(--foreground) !important;
   }
 
+  :root .books-ui .module-import-preview-table td.module-import-issue-cell,
+  :root .books-ui .module-import-preview-table td.module-import-issue-cell * {
+    color: #b91c1c !important;
+  }
+
   /* Accounting Setup only (2026-12-16): a placeholder stays light gray inside the black Books table text, so it never reads as a value. */
   :root .books-ui .accounting-setup :is(input, textarea)::placeholder,
   :root .books-ui .accounting-setup .app-advanced-dropdown-placeholder,
@@ -2248,6 +2253,26 @@ button {
   background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 90%, #0ea5e9 10%);
 }
 
+.module-import-preview-table tbody tr[data-has-issues="true"] > td {
+  border-bottom-color: transparent;
+}
+
+.module-import-preview-table td.module-import-issue-cell,
+.module-import-preview-table tbody tr.module-import-issue-row:hover > td {
+  height: auto;
+  padding: 0 0.75rem 0.5rem;
+  vertical-align: top;
+  border-right: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 97%, #ef4444 3%);
+}
+
+.module-import-preview-table tbody tr.module-import-issue-row[data-selected="true"] > td {
+  background-color: color-mix(in srgb, var(--surface-primary, #ffffff) 90%, #0ea5e9 10%);
+}
+
 .module-import-preview-table th:first-child,
 .module-import-preview-table td:first-child {
   border-right-color: rgb(15 23 42 / 0.08);
@@ -2469,6 +2494,10 @@ button {
 :root[data-app-theme="midnight-dark"] .module-import-preview-table td {
   border-bottom-color: rgb(255 255 255 / 0.09);
   border-right-color: rgb(255 255 255 / 0.09);
+}
+
+:root[data-app-theme="midnight-dark"] .module-import-preview-table tbody tr[data-has-issues="true"] > td {
+  border-bottom-color: transparent;
 }
 
 :root[data-app-theme="midnight-dark"] .module-import-preview-table th:first-child,

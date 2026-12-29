@@ -47,6 +47,8 @@ import type {
   SaveAccountingSetupDraftResponseDto,
   SetupRecordsDto,
   StandardRecordGroupDto,
+  SuggestChartCodePatternsDto,
+  SuggestChartCodePatternsResponseDto,
   SuggestItemCategoriesDto,
   SuggestItemCategoriesResponseDto
 } from '../gR8BooksNeoAPI.schemas';
@@ -659,6 +661,69 @@ export const useAccountingSetupControllerPreviewChartV1 = <TError = unknown,
         TContext
       > => {
       return useMutation(getAccountingSetupControllerPreviewChartV1MutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Find the account code pattern of each level in an uploaded chart, so typed codes can follow it
+ */
+export const accountingSetupControllerSuggestChartCodePatternsV1 = (
+    suggestChartCodePatternsDto: SuggestChartCodePatternsDto,
+ options?: SecondParameter<typeof OrvalApiClient>,signal?: AbortSignal
+) => {
+
+
+      return OrvalApiClient<SuggestChartCodePatternsResponseDto>(
+      {url: `/api/v1/accounting-setup/chart/code-patterns`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: suggestChartCodePatternsDto, signal
+    },
+      options);
+    }
+
+
+
+export const getAccountingSetupControllerSuggestChartCodePatternsV1MutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountingSetupControllerSuggestChartCodePatternsV1>>, TError,{data: SuggestChartCodePatternsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+): UseMutationOptions<Awaited<ReturnType<typeof accountingSetupControllerSuggestChartCodePatternsV1>>, TError,{data: SuggestChartCodePatternsDto}, TContext> => {
+
+const mutationKey = ['accountingSetupControllerSuggestChartCodePatternsV1'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof accountingSetupControllerSuggestChartCodePatternsV1>>, {data: SuggestChartCodePatternsDto}> = (props) => {
+          const {data} = props ?? {};
+
+          return  accountingSetupControllerSuggestChartCodePatternsV1(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AccountingSetupControllerSuggestChartCodePatternsV1MutationResult = NonNullable<Awaited<ReturnType<typeof accountingSetupControllerSuggestChartCodePatternsV1>>>
+    export type AccountingSetupControllerSuggestChartCodePatternsV1MutationBody = SuggestChartCodePatternsDto
+    export type AccountingSetupControllerSuggestChartCodePatternsV1MutationError = unknown
+
+    /**
+ * @summary Find the account code pattern of each level in an uploaded chart, so typed codes can follow it
+ */
+export const useAccountingSetupControllerSuggestChartCodePatternsV1 = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof accountingSetupControllerSuggestChartCodePatternsV1>>, TError,{data: SuggestChartCodePatternsDto}, TContext>, request?: SecondParameter<typeof OrvalApiClient>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof accountingSetupControllerSuggestChartCodePatternsV1>>,
+        TError,
+        {data: SuggestChartCodePatternsDto},
+        TContext
+      > => {
+      return useMutation(getAccountingSetupControllerSuggestChartCodePatternsV1MutationOptions(options), queryClient);
     }
     /**
  * @summary Split one-line party addresses into barangay, city or municipality and province

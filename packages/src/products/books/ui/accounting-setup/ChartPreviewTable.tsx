@@ -11,10 +11,8 @@ import type { ChartAccountImportRow, ChartRowSuggestion } from "@gr8books/fronte
 const cellInput = "w-full min-w-0 rounded border border-transparent bg-transparent px-1.5 py-1 hover:border-darknavy/20 focus:border-darknavy/40 focus:bg-white disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:border-transparent";
 const SelectFields = Object.keys(ChartPreviewOptions) as Array<keyof typeof ChartPreviewOptions>;
 
-/** The chart as it will be saved, indented by its parents. Every cell can be fixed before saving. */
 export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard }) {
   const { chartRows, chartFailures, chartSuggestions, editedRows, addedRowNumbers } = wizard;
-  // "issues" = rows to fix and suggestions together; "fix" also comes from its stat card, "suggestions" only from its card.
   const [issueFilter, setIssueFilter] = useState<"" | "issues" | "fix" | "suggestions">("");
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -32,7 +30,10 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
     chartSuggestions.forEach((suggestion) => map.set(suggestion.row, [...(map.get(suggestion.row) ?? []), suggestion]));
     return map;
   }, [chartSuggestions]);
-  const applicableSuggestions = chartSuggestions.filter((suggestion) => Object.keys(suggestion.changes).length > 0).length;
+  const applicable = chartSuggestions.filter((suggestion) => Object.keys(suggestion.changes).length > 0);
+  const applicableSuggestions = applicable.length;
+  const applicableFixes = applicable.filter((suggestion) => problemsByRow.has(suggestion.row)).length;
+  const applicableImprovements = applicableSuggestions - applicableFixes;
 
   const depthByCode = useMemo(() => {
     const byCode = new Map(chartRows.map((row) => [row.accountCode, row]));
@@ -47,7 +48,6 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
   if (chartRows.length === 0) return null;
 
   const term = search.trim().toLowerCase();
-  // A group shows itself and every account below it, by parent code.
   const inGroup = (row: ChartAccountImportRow) => {
     for (let code: string | undefined = row.accountCode, guard = 0; code && guard < 8; guard += 1) {
       if (code === groupFilter) return true;
@@ -68,9 +68,7 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
   const pageCount = Math.max(1, Math.ceil(rows.length / ChartPreviewPageSize));
   const safePage = Math.min(page, pageCount);
   const visibleRows = rows.slice((safePage - 1) * ChartPreviewPageSize, safePage * ChartPreviewPageSize);
-  // An edited row shows "Edited; checked on save", so it is not counted as still to fix (QA 2026-12-17).
   const rowsWithProblems = [...problemsByRow.keys()].filter((row) => !editedRows.has(row)).length;
-  // Clicking the active filter again shows every row.
   const toggleIssueFilter = (value: typeof issueFilter) => {
     setIssueFilter((current) => (current === value ? "" : value));
     setPage(1);
@@ -107,9 +105,28 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
       {applicableSuggestions > 0 && (
         <div data-spotlight-id="accounting-setup-suggested-fixes" className="flex flex-wrap items-center gap-2 border border-amber-300 bg-amber-50 px-2 py-1.5 text-sm text-amber-900">
           <span>{applicableSuggestions} suggested fix{applicableSuggestions === 1 ? "" : "es"} change nothing until you apply them. Each row is checked again on Save chart.</span>
-          <button type="button" className="rounded border border-amber-700/40 bg-white px-2 py-0.5 font-semibold" onClick={wizard.applyAllChartSuggestions}>
+          <button type="button" className="rounded border border-amber-700/40 bg-white px-2 py-0.5 font-semibold" onClick={() => wizard.applyAllChartSuggestions()}>
             Apply all ({applicableSuggestions})
           </button>
+          {applicableFixes > 0 && (
+            <button type="button" className="rounded border border-amber-700/40 bg-white px-2 py-0.5 font-semibold" onClick={() => wizard.applyAllChartSuggestions("fixes")}>
+              Apply fixes ({applicableFixes})
+            </button>
+          )}
+          {applicableImprovements > 0 && (
+            <button
+              type="button"
+              className="rounded border border-amber-700/40 bg-white px-2 py-0.5 font-semibold"
+              onClick={() => wizard.applyAllChartSuggestions("suggestions")}
+            >
+              Apply suggestions ({applicableImprovements})
+            </button>
+          )}
+          {chartSuggestions.some((suggestion) => !problemsByRow.has(suggestion.row)) && (
+            <button type="button" className="ml-auto rounded border border-amber-700/40 bg-white px-2 py-0.5" onClick={wizard.dismissAllChartSuggestions}>
+              Dismiss all
+            </button>
+          )}
         </div>
       )}
 
@@ -179,7 +196,6 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
               const problems = problemsByRow.get(row.rowNumber);
               const suggestions = suggestionsByRow.get(row.rowNumber);
               const edited = editedRows.has(row.rowNumber);
-              // MAJOR accounts are the five fixed fundamentals: only their code can change; no other edit, move or remove.
               const locked = row.accountLevel === "MAJOR";
               const update = (field: keyof ChartAccountImportRow) => (value: string) => wizard.updateChartRow(row.rowNumber, field, value);
               return (
@@ -188,7 +204,6 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
                     {addedRowNumbers.includes(row.rowNumber) ? <span className="rounded bg-violet-100 px-1.5 py-0.5 text-xs font-semibold text-violet-800">Added</span> : row.rowNumber}
                   </td>
                   <td className="border border-black/10 px-2 py-1">
-                    {/* Saved on blur, so children follow the final code and not each keystroke. */}
                     <input
                       key={row.accountCode}
                       aria-label={`Account Code, row ${row.rowNumber}`}
@@ -209,7 +224,6 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
                     <td key={field} className="border border-black/10 px-2 py-1">
                       <select disabled={locked} aria-label={`${field}, row ${row.rowNumber}`} className={cellInput} value={row[field] ?? ""} onChange={(event) => update(field)(event.target.value)}>
                         {!ChartPreviewOptions[field].some((option) => option === row[field]) && <option value={row[field] ?? ""}>{row[field] || "Choose"}</option>}
-                        {/* Only the five fixed accounts are MAJOR; other rows cannot become one. */}
                         {ChartPreviewOptions[field].filter((option) => locked || option !== "MAJOR").map((option) => (
                           <option key={option} value={option}>
                             {option}
@@ -220,7 +234,6 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
                   ))}
                   <td className="border border-black/10 px-2 py-1 text-xs">
                     <div className="text-red-700">{edited && problems ? <span className="text-darknavy/60">Edited; checked on save</span> : problems?.join(" ")}</div>
-                    {/* Suggestions change nothing until the user applies them. */}
                     {suggestions?.map((suggestion, index) => (
                       <div key={index} className="mt-1 flex flex-wrap items-center gap-2 text-amber-900">
                         <span>{suggestion.message}</span>
@@ -236,7 +249,6 @@ export function ChartPreviewTable({ wizard }: { wizard: AccountingSetupWizard })
                     ))}
                   </td>
                   <td className="border border-black/10 px-2 py-1">
-                    {/* Removing a row moves its children up to its parent; nothing is saved until Save chart. */}
                     {locked ? (
                       <span className="inline-flex text-darknavy/50" role="img" aria-label="Major account, fixed" title="Major accounts are fixed">
                         <Lock aria-hidden className="size-4" />

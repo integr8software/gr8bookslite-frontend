@@ -24,7 +24,6 @@ import { AppDialog } from "@gr8books/frontend/shared/ui/dialogs/AppDialog";
 
 type WorkspaceBillingAddOnCancellationCardProps = {
   account: WorkspaceBillingCompanyAccount;
-  /** The whole subscription is scheduled to cancel, so every add-on ends with it. */
   isReadOnly: boolean;
   pendingKeys: ReadonlySet<string>;
   onCancel: (target: WorkspaceBillingAddOnCancellationTarget, name: string) => Promise<void>;
@@ -155,6 +154,7 @@ export function WorkspaceBillingAddOnCancellationCard({
       <AppDialog
         isOpen={candidate !== null}
         isPending={pendingKeys.has(candidateKey)}
+        iconTone="cancel"
         title={`Cancel ${candidate?.name ?? "add-on"}?`}
         description={buildWorkspaceBillingAddOnCancelDescription(candidate?.name ?? "", endDate)}
         confirmLabel="Yes, Cancel Add-on"

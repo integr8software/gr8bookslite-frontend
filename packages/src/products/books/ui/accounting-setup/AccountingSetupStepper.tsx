@@ -1,15 +1,14 @@
 import { Fragment } from "react";
 import { Check } from "lucide-react";
+import { moduleAccentClassNames } from "@gr8books/frontend/shared/ui/modules/record-list-tables/utils";
 import { joinClasses } from "@gr8books/frontend/shared/utils/string.util";
 
 type AccountingSetupStepperProps = {
-  /** What a step still needs shows under its label; null when nothing is missing. */
   steps: ReadonlyArray<{ label: string; issue: string | null; canOpen: boolean }>;
   currentIndex: number;
   onSelect: (index: number) => void;
 };
 
-/** One line of numbered steps (decision 2026-12-22). On small screens only the current step shows its label. */
 export function AccountingSetupStepper({ steps, currentIndex, onSelect }: AccountingSetupStepperProps) {
   return (
     <ol aria-label="Setup steps" className="flex items-center gap-3 border border-black/10 bg-white px-4 py-3 text-black sm:px-6">
@@ -18,7 +17,7 @@ export function AccountingSetupStepper({ steps, currentIndex, onSelect }: Accoun
         const done = index < currentIndex && !issue;
         return (
           <Fragment key={label}>
-            {index > 0 && <li aria-hidden className={joinClasses("h-px min-w-4 flex-1", index <= currentIndex ? "bg-black" : "bg-black/20")} />}
+            {index > 0 && <li aria-hidden className={joinClasses("h-px min-w-4 flex-1", index <= currentIndex ? moduleAccentClassNames.solidBackground : "bg-black/20")} />}
             <li aria-current={current ? "step" : undefined}>
               <button
                 type="button"
@@ -30,7 +29,7 @@ export function AccountingSetupStepper({ steps, currentIndex, onSelect }: Accoun
                 <span
                   className={joinClasses(
                     "flex size-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold",
-                    current ? "border-black bg-black text-white" : issue ? "border-amber-500 bg-amber-50 text-amber-900" : done ? "border-emerald-600 text-emerald-700" : "border-black/30 text-black/70",
+                    current ? joinClasses("border-[var(--skyblue)]", moduleAccentClassNames.solidBackground, moduleAccentClassNames.solidContrastText) : issue ? "border-amber-500 bg-amber-50 text-amber-900" : done ? "border-emerald-600 text-emerald-700" : "border-black/30 text-black/70",
                   )}
                 >
                   {done ? <Check aria-hidden className="size-4" /> : index + 1}

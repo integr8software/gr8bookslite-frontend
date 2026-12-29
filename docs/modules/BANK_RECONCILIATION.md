@@ -1,5 +1,7 @@
 # Bank Reconciliation Module Architecture & Implementation Specification
 
+> **Implementation status:** The reconciliation list reads saved statement imports from the Books backend and provides a view action for each SOA. The import form shows live posted Bank Deposits, released DV checks, a posted-ledger book balance, and a CSV/XLSX statement match preview. Saving persists the parsed rows and statement ending balance; unique exact deposit matches are rechecked, cleared, and audited by the backend. Debit SOA lines can suggest checks for review but do not clear them. The three checking tabs show live posted deposits, released checks, and cleared SOA lines; the old fabricated checking rows and in-memory header workflow have been removed. Bank-specific parsers remain future work.
+
 > **Module**: Bank Reconciliation (`BR`)  
 > **Domain**: Cash Receipt (`cash-receipts`)  
 > **Route Base**: `/cash-receipts/bank-reconciliation`  
@@ -9,7 +11,7 @@
 
 ## 1. Executive Summary & Smart Bank Recon Overview
 
-The **Bank Reconciliation** module features a **Smart Bank Recon Engine** designed to automate the matching and clearing process. By uploading electronic bank statements (`.xls`, `.xlsx`, `.xlsm`), the system automatically identifies, matches, and clears corresponding records from **Deposit in Transit** and **Outstanding Checks**, transferring them directly to **Cleared Deposits & Outstanding Checks** while providing visual match indicators and real-time balance recalculation.
+The target **Smart Bank Recon Engine** is designed to automate matching and clearing. This section describes the planned workflow for bank-specific electronic statements and both **Deposit in Transit** and **Outstanding Checks**. The current saved SOA workflow supports standard CSV/XLSX deposit matching; see the implementation status above.
 
 ```
 +-------------------------------------------------------------------------------------------------------------------------+

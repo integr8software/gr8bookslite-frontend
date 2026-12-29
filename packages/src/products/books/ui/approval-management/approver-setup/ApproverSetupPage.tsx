@@ -127,7 +127,7 @@ export function ApproverSetupPage() {
 				records={page.records}
 				selectedModuleScopes={page.selectedModuleScopes}
 				onSelectedModuleScopesChange={page.setSelectedModuleScopes}
-				users={page.approverUsers}
+				users={page.drawerApproverUsers}
 				validationMessage={page.drawerError}
 			/>
 

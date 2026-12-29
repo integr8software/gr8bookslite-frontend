@@ -1,3 +1,4 @@
+import type { AppDialogIconTone } from "@gr8books/frontend/shared/types/app/AppDialogTypes";
 import type { ColumnDef, SortingState, VisibilityState } from "@tanstack/react-table";
 import { MODULE_ROUTE_MAP } from "@gr8books/frontend/products/books/data/navigation/ModuleCatalogData";
 import type { Fund } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
@@ -135,6 +136,21 @@ export const FundOpeningActionTitles: Record<string, string> = {
   cancel: "Cancel Fund Opening?",
   approve: "Approve Fund Opening?",
   disapprove: "Disapprove Fund Opening?",
+};
+export const FundLifecycleActionIconTones: Record<FundLifecycleAction, AppDialogIconTone> = {
+  suspend: "deactivate",
+  reactivate: "activate",
+  initiateClosure: "warning",
+  cancelClosure: "undo",
+  close: "warning",
+  turnover: "question",
+};
+export const FundOpeningActionIconTones: Record<string, AppDialogIconTone> = {
+  submit: "question",
+  recall: "undo",
+  cancel: "cancel",
+  approve: "approve",
+  disapprove: "disapprove",
 };
 export const FundOpeningCheckLimitation =
   "This setup has no checks-on-hand component. A fund that holds checks at the cutoff needs a separately reviewed setup; do not count a check as cash.";

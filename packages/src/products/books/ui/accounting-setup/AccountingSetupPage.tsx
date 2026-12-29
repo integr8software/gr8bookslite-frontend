@@ -121,7 +121,7 @@ export function AccountingSetupPage() {
               confirmLabel: "Delete and start over",
               tone: "danger" as const,
             }
-          : { title: "Leave without saving?", description: "Your changes on this step are not saved yet.", confirmLabel: "Leave" })}
+          : { title: "Leave without saving?", description: "Your changes on this step are not saved yet.", confirmLabel: "Leave", iconTone: "warning" as const })}
         onCancel={wizard.cancelPendingAction}
         onConfirm={wizard.confirmPendingAction}
       />

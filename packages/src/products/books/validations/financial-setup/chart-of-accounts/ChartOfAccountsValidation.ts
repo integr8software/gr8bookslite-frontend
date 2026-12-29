@@ -43,7 +43,6 @@ export function getDuplicateAccountNameError(accounts: ChartAccount[], values: C
   return duplicateAccount ? "An account with this title already exists under the selected parent." : undefined;
 }
 
-/** Accounting Setup (decision 2026-12-16): a new account never takes a title already used anywhere in the chart. */
 export function getTitleUsedInChartError(accounts: ChartAccount[], values: ChartAccountFormValues, account: ChartAccount | null) {
   const accountName = normalizeAccountTitle(values.accountName);
   if (!accountName) return undefined;
@@ -101,14 +100,23 @@ function normalizeAccountTitle(value: string) {
   return value.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-/** A quick check of a typed STRUCTURED code; the backend gives the full reason (parent part, type number, sub-group). */
-export function getTypedAccountCodeError(code: string, settings: ChartOfAccountsSettings) {
-  if (settings.codeMode !== "STRUCTURED" || !code) return undefined;
+const maskCharacter = (char: string) => (char === "9" ? "\\d" : char === "A" ? "[A-Za-z]" : char.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"));
+const codePatternRegex = (mask: string) => new RegExp(`^${[...mask].map(maskCharacter).join("")}$`);
+
+export function codeFitsPatterns(code: string, masks: readonly string[] | undefined) {
+  return !masks?.length || masks.some((mask) => codePatternRegex(mask).test(code));
+}
+
+export function getTypedAccountCodeError(code: string, settings: ChartOfAccountsSettings, accountLevel?: AccountLevel) {
+  if (!code) return undefined;
+  if (settings.codeMode === "CUSTOM") {
+    const masks = accountLevel ? settings.codePatterns[accountLevel] : undefined;
+    return codeFitsPatterns(code, masks) ? undefined : `Follow ${masks?.join(" or ")} (9 = digit, A = letter).`;
+  }
   const length = getCodeLength(settings);
   return /^\d+$/.test(code) && code.length === length ? undefined : `Use a ${length}-digit code.`;
 }
 
-/** Module Settings > Chart of Accounts: the same cross-field rules the backend checks on save. */
 export function getChartOfAccountsSettingsError(settings: ChartOfAccountsSettings) {
   for (const level of AccountLevels) {
     const digits = settings.segmentDigits[level];
@@ -141,5 +149,14 @@ export function getChartOfAccountsSettingsError(settings: ChartOfAccountsSetting
     if (overlap) return `Sub-groups ${group.name} and ${overlap.name} overlap.`;
   }
 
+  for (const level of AccountLevels) {
+    const masks = settings.codePatterns[level] ?? [];
+    if (masks.length > MaxCodePatternsPerLevel) return `${AccountLevelLabels[level]} can have at most ${MaxCodePatternsPerLevel} code patterns.`;
+    const bad = masks.find((mask) => !/^\S{1,20}$/.test(mask));
+    if (bad !== undefined) return `Code pattern ${bad} for ${AccountLevelLabels[level]} must be 1 to 20 characters without spaces.`;
+  }
+
   return undefined;
 }
+
+const MaxCodePatternsPerLevel = 5;

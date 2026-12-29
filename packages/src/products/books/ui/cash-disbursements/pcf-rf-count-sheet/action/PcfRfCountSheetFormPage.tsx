@@ -50,7 +50,6 @@ export function PcfRfCountSheetFormPage() {
   });
   const report = usePcfRfCountSheetCustomizedReport(page.printData, page.isPreviewOpen);
   const { values, totals } = page;
-  // Same statuses as the fund picker below, so the selected fund is in the cached list.
   const { funds: countableFunds } = useFundOptions({ classification: values.fundType, statuses: ["ACTIVE", "SUSPENDED", "FOR_CLOSURE"] }, Boolean(values.fundId));
   const accountingMethod = countableFunds.find((fund) => fund.id === values.fundId)?.accountingMethod ?? null;
   const fundLabel = PcfRfCountSheetFundTypeLabels[values.fundType];
@@ -60,7 +59,6 @@ export function PcfRfCountSheetFormPage() {
     return <p role="alert" className="rounded-lg border border-coralpink/30 bg-coralpink/5 p-6 text-sm text-coralpink">{page.recordError}</p>;
   }
   if (page.isRecordLoading) return <p className="p-6 text-sm text-darknavy/60">Loading PCF/RF Count Sheet...</p>;
-  // A sheet that is no longer editable is redirected to its view page by the hook.
   if (page.isReadOnlyRecord) return <p className="p-6 text-sm text-darknavy/60">Opening the read-only PCF/RF Count Sheet...</p>;
 
   const refreshButton = (
@@ -139,7 +137,6 @@ export function PcfRfCountSheetFormPage() {
 
       <div className="grid min-w-0 gap-3 xl:grid-cols-2">
         <TransactionSection number={1} title="General Information" collapsible className="transaction-form-panel transaction-compact-fields">
-          {/* One field per row, like the other forms' General Information. */}
           <div className="grid min-w-0 content-start gap-2.5">
             <TransactionField compact label="Fund Type" isRequired error={page.errors.fundType}>
               {page.canChangeFundType ? (
@@ -153,7 +150,6 @@ export function PcfRfCountSheetFormPage() {
                 <input className={TransactionFieldClassName} value={fundLabel} readOnly aria-readonly="true" />
               )}
             </TransactionField>
-            {/* The fund gives the custodian and responsibility center (decision 2026-11-28). A suspended fund can still be counted. */}
             <FundVoucherFields
               classification={values.fundType}
               fundId={values.fundId}
@@ -317,6 +313,7 @@ export function PcfRfCountSheetFormPage() {
 
       <AppDialog
         isOpen={page.isDuplicateConfirmOpen}
+        iconTone="save"
         title="Save another count for this fund?"
         description={`${[values.fundCode, values.fundName].filter(Boolean).join(" ") || "This fund"} already has ${page.duplicates.length === 1 ? "a submitted count" : `${page.duplicates.length} submitted counts`} on this date (${page.duplicates
           .map((duplicate) => duplicate.sheetNo)

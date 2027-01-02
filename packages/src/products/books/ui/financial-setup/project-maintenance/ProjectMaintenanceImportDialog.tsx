@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { downloadProjectImportTemplate } from "@gr8books/frontend/products/books/data/financial-setup/project-maintenance/ProjectMaintenanceImportData";
+import { AlertCircle, Download } from "lucide-react";
 import {
   ProjectImportColumns,
   ProjectImportPageSize,
@@ -144,6 +145,7 @@ export function ProjectMaintenanceImportDialog({
                   }}
                 />
               </label>
+              <button type="button" disabled={busy} onClick={() => void downloadProjectImportTemplate()} className="inline-flex items-center gap-2 rounded border border-darknavy/20 bg-white px-3 py-2 font-semibold"><Download className="h-4 w-4" /> Download Template</button>
               <span>.xlsx, .csv, .tsv, .txt · {uploader.source?.fileName ?? "No file selected"}</span>
               <label className="flex items-center gap-2">
                 <input
@@ -357,6 +359,7 @@ export function ProjectMaintenanceImportDialog({
           </div>
           <ModuleImportPaginationBar
             currentPage={uploader.currentPage}
+            errorPages={uploader.errorPages}
             invalidCount={uploader.rows.length - uploader.validCount}
             isBusy={busy}
             selectedCount={uploader.selectedRowIds.size}

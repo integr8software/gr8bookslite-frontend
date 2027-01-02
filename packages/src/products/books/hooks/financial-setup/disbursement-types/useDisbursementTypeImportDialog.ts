@@ -37,7 +37,7 @@ import type {
   DisbursementTypeImportPreviewRow,
   DisbursementTypeImportProgress,
 } from "@gr8books/frontend/products/books/types/financial-setup/disbursement-types/DisbursementTypeTypes";
-import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { fetchDisbursementTypeAccountOptions } from "@gr8books/frontend/products/books/services/financial-setup/disbursement-types/DisbursementTypeApi";
@@ -75,6 +75,7 @@ export function useDisbursementTypeImportDialog({
   const validRows = validatedRows.filter((row) => !DisbursementTypeImportRowHasErrors(row));
   const validSelectedRows = validRows.filter((row) => selectedRowIds.has(row.id));
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / DisbursementTypeImportPreviewPageSize));
+  const errorPages = getModuleImportErrorPages(displayedRows, DisbursementTypeImportPreviewPageSize, DisbursementTypeImportRowHasErrors);
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice(
     (safePreviewPage - 1) * DisbursementTypeImportPreviewPageSize,
@@ -356,6 +357,7 @@ export function useDisbursementTypeImportDialog({
   }
 
   return {
+    templateLoading: accountsQuery.isLoading,
     accountOptions,
     accountOptionsError: accountsQuery.isError ? "Could not load Chart of Accounts suggestions." : null,
     addBlankRow,
@@ -372,6 +374,7 @@ export function useDisbursementTypeImportDialog({
     previewColumns,
     previewFields,
     invalidRows,
+    errorPages,
     isImportMenuOpen,
     isParsing,
     isSelectionMenuOpen,

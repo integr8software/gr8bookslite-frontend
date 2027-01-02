@@ -66,7 +66,7 @@ export function PaymentTermsImportDialog({ existingTerms, isOpen, onClose, onImp
           <ModuleImportHeaderActions
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
-          onDownloadTemplate={() => void downloadTermImportTemplate()}
+
           onFileSelect={(file) => void headerMapping.openFile(file)}
           />
         </div>)}
@@ -90,7 +90,7 @@ export function PaymentTermsImportDialog({ existingTerms, isOpen, onClose, onImp
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((isOpen) => !isOpen)}
         />)}
     >
-      <ImportHeaderMappingPanel mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match payment term fields to spreadsheet columns. Review Datemode, Period, Description, and Status before import.</p>} />
+      <ImportHeaderMappingPanel onDownloadTemplate={() => void downloadTermImportTemplate()} mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match payment term fields to spreadsheet columns. Review Datemode, Period, Description, and Status before import.</p>} />
       <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
       <div className="flex h-full min-h-0 flex-col gap-3">
         <ImportPreviewHeading title="Terms" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
@@ -213,6 +213,7 @@ export function PaymentTermsImportDialog({ existingTerms, isOpen, onClose, onImp
           </div>
           <ModuleImportPaginationBar
             currentPage={importDialog.safePreviewPage}
+            errorPages={importDialog.errorPages}
             invalidCount={importDialog.invalidRows.length}
             isBusy={Boolean(importDialog.progress)}
             selectedCount={importDialog.progress ? 0 : importDialog.selectedRowIds.size}

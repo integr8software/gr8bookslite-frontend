@@ -116,7 +116,7 @@ export function CashAdvanceTypeImportDialog({
       actions={headerMapping.isMapping ? null : (<ModuleImportHeaderActions
           disabled={isUploadDisabled}
           isParsing={importDialog.isParsing}
-          onDownloadTemplate={() => void downloadCashAdvanceTypeImportTemplate()}
+
           onFileSelect={(file) => void headerMapping.openFile(file)}
         />)}
       progress={importDialog.progress ? <ModuleImportProgressPanel progress={importDialog.progress} /> : null}
@@ -139,7 +139,7 @@ export function CashAdvanceTypeImportDialog({
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((open) => !open)}
         />)}
     >
-      <ImportHeaderMappingPanel mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match Cash Advance Type fields to spreadsheet columns. Review account and lookup matches in the grid before import.</p>} />
+      <ImportHeaderMappingPanel templateLoading={isLookupsLoading} onDownloadTemplate={() => void downloadCashAdvanceTypeImportTemplate(lookups.advanceAccounts, termOptions, paymentMethodOptions)} mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match Cash Advance Type fields to spreadsheet columns. Review account and lookup matches in the grid before import.</p>} />
       <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
       <div className="flex h-full min-h-0 flex-col gap-3">
         <ImportPreviewHeading title="Cash Advance Types" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
@@ -258,6 +258,7 @@ export function CashAdvanceTypeImportDialog({
           </div>
           <ModuleImportPaginationBar
             currentPage={importDialog.safePreviewPage}
+            errorPages={importDialog.errorPages}
             invalidCount={importDialog.invalidRows.length}
             isBusy={isBusy}
             selectedCount={isBusy ? 0 : importDialog.selectedRowIds.size}

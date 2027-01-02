@@ -22,11 +22,17 @@ export function normalizePartyImportMobile(value: unknown): string {
 }
 
 export function normalizePartyImportTin(value: unknown): string {
-  const text = normalizePartyImportCell(value);
+  const imported = normalizePartyImportCell(value);
+  // Spreadsheet exports can include thousands separators or a zero-only decimal part.
+  const text = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.0+)?$/.test(imported)
+    ? imported.replaceAll(",", "").replace(/\.0+$/, "")
+    : imported;
   let digits = text.replace(/\D/g, "");
   if (digits.length < 7 || /^0+$/.test(digits)) return "";
   if (!/^[\d\s-]+$/.test(text)) return text;
-  const branch = /^\d{3}[\s-]+\d{3}[\s-]+\d{3}[\s-]+(\d{1,4})$/.exec(text)?.[1];
+  const separatedBranch = /^\d{3}[\s-]+\d{3}[\s-]+\d{3}[\s-]+(\d{1,4})$/.exec(text)?.[1];
+  const compactBranch = /^\d{9}(\d{1,2}|0\d{3})$/.exec(text)?.[1];
+  const branch = separatedBranch ?? compactBranch;
   if (branch && Number(branch) <= 999) {
     digits = digits.slice(0, 9) + String(Number(branch)).padStart(3, "0");
   }

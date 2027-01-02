@@ -181,6 +181,7 @@ export function MaterialRequestItemImportDialog({
 					...MaterialRequestImportTemplateRows,
 				],
 				"Material Request Items",
+				{ [DefaultItemColumnLabels.uom]: MaterialRequestUomOptions },
 			),
 			"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 		);

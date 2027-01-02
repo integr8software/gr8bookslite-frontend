@@ -71,6 +71,7 @@ export function ItemImportDialog({
           <ModuleImportHeaderActions
             disabled={busy}
             isParsing={uploader.isParsing}
+            templateDisabled={uploader.templateLoading}
             onDownloadTemplate={() => void uploader.downloadTemplate()}
             onFileSelect={(file) => void uploader.upload(file)}
           />

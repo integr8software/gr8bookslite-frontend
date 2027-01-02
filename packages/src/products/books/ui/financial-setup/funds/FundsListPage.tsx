@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Archive, CheckCircle2, CircleOff, CirclePause, Hourglass, List, Plus } from "lucide-react";
+import { Archive, CheckCircle2, CircleOff, CirclePause, Hourglass, List, Plus, Upload } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { FundsImportDialog } from "@gr8books/frontend/products/books/ui/financial-setup/funds/FundsImportDialog";
+import { ModuleImportHistory } from "@gr8books/frontend/products/books/ui/import-history/ModuleImportHistory";
 import toast from "react-hot-toast";
 import {
   FundClassificationFilterOptions,
@@ -9,7 +12,7 @@ import {
   FundStatusFilterOptions,
 } from "@gr8books/frontend/products/books/constants/financial-setup/funds/FundsConstants";
 import { useFundsTable } from "@gr8books/frontend/products/books/hooks/financial-setup/funds/useFundsTable";
-import { fetchFunds, setFundStatus, type Fund } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
+import { fetchFunds, saveFund, FundsQueryKeys, setFundStatus, type Fund } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
 import { FundsDrawer } from "@gr8books/frontend/products/books/ui/financial-setup/funds/FundsDrawer";
 import { FundsTableRow } from "@gr8books/frontend/products/books/ui/financial-setup/funds/FundsTableRow";
 import { useAppStore } from "@gr8books/frontend/platform/hooks/app-shell/app/useAppStore";
@@ -30,6 +33,8 @@ import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 const NoFunds: Fund[] = [];
 
 export function FundsListPage() {
+  const queryClient = useQueryClient();
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const activeBranchId = useAppStore((state) => state.activeBranchId);
   const [result, setResult] = useState<FundsListResponseDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,10 +94,16 @@ export function FundsListPage() {
         eyebrow="Financial Setup"
         actions={
           permissions?.canCreate ? (
-            <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => setDrawer({ mode: "add" })}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New Fund
-            </button>
+            <>
+              <button type="button" className={moduleHeaderActionClassNames.secondary} onClick={() => setIsImportOpen(true)}>
+                <Upload className="h-4 w-4" aria-hidden="true" />
+                Import
+              </button>
+              <button type="button" className={moduleHeaderActionClassNames.primary} onClick={() => setDrawer({ mode: "add" })}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New Fund
+              </button>
+            </>
           ) : undefined
         }
       />
@@ -156,6 +167,22 @@ export function FundsListPage() {
           )}
         />
       </div>
+      {permissions?.canView && <ModuleImportHistory moduleKey="funds" />}
+      {permissions?.canCreate && isImportOpen && (
+        <FundsImportDialog
+          isOpen
+          onClose={() => setIsImportOpen(false)}
+          onImportRow={(values) => saveFund({
+            ...values,
+            cashOverAccountId: values.cashOverAccountId || null,
+            cashShortAccountId: values.cashShortAccountId || null,
+            ...(activeBranchId ? { branchUnitId: activeBranchId } : {}),
+          })}
+          onImported={async () => {
+            await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: FundsQueryKeys.all })]);
+          }}
+        />
+      )}
       {drawer && (
         <FundsDrawer
           key={`${drawer.mode}-${drawer.record?.id ?? "new"}`}

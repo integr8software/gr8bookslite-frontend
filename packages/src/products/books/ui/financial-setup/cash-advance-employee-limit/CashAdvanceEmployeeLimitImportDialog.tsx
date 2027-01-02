@@ -13,7 +13,7 @@ import { useCashAdvanceEmployeeLimitImportDialog } from "@gr8books/frontend/prod
 import type { EmployeeCashAdvanceLimit } from "@gr8books/frontend/products/books/services/financial-setup/cash-advance-employee-limit/CashAdvanceEmployeeLimitApi";
 import type { EmployeeLimitImport } from "@gr8books/frontend/products/books/types/financial-setup/cash-advance-employee-limit/CashAdvanceEmployeeLimitTypes";
 import { ModuleImportDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleImportDialog";
-import { ModuleImportEmptyDropzone, ModuleImportHeaderActions } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls";
+import { ModuleImportEmptyDropzone, ModuleImportHeaderActions, ModuleImportPageNavigation } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls";
 import { moduleHeaderActionClassNames } from "@gr8books/frontend/shared/ui/modules/screen-elements/ModuleHeader";
 
 export function CashAdvanceEmployeeLimitImportDialog({
@@ -50,7 +50,7 @@ export function CashAdvanceEmployeeLimitImportDialog({
             accept=".xlsx,.csv,.tsv,.txt"
             disabled={dialog.isImporting}
             isParsing={dialog.isParsing}
-            onDownloadTemplate={downloadCashAdvanceEmployeeLimitImportTemplate}
+
             onFileSelect={(file) => void headerMapping.openFile(file)}
           />
         )
@@ -88,7 +88,7 @@ export function CashAdvanceEmployeeLimitImportDialog({
         )
       }
     >
-      <ImportHeaderMappingPanel mapping={headerMapping} />
+      <ImportHeaderMappingPanel onDownloadTemplate={() => void downloadCashAdvanceEmployeeLimitImportTemplate(employees)} mapping={headerMapping} />
       <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
         <div className="grid gap-3 p-4 text-darknavy">
           <ImportPreviewHeading
@@ -132,8 +132,9 @@ export function CashAdvanceEmployeeLimitImportDialog({
                   </tr>
                 </thead>
                 <tbody>
-                  {dialog.previewRows.map((row, index) => (
-                    <tr key={index} className="border-b">
+                  {dialog.visibleRows.map((row, offset) => {
+                    const index = dialog.pageStart + offset;
+                    return <tr key={index} className="border-b">
                       {CashAdvanceEmployeeLimitImportHeaders.map((header, cell) => (
                         <td key={header} className="px-3 py-2">
                           <input
@@ -146,17 +147,20 @@ export function CashAdvanceEmployeeLimitImportDialog({
                         </td>
                       ))}
                       <td className={`px-3 py-2 ${row.error ? "text-coralpink" : ""}`}>{row.error ?? "Ready"}</td>
-                    </tr>
-                  ))}
+                    </tr>;
+                  })}
                 </tbody>
               </table>
             </div>
           )}
           {dialog.previewRows.length > 0 && (
-            <p className="text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <ModuleImportPageNavigation currentPage={dialog.currentPage} totalPages={dialog.totalPages} errorPages={dialog.errorPages} onGoToPage={dialog.setPage} onNextPage={() => dialog.setPage(Math.min(dialog.totalPages, dialog.currentPage + 1))} onPreviousPage={() => dialog.setPage(Math.max(1, dialog.currentPage - 1))} />
+              <p className="text-sm">
               {dialog.validRows.length} ready; {dialog.previewRows.length - dialog.validRows.length} need correction. Import is available
               when every row is valid.
-            </p>
+              </p>
+            </div>
           )}
         </div>
       </div>

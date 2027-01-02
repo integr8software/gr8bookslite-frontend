@@ -36,7 +36,7 @@ import type {
   CollectionTypeImportPreviewRow,
   CollectionTypeImportProgress,
 } from "@gr8books/frontend/products/books/types/financial-setup/collection-types/CollectionTypeTypes";
-import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { fetchCollectionTypeAccountOptions } from "@gr8books/frontend/products/books/services/financial-setup/collection-types/CollectionTypeApi";
@@ -74,6 +74,7 @@ export function useCollectionTypeImportDialog({
   const validRows = validatedRows.filter((row) => !CollectionTypeImportRowHasErrors(row));
   const validSelectedRows = validRows.filter((row) => selectedRowIds.has(row.id));
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / CollectionTypeImportPreviewPageSize));
+  const errorPages = getModuleImportErrorPages(displayedRows, CollectionTypeImportPreviewPageSize, CollectionTypeImportRowHasErrors);
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice(
     (safePreviewPage - 1) * CollectionTypeImportPreviewPageSize,
@@ -351,6 +352,7 @@ export function useCollectionTypeImportDialog({
   }
 
   return {
+    templateLoading: accountsQuery.isLoading,
     accountOptions,
     accountOptionsError: accountsQuery.isError ? "Could not load Chart of Accounts suggestions." : null,
     addBlankRow,
@@ -367,6 +369,7 @@ export function useCollectionTypeImportDialog({
     previewColumns,
     previewFields,
     invalidRows,
+    errorPages,
     isImportMenuOpen,
     isParsing,
     isSelectionMenuOpen,

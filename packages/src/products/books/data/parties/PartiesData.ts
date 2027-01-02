@@ -1,7 +1,13 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
+import type { ImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import {
   BIRAtcSourceUrl,
   PartyClassificationOptions,
+  PartyHonorificOptions,
+  PartyGenderOptions,
+  PartyCivilStatusOptions,
+  PartyStatusImportOptions,
   PartyEntityTypeOptions,
   PartyImportDefaultColumnIndexes,
   PartyImportMaxFileSizeBytes,
@@ -44,7 +50,7 @@ import type {
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { todayDateValue } from "@gr8books/frontend/shared/utils/date.util";
 import { formatFileSize, isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
-import { isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, isModuleImportOptionValue } from "@gr8books/frontend/shared/utils/module-import.util";
 import { FormatTinNumber } from "@gr8books/frontend/shared/data/tax/TaxData";
 import { isValidTin, TinInvalidMessage } from "@gr8books/frontend/shared/validations/TinValidation";
 import { normalizePartyImportCell, normalizePartyImportMobile, normalizePartyImportTin } from "@gr8books/frontend/products/books/data/parties/PartyImportContactData";
@@ -632,7 +638,7 @@ export function normalizeImportedPartyCellValue(field: PartyImportColumnId, valu
   return value;
 }
 
-export async function downloadPartyImportTemplate(fields?: PartyImportColumnId[]) {
+export async function downloadPartyImportTemplate(fields?: PartyImportColumnId[], selections: ImportTemplateSelections = {}) {
   const headers = fields ? fields.map((field) => PartyImportTemplateHeaders[PartyImportDefaultColumnIndexes[field] ?? 0]) : PartyImportTemplateHeaders;
   try {
     const ExcelJS = await import("exceljs");
@@ -653,6 +659,11 @@ export async function downloadPartyImportTemplate(fields?: PartyImportColumnId[]
       width: Math.max(14, header.length + 4),
     }));
 
+    addImportTemplateSelections(workbook, worksheet, headers, {
+      "Classification": PartyClassificationOptions, "Party Entity Type": PartyEntityTypeOptions.map((option) => option.name),
+      "Party Types": PartyTypeOptions, "Honorific": PartyHonorificOptions.map((option) => option.name),
+      "Gender": PartyGenderOptions, "Civil Status": PartyCivilStatusOptions, "Status": PartyStatusImportOptions, ...selections,
+    });
     const buffer = await workbook.xlsx.writeBuffer();
 
     downloadBlob(
@@ -1121,15 +1132,7 @@ export function partyImportRowHasErrors(row: PartyImportPreviewRow) {
 }
 
 export function getPartyImportErrorPages(rows: PartyImportPreviewRow[], pageSize: number) {
-  const errorsByPage = new Map<number, number>();
-
-  rows.forEach((row, index) => {
-    if (!partyImportRowHasErrors(row)) return;
-    const page = Math.floor(index / pageSize) + 1;
-    errorsByPage.set(page, (errorsByPage.get(page) ?? 0) + 1);
-  });
-
-  return Array.from(errorsByPage, ([page, errorCount]) => ({ page, errorCount }));
+  return getModuleImportErrorPages(rows, pageSize, partyImportRowHasErrors);
 }
 
 export function getPartyImportAccountFields(partyTypes: PartyType[]): PartyAccountingAccountField[] {
@@ -1373,7 +1376,7 @@ export function createPartyImportRecord(
       ? accountingAccounts.employeePayableAccount
       : "",
     cashAdvanceLimit: partyTypes.includes("Employee") ? (party.cashAdvanceLimit ?? "").trim() : "",
-    tin: party.tin.trim(),
+    tin: normalizePartyImportTin(party.tin),
     termId: party.termId,
     liquidationTermId: party.liquidationTermId,
     termName: party.termName.trim(),
@@ -1608,7 +1611,8 @@ function getPartyImportHeaderIndexes(row: string[]) {
     }
   });
 
-  return Object.keys(indexes).length >= 3 ? indexes : null;
+  const hasNamedTinColumn = indexes.tin !== undefined && (indexes.partyName !== undefined || indexes.partyCodeNo !== undefined);
+  return Object.keys(indexes).length >= 3 || hasNamedTinColumn ? indexes : null;
 }
 
 function normalizePartyImportHeader(value: string): PartyImportColumnId | null {
@@ -1647,7 +1651,7 @@ function normalizePartyImportHeader(value: string): PartyImportColumnId | null {
     )
   )
     return "memberRegistrationDate";
-  if (["tin", "tinno", "taxidentificationnumber"].includes(normalized)) return "tin";
+  if (["tin", "tinno", "tinnumber", "taxid", "taxnumber", "taxidentificationnumber"].includes(normalized)) return "tin";
   if (["atccode", "atc"].includes(normalized)) return "atcCode";
   if (["contactperson", "contactname", "contact"].includes(normalized)) return "contactPerson";
   if (["email", "emailaddress"].includes(normalized)) return "email";

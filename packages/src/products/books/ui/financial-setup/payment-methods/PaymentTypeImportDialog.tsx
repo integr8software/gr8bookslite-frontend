@@ -64,7 +64,7 @@ export function PaymentTypeImportDialog({ existingPaymentTypes, isOpen, onClose,
           <ModuleImportHeaderActions
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
-          onDownloadTemplate={() => void downloadPaymentTypeImportTemplate()}
+
           onFileSelect={(file) => void headerMapping.openFile(file)}
           />
         </div>)}
@@ -88,7 +88,7 @@ export function PaymentTypeImportDialog({ existingPaymentTypes, isOpen, onClose,
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((isOpen) => !isOpen)}
         />)}
     >
-      <ImportHeaderMappingPanel mapping={headerMapping} />
+      <ImportHeaderMappingPanel onDownloadTemplate={() => void downloadPaymentTypeImportTemplate()} mapping={headerMapping} />
       <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
       <div className="flex h-full min-h-0 flex-col gap-3">
         <ImportPreviewHeading title="Payment Types" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
@@ -211,6 +211,7 @@ export function PaymentTypeImportDialog({ existingPaymentTypes, isOpen, onClose,
           </div>
           <ModuleImportPaginationBar
             currentPage={importDialog.safePreviewPage}
+            errorPages={importDialog.errorPages}
             invalidCount={importDialog.invalidRows.length}
             isBusy={Boolean(importDialog.progress)}
             selectedCount={importDialog.progress ? 0 : importDialog.selectedRowIds.size}

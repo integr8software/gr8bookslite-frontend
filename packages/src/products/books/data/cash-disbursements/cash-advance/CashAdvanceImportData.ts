@@ -79,7 +79,8 @@ export async function downloadCashAdvanceImportTemplate(lookups: CashAdvanceQuic
     lists.getColumn(column).width = 30;
     if (!list.values.length) return;
     const letter = lists.getColumn(column).letter;
-    const formula = `Lists!$${letter}$2:$${letter}$${list.values.length + 1}`;
+    const formula = `CashAdvanceSelection${column}`;
+    workbook.definedNames.add(`'Lists'!${letter}$2:${letter}${list.values.length + 1}`, formula);
     const targetColumns = list.columnId === "recipientCode" ? ["requestorCode", "recipientCode"] : [list.columnId];
     for (const columnId of targetColumns) {
       const sheetColumn = CashAdvanceQuickEntryImportColumns.findIndex((item) => item.id === columnId) + 1;

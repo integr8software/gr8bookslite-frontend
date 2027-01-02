@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
+
 import { BankAccountsCashInBankAccountTitle, BankImportTemplateHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankAccountsConstants";
 import { BankImportHeaderAliases } from "@gr8books/frontend/products/books/constants/financial-setup/bank-accounts/BankImportHeaderAliases";
 import { useImportHeaderMapping } from "@gr8books/frontend/shared/hooks/module/useImportHeaderMapping";
@@ -37,6 +39,7 @@ import { BankImportRow } from "@gr8books/frontend/products/books/ui/financial-se
 import { downloadBankImportTemplate } from "@gr8books/frontend/products/books/data/financial-setup/bank-accounts/BankAccountsData";
 
 export function BankAccountsImportDialog({ existingBanks, isOpen, onClose, onImportBanks }: BankAccountsImportDialogProps) {
+  const currency = useTransactionCurrency();
   const importDialog = useBankAccountsImportDialog({
     existingBanks,
     isOpen,
@@ -83,7 +86,7 @@ export function BankAccountsImportDialog({ existingBanks, isOpen, onClose, onImp
             <ModuleImportHeaderActions
               disabled={Boolean(importDialog.progress)}
               isParsing={importDialog.isParsing}
-              onDownloadTemplate={() => void downloadBankImportTemplate()}
+
               onFileSelect={(file) => void headerMapping.openFile(file)}
             />
           </div>
@@ -123,7 +126,7 @@ export function BankAccountsImportDialog({ existingBanks, isOpen, onClose, onImp
           <option key={account.accountId} value={account.accountCode} label={account.accountTitle} />
         ))}
       </datalist>
-      <ImportHeaderMappingPanel mapping={headerMapping} />
+      <ImportHeaderMappingPanel templateLoading={importDialog.templateLoading || !currency.isBaseCurrencyResolved} onDownloadTemplate={() => void downloadBankImportTemplate(cashInBankAccounts, currency.currencyOptions.map((option) => String(option.value)))} mapping={headerMapping} />
       <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
         <div className="flex h-full min-h-0 flex-col gap-3">
           <ImportPreviewHeading
@@ -259,6 +262,7 @@ export function BankAccountsImportDialog({ existingBanks, isOpen, onClose, onImp
             </div>
             <ModuleImportPaginationBar
               currentPage={importDialog.safePreviewPage}
+              errorPages={importDialog.errorPages}
               invalidCount={importDialog.invalidRows.length}
               isBusy={Boolean(importDialog.progress)}
               selectedCount={importDialog.progress ? 0 : importDialog.selectedRowIds.size}

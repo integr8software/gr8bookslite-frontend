@@ -1,3 +1,4 @@
+import { addImportTemplateSelections, accountTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import {
   CollectionTypeImportDefaultColumnIndexes,
   CollectionTypeImportMaxFileSizeBytes,
@@ -67,7 +68,7 @@ export function normalizeImportedCollectionTypeCellValue(field: CollectionTypeIm
   return value;
 }
 
-export async function downloadCollectionTypeImportTemplate() {
+export async function downloadCollectionTypeImportTemplate(accounts: readonly { accountCode: string; accountTitle: string }[] = []) {
   try {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
@@ -84,6 +85,7 @@ export async function downloadCollectionTypeImportTemplate() {
     }
     worksheet.columns = [{ width: 30 }, { width: 20 }, { width: 36 }, { width: 42 }, { width: 18 }, { width: 15 }];
 
+    addImportTemplateSelections(workbook, worksheet, CollectionTypeImportTemplateHeaders, { "Type": CollectionTypeTypeOptions.map((option) => option.value), "Status": ["Active", "Inactive"], ...accountTemplateSelections(accounts) });
     const buffer = await workbook.xlsx.writeBuffer();
 
     downloadBlob(

@@ -40,7 +40,7 @@ import {
   ModuleImportFixedColumnsWidth,
 } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
-import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
 const PageSize = ModuleImportDefaultPreviewPageSize;
@@ -82,6 +82,7 @@ export function useCashAdvanceTypeImportDialog({
   const canImportAllValid = validRows.length > 0 && !progress;
   const canImportSelectedValid = validSelectedRows.length > 0 && !progress;
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / PageSize));
+  const errorPages = getModuleImportErrorPages(displayedRows, PageSize, cashAdvanceTypeImportRowHasErrors);
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice((safePreviewPage - 1) * PageSize, safePreviewPage * PageSize);
   const importTableWidth = ModuleImportFixedColumnsWidth + CashAdvanceTypeImportFieldOrder.reduce((total, field) => total + columnWidths[field], 0);
@@ -383,6 +384,7 @@ export function useCashAdvanceTypeImportDialog({
     importMode,
     importTableWidth,
     invalidRows,
+    errorPages,
     isImportMenuOpen,
     isParsing,
     isSelectionMenuOpen,

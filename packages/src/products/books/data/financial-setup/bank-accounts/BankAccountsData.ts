@@ -1,3 +1,4 @@
+import { addImportTemplateSelections, accountTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import {
   BankImportFieldOrder,
@@ -315,7 +316,7 @@ function parseCsvRows(text: string) {
   return rows;
 }
 
-export async function downloadBankImportTemplate() {
+export async function downloadBankImportTemplate(accounts: readonly { accountCode: string; accountTitle: string }[] = [], currencies: readonly string[] = ["PHP"]) {
   try {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
@@ -333,6 +334,7 @@ export async function downloadBankImportTemplate() {
         formulae: [`"${BankAccountsAccountTypeOptions.join(",")}"`],
       };
     }
+    addImportTemplateSelections(workbook, worksheet, BankImportTemplateHeaders, { "Account Type": BankAccountsAccountTypeOptions, "Currency": currencies, "Status": ["Active", "Inactive"], ...accountTemplateSelections(accounts) });
     const buffer = await workbook.xlsx.writeBuffer();
     downloadBlob(
       new Blob([buffer], {

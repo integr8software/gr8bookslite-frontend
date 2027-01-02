@@ -86,7 +86,7 @@ export function DisbursementTypeImportDialog({
           accept={DisbursementTypeImportAcceptedFileExtensions}
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
-          onDownloadTemplate={() => void downloadDisbursementTypeImportTemplate()}
+
           onFileSelect={(file) => void headerMapping.openFile(file)}
           />
         </div>)}
@@ -110,7 +110,7 @@ export function DisbursementTypeImportDialog({
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((isOpen) => !isOpen)}
         />)}
     >
-      <ImportHeaderMappingPanel
+      <ImportHeaderMappingPanel templateLoading={importDialog.templateLoading} onDownloadTemplate={() => void downloadDisbursementTypeImportTemplate(importDialog.accountOptions.map((account) => ({ accountCode: account.accountNumber, accountTitle: account.accountName })))}
         mapping={headerMapping}
         headerContent={<p className="text-xs text-darknavy/65">Map Name, Account Code, Account Title, Description, and Status. Exact, shortened, reordered, and slightly misspelled headers are suggested automatically.</p>}
       />
@@ -229,6 +229,7 @@ export function DisbursementTypeImportDialog({
           </div>
           <ModuleImportPaginationBar
             currentPage={importDialog.safePreviewPage}
+            errorPages={importDialog.errorPages}
             invalidCount={importDialog.invalidRows.length}
             isBusy={Boolean(importDialog.progress)}
             selectedCount={importDialog.progress ? 0 : importDialog.selectedRowIds.size}

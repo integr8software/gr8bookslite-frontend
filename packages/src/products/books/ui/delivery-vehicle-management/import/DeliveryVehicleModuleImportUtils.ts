@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { AppMaxFileUploadSizeBytes } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import type {
@@ -230,6 +231,7 @@ export async function downloadDeliveryVehicleImportTemplate(
       }
     });
 
+    addImportTemplateSelections(workbook, worksheet, headers, Object.fromEntries(fields.filter((field) => field.type === "select").map((field) => [field.label, field.options ?? []])));
     const buffer = await workbook.xlsx.writeBuffer();
 
     downloadBlob(

@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import type { ChartAccountImportFailure, ChartAccountImportRow } from "@gr8books/frontend/products/books/types/accounting-setup/AccountingSetupTypes";
 
 export const ChartAccountImportMaxRows = 2000;
@@ -56,6 +57,7 @@ export async function downloadChartAccountImportTemplate() {
     }
   });
 
+  addImportTemplateSelections(workbook, sheet, ChartAccountImportColumns.map((column) => column.label), Object.fromEntries(ChartAccountImportColumns.map((column) => [column.label, ListValidations[column.field]?.slice(1, -1).split(",") ?? []])));
   const buffer = await workbook.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   const link = document.createElement("a");

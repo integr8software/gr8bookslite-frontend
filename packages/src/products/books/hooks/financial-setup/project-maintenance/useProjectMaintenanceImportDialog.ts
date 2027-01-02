@@ -32,7 +32,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/project-maintenance/ProjectMaintenanceTypes";
 import { validateProjectImportRows } from "@gr8books/frontend/products/books/validations/financial-setup/project-maintenance/ProjectMaintenanceImportValidation";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
-import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { ModuleImportFixedColumnsWidth } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
@@ -91,6 +91,7 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
   const validCount = errors.filter((value) => Object.keys(value).length === 0).length;
   const selectedValidCount = rows.filter((row, index) => selectedRowIds.has(row.id) && !Object.keys(errors[index]).length).length;
   const totalPages = Math.max(1, Math.ceil(rows.length / ProjectImportPageSize));
+  const errorPages = getModuleImportErrorPages(errors, ProjectImportPageSize, (value) => Object.keys(value).length > 0);
   const currentPage = Math.min(page, totalPages);
   const visibleRows = rows.slice((currentPage - 1) * ProjectImportPageSize, currentPage * ProjectImportPageSize);
   const importTableWidth = ModuleImportFixedColumnsWidth + columns.reduce((total, column) => total + columnWidths[column.id], 0);
@@ -395,6 +396,7 @@ export function useProjectMaintenanceImportDialog(existing: ProjectMaintenance[]
     validCount,
     selectedValidCount,
     currentPage,
+    errorPages,
     totalPages,
     visibleRows,
     setPage,

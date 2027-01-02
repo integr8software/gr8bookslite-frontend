@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import {
   DiscountImportDefaultColumnIndexes,
   DiscountImportFieldOrder,
@@ -227,6 +228,7 @@ export async function downloadDiscountImportTemplate() {
     }
     worksheet.columns = [{ width: 28 }, { width: 14 }, { width: 36 }, { width: 18 }, { width: 16 }, { width: 15 }];
 
+    addImportTemplateSelections(workbook, worksheet, DiscountImportTemplateHeaders, { "Type": DiscountsTypeOptions, "Discount Type": DiscountsValueTypeOptions, "Status": ["Active", "Inactive"] });
     const buffer = await workbook.xlsx.writeBuffer();
 
     downloadBlob(

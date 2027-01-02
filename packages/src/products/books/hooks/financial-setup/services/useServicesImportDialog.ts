@@ -38,7 +38,7 @@ import type {
   ServicesImportPreviewRow,
   ServicesImportProgress,
 } from "@gr8books/frontend/products/books/types/financial-setup/services/ServicesTypes";
-import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 import { fetchServicesAccountOptions } from "@gr8books/frontend/products/books/services/financial-setup/services/ServicesApi";
@@ -76,6 +76,7 @@ export function useServicesImportDialog({
   const validRows = validatedRows.filter((row) => !serviceImportRowHasErrors(row));
   const validSelectedRows = validRows.filter((row) => selectedRowIds.has(row.id));
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / ModuleImportDefaultPreviewPageSize));
+  const errorPages = getModuleImportErrorPages(displayedRows, ModuleImportDefaultPreviewPageSize, serviceImportRowHasErrors);
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice(
     (safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize,
@@ -347,6 +348,7 @@ export function useServicesImportDialog({
   }
 
   return {
+    templateLoading: accountOptionsQuery.isLoading,
     accountOptions,
     addBlankRow,
     canImportAllRows,
@@ -362,6 +364,7 @@ export function useServicesImportDialog({
     previewColumns,
     previewFields,
     invalidRows,
+    errorPages,
     isImportMenuOpen,
     isParsing,
     isSelectionMenuOpen,

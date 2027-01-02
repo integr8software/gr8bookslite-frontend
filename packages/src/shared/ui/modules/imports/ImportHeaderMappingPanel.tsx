@@ -1,11 +1,12 @@
 "use client";
 
+import { Download } from "lucide-react";
 import type { ReactNode } from "react";
 import type { useImportHeaderMapping } from "@gr8books/frontend/shared/hooks/module/useImportHeaderMapping";
 
 type HeaderMapping = ReturnType<typeof useImportHeaderMapping>;
 
-export function ImportHeaderMappingPanel({ mapping, headerContent }: { mapping: HeaderMapping; headerContent?: ReactNode }) {
+export function ImportHeaderMappingPanel({ mapping, headerContent, onDownloadTemplate, templateLoading = false }: { mapping: HeaderMapping; headerContent?: ReactNode; onDownloadTemplate?: () => void; templateLoading?: boolean }) {
   const source = mapping.source;
   if (!mapping.isMapping) return null;
   const rowCount = source ? source.originalRows.length - Number(source.hasHeader) : 0;
@@ -35,6 +36,11 @@ export function ImportHeaderMappingPanel({ mapping, headerContent }: { mapping: 
             }}
           />
         </label>
+        {onDownloadTemplate && (
+          <button type="button" disabled={mapping.isBusy || templateLoading} onClick={onDownloadTemplate} className="inline-flex items-center gap-2 rounded border border-darknavy/20 bg-white px-3 py-2 font-semibold disabled:opacity-45">
+            <Download className="h-4 w-4" aria-hidden="true" /> {templateLoading ? "Loading selections…" : "Download Template"}
+          </button>
+        )}
         <span>.xlsx, .csv, .tsv, .txt · {source?.fileName ?? "No file selected"}</span>
         <label className="flex items-center gap-2">
           <input

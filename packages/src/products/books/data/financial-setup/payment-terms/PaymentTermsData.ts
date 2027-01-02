@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import {
   TermImportDefaultColumnIndexes,
   TermImportFieldOrder,
@@ -167,6 +168,7 @@ export async function downloadTermImportTemplate() {
     }
     worksheet.columns = [{ width: 28 }, { width: 16 }, { width: 14 }, { width: 42 }, { width: 15 }];
 
+    addImportTemplateSelections(workbook, worksheet, TermImportTemplateHeaders, { "Datemode": PaymentTermsDatemodeOptions, "Status": ["Active", "Inactive"] });
     const buffer = await workbook.xlsx.writeBuffer();
 
     downloadBlob(

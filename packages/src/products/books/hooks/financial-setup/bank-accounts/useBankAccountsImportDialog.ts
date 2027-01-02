@@ -39,7 +39,7 @@ import {
   validateBankImportRows,
 } from "@gr8books/frontend/products/books/validations/financial-setup/bank-accounts/BankAccountsValidation";
 import { clampImportColumnWidth } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
-import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { useModuleImportPreviewColumns } from "@gr8books/frontend/shared/hooks/module/useModuleImportPreviewColumns";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
@@ -125,6 +125,7 @@ export function useBankAccountsImportDialog({
   const validSelectedRows = validRows.filter((row) => selectedRowIds.has(row.id));
   const importableRows = importMode === "selected-valid" ? validSelectedRows : importMode === "all-valid" ? validRows : nonBlankRows;
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / ModuleImportDefaultPreviewPageSize));
+  const errorPages = getModuleImportErrorPages(displayedRows, ModuleImportDefaultPreviewPageSize, rowHasBankImportErrors);
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice(
     (safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize,
@@ -451,6 +452,7 @@ export function useBankAccountsImportDialog({
   }
 
   return {
+    templateLoading: postingAccountsQuery.isLoading,
     postingAccounts,
     isAccountLookupError: postingAccountsQuery.isError,
     retryAccountLookup: postingAccountsQuery.refetch,
@@ -469,6 +471,7 @@ export function useBankAccountsImportDialog({
     previewColumns,
     previewFields,
     invalidRows,
+    errorPages,
     isImportMenuOpen,
     isParsing,
     isSelectionMenuOpen,

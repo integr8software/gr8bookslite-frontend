@@ -17,6 +17,21 @@ export function isModuleImportOptionValue(
 	return getModuleImportOptionValue(value, options) !== undefined;
 }
 
+/** Counts invalid rows on the pages of the current preview order. */
+export function getModuleImportErrorPages<TRow>(
+	rows: readonly TRow[],
+	pageSize: number,
+	hasErrors: (row: TRow, index: number) => boolean,
+) {
+	const errorsByPage = new Map<number, number>();
+	rows.forEach((row, index) => {
+		if (!hasErrors(row, index)) return;
+		const page = Math.floor(index / pageSize) + 1;
+		errorsByPage.set(page, (errorsByPage.get(page) ?? 0) + 1);
+	});
+	return Array.from(errorsByPage, ([page, errorCount]) => ({ page, errorCount }));
+}
+
 export function reorderModuleImportRows<TRow extends { id: string }>(
 	rows: TRow[],
 	sourceRowId: string,

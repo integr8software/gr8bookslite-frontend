@@ -1,5 +1,18 @@
 "use client";
 
+import { addImportTemplateSelections, type ImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
+import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
+import { useTransactionCurrency } from "@gr8books/frontend/shared/hooks/currency/useTransactionCurrency";
+import { fetchPartyLookupOptions } from "@gr8books/frontend/products/books/services/parties/PartyLookupApi";
+import { fetchProjectOptions } from "@gr8books/frontend/products/books/services/financial-setup/project-maintenance/ProjectMaintenanceApi";
+import { fetchPaymentTypeLookupOptions } from "@gr8books/frontend/products/books/services/financial-setup/payment-methods/PaymentTypeLookupApi";
+import { fetchBankAccountLookupOptions } from "@gr8books/frontend/products/books/services/financial-setup/bank-accounts/BankAccountsLookupApi";
+import { fetchFundOptions } from "@gr8books/frontend/products/books/services/financial-setup/funds/FundsApi";
+import { fetchTermLookupOptions } from "@gr8books/frontend/products/books/services/financial-setup/payment-terms/TermsLookupApi";
+import { fetchCreditDebitTypeOptions } from "@gr8books/frontend/products/books/services/financial-setup/credit-debit-types/CreditDebitTypesApi";
+import { fetchPostingAccountLookupOptions } from "@gr8books/frontend/products/books/services/financial-setup/chart-of-accounts/ChartOfAccountsLookupApi";
+
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowLeft, Download, FileUp, Upload } from "lucide-react";
@@ -50,17 +63,54 @@ function displayValue(value: unknown): string {
   return String(value);
 }
 
-function downloadTemplate(moduleCode: TransactionUploadCode) {
-  const headers = TransactionUploadProfiles[moduleCode].columns.join(",");
-  const url = URL.createObjectURL(new Blob([`${headers}\r\n`], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${moduleCode.toLowerCase()}-transaction-upload-template.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+async function downloadTemplate(moduleCode: TransactionUploadCode, currencies: string[]) {
+  const headers = TransactionUploadProfiles[moduleCode].columns;
+  const has = (...fields: string[]) => fields.some((field) => headers.includes(field));
+  const selections: ImportTemplateSelections = {
+    Currency: currencies, currency: currencies, currencyCode: currencies,
+    fundType: ["PETTY_CASH", "REVOLVING_FUND"], purchaseType: ["Goods", "Services", "Assets"],
+    payableType: ["Trade Payable", "Non-Trade Payable", "Employee Payable", "Tax Payable", "Accrued Payable"],
+  };
+  const [parties, projects, payments, banks, funds, terms, memoTypes, accounts, voucherLookups] = await Promise.all([
+    has("Party Code", "Party Name", "partyCode", "partyName", "customerCode", "customerName") ? fetchPartyLookupOptions({ detail: "complete" }) : [],
+    has("Project Name") ? fetchProjectOptions() : [],
+    has("Payment Method", "paymentMethod") ? fetchPaymentTypeLookupOptions() : [],
+    has("Bank Account No.", "bankAccountId") ? fetchBankAccountLookupOptions() : [],
+    has("fundId") ? fetchFundOptions({}) : [],
+    has("termId") ? fetchTermLookupOptions() : [],
+    has("creditMemoType", "debitMemoType") ? fetchCreditDebitTypeOptions() : [],
+    has("creditAccountCode", "creditAccountTitle", "receivableAccountCode", "receivableAccountTitle") ? fetchPostingAccountLookupOptions({}) : [],
+    has("Line 1 Disbursement Type") ? loadDisbursementVoucherUploadLookups() : undefined,
+  ]);
+  const activeParties = parties.filter((party) => party.status?.toUpperCase() !== "INACTIVE");
+  const customers = activeParties.filter((party) => party.partyTypes?.some((type) => type.toUpperCase() === "CUSTOMER"));
+  Object.assign(selections, {
+    "Party Code": activeParties.map((party) => party.partyCode), partyCode: activeParties.map((party) => party.partyCode),
+    "Party Name": activeParties.map((party) => party.partyName), partyName: activeParties.map((party) => party.partyName),
+    customerCode: customers.map((party) => party.partyCode), customerName: customers.map((party) => party.partyName),
+    "Project Name": projects.filter((project) => project.status === "Active").map((project) => project.projectName),
+    "Payment Method": payments.map((payment) => payment.name), paymentMethod: payments.map((payment) => payment.name),
+    "Bank Account No.": banks.map((bank) => bank.accountNumber ?? ""), bankAccountId: banks.map((bank) => bank.bankId),
+    fundId: funds.map((fund) => fund.id), termId: terms.map((term) => term.termId),
+    creditMemoType: memoTypes.filter((memo) => memo.memoKind === "Credit" && memo.status === "Active").map((memo) => memo.name),
+    debitMemoType: memoTypes.filter((memo) => memo.memoKind === "Debit" && memo.status === "Active").map((memo) => memo.name),
+    creditAccountCode: accounts.map((account) => account.accountCode), creditAccountTitle: accounts.map((account) => account.accountTitle),
+    receivableAccountCode: accounts.map((account) => account.accountCode), receivableAccountTitle: accounts.map((account) => account.accountTitle),
+    "Line 1 Disbursement Type": (voucherLookups?.types ?? []).filter((type) => type.status === "Active").map((type) => type.disbursementTypeName),
+  });
+  const ExcelJS = await import("exceljs");
+  const workbook = new ExcelJS.default.Workbook();
+  const sheet = workbook.addWorksheet(moduleCode);
+  sheet.addRow([...headers]);
+  sheet.columns = headers.map(() => ({ width: 24 }));
+  addImportTemplateSelections(workbook, sheet, headers, selections);
+  const buffer = await workbook.xlsx.writeBuffer();
+  downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), moduleCode.toLowerCase() + "-transaction-upload-template.xlsx");
 }
 
 export function TransactionUploaderActionPage() {
+  const currency = useTransactionCurrency();
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
   const [selectedModule, setSelectedModule] = useState<TransactionUploadCode | "">("");
   const [fileName, setFileName] = useState("");
   const [pasteText, setPasteText] = useState("");
@@ -292,7 +342,12 @@ export function TransactionUploaderActionPage() {
         <section className="rounded-lg border border-darknavy/10 bg-white p-5 shadow-sm">
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-darknavy">2. Upload Excel or CSV</h2>
-            {selectedModule && <button type="button" onClick={() => downloadTemplate(selectedModule)} className="inline-flex items-center gap-1 text-xs font-semibold text-darknavy underline">
+            {selectedModule && <button type="button" disabled={downloadingTemplate} onClick={() => {
+              setDownloadingTemplate(true);
+              void downloadTemplate(selectedModule, currency.currencyOptions.map((option) => String(option.value)))
+                .catch((cause) => setError(getApiErrorMessage(cause, "Could not download the template.")))
+                .finally(() => setDownloadingTemplate(false));
+            }} className="inline-flex items-center gap-1 text-xs font-semibold text-darknavy underline">
               <Download className="h-3.5 w-3.5" /> Download {selectedModule} template
             </button>}
           </div>

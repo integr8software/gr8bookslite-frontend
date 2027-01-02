@@ -1,3 +1,5 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
+import type { ImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import {
@@ -609,7 +611,7 @@ async function loadExcelJs() {
 	return ExcelJS.default;
 }
 
-export async function createXlsxWorkbook(rows: string[][], sheetName: string) {
+export async function createXlsxWorkbook(rows: string[][], sheetName: string, selections: ImportTemplateSelections = {}) {
 	const ExcelJS = await loadExcelJs();
 	const workbook = new ExcelJS.Workbook();
 	const worksheet = workbook.addWorksheet(createExcelSheetName(sheetName));
@@ -657,6 +659,7 @@ export async function createXlsxWorkbook(rows: string[][], sheetName: string) {
 		});
 	});
 
+	addImportTemplateSelections(workbook, worksheet, rows[0] ?? [], selections);
 	return workbook.xlsx.writeBuffer();
 }
 

@@ -1,5 +1,14 @@
 "use client";
 
+import { useTermDropdownOptions } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-terms/useTermDropdownOptions";
+import { useResponsibilityCenterLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/responsibility-centers/useResponsibilityCenterLookup";
+import { usePaymentTypeLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/payment-methods/usePaymentTypeLookup";
+import { useBankAccountLookup } from "@gr8books/frontend/products/books/hooks/financial-setup/bank-accounts/useBankAccountLookup";
+
+
+import { useQuery } from "@tanstack/react-query";
+import { useAddressOptions } from "@gr8books/frontend/shared/hooks/address/useAddressOptions";
+import { AddressReferenceQueryKeys, GetAddressCitiesMunicipalities } from "@gr8books/frontend/shared/services/address/AddressReferenceApi";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { useModuleImportAudit } from "@gr8books/frontend/products/books/hooks/import-history/useModuleImportAudit";
@@ -80,6 +89,14 @@ export function usePartiesImportDialog({
   }));
   const partyAccountOptions = usePartiesAccountOptions();
   const taxCodesQuery = useAlphanumericTaxCodes();
+  const terms = useTermDropdownOptions();
+  const centers = useResponsibilityCenterLookup({ status: "ACTIVE" });
+  const paymentTypes = usePaymentTypeLookup();
+  const banks = useBankAccountLookup();
+  const addressOptions = useAddressOptions({ barangayCode: "", cityMunicipalityCode: "", provinceCode: "", regionCode: "" });
+  const cities = useQuery({ queryKey: AddressReferenceQueryKeys.citiesMunicipalities(""), queryFn: () => GetAddressCitiesMunicipalities({}), enabled: fieldMode === "details" });
+  const provinceNames = addressOptions.provinceOptions.map((option) => option.name);
+  const cityNames = (cities.data ?? []).map((option) => option.name);
   const audit = useModuleImportAudit("party-management");
   const [importError, setImportError] = useState<string | null>(null);
   const [isParsing, setIsParsing] = useState(false);
@@ -556,6 +573,22 @@ export function usePartiesImportDialog({
 
   return {
     fieldMode,
+    templateLoading: (fieldMode === "details" && (addressOptions.isProvincesLoading || cities.isLoading)) || partyAccountOptions.isLoading || taxCodesQuery.isLoading || terms.isLoading || centers.isLoading || paymentTypes.isLoading || banks.isLoading,
+    templateSelections: {
+      "Home Province": provinceNames, "Billing Province": provinceNames, "Delivery Province": provinceNames,
+      "Home City/Municipality": cityNames, "Billing City/Municipality": cityNames, "Delivery City/Municipality": cityNames,
+      "Terms": terms.options.map((option) => option.name),
+      "Default Responsibility Center": (centers.data ?? []).map((center) => center.name),
+      "Default Payment Type": (paymentTypes.data ?? []).map((option) => option.name),
+      "Default Bank": (banks.data ?? []).map((option) => option.bankName),
+      "Default Bank Account No": (banks.data ?? []).map((option) => option.accountNumber ?? ""),
+      "ATC Code": (taxCodesQuery.data ?? []).map((option) => option.officialAtcCode ?? option.taxCode),
+      "Default Receivable Account Title": accountOptions.defaultReceivableAccount.map((option) => option.accountName),
+      "Default Customer Advance Account Title": accountOptions.customerAdvanceAccount.map((option) => option.accountName),
+      "Default Payable Account Title": accountOptions.defaultPayableAccount.map((option) => option.accountName),
+      "Default Vendor Advance Account Title": accountOptions.vendorAdvanceAccount.map((option) => option.accountName),
+      "Default Employee Payable Account Title": accountOptions.employeePayableAccount.map((option) => option.accountName),
+    },
     setImportFieldMode,
     addBlankRow,
     columnOptions,

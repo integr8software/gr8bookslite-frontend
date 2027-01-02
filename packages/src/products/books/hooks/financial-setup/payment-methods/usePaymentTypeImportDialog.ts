@@ -38,7 +38,7 @@ import type {
   PaymentTypeImportPreviewRow,
   PaymentTypeImportProgress,
 } from "@gr8books/frontend/products/books/types/financial-setup/payment-methods/PaymentTypeTypes";
-import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
 
@@ -79,6 +79,7 @@ export function usePaymentTypeImportDialog({
   const canImportAllValid = validRows.length > 0 && !progress;
   const canImportSelectedValid = validSelectedRows.length > 0 && !progress;
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / ModuleImportDefaultPreviewPageSize));
+  const errorPages = getModuleImportErrorPages(displayedRows, ModuleImportDefaultPreviewPageSize, paymentTypeImportRowHasErrors);
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice((safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize, safePreviewPage * ModuleImportDefaultPreviewPageSize);
   const previewColumns = useModuleImportPreviewColumns(PaymentTypeImportColumnHeaders, [PaymentTypeImportFieldOrder[0]]);
@@ -489,6 +490,7 @@ export function usePaymentTypeImportDialog({
     previewColumns,
     previewFields,
     invalidRows,
+    errorPages,
     isImportMenuOpen,
     isParsing,
     isSelectionMenuOpen,

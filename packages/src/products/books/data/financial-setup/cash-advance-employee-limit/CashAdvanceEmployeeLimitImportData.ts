@@ -1,12 +1,21 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { CashAdvanceEmployeeLimitImportHeaders } from "@gr8books/frontend/products/books/constants/financial-setup/cash-advance-employee-limit/CashAdvanceEmployeeLimitConstants";
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 
-export function downloadCashAdvanceEmployeeLimitImportTemplate() {
-  const csv = `${CashAdvanceEmployeeLimitImportHeaders.join(",")}\n`;
-  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "employee-cash-advance-limits-import-template.csv");
+export async function downloadCashAdvanceEmployeeLimitImportTemplate(employees: readonly { code: string; name: string }[] = []) {
+  const ExcelJS = await import("exceljs");
+  const workbook = new ExcelJS.default.Workbook();
+  const worksheet = workbook.addWorksheet("Employee Limits");
+  worksheet.addRow([...CashAdvanceEmployeeLimitImportHeaders]);
+  addImportTemplateSelections(workbook, worksheet, CashAdvanceEmployeeLimitImportHeaders, { "Employee Code": employees.map((employee) => employee.code) });
+  const employeeSheet = workbook.addWorksheet("Employees");
+  employeeSheet.addRow(["Employee Code", "Employee Name"]);
+  employees.forEach((employee) => employeeSheet.addRow([employee.code, employee.name]));
+  const buffer = await workbook.xlsx.writeBuffer();
+  downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "employee-cash-advance-limits-import-template.xlsx");
 }
 
 export async function readCashAdvanceEmployeeLimitImportFile(file: File): Promise<string> {

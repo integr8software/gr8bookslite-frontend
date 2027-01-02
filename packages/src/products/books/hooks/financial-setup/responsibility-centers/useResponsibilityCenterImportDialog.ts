@@ -28,7 +28,7 @@ import type {
 } from "@gr8books/frontend/products/books/types/financial-setup/responsibility-centers/ResponsibilityCenterTypes";
 import type { ModuleImportMode, ModuleImportProgress } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls";
 import { clampImportColumnWidth } from "@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader";
-import { reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
+import { getModuleImportErrorPages, reorderModuleImportRows } from "@gr8books/frontend/shared/utils/module-import.util";
 import { acquireModuleActionLock } from "@gr8books/frontend/shared/hooks/module/ModuleActionLock";
 import { recordResponsibilityCenterUpload } from "@gr8books/frontend/products/books/services/financial-setup/responsibility-centers/ResponsibilityCenterApi";
 
@@ -64,6 +64,7 @@ export function useResponsibilityCenterImportDialog({ centers, classifications, 
   const validSelectedRows = validRows.filter((row) => selectedRowIds.has(row.id));
   const invalidRows = displayedRows.filter((row) => responsibilityCenterImportRowHasErrors(row));
   const totalPages = Math.max(1, Math.ceil(displayedRows.length / ModuleImportDefaultPreviewPageSize));
+  const errorPages = getModuleImportErrorPages(displayedRows, ModuleImportDefaultPreviewPageSize, responsibilityCenterImportRowHasErrors);
   const safePreviewPage = Math.min(previewPage, totalPages);
   const visibleRows = displayedRows.slice((safePreviewPage - 1) * ModuleImportDefaultPreviewPageSize, safePreviewPage * ModuleImportDefaultPreviewPageSize);
   const importTableWidth = ModuleImportFixedColumnsWidth + previewFields.reduce((total, field) => total + columnWidths[ResponsibilityCenterImportFields.indexOf(field)], 0);
@@ -233,7 +234,7 @@ export function useResponsibilityCenterImportDialog({ centers, classifications, 
 
   return {
     addBlankRow, columnWidths, handleFileUpload, handleImport, importError, importMode, importTableWidth, previewColumns, previewFields,
-    invalidRows, isImportMenuOpen, isParsing, isSelectionMenuOpen, movePreviewRow, pasteIntoPreviewCell,
+    errorPages, invalidRows, isImportMenuOpen, isParsing, isSelectionMenuOpen, movePreviewRow, pasteIntoPreviewCell,
     pasteIntoPreviewColumn, pasteIntoPreviewGrid, previewRows, progress, removeSelectedRows, resetImportState,
     safePreviewPage, selectRows, selectedRowIds, setSelectedRowIds, setImportMode, setIsImportMenuOpen, setIsSelectionMenuOpen,
     setPreviewPage, toggleRowSelection, totalPages, updateColumnWidth, updatePreviewCell, validRows,

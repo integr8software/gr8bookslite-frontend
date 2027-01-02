@@ -88,7 +88,14 @@ export function useItemsQuickEntryPage() {
 
   async function downloadTemplate() {
     try {
-      await downloadItemImportTemplate(ItemQuickEntryImportColumns, 'items-quick-entry-template.xlsx');
+      await downloadItemImportTemplate(ItemQuickEntryImportColumns, 'items-quick-entry-template.xlsx', {
+        primaryCategory: (categoryQuery.data ?? []).filter((category) => category.status === 'Active').map((category) => category.id),
+        uom: (referencesQuery.data?.units ?? []).map((unit) => String(unit.value)),
+        taxTreatment: taxOptions.map((tax) => tax.value),
+      }, [
+        ...(categoryQuery.data ?? []).filter((category) => category.status === "Active").map((category) => ({ field: "Category", id: category.id, name: category.name })),
+        ...(referencesQuery.data?.units ?? []).map((unit) => ({ field: "UOM", id: String(unit.value), name: unit.name })),
+      ]);
     } catch {
       toast.error('Could not download the item template.');
     }

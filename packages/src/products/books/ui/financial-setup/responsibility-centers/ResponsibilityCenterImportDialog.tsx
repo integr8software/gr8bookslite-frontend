@@ -44,7 +44,7 @@ export function ResponsibilityCenterImportDialog({ centers, classifications, typ
     /><ModuleImportHeaderActions
       disabled={Boolean(dialog.progress)}
       isParsing={dialog.isParsing}
-      onDownloadTemplate={() => void downloadResponsibilityCenterImportTemplate(classifications, types, centers)}
+
       onFileSelect={(file) => void headerMapping.openFile(file)}
     /></div>)}
     progress={dialog.progress ? <ModuleImportProgressPanel progress={dialog.progress} /> : null}
@@ -67,7 +67,7 @@ export function ResponsibilityCenterImportDialog({ centers, classifications, typ
       onToggleImportMenu={() => dialog.setIsImportMenuOpen((open) => !open)}
     />)}
   >
-    <ImportHeaderMappingPanel mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match center fields to spreadsheet columns. Classification, Type, parent, and duplicate values are checked in the preview grid.</p>} />
+    <ImportHeaderMappingPanel onDownloadTemplate={() => void downloadResponsibilityCenterImportTemplate(classifications, types, centers)} mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match center fields to spreadsheet columns. Classification, Type, parent, and duplicate values are checked in the preview grid.</p>} />
       <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
     <div className="flex h-full min-h-0 flex-col gap-3">
         <ImportPreviewHeading title="Responsibility Centers" totalCount={dialog.validatedRows.length} validCount={dialog.validRows.length} />
@@ -123,7 +123,7 @@ export function ResponsibilityCenterImportDialog({ centers, classifications, typ
           </table>
         </div>
         <ModuleImportPaginationBar
-          currentPage={dialog.safePreviewPage} invalidCount={dialog.invalidRows.length}
+          currentPage={dialog.safePreviewPage} errorPages={dialog.errorPages} invalidCount={dialog.invalidRows.length}
           isBusy={Boolean(dialog.progress)} selectedCount={dialog.selectedRowIds.size}
           totalRowsCount={dialog.validatedRows.length} totalPages={dialog.totalPages}
           onAddRow={dialog.addBlankRow} onGoToPage={dialog.setPreviewPage}

@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import {
   CashAdvanceTypeDueDateBasisOptions,
   CashAdvanceTypeImportDefaultColumnIndexes,
@@ -168,7 +169,7 @@ export function waitForNextCashAdvanceTypeImportBatch() {
   });
 }
 
-export async function downloadCashAdvanceTypeImportTemplate() {
+export async function downloadCashAdvanceTypeImportTemplate(accounts: readonly { code?: string; name: string }[] = [], terms: readonly string[] = [], paymentMethods: readonly string[] = []) {
   try {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
@@ -195,6 +196,10 @@ export async function downloadCashAdvanceTypeImportTemplate() {
     }
     worksheet.columns = [{ width: 16 }, { width: 28 }, { width: 32 }, { width: 22 }, { width: 14 }, { width: 18 }, { width: 24 }, { width: 12 }, { width: 18 }, { width: 32 }];
 
+    addImportTemplateSelections(workbook, worksheet, CashAdvanceTypeImportHeaders, {
+      "Liquidation Term": terms, "Due Date Basis": dueDateBasisLabels, "Default Disbursement Method": paymentMethods,
+      "Status": Object.values(CashAdvanceTypeImportStatusLabels), "Account Code": accounts.map((option) => option.code ?? ""), "Account Title": accounts.map((option) => option.name),
+    });
     const buffer = await workbook.xlsx.writeBuffer();
     downloadBlob(
       new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),

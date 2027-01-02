@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import type {
 	UnitOfMeasurementImportCellErrors,
@@ -158,6 +159,7 @@ export async function downloadUnitOfMeasurementImportTemplate() {
 		}
 		worksheet.columns = [{ width: 30 }, { width: 16 }, { width: 18 }];
 
+		addImportTemplateSelections(workbook, worksheet, UnitOfMeasurementImportTemplateHeaders, { [UnitOfMeasurementImportTemplateHeaders[2]]: UnitOfMeasurementQuantityModeOptions.map((option) => option.value) });
 		const buffer = await workbook.xlsx.writeBuffer();
 
 		downloadBlob(

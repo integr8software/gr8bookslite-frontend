@@ -1,0 +1,12 @@
+import type { FundsImportColumnId } from "@gr8books/frontend/products/books/types/financial-setup/funds/FundsImportTypes";
+import { AppMaxFileUploadSizeBytes } from "@gr8books/frontend/shared/constants/app/AppConstants";
+export const FundsImportTemplateHeaders = ["Fund Name","Fund Type","Custodian Name","Responsibility Center","Accounting Method","Fund Account Title","Cash Over Account Title","Cash Short Account Title","Project Name","Currency","Remarks"];
+export const FundsImportFieldOrder: FundsImportColumnId[] = ["fundName","classification","custodian","responsibilityCenter","accountingMethod","fundAccount","cashOverAccount","cashShortAccount","project","currency","remarks"];
+export const FundsImportColumnHeaders = FundsImportFieldOrder.map((id,index) => ({ id, label: id === "custodian" ? "Custodian Code / Name" : FundsImportTemplateHeaders[index] }));
+export const FundsImportDefaultColumnWidths: Record<FundsImportColumnId,number> = { fundName: 240, classification: 160, custodian: 300, responsibilityCenter: 220, accountingMethod: 160, fundAccount: 250, cashOverAccount: 250, cashShortAccount: 250, project: 220, currency: 120, remarks: 280 };
+export const FundsImportAcceptedFileExtensions = ".xlsx,.csv,.tsv,.txt";
+export const FundsImportAcceptedFileLabel = ".xlsx, .csv, .tsv, .txt";
+export const FundsImportPreviewGridLabel = "Funds import preview grid. Paste copied Excel rows here.";
+export const FundsImportPreviewPageSize = 20;
+export const FundsImportBatchSize = 25;
+export const FundsImportMaxFileSizeBytes = AppMaxFileUploadSizeBytes;

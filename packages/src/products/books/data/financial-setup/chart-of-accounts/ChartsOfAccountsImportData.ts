@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { ChartAccountImportFields, ChartAccountImportHeaderAliases, type ChartAccountImportField } from '@gr8books/frontend/products/books/constants/financial-setup/chart-of-accounts/ChartsOfAccountsImportConstants';
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from '@gr8books/frontend/shared/constants/app/AppConstants';
 import { parseClipboardRows } from '@gr8books/frontend/shared/utils/clipboard.util';
@@ -25,9 +26,20 @@ export function suggestChartAccountImportMapping(headers: string[]): (ChartAccou
     ChartAccountImportFields.find((field) => field.label === label)?.id ?? null);
 }
 
-export function downloadChartAccountImportTemplate() {
-  const headers = ChartAccountImportFields.map((field) => `"${field.label.replaceAll('"', '""')}"`).join(',');
-  downloadBlob(new Blob([`${headers}\n`], { type: 'text/csv;charset=utf-8' }), 'chart-of-accounts-import-template.csv');
+export async function downloadChartAccountImportTemplate() {
+  const ExcelJS = await import("exceljs");
+  const workbook = new ExcelJS.default.Workbook();
+  const worksheet = workbook.addWorksheet("Chart of Accounts");
+  const headers = ChartAccountImportFields.map((field) => field.label);
+  worksheet.addRow(headers);
+  worksheet.columns = headers.map(() => ({ width: 24 }));
+  addImportTemplateSelections(workbook, worksheet, headers, {
+    "Account Level": ["Major Account", "Sub Account 1", "Sub Account 2", "Sub Account 3", "Specific Account"], "Account Type": ["Asset", "Liability", "Equity", "Revenue", "Expense"],
+    "Account Nature": ["Debit", "Credit"], "Statement Section": ["Balance Sheet", "Income Statement"],
+    "Status": ["Active", "Inactive"], "Posting Account": ["Yes", "No"], "Show in Reports": ["Yes", "No"],
+  });
+  const buffer = await workbook.xlsx.writeBuffer();
+  downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "chart-of-accounts-import-template.xlsx");
 }
 
 export function createChartAccountImportSource(rows: string[][]): ChartAccountImportSource {

@@ -1,3 +1,5 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
+import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import {
   ProjectImportColumns,
   ProjectImportHeaderAliases,
@@ -95,4 +97,16 @@ export async function readProjectImportFile(file: File): Promise<ProjectImportSo
   }
   if (!/\.(csv|tsv|txt)$/i.test(file.name)) throw new Error("Upload an .xlsx, .csv, .tsv, or .txt file.");
   return createProjectImportSource(parseClipboardRows((await file.text()).replace(/^\uFEFF/, "")));
+}
+
+export async function downloadProjectImportTemplate() {
+  const ExcelJS = await import("exceljs");
+  const workbook = new ExcelJS.default.Workbook();
+  const worksheet = workbook.addWorksheet("Projects");
+  const headers = ProjectImportColumns.map((column) => column.label);
+  worksheet.addRow(headers);
+  worksheet.columns = headers.map(() => ({ width: 24 }));
+  addImportTemplateSelections(workbook, worksheet, headers, { Status: ["Active", "Inactive"] });
+  const buffer = await workbook.xlsx.writeBuffer();
+  downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "projects-import-template.xlsx");
 }

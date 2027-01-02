@@ -166,7 +166,14 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
   }
   async function downloadTemplate() {
     try {
-      await downloadItemImportTemplate(columns);
+      await downloadItemImportTemplate(columns, "items-import-template.xlsx", {
+        primaryCategory: (references.data?.categories ?? []).filter((category) => category.status === ItemCategoryActiveStatus).map((category) => category.id),
+        uom: (references.data?.units ?? []).map((unit) => String(unit.value)),
+        taxTreatment: taxOptions.map((tax) => tax.value),
+      }, [
+        ...(references.data?.categories ?? []).filter((category) => category.status === ItemCategoryActiveStatus).map((category) => ({ field: "Category", id: category.id, name: category.name })),
+        ...(references.data?.units ?? []).map((unit) => ({ field: "UOM", id: String(unit.value), name: unit.name })),
+      ]);
     } catch {
       setError("Could not download the template. Please try again.");
     }
@@ -312,6 +319,7 @@ export function useItemImportDialog(existing: ItemRecord[], canImport: boolean) 
     errors,
     error,
     isParsing,
+    templateLoading: references.isLoading || taxDefinitions.isLoading,
     progress,
     validCount,
     selectedValidCount,

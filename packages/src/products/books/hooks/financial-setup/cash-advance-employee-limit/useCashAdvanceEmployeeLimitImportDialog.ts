@@ -8,6 +8,8 @@ import type { EmployeeLimitImport } from "@gr8books/frontend/products/books/type
 import { validateEmployeeLimitImportRows } from "@gr8books/frontend/products/books/validations/financial-setup/cash-advance-employee-limit/CashAdvanceEmployeeLimitImportValidation";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
 import { getApiErrorMessage } from "@gr8books/frontend/shared/utils/error.util";
+import { ModuleImportDefaultPreviewPageSize } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
+import { getModuleImportErrorPages } from "@gr8books/frontend/shared/utils/module-import.util";
 
 export function useCashAdvanceEmployeeLimitImportDialog({
   employees,
@@ -22,6 +24,7 @@ export function useCashAdvanceEmployeeLimitImportDialog({
   const [isParsing, setIsParsing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [error, setError] = useState("");
+  const [requestedPage, setPage] = useState(1);
 
   const parsedRows = parseClipboardRows(text);
   const dataRows =
@@ -29,6 +32,11 @@ export function useCashAdvanceEmployeeLimitImportDialog({
   const previewRows = validateEmployeeLimitImportRows(dataRows, employees);
   const validRows = previewRows.filter((row): row is typeof row & { value: EmployeeLimitImport } => Boolean(row.value) && !row.error);
   const canImport = validRows.length > 0 && validRows.length === previewRows.length;
+  const totalPages = Math.max(1, Math.ceil(previewRows.length / ModuleImportDefaultPreviewPageSize));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const pageStart = (currentPage - 1) * ModuleImportDefaultPreviewPageSize;
+  const visibleRows = previewRows.slice(pageStart, pageStart + ModuleImportDefaultPreviewPageSize);
+  const errorPages = getModuleImportErrorPages(previewRows, ModuleImportDefaultPreviewPageSize, (row) => !row.value || Boolean(row.error));
 
   function updatePreviewCell(rowIndex: number, columnIndex: number, value: string) {
     if (isImporting) return;
@@ -45,6 +53,7 @@ export function useCashAdvanceEmployeeLimitImportDialog({
     setError("");
     try {
       setText(await readCashAdvanceEmployeeLimitImportFile(file));
+      setPage(1);
     } catch (cause) {
       setError(getApiErrorMessage(cause, "Could not read the selected file."));
     } finally {
@@ -68,16 +77,22 @@ export function useCashAdvanceEmployeeLimitImportDialog({
 
   return {
     text,
-    setText,
+    setText: (value: string) => { setText(value); setPage(1); },
     isParsing,
     isImporting,
     error,
     previewRows,
+    visibleRows,
+    pageStart,
+    currentPage,
+    totalPages,
+    errorPages,
+    setPage,
     validRows,
     updatePreviewCell,
     canImport,
     handleFileUpload,
     handleImport,
-    reset: () => setText(""),
+    reset: () => { setText(""); setPage(1); },
   };
 }

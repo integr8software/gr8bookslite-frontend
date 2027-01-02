@@ -10,7 +10,7 @@ export const PartyImportHeaderAliases = {
   "First Name": ["given name", "firstname"],
   "Middle Name": ["middle initial", "middlename"],
   "Last Name": ["surname", "family name", "lastname"],
-  "TIN No": ["tin", "tax id", "tax identification number", "tax number"],
+  "TIN No": ["tin", "tin number", "tax id", "tax identification number", "tax number"],
   "ATC Code": ["atc", "tax code"],
   "Contact Person": ["contact", "contact name", "primary contact", "contact person name"],
   Email: ["email address", "e-mail", "mail"],

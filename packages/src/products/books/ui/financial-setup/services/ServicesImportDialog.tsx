@@ -71,7 +71,7 @@ export function ServicesImportDialog({
           <ModuleImportHeaderActions
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
-          onDownloadTemplate={() => void downloadServicesImportTemplate()}
+
           onFileSelect={(file) => void headerMapping.openFile(file)}
           />
         </div>)}
@@ -95,7 +95,7 @@ export function ServicesImportDialog({
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((isOpen) => !isOpen)}
         />)}
     >
-      <ImportHeaderMappingPanel mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Map Service Name, Type of Service, Description, Account Code, Account Title, and Status. Similar or shortened headers are suggested automatically.</p>} />
+      <ImportHeaderMappingPanel templateLoading={importDialog.templateLoading} onDownloadTemplate={() => void downloadServicesImportTemplate(importDialog.accountOptions.map((account) => ({ accountCode: account.accountNumber, accountTitle: account.accountName })))} mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Map Service Name, Type of Service, Description, Account Code, Account Title, and Status. Similar or shortened headers are suggested automatically.</p>} />
       <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
       <div className="flex h-full min-h-0 flex-col gap-3">
         <ImportPreviewHeading title="Services" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
@@ -206,6 +206,7 @@ export function ServicesImportDialog({
           </div>
           <ModuleImportPaginationBar
             currentPage={importDialog.safePreviewPage}
+            errorPages={importDialog.errorPages}
             invalidCount={importDialog.invalidRows.length}
             isBusy={Boolean(importDialog.progress)}
             selectedCount={importDialog.progress ? 0 : importDialog.selectedRowIds.size}

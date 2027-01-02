@@ -1,3 +1,6 @@
+import type { ItemImportColumnId } from "@gr8books/frontend/products/books/types/item-management/items/ItemImportTypes";
+import { ItemTypeOptions } from "@gr8books/frontend/products/books/constants/item-management/items/ItemManagementConstants";
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { ModuleImportUnsupportedFileMessage } from "@gr8books/frontend/shared/constants/module/ModuleImportConstants";
 import { isExcelWorkbookFileName } from "@gr8books/frontend/shared/utils/file.util";
 import { ItemImportColumns } from "@gr8books/frontend/products/books/constants/item-management/items/ItemImportConstants";
@@ -72,7 +75,7 @@ export async function readItemImportFile(file: File, columns = ItemImportColumns
   return parseItemImportRows(parseClipboardRows((await file.text()).replace(/^\uFEFF/, "")), columns);
 }
 
-export async function downloadItemImportTemplate(columns = ItemImportColumns, fileName = "items-import-template.xlsx") {
+export async function downloadItemImportTemplate(columns = ItemImportColumns, fileName = "items-import-template.xlsx", selections: Partial<Record<ItemImportColumnId, readonly string[]>> = {}, references: readonly { field: string; id: string; name: string }[] = []) {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.default.Workbook();
   const sheet = workbook.addWorksheet("Items");
@@ -84,6 +87,14 @@ export async function downloadItemImportTemplate(columns = ItemImportColumns, fi
     sheet.getCell(index, statusColumn).dataValidation = {
       type: "list", allowBlank: true, formulae: ['"Active,Inactive"'], showErrorMessage: true,
     };
+  }
+  addImportTemplateSelections(workbook, sheet, columns.map((column) => column.label), Object.fromEntries(columns.map((column) => [column.label, selections[column.id] ?? (column.id === "status" ? ["Active", "Inactive"] : column.id === "itemType" ? ItemTypeOptions : [])])));
+  if (references.length) {
+    const referenceSheet = workbook.addWorksheet("Reference IDs");
+    referenceSheet.addRow(["Field", "ID", "Name"]);
+    referenceSheet.getRow(1).font = { bold: true };
+    referenceSheet.columns = [{ width: 24 }, { width: 24 }, { width: 40 }];
+    references.forEach((reference) => referenceSheet.addRow([reference.field, reference.id, reference.name]));
   }
   const buffer = await workbook.xlsx.writeBuffer();
   const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));

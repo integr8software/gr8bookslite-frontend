@@ -86,7 +86,7 @@ export function PartiesImportDialog({
         accept={ModuleImportDefaultAcceptedFileExtensions}
         disabled={Boolean(importDialog.progress)}
         isParsing={importDialog.isParsing}
-        onDownloadTemplate={() => void downloadPartyImportTemplate(importDialog.fieldOrder)}
+
         onFileSelect={(file) => void headerMapping.openFile(file)}
       />
     </div>
@@ -118,7 +118,7 @@ export function PartiesImportDialog({
   );
   const body = (
     <>
-      <ImportHeaderMappingPanel
+      <ImportHeaderMappingPanel templateLoading={importDialog.templateLoading} onDownloadTemplate={() => void downloadPartyImportTemplate(importDialog.fieldOrder, importDialog.templateSelections)}
         mapping={headerMapping}
         headerContent={
           <fieldset className="flex flex-wrap items-center gap-3 rounded-md border border-darknavy/10 bg-offwhite px-3 py-2 text-xs">

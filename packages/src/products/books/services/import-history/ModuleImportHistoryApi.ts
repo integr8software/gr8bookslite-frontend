@@ -1,7 +1,7 @@
 import { OrvalApiClient } from "@gr8books/frontend/shared/services/api/OrvalApiClient";
 
 export type ModuleImportKey =
-  | "bank-masterfile" | "collection-type" | "disbursement-type" | "discount-maintenance"
+  | "bank-masterfile" | "collection-type" | "disbursement-type" | "funds" | "credit-debit-types" | "discount-maintenance"
   | "payment-type" | "services-maintenance" | "terms-maintenance" | "party-management"
   | "project-maintenance" | "items" | "unit-of-measurement" | "delivery-vehicles"
   | "vehicle-types" | "vehicle-repair-maintenance" | "material-request";

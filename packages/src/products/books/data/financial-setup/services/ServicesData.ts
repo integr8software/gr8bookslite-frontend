@@ -1,3 +1,4 @@
+import { addImportTemplateSelections, accountTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import type {
   Services,
   ServicesFormValues,
@@ -116,7 +117,7 @@ export function normalizeImportedServicesCellValue(field: ServicesImportColumnId
   return value;
 }
 
-export async function downloadServicesImportTemplate() {
+export async function downloadServicesImportTemplate(accounts: readonly { accountCode: string; accountTitle: string }[] = []) {
   try {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
@@ -133,6 +134,7 @@ export async function downloadServicesImportTemplate() {
     }
     worksheet.columns = [{ width: 30 }, { width: 18 }, { width: 42 }, { width: 18 }, { width: 36 }, { width: 15 }];
 
+    addImportTemplateSelections(workbook, worksheet, ServicesImportTemplateHeaders, { "Type of Service": ServicesServiceTypeOptions, "Status": ["Active", "Inactive"], ...accountTemplateSelections(accounts) });
     const buffer = await workbook.xlsx.writeBuffer();
 
     downloadBlob(

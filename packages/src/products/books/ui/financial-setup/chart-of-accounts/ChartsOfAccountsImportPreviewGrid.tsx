@@ -6,8 +6,9 @@ import { ChartAccountImportFields, type ChartAccountImportField } from '@gr8book
 import type { ChartAccountImportRow } from '@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartsOfAccountsImportData';
 import { canParentChartAccountImportLevel } from '@gr8books/frontend/products/books/data/financial-setup/chart-of-accounts/ChartAccountImportHierarchy';
 import type { ChartAccountImportResolvedRow } from '@gr8books/frontend/products/books/validations/financial-setup/chart-of-accounts/ChartsOfAccountsImportValidation';
-import { getModuleImportDataColumnWidth, ModuleImportFixedColumnsWidth, ModuleImportRowNumberColumnWidth, ModuleImportSelectionColumnWidth } from '@gr8books/frontend/shared/constants/module/ModuleImportConstants';
-import { ModuleImportEditableCell, ModuleImportEditableSelect, ModuleImportRowNumberCell, ModuleImportRowNumberHeader, ModuleImportSelectionHeader } from '@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls';
+import { getModuleImportDataColumnWidth, ModuleImportDefaultPreviewPageSize, ModuleImportFixedColumnsWidth, ModuleImportRowNumberColumnWidth, ModuleImportSelectionColumnWidth } from '@gr8books/frontend/shared/constants/module/ModuleImportConstants';
+import { ModuleImportEditableCell, ModuleImportEditableSelect, ModuleImportPageNavigation, ModuleImportRowNumberCell, ModuleImportRowNumberHeader, ModuleImportSelectionHeader } from '@gr8books/frontend/shared/ui/modules/imports/ModuleImportControls';
+import { getModuleImportErrorPages } from '@gr8books/frontend/shared/utils/module-import.util';
 import { ModuleImportResizableColumnHeader } from '@gr8books/frontend/shared/ui/modules/imports/ModuleImportResizableColumnHeader';
 import { joinClasses } from '@gr8books/frontend/shared/ui/modules/record-list-tables/utils';
 
@@ -39,12 +40,18 @@ export function ChartsOfAccountsImportPreviewGrid({ rows, reviews, fields, accou
   onAddRow: (statementSection: string) => void;
 }) {
   const [requestedTab, setRequestedTab] = useState<StatementTab | null>(null);
+  const [requestedPage, setRequestedPage] = useState(1);
   const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
   const [isSelectionMenuOpen, setIsSelectionMenuOpen] = useState(false);
   const [columnWidths, setColumnWidths] = useState<Partial<Record<ChartAccountImportField, number>>>({});
   const tabs: StatementTab[] = ['Balance Sheet', 'Income Statement', ...(rows.some((row) => statementTab(row) === 'Unassigned') ? ['Unassigned' as const] : [])];
   const activeTab = requestedTab && tabs.includes(requestedTab) ? requestedTab : (rows.some((row) => statementTab(row) === 'Balance Sheet') ? 'Balance Sheet' : rows.some((row) => statementTab(row) === 'Income Statement') ? 'Income Statement' : 'Unassigned');
-  const visibleIndexes = rows.flatMap((row, index) => statementTab(row) === activeTab ? [index] : []);
+  const tabIndexes = rows.flatMap((row, index) => statementTab(row) === activeTab ? [index] : []);
+  const totalPages = Math.max(1, Math.ceil(tabIndexes.length / ModuleImportDefaultPreviewPageSize));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const visibleIndexes = tabIndexes.slice((currentPage - 1) * ModuleImportDefaultPreviewPageSize, currentPage * ModuleImportDefaultPreviewPageSize);
+  const rowHasErrors = (index: number) => !excludedRows.has(index) && Object.keys(reviews[index]?.errors ?? {}).length > 0;
+  const errorPages = getModuleImportErrorPages(tabIndexes, ModuleImportDefaultPreviewPageSize, rowHasErrors);
   const widthOf = (field: ChartAccountImportField) => columnWidths[field] ?? fieldWidth(field);
   const fieldsWidth = fields.reduce((total, field) => total + widthOf(field.id), 0);
   const gridWidth = ModuleImportFixedColumnsWidth + fieldsWidth + 105;
@@ -58,9 +65,13 @@ export function ChartsOfAccountsImportPreviewGrid({ rows, reviews, fields, accou
 
   return <div className="module-import-reference-preview coa-import-preview flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-darknavy/15 bg-white shadow-sm" aria-label="Chart of accounts import data grid">
     <div className="flex shrink-0 items-center gap-1 border-b border-darknavy/10 bg-white px-2 pt-1" role="tablist" aria-label="Financial statement section">
-      {tabs.map((tab) => <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} className={joinClasses('rounded-t px-3 py-1.5 text-xs font-semibold', activeTab === tab ? 'bg-purple-500 text-white' : 'text-darknavy/65 hover:bg-darknavy/5')} onClick={() => setRequestedTab(tab)}>
-        {tab} ({rows.filter((row) => statementTab(row) === tab).length})
-      </button>)}
+      {tabs.map((tab) => {
+        const indexes = rows.flatMap((row, index) => statementTab(row) === tab ? [index] : []);
+        const invalid = indexes.filter(rowHasErrors).length;
+        return <button key={tab} type="button" role="tab" aria-selected={activeTab === tab} title={invalid ? `${invalid} invalid rows` : undefined} className={joinClasses('rounded-t px-3 py-1.5 text-xs font-semibold', invalid ? 'bg-coralpink text-darknavy' : activeTab === tab ? 'bg-purple-500 text-white' : 'text-darknavy/65 hover:bg-darknavy/5', invalid > 0 && activeTab === tab && 'ring-2 ring-darknavy/60')} onClick={() => { setRequestedTab(tab); setRequestedPage(1); }}>
+          {tab} ({indexes.length}){invalid ? ` · ${invalid} invalid` : ''}
+        </button>;
+      })}
     </div>
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="module-import-preview-table table-fixed text-left text-sm text-darknavy" style={{ width: `max(100%, ${gridWidth}px)` }}>
@@ -127,10 +138,11 @@ export function ChartsOfAccountsImportPreviewGrid({ rows, reviews, fields, accou
       </table>
     </div>
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-darknavy/10 px-2 py-1 text-xs">
-      <span>{visibleIndexes.length} in {activeTab} · {rows.length} total · {selectedRows.size} selected · {invalidCount} need review</span>
+      <ModuleImportPageNavigation currentPage={currentPage} totalPages={totalPages} errorPages={errorPages} onGoToPage={setRequestedPage} onNextPage={() => setRequestedPage(Math.min(totalPages, currentPage + 1))} onPreviousPage={() => setRequestedPage(Math.max(1, currentPage - 1))} />
+      <span>{tabIndexes.length} in {activeTab} · {rows.length} total · {selectedRows.size} selected · {invalidCount} need review</span>
       <div className="flex gap-2">
         <button type="button" className="rounded border border-coralpink/25 px-2 py-1 text-coralpink disabled:opacity-40" disabled={isBusy || !selectedRows.size} onClick={() => { onRemoveRows([...selectedRows].filter((index) => !excludedRows.has(index))); setSelectedRows(new Set()); }}>Remove selected</button>
-        <button type="button" className="rounded bg-darknavy px-2 py-1 font-semibold text-white disabled:opacity-40" disabled={isBusy} onClick={() => onAddRow(activeTab === 'Unassigned' ? '' : activeTab)}>+ Add Row</button>
+        <button type="button" className="rounded bg-darknavy px-2 py-1 font-semibold text-white disabled:opacity-40" disabled={isBusy} onClick={() => { onAddRow(activeTab === 'Unassigned' ? '' : activeTab); setRequestedPage(Math.ceil((tabIndexes.length + 1) / ModuleImportDefaultPreviewPageSize)); }}>+ Add Row</button>
       </div>
     </div>
   </div>;

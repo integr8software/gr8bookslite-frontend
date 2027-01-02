@@ -1,3 +1,4 @@
+import { addImportTemplateSelections, accountTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import {
   DisbursementTypeImportDefaultColumnIndexes,
   DisbursementTypeImportMaxFileSizeBytes,
@@ -66,7 +67,7 @@ export function normalizeImportedDisbursementTypeCellValue(field: DisbursementTy
   return value;
 }
 
-export async function downloadDisbursementTypeImportTemplate() {
+export async function downloadDisbursementTypeImportTemplate(accounts: readonly { accountCode: string; accountTitle: string }[] = []) {
   try {
     const ExcelJS = await import("exceljs");
     const workbook = new ExcelJS.default.Workbook();
@@ -75,6 +76,7 @@ export async function downloadDisbursementTypeImportTemplate() {
     worksheet.addRow(DisbursementTypeImportTemplateHeaders);
     worksheet.columns = [{ width: 30 }, { width: 20 }, { width: 36 }, { width: 42 }, { width: 15 }];
 
+    addImportTemplateSelections(workbook, worksheet, DisbursementTypeImportTemplateHeaders, { "Status": ["Active", "Inactive"], ...accountTemplateSelections(accounts) });
     const buffer = await workbook.xlsx.writeBuffer();
 
     downloadBlob(

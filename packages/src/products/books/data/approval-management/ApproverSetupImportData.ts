@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import { ApproverSetupImportColumns, ApproverSetupImportFields, type ApproverSetupImportField } from "@gr8books/frontend/products/books/constants/approval-management/ApproverSetupImportConstants";
 import { parseResponsibilityCenterImportCells } from "@gr8books/frontend/products/books/data/financial-setup/responsibility-centers/ResponsibilityCenterImportData";
 import type { ApproverSetupModuleOption, ApproverSetupUser } from "@gr8books/frontend/products/books/types/system-administration/user-management/approver-setup/ApproverSetupTypes";
@@ -73,6 +74,12 @@ export async function downloadApproverSetupImportTemplate(users: ApproverSetupUs
     for (let i = 0; i < Math.max(users.length, modules.length, 3); i += 1) {
       options.addRow([users[i]?.name ?? "", users[i]?.email ?? "", modules[i]?.code ?? "", modules[i]?.name ?? "", ["Any one approver", "Any two approvers", "All approvers"][i] ?? "", ["Level-based", "No condition", "Temporary"][i] ?? "", ["Active", "Scheduled", "Expired"][i] ?? ""]);
     }
+    addImportTemplateSelections(workbook, sheet, ApproverSetupImportColumns.map((column) => column.label), {
+      "Approvers": users.map((user) => user.email || user.name),
+      "Approver Condition": ["Any one approver", "Any two approvers", "All approvers"],
+      "Type": ["Level-based", "No condition", "Temporary"], "Status": ["Active", "Scheduled", "Expired"],
+      "Module Scope": modules.map((module) => module.code),
+    });
     const buffer = await workbook.xlsx.writeBuffer();
     downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "approver-setups-import-template.xlsx");
   } catch {

@@ -70,7 +70,7 @@ export function DiscountsImportDialog({
           <ModuleImportHeaderActions
           disabled={Boolean(importDialog.progress)}
           isParsing={importDialog.isParsing}
-          onDownloadTemplate={() => void downloadDiscountImportTemplate()}
+
           onFileSelect={(file) => void headerMapping.openFile(file)}
           />
         </div>)}
@@ -94,7 +94,7 @@ export function DiscountsImportDialog({
           onToggleImportMenu={() => importDialog.setIsImportMenuOpen((isOpen) => !isOpen)}
         />)}
     >
-      <ImportHeaderMappingPanel mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match discount fields to spreadsheet columns. Review Type, Discount Type, Value, and Status in the preview grid.</p>} />
+      <ImportHeaderMappingPanel onDownloadTemplate={() => void downloadDiscountImportTemplate()} mapping={headerMapping} headerContent={<p className="text-xs text-darknavy/65">Match discount fields to spreadsheet columns. Review Type, Discount Type, Value, and Status in the preview grid.</p>} />
       <div className={headerMapping.isMapping ? "hidden" : "h-full"}>
       <div className="flex h-full min-h-0 flex-col gap-3">
         <ImportPreviewHeading title="Discounts" totalCount={importDialog.validatedRows.length} validCount={importDialog.validRows.length} />
@@ -215,6 +215,7 @@ export function DiscountsImportDialog({
           </div>
           <ModuleImportPaginationBar
             currentPage={importDialog.safePreviewPage}
+            errorPages={importDialog.errorPages}
             invalidCount={importDialog.invalidRows.length}
             isBusy={Boolean(importDialog.progress)}
             selectedCount={importDialog.progress ? 0 : importDialog.selectedRowIds.size}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Upload } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { BeginningBalanceUploaderAccountingColumnLabels } from "@gr8books/frontend/products/books/constants/other-transactions/beginning-balance-uploader/BeginningBalanceUploaderConstants";
 import {
   BeginningBalanceImportFields,
@@ -17,6 +17,8 @@ import { ModuleDataEntryToolbarButton } from "@gr8books/frontend/products/books/
 import { AppMaxFileUploadSizeBytes, AppMaxFileUploadSizeLabel } from "@gr8books/frontend/shared/constants/app/AppConstants";
 import type { ModuleChartAccount } from "@gr8books/frontend/shared/data/accounts/ModuleChartAccountsData";
 import { ModuleResizableDialog } from "@gr8books/frontend/shared/ui/modules/dialogs/ModuleResizableDialog";
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
+import { downloadBlob } from "@gr8books/frontend/shared/services/export/ModuleTableExportDownload";
 import { parseClipboardRows } from "@gr8books/frontend/shared/utils/clipboard.util";
 
 type SavedMapping = {
@@ -84,6 +86,28 @@ export function BeginningBalanceUploaderImportPanel({
     setShowPreview(false);
     setError("");
     setNotice("");
+  }
+
+  async function downloadTemplate() {
+    try {
+      const ExcelJS = await import("exceljs");
+      const workbook = new ExcelJS.default.Workbook();
+      const worksheet = workbook.addWorksheet("Beginning Balances");
+      const headers = fields.map((field) => BeginningBalanceUploaderAccountingColumnLabels[field]);
+      worksheet.addRow(headers);
+      worksheet.columns = headers.map(() => ({ width: 25 }));
+      const accountHeader = BeginningBalanceUploaderAccountingColumnLabels.accountTitle;
+      addImportTemplateSelections(workbook, worksheet, headers, { [accountHeader]: accounts.map((account) => account.accountNumber) });
+      const reference = workbook.addWorksheet("Account Reference");
+      reference.addRow(["Account Code", "Account Title"]);
+      reference.getRow(1).font = { bold: true };
+      reference.columns = [{ width: 24 }, { width: 40 }];
+      accounts.forEach((account) => reference.addRow([account.accountNumber, account.accountName]));
+      const buffer = await workbook.xlsx.writeBuffer();
+      downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "beginning-balances-import-template.xlsx");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not download the template.");
+    }
   }
 
   async function upload(file: File) {
@@ -218,6 +242,7 @@ export function BeginningBalanceUploaderImportPanel({
         {notice && <p role="status" className="text-emerald-700">{notice}</p>}
         {error && <p role="alert" className="text-coralpink">{error}</p>}
         <div className="flex flex-wrap items-center gap-3">
+          <button type="button" disabled={isReading} className="inline-flex items-center gap-2 rounded border px-3 py-2 font-semibold" onClick={() => void downloadTemplate()}><Download className="h-4 w-4" aria-hidden="true" /> Download Template</button>
           <label className="font-medium">Upload XLSX/CSV/TSV/TXT <input type="file" accept=".xlsx,.csv,.tsv,.txt" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ""; }} /></label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={hasHeader} onChange={(event) => changeHeader(event.target.checked)} /> First row contains headers</label>
           <button type="button" disabled={!rows.length} className="rounded border px-2 py-1 disabled:opacity-50" onClick={() => { setMapping(suggestBeginningBalanceImportMapping(rows[0] ?? [])); setHasHeader(true); setShowPreview(false); }}>Suggest columns</button>

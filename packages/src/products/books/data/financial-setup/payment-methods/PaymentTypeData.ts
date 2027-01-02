@@ -1,3 +1,4 @@
+import { addImportTemplateSelections } from "@gr8books/frontend/shared/data/imports/ImportTemplateSelections";
 import type {
   PaymentTypeClassification,
   PaymentTypeImportCellErrors,
@@ -173,6 +174,7 @@ export async function downloadPaymentTypeImportTemplate() {
     }
     worksheet.columns = [{ width: 28 }, { width: 42 }, { width: 20 }];
 
+    addImportTemplateSelections(workbook, worksheet, PaymentTypeImportTemplateHeaders, { "Category": PaymentTypeClassificationOptions });
     const buffer = await workbook.xlsx.writeBuffer();
 
     downloadBlob(
